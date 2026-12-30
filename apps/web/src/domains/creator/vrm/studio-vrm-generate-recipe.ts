@@ -1,3 +1,5 @@
+import { webtoonStylePack, type StudioWebtoonStyleId, type WebtoonEyes } from "./studio-vrm-webtoon-face";
+import { paintWebtoonPortrait } from "./studio-vrm-webtoon-materials";
 import {
   AVATAR_FORGE_PRESETS,
   createAvatarForgeState,
@@ -152,6 +154,9 @@ export type StudioVrmGenerateRecipe = {
   readonly paletteColorSpace?: "srgb";
   /** 새 생성에서 고른 두피·어깨 맞춤만 기록한다. 저장된 레시피의 출력은 변하지 않는다. */
   readonly hairFit?: "scalp";
+  readonly webtoonStyle?: StudioWebtoonStyleId;
+  readonly webtoonEyes?: WebtoonEyes;
+  readonly webtoonIris?: string;
   readonly presetId: string | null;
   readonly label: string;
   readonly state: AvatarForgeState;
@@ -169,6 +174,9 @@ export type StudioVrmGenerateRecipe = {
 };
 
 export type StudioVrmGenerateRecipeInput = {
+  readonly webtoonStyle?: StudioWebtoonStyleId;
+  readonly webtoonEyes?: WebtoonEyes;
+  readonly webtoonIris?: string;
   readonly presetId?: string | null;
   readonly state?: unknown;
   readonly allowDefaultPreset?: boolean;
@@ -188,10 +196,18 @@ export function createStudioVrmGenerateRecipe(
   hairFit?: StudioVrmGenerateRecipe["hairFit"],
 ): StudioVrmGenerateRecipe {
   const seed = resolveStudioVrmGenerateSeed(input);
+  const style = hairFit === "scalp" && paletteColorSpace === "srgb"
+    ? webtoonStylePack(input.webtoonStyle, input.webtoonEyes) : undefined;
   return {
     version: STUDIO_VRM_GENERATE_RECIPE_VERSION,
     ...(paletteColorSpace ? { paletteColorSpace } : {}),
     ...(hairFit ? { hairFit } : {}),
+    ...(style
+      ? {
+        webtoonStyle: input.webtoonStyle,
+        ...(style.eyes ? { webtoonEyes: style.eyes } : {}),
+        ...(typeof input.webtoonIris === "string" && /^#[0-9a-f]{6}$/i.test(input.webtoonIris) ? { webtoonIris: input.webtoonIris } : {}),
+      } : {}),
     presetId: seed.presetId,
     label: resolveStudioVrmGeneratePresetLabel(seed.presetId),
     state: seed.state,
@@ -414,9 +430,11 @@ export function buildStudioVrmGenerateAuthoringSnapshot(
 ): StudioVrmExportSceneSnapshot {
   const { state, label } = recipe;
   // 관절 비율처럼 둘레도 여기서 굽는다. 다시 연 모델은 중립 조형 상태로 시작하므로 두 번 적용되지 않는다.
+  const style = recipe.version === 2 && recipe.hairFit === "scalp" && recipe.paletteColorSpace === "srgb"
+    ? webtoonStylePack(recipe.webtoonStyle, recipe.webtoonEyes) : undefined;
   const restMesh = buildStudioVrmHumanoidMesh(
     state, recipe.version, recipe.version === 1 ? undefined : recipe.paletteColorSpace,
-    recipe.version === 2 && recipe.hairFit === "scalp",
+    recipe.version === 2 && recipe.hairFit === "scalp", style,
   );
   const humanoid = bakeStudioVrmBodyShape(restMesh, state.proportions.bodyShape);
   const rig = humanoid.rig;
@@ -493,13 +511,12 @@ export function buildStudioVrmGenerateAuthoringSnapshot(
       ...(index < chain.joints.length - 1 ? { children: [firstSkirtNode + chain.jointOffset + index + 1] } : {}),
     } satisfies StudioVrmExportNode)));
 
+  // Skinned meshes inherit their bones' transforms. Keep them at the scene root on new exports.
+  const skinnedNodes = humanoid.parts.map((_part, index) => meshNodeIndex(index));
   const nodes: StudioVrmExportNode[] = [
     {
       name: "Armature",
-      children: [
-        FIRST_BONE_NODE,
-        ...humanoid.parts.map((_part, index) => meshNodeIndex(index)),
-      ],
+      children: style ? [FIRST_BONE_NODE] : [FIRST_BONE_NODE, ...skinnedNodes],
     },
     ...buildBoneNodes(rig, {
       head: hairRig ? [hairPivotNode] : [],
@@ -544,7 +561,7 @@ export function buildStudioVrmGenerateAuthoringSnapshot(
     (_part, index) => ({ node: meshNodeIndex(index), type: "auto" }),
   );
 
-  // 썸네일은 이 VRM 의 유일한 이미지다(생성 캐릭터의 재질은 색 값만 쓴다). 그래서 번호가 늘 0 이다.
+  // 썸네일이 있으면 첫 번째 이미지로 예약하고 웹툰 재질의 텍스처를 그 뒤에 추가한다.
   const thumbnail = recipe.thumbnail;
   const meta: StudioVrmExportMeta = recipe.exportMeta
     ? { ...recipe.exportMeta, thumbnailImage: undefined }
@@ -559,13 +576,13 @@ export function buildStudioVrmGenerateAuthoringSnapshot(
         modification: "allowModification",
       };
 
-  return {
+  const snapshot: StudioVrmExportSceneSnapshot = {
     meta: thumbnail ? { ...meta, thumbnailImage: 0 } : meta,
     ...(thumbnail
       ? { images: [{ name: "Thumbnail", mimeType: thumbnail.mimeType, bytes: thumbnail.bytes }] }
       : {}),
     humanoidBones: humanoidBones(),
-    roots: [ARMATURE_NODE],
+    roots: style ? [ARMATURE_NODE, ...skinnedNodes] : [ARMATURE_NODE],
     nodes,
     meshes,
     skins: [
@@ -601,6 +618,7 @@ export function buildStudioVrmGenerateAuthoringSnapshot(
       skirtRig ? buildStudioVrmSkirtSpringBone(skirtRig, rig, firstSkirtNode, boneNodeOf, colliderFactor) : undefined,
     )),
   };
+  return style ? paintWebtoonPortrait(snapshot, state, style, recipe.webtoonIris) : snapshot;
 }
 
 /** 리그 본의 glTF 노드 번호. */

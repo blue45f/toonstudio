@@ -81,10 +81,7 @@ fn too_many_support(message: &str) -> ApiError {
 }
 
 pub(super) fn conflict_msg(message: &str) -> ApiError {
-    ApiError::new(
-        409,
-        json!({ "statusCode": 409, "error": "Conflict", "message": message }),
-    )
+    ApiError::conflict_message(message)
 }
 
 fn log_pg_rw_error(kind: &str, msg: &str) {

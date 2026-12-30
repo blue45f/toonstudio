@@ -182,8 +182,8 @@ pub(super) fn require_user_and_sid(ctx: &RequestContext, sid: Option<&str>) -> R
 
 pub(super) fn parse_payload_obj(val: Option<&Value>, name: &str) -> Result<Value, ApiError> {
     let v = match val {
-        None => json!({}),
-        Some(Value::Object(_)) => val.cloned().unwrap_or_else(|| json!({})),
+        None => crate::http_types::json_empty_object(),
+        Some(Value::Object(_)) => val.cloned().unwrap_or_else(crate::http_types::json_empty_object),
         Some(_) => return Err(ApiError::bad_request(&format!("{name}는 JSON 객체여야 해요."))),
     };
     if serde_json::to_vec(&v).map_err(|_| ApiError::bad_request("JSON 직렬화에 실패했어요."))?.len() > MAX_PAYLOAD_BYTES {
@@ -267,7 +267,7 @@ fn push_event(cd: &mut ComicDirectorLedger, sid: &str, jid: &str, ev_type: Strin
     });
 }
 
-fn to_val<T: Serialize>(v: &T) -> Value { serde_json::to_value(v).unwrap_or_else(|_| json!({})) }
+fn to_val<T: Serialize>(v: &T) -> Value { serde_json::to_value(v).unwrap_or_else(|_| crate::http_types::json_empty_object()) }
 
 fn handle_sessions(state: &CoreState, ledger: &Mutex<StudioAiLedger>, req: &HttpRequest, ctx: &RequestContext) -> Result<HttpResponse, ApiError> {
     let uid = require_user_and_sid(ctx, None)?;

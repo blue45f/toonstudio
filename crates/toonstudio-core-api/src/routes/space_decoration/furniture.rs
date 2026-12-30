@@ -61,10 +61,7 @@ impl Asset {
 }
 
 pub(super) fn unavailable() -> ApiError {
-    ApiError::new(
-        503,
-        json!({"statusCode":503,"error":"Service Unavailable","message":"가구 저장소가 구성되지 않았어요."}),
-    )
+    ApiError::service_unavailable_message("가구 저장소가 구성되지 않았어요.")
 }
 
 fn failed() -> ApiError {

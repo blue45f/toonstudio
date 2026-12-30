@@ -384,7 +384,7 @@ pub fn get_work_detail(pool: &PgRwPool, work_id: &str, viewer_id: Option<&str>) 
                 "tags": r.try_get::<_, Value>(6).map_err(decode_err)?,
                 "format": r.try_get::<_, String>(7).map_err(decode_err)?,
                 "pages": r.try_get::<_, Value>(8).map_err(decode_err)?,
-                "doc": if is_owner || is_collab { r.try_get::<_, Value>(9).map_err(decode_err)? } else { json!({}) },
+                "doc": if is_owner || is_collab { r.try_get::<_, Value>(9).map_err(decode_err)? } else { crate::http_types::json_empty_object() },
                 "status": status, "hidden": hidden,
                 "views": r.try_get::<_, i32>(12).map_err(decode_err)?,
                 "revision": r.try_get::<_, i32>(13).map_err(decode_err)?,
@@ -664,7 +664,7 @@ pub fn restore_work_revision(
             let status = str_opt("status").filter(|s| is_valid_work_status(s)).unwrap_or_else(|| "draft".to_string());
             let tags = snap.get("tags").filter(|v| v.is_array()).cloned().unwrap_or_else(|| json!([]));
             let pages = snap.get("pages").filter(|v| v.is_array()).cloned().unwrap_or_else(|| json!([]));
-            let doc = snap.get("doc").filter(|v| v.is_object()).cloned().unwrap_or_else(|| json!({}));
+            let doc = snap.get("doc").filter(|v| v.is_object()).cloned().unwrap_or_else(crate::http_types::json_empty_object);
             let episode_no = snap.get("episodeNo").and_then(Value::as_i64).and_then(|v| i32::try_from(v).ok());
             let updated = tx.query_one(UPDATE_WORK_SQL, &[
                 &wid, &expected_revision, &str_opt("titleId"), &title, &str_opt("description").unwrap_or_default(),

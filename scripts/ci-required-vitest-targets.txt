@@ -1252,9 +1252,11 @@ apps/web/src/domains/creator/generative/layered-stage-image-assets.test.ts
 apps/web/src/domains/creator/generative/layered-stage-sqlite-storage.test.ts
 apps/web/src/domains/creator/generative/layered-stage-storage-authority.test.ts
 apps/web/src/domains/creator/generative/layered-stage-storage-compatibility.test.ts
+apps/web/src/domains/creator/generative/motion-production-client.test.ts
 apps/web/src/domains/creator/generative/motion-workflow-editor.test.ts
 apps/web/src/domains/creator/generative/motion-workflow-storage.test.ts
 apps/web/src/domains/creator/generative/motion-workflow.test.ts
+apps/web/src/domains/creator/generative/studio-artifact-download.test.ts
 apps/web/src/domains/creator/generative/studio-collab-palette-recipe-bundle.test.ts
 apps/web/src/domains/creator/generative/use-layered-stage-document-handoff.test.tsx
 apps/web/src/domains/creator/generative/use-layered-stage-document-recovery.test.tsx
@@ -1490,6 +1492,8 @@ apps/web/src/domains/creator/planning/StudioEpisodeStoryPage.opening.test.tsx
 apps/web/src/domains/creator/planning/StudioProjectStoryPlanning.handoff.test.tsx
 apps/web/src/domains/creator/planning/StudioProjectStoryPlanning.test.tsx
 apps/web/src/domains/creator/planning/StudioStoryPanelCount.test.tsx
+apps/web/src/domains/creator/planning/episode-reference/StudioEpisodeReference.test.tsx
+apps/web/src/domains/creator/planning/episode-reference/episode-reference.test.ts
 apps/web/src/domains/creator/planning/story-beats/StoryBeatStoryAtelierWorkbench.test.tsx
 apps/web/src/domains/creator/planning/story-beats/StoryScriptHelperControls.test.tsx
 apps/web/src/domains/creator/planning/story-beats/StorySheetImageExport.test.tsx
@@ -1525,6 +1529,7 @@ apps/web/src/domains/creator/production-workflow/StudioProductionHubPage.behavio
 apps/web/src/domains/creator/production-workflow/StudioProductionHubPage.scope.test.tsx
 apps/web/src/domains/creator/production-workflow/creator-role-production-bridge.test.ts
 apps/web/src/domains/creator/production-workflow/studio-production-scope.test.ts
+apps/web/src/domains/creator/production-workflow/studio-production-server-client.test.ts
 apps/web/src/domains/creator/project-graph/studio-project-graph-client.test.ts
 apps/web/src/domains/creator/project/archive/studio-project-archive-inline-budget.test.ts
 apps/web/src/domains/creator/project/document-workspace.test.ts
@@ -1699,6 +1704,7 @@ apps/web/src/domains/creator/storyworld/StudioStoryworldLabPage.plausibility.tes
 apps/web/src/domains/creator/storyworld/StudioStoryworldLabPage.test.tsx
 apps/web/src/domains/creator/storyworld/plausibility/StudioStoryPlausibilityHub.test.tsx
 apps/web/src/domains/creator/storyworld/reverse-analysis/StudioReverseWorldviewPanel.test.tsx
+apps/web/src/domains/creator/storyworld/reverse-analysis/reverse-style-dna-extractor.test.ts
 apps/web/src/domains/creator/storyworld/studio-storyworld-lab.css.test.ts
 apps/web/src/domains/creator/studio-blend-preview.test.ts
 apps/web/src/domains/creator/studio-browser-kv-authority-boundary.test.ts
@@ -1883,12 +1889,19 @@ apps/web/src/domains/creator/vrm/studio-vrm-garment-detail-geometry.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-garment-joints.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-garment-sides.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-garment-skinning-fixture.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-generate-expressions.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-generate-render-thumbnail.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-generated-hair-lock-fit.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-generated-ponytail.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-ground-balance-status-text.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-hair-braid.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-hand-on-body.integration.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-hand-on-body.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-hand-rest.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-hands-together.integration.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-hands-together.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-humanoid-head.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-humanoid-mesh.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-i18n.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-ik-constraints.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-joint-rotation-status-text.test.ts
@@ -1941,6 +1954,7 @@ apps/web/src/domains/creator/vrm/studio-vrm-wardrobe.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-webcam-frame.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-webcam-freeze.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-webcam-tracking.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-webtoon-draft.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-webtoon-preset-adapter.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-xpbd-skirt-attachment-boundary.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-xpbd-skirt.test.ts
@@ -2296,9 +2310,11 @@ apps/web/src/domains/marketing/ReferenceCreatorDashboard.test.tsx
 apps/web/src/domains/marketing/home-editorial-redesign.test.tsx
 apps/web/src/domains/marketing/home-nav-create-vivid.contract.test.tsx
 apps/web/src/domains/marketing/home-scene-reel/HomeSceneReelHero.test.tsx
+apps/web/src/platform/api.test.ts
 apps/web/src/platform/creator-client.test.ts
 apps/web/src/platform/creator-role-workspace-client.test.ts
 apps/web/src/platform/creator-work-read-options.test.ts
+apps/web/src/platform/http-client.test.ts
 apps/web/src/platform/search-client.test.ts
 apps/web/src/platform/use-api-resource.test.ts
 apps/web/src/platform/use-paginated-search.test.tsx

@@ -1,5 +1,11 @@
 // 공유 HTTP 클라이언트. HttpOnly 쿠키로 인증하며 저장소 bearer를 자동 전송하지 않는다.
-import ky, { HTTPError, type ResponsePromise, type Options } from "ky";
+import {
+  createHttpClient,
+  HTTPError,
+  type HttpClientOptions,
+  type HttpResponsePromise,
+  type HttpRetryOptions,
+} from "@/platform/http-client";
 
 import {
   getAuthSessionRevision,
@@ -69,7 +75,7 @@ function reconcileApiSession(response: Response, pathname: string, revision: num
 const requestAuthRevisions = new WeakMap<object, number>();
 
 // URL은 apiPath(), 쓰기 CSRF 증명은 beforeRequest에서 설정한다.
-const client = ky.create({
+const client = createHttpClient({
   baseUrl: resolveBaseUrl(),
   // 기존 fetch 호출은 모두 cache:"no-store" 였다 — 동작 보존을 위해 기본값으로 둔다(호출부에서 덮어쓰기 가능).
   cache: "no-store",
@@ -101,7 +107,7 @@ const client = ky.create({
 });
 
 // 비개인화 공개 카탈로그 읽기 클라이언트(쿠키 제외·HTTP/엣지 캐시 허용).
-export const publicCatalogKy = ky.create({
+const publicCatalogClient = createHttpClient({
   baseUrl: resolveBaseUrl(),
   cache: "default",
   credentials: "omit",
@@ -126,7 +132,7 @@ const READ_TOTAL_TIMEOUT_MS = 60_000;
 export const WRITE_TIMEOUT_MS = 75_000;
 const WRITE_TOTAL_TIMEOUT_MS = 90_000;
 /** 읽기 요청 기본 재시도. 무료 Core API 절전 해제를 Retry-After 만큼(최대 20초) 기다린다. 화면별 변형은 이 값을 펼쳐 쓴다. */
-export type ApiReadRetryOptions = Exclude<NonNullable<Options["retry"]>, number>;
+export type ApiReadRetryOptions = HttpRetryOptions;
 export const READ_RETRY: Readonly<ApiReadRetryOptions> = {
   limit: 2,
   methods: ["get"],
@@ -138,12 +144,12 @@ export const READ_RETRY: Readonly<ApiReadRetryOptions> = {
   retryOnTimeout: true,
 };
 
-export type ApiOptions = Omit<Options, "method" | "json" | "body"> & {
+export type ApiOptions = Omit<HttpClientOptions, "method" | "json" | "body"> & {
   params?: Record<string, string | number | boolean | null | undefined>;
   errorMessage?: string;
 };
 
-function toOptions(opts?: ApiOptions): Options {
+function toOptions(opts?: ApiOptions): HttpClientOptions {
   if (!opts) return {};
   const { params, errorMessage: _errorMessage, ...rest } = opts;
   if (!params) return rest;
@@ -172,7 +178,7 @@ function parseApiJson(text: string): unknown {
 }
 
 async function requestJson<T>(
-  request: ResponsePromise,
+  request: HttpResponsePromise,
   fallback: string,
 ): Promise<T> {
   try {
@@ -183,7 +189,7 @@ async function requestJson<T>(
   }
 }
 
-function readOptions(options?: ApiOptions): Options {
+function readOptions(options?: ApiOptions): HttpClientOptions {
   return {
     timeout: READ_TIMEOUT_MS,
     totalTimeout: READ_TOTAL_TIMEOUT_MS,
@@ -193,7 +199,7 @@ function readOptions(options?: ApiOptions): Options {
   };
 }
 
-function writeOptions(options?: ApiOptions): Options {
+function writeOptions(options?: ApiOptions): HttpClientOptions {
   return {
     timeout: WRITE_TIMEOUT_MS,
     totalTimeout: WRITE_TOTAL_TIMEOUT_MS,
@@ -292,10 +298,9 @@ export const api = {
 };
 
 export const publicCatalog = {
-  raw: publicCatalogKy,
   get: <T>(path: string, options?: ApiOptions): Promise<T> =>
     requestJson<T>(
-      publicCatalogKy.get(apiPath(path), readOptions(options)),
+      publicCatalogClient.get(apiPath(path), readOptions(options)),
       errorFallback(options, "데이터를 불러오지 못했어요."),
     ),
 };

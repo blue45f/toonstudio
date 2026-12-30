@@ -610,7 +610,7 @@ pub fn delete_attachment_intent(pool: &PgRwPool, user_id: &str, slug: &str, atta
                 tx.execute(CANCEL_ATTACHMENT_SQL, &[&att_id]).await
                     .map_err(|e| map_pg_unavailable("community.attachments.cancel.upd", e))?;
             }
-            Ok(json!({ "deleted": true }))
+            Ok(crate::http_types::json_deleted(true))
         })
     })
 }

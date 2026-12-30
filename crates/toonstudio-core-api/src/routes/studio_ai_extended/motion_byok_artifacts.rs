@@ -116,16 +116,7 @@ pub(super) fn handle_artifact(
         }
     };
     let task_id = validate_motion_resource_id_str(raw_id).map_err(|_| {
-        ApiError::new(
-            400,
-            json!({
-                "statusCode": 400,
-                "error": "Bad Request",
-                "code": "MOTION_INPUT_INVALID",
-                "message": "선택한 기능의 입력 조건을 확인해 주세요.",
-                "retryable": false,
-            }),
-        )
+        ApiError::static_json(400, r#"{"code":"MOTION_INPUT_INVALID","error":"Bad Request","message":"선택한 기능의 입력 조건을 확인해 주세요.","retryable":false,"statusCode":400}"#.as_bytes())
     })?;
 
     let Some(_slot_guard) = state.motion_artifacts.try_acquire(actor) else {

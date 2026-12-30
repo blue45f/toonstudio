@@ -10,6 +10,8 @@ use std::sync::RwLock;
 use crate::catalog_episodes::{
     apply_catalog_public_cache_headers_with_ttl, resolve_catalog_public_cache_ttl_secs,
 };
+pub use crate::catalog_intern::InternedStr;
+use crate::catalog_intern::StringInterner;
 use crate::catalog_query_cache::{next_catalog_generation, CatalogQueryCache, PinnedCatalogSlot};
 use crate::crypto::sha256_hex;
 use crate::gzip_inflate::inflate_gzip;
@@ -43,8 +45,8 @@ pub const WEEK_DAYS: [&str; 7] = ["월", "화", "수", "목", "금", "토", "일
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AvailabilityEntry {
-    pub platform_id: String,
-    pub pricing: String,
+    pub platform_id: InternedStr,
+    pub pricing: InternedStr,
     #[serde(default)]
     pub is_original: Option<bool>,
     #[serde(default)]
@@ -88,19 +90,19 @@ pub enum TitleCover {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CatalogTitle {
-    pub id: String,
-    pub slug: String,
+    pub id: InternedStr,
+    pub slug: InternedStr,
     #[serde(rename = "type")]
-    pub work_type: String,
+    pub work_type: InternedStr,
     pub title: String,
     #[serde(default)]
-    pub author: String,
+    pub author: InternedStr,
     #[serde(default)]
-    pub artist: Option<String>,
+    pub artist: Option<InternedStr>,
     #[serde(default)]
-    pub genres: Vec<String>,
+    pub genres: Vec<InternedStr>,
     #[serde(default)]
-    pub tags: Vec<String>,
+    pub tags: Vec<InternedStr>,
     #[serde(default)]
     pub synopsis: String,
     #[serde(default)]
@@ -108,13 +110,13 @@ pub struct CatalogTitle {
     #[serde(default)]
     pub cover_image: Option<String>,
     #[serde(default = "default_status")]
-    pub status: String,
+    pub status: InternedStr,
     #[serde(default = "default_age")]
-    pub age_rating: String,
+    pub age_rating: InternedStr,
     #[serde(default)]
     pub release_year: u32,
     #[serde(default)]
-    pub update_days: Vec<String>,
+    pub update_days: Vec<InternedStr>,
     #[serde(default)]
     pub availability: Vec<AvailabilityEntry>,
     #[serde(default)]
@@ -122,16 +124,16 @@ pub struct CatalogTitle {
     #[serde(default)]
     pub featured: bool,
     #[serde(default)]
-    pub adapted_from: Option<String>,
+    pub adapted_from: Option<InternedStr>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub total_episodes: Option<u32>,
 }
 
-fn default_status() -> String {
-    "ongoing".into()
+fn default_status() -> InternedStr {
+    InternedStr::new("ongoing")
 }
-fn default_age() -> String {
-    "all".into()
+fn default_age() -> InternedStr {
+    InternedStr::new("all")
 }
 
 #[derive(Deserialize)]
@@ -273,24 +275,24 @@ pub struct CatalogSnapshot {
     pub source: String,
     pub source_version: Option<String>,
     pub titles: Vec<CatalogTitle>,
-    pub by_id: HashMap<String, usize>,
-    pub adaptations_by_original: HashMap<String, Vec<u32>>,
-    pub by_author: HashMap<String, Vec<u32>>,
-    pub by_genre: HashMap<String, Vec<u32>>,
-    pub by_tag: HashMap<String, Vec<u32>>,
-    pub by_platform: HashMap<String, Vec<u32>>,
-    pub by_work_type: HashMap<String, Vec<u32>>,
-    pub by_status: HashMap<String, Vec<u32>>,
-    pub by_age: HashMap<String, Vec<u32>>,
+    pub by_id: HashMap<InternedStr, usize>,
+    pub adaptations_by_original: HashMap<InternedStr, Box<[u32]>>,
+    pub by_author: HashMap<InternedStr, Box<[u32]>>,
+    pub by_genre: HashMap<InternedStr, Box<[u32]>>,
+    pub by_tag: HashMap<InternedStr, Box<[u32]>>,
+    pub by_platform: HashMap<InternedStr, Box<[u32]>>,
+    pub by_work_type: HashMap<InternedStr, Box<[u32]>>,
+    pub by_status: HashMap<InternedStr, Box<[u32]>>,
+    pub by_age: HashMap<InternedStr, Box<[u32]>>,
     pub title_platform_masks: Vec<u64>,
-    pub active_tags: Vec<(String, usize)>,
+    pub active_tags: Vec<(InternedStr, usize)>,
     pub by_popular: Vec<usize>,
     pub by_rating: Vec<usize>,
     pub by_trending: Vec<usize>,
     pub by_newest: Vec<usize>,
     pub by_title: Vec<usize>,
     pub static_platform_coverage: Value,
-    pub available_platforms: Vec<String>,
+    pub available_platforms: Vec<InternedStr>,
     pub search_haystack_data: String,
     pub search_haystack_offsets: Vec<u32>,
     pub generation: u64,
@@ -388,40 +390,51 @@ impl CatalogStore {
         f(&g)
     }
 }
+fn compact_posting_map(
+    raw: HashMap<InternedStr, Vec<u32>>,
+) -> HashMap<InternedStr, Box<[u32]>> {
+    raw.into_iter()
+        .map(|(k, v)| (k, v.into_boxed_slice()))
+        .collect()
+}
+
 fn build_snapshot(
-    titles: Vec<CatalogTitle>,
+    mut titles: Vec<CatalogTitle>,
     source: String,
     source_version: Option<String>,
 ) -> CatalogSnapshot {
-    let mut by_id = HashMap::with_capacity(titles.len() + titles.len() / 20);
-    let mut adaptations_by_original: HashMap<String, Vec<u32>> = HashMap::new();
-    let mut by_author: HashMap<String, Vec<u32>> = HashMap::new();
-    let mut by_genre: HashMap<String, Vec<u32>> = HashMap::new();
-    let mut by_tag: HashMap<String, Vec<u32>> = HashMap::new();
-    let mut by_platform: HashMap<String, Vec<u32>> = HashMap::new();
-    let mut by_work_type: HashMap<String, Vec<u32>> = HashMap::new();
-    let mut by_status: HashMap<String, Vec<u32>> = HashMap::new();
-    let mut by_age: HashMap<String, Vec<u32>> = HashMap::new();
+    let mut interner = StringInterner::with_capacity(titles.len().min(32_768));
+    let mut by_id: HashMap<InternedStr, usize> =
+        HashMap::with_capacity(titles.len() + titles.len() / 20);
+    let mut adaptations_by_original: HashMap<InternedStr, Vec<u32>> = HashMap::new();
+    let mut by_author: HashMap<InternedStr, Vec<u32>> = HashMap::new();
+    let mut by_genre: HashMap<InternedStr, Vec<u32>> = HashMap::new();
+    let mut by_tag: HashMap<InternedStr, Vec<u32>> = HashMap::new();
+    let mut by_platform: HashMap<InternedStr, Vec<u32>> = HashMap::new();
+    let mut by_work_type: HashMap<InternedStr, Vec<u32>> = HashMap::new();
+    let mut by_status: HashMap<InternedStr, Vec<u32>> = HashMap::new();
+    let mut by_age: HashMap<InternedStr, Vec<u32>> = HashMap::new();
     let mut search_haystack_data = String::new();
     let mut search_haystack_offsets = Vec::with_capacity(titles.len() + 1);
     search_haystack_offsets.push(0);
     let mut seen_plat: Vec<&str> = Vec::with_capacity(8);
 
-    for (idx, t) in titles.iter().enumerate() {
+    for (idx, t) in titles.iter_mut().enumerate() {
+        interner.intern_title(t);
         let idx_u32 = idx as u32;
         by_id.insert(t.id.clone(), idx);
         if t.slug != t.id {
             by_id.insert(t.slug.clone(), idx);
         }
-        if let Some(orig) = t.adapted_from.as_deref() {
-            adaptations_by_original.entry(orig.to_string()).or_default().push(idx_u32);
+        if let Some(orig) = t.adapted_from.as_ref() {
+            adaptations_by_original.entry(orig.clone()).or_default().push(idx_u32);
         }
         if !t.author.is_empty() {
             by_author.entry(t.author.clone()).or_default().push(idx_u32);
         }
-        if let Some(artist) = t.artist.as_deref() {
-            if !artist.is_empty() && artist != t.author {
-                by_author.entry(artist.to_string()).or_default().push(idx_u32);
+        if let Some(artist) = t.artist.as_ref() {
+            if !artist.is_empty() && artist != &t.author {
+                by_author.entry(artist.clone()).or_default().push(idx_u32);
             }
         }
         by_work_type.entry(t.work_type.clone()).or_default().push(idx_u32);
@@ -454,8 +467,9 @@ fn build_snapshot(
         let end = u32::try_from(search_haystack_data.len()).expect("카탈로그 검색 색인 u32 범위 초과");
         search_haystack_offsets.push(end);
     }
+    drop(interner);
     search_haystack_data.shrink_to_fit();
-    let mut available_platforms: Vec<String> = by_platform.keys().cloned().collect();
+    let mut available_platforms: Vec<InternedStr> = by_platform.keys().cloned().collect();
     available_platforms.sort();
     let title_platform_masks = if available_platforms.len() <= 64 {
         let slot_map: HashMap<&str, u32> = available_platforms
@@ -478,7 +492,7 @@ fn build_snapshot(
     } else {
         Vec::new()
     };
-    let mut active_tags: Vec<(String, usize)> = by_tag
+    let mut active_tags: Vec<(InternedStr, usize)> = by_tag
         .iter()
         .map(|(tag, idxs)| (tag.clone(), idxs.len()))
         .collect();
@@ -486,9 +500,17 @@ fn build_snapshot(
     let static_platform_coverage = Value::Object(
         by_platform
             .iter()
-            .map(|(plat, idxs)| (plat.clone(), json!(idxs.len())))
+            .map(|(plat, idxs)| (plat.to_string(), json!(idxs.len())))
             .collect(),
     );
+    let adaptations_by_original = compact_posting_map(adaptations_by_original);
+    let by_author = compact_posting_map(by_author);
+    let by_genre = compact_posting_map(by_genre);
+    let by_tag = compact_posting_map(by_tag);
+    let by_platform = compact_posting_map(by_platform);
+    let by_work_type = compact_posting_map(by_work_type);
+    let by_status = compact_posting_map(by_status);
+    let by_age = compact_posting_map(by_age);
 
     let sort_indices = |sort_key: &str| -> Vec<usize> {
         let mut idxs: Vec<usize> = (0..titles.len()).collect();
@@ -631,7 +653,7 @@ pub fn platform_coverage_indexed(snap: &CatalogSnapshot, indices: &[usize]) -> V
         let mut map = serde_json::Map::new();
         for (bit, plat) in snap.available_platforms.iter().enumerate() {
             if counts[bit] > 0 {
-                map.insert(plat.clone(), json!(counts[bit]));
+                map.insert(plat.to_string(), json!(counts[bit]));
             }
         }
         return Value::Object(map);
@@ -693,7 +715,7 @@ mod tests {
             assert_eq!(snap.by_rating, vec![0, 2, 1]);
             assert_eq!(snap.by_newest, vec![1, 2, 0]);
             assert_eq!(snap.by_title, vec![1, 0, 2]);
-            assert_eq!(snap.available_platforms, vec!["naver".to_string()]);
+            assert_eq!(snap.available_platforms, vec![InternedStr::new("naver")]);
             assert_eq!(snap.static_platform_coverage["naver"], json!(3));
             assert!(snap.search_haystack(1).contains("alpha"));
             assert!(!snap.search_haystack(0).contains("alpha"));

@@ -547,7 +547,7 @@ fn handle_websocket_upgrade_inner(
         }
     };
     if origin.is_https {
-        let err = ApiError::new(502, json!({ "code": "LEGACY_UPSTREAM_UNSUPPORTED_SCHEME" }));
+        let err = ApiError::code_only(502, "LEGACY_UPSTREAM_UNSUPPORTED_SCHEME");
         write_ws_api_error(&mut client_stream, req, err, ctx, config);
         return;
     }

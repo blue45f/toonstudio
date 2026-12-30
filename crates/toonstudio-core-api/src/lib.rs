@@ -3,7 +3,9 @@
 #![forbid(unsafe_code)]
 
 pub mod aes_gcm;
+mod api_error_responses;
 pub mod catalog_episodes;
+pub mod catalog_intern;
 pub mod catalog_query_cache;
 pub mod catalog_store;
 pub mod config;

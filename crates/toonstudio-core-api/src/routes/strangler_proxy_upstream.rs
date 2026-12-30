@@ -36,15 +36,12 @@ pub(super) struct UpstreamOrigin {
 impl UpstreamOrigin {
     pub fn parse(raw: &str) -> Result<Self, ApiError> {
         let url = Url::parse(raw.trim())
-            .map_err(|_| ApiError::new(502, json!({ "code": "LEGACY_UPSTREAM_INVALID_URL" })))?;
+            .map_err(|_| ApiError::code_only(502, "LEGACY_UPSTREAM_INVALID_URL"))?;
         let (is_https, default_port) = match url.scheme() {
             "http" => (false, 80),
             "https" => (true, 443),
             _ => {
-                return Err(ApiError::new(
-                    502,
-                    json!({ "code": "LEGACY_UPSTREAM_UNSUPPORTED_SCHEME" }),
-                ));
+                return Err(ApiError::code_only(502, "LEGACY_UPSTREAM_UNSUPPORTED_SCHEME"));
             }
         };
         if !url.username().is_empty()
@@ -53,16 +50,10 @@ impl UpstreamOrigin {
             || url.query().is_some()
             || url.fragment().is_some()
         {
-            return Err(ApiError::new(
-                502,
-                json!({ "code": "LEGACY_UPSTREAM_INVALID_URL" }),
-            ));
+            return Err(ApiError::code_only(502, "LEGACY_UPSTREAM_INVALID_URL"));
         }
         let Some(host_val) = url.host() else {
-            return Err(ApiError::new(
-                502,
-                json!({ "code": "LEGACY_UPSTREAM_INVALID_URL" }),
-            ));
+            return Err(ApiError::code_only(502, "LEGACY_UPSTREAM_INVALID_URL"));
         };
         let (host, authority_host) = match host_val {
             Host::Domain(dom) if !dom.is_empty() => {
@@ -71,15 +62,12 @@ impl UpstreamOrigin {
             Host::Ipv4(ip) => (UpstreamHost::Ip(IpAddr::V4(ip)), ip.to_string()),
             Host::Ipv6(ip) => (UpstreamHost::Ip(IpAddr::V6(ip)), format!("[{ip}]")),
             _ => {
-                return Err(ApiError::new(
-                    502,
-                    json!({ "code": "LEGACY_UPSTREAM_INVALID_URL" }),
-                ));
+                return Err(ApiError::code_only(502, "LEGACY_UPSTREAM_INVALID_URL"));
             }
         };
         let port = url
             .port_or_known_default()
-            .ok_or_else(|| ApiError::new(502, json!({ "code": "LEGACY_UPSTREAM_INVALID_URL" })))?;
+            .ok_or_else(|| ApiError::code_only(502, "LEGACY_UPSTREAM_INVALID_URL"))?;
         let host_header = if url.port().is_some() && port != default_port {
             format!("{authority_host}:{port}")
         } else {
@@ -99,10 +87,7 @@ impl UpstreamOrigin {
             UpstreamHost::Domain(dom) => (dom.as_str(), self.port)
                 .to_socket_addrs()
                 .map_err(|_| {
-                    ApiError::new(
-                        502,
-                        json!({ "code": "LEGACY_UPSTREAM_UNAVAILABLE", "retryable": true }),
-                    )
+                    ApiError::static_json(502, br#"{"code":"LEGACY_UPSTREAM_UNAVAILABLE","retryable":true}"#)
                 })?
                 .collect(),
         };
@@ -114,10 +99,7 @@ impl UpstreamOrigin {
                 return Ok(stream);
             }
         }
-        Err(ApiError::new(
-            502,
-            json!({ "code": "LEGACY_UPSTREAM_UNAVAILABLE", "retryable": true }),
-        ))
+        Err(ApiError::static_json(502, br#"{"code":"LEGACY_UPSTREAM_UNAVAILABLE","retryable":true}"#))
     }
 
     fn tls_server_name(&self) -> Result<ServerName<'static>, ApiError> {
@@ -125,7 +107,7 @@ impl UpstreamOrigin {
             UpstreamHost::Domain(dom) => ServerName::try_from(dom.clone()),
             UpstreamHost::Ip(ip) => Ok(ServerName::from(*ip)),
         }
-        .map_err(|_| ApiError::new(502, json!({ "code": "LEGACY_UPSTREAM_INVALID_URL" })))
+        .map_err(|_| ApiError::code_only(502, "LEGACY_UPSTREAM_INVALID_URL"))
     }
 }
 fn shared_tls_config() -> Result<&'static Arc<ClientConfig>, ApiError> {
@@ -153,10 +135,7 @@ impl UpstreamStream {
         let tls_cfg = shared_tls_config()?;
         let server_name = origin.tls_server_name()?;
         let mut conn = ClientConnection::new(Arc::clone(tls_cfg), server_name).map_err(|_| {
-            ApiError::new(
-                502,
-                json!({ "code": "LEGACY_UPSTREAM_UNAVAILABLE", "retryable": true }),
-            )
+            ApiError::static_json(502, br#"{"code":"LEGACY_UPSTREAM_UNAVAILABLE","retryable":true}"#)
         })?;
         while conn.is_handshaking() {
             let mut sock_ref = &tcp;
@@ -301,10 +280,7 @@ fn parse_upstream_head_block(raw_block: &[u8], raw_head: Bytes) -> Result<Upstre
         return Err(invalid_upstream_err());
     }
     if content_length.is_some_and(|n| n > MAX_UPSTREAM_RESPONSE_BYTES) {
-        return Err(ApiError::new(
-            502,
-            json!({ "code": "LEGACY_UPSTREAM_RESPONSE_TOO_LARGE", "retryable": false }),
-        ));
+        return Err(ApiError::static_json(502, br#"{"code":"LEGACY_UPSTREAM_RESPONSE_TOO_LARGE","retryable":false}"#));
     }
     Ok(UpstreamHead {
         status,
@@ -411,10 +387,7 @@ fn read_chunked_stream_body<R: Read>(
             .checked_add(size)
             .is_none_or(|n| n > MAX_UPSTREAM_RESPONSE_BYTES)
         {
-            return Err(ApiError::new(
-                502,
-                json!({ "code": "LEGACY_UPSTREAM_RESPONSE_TOO_LARGE", "retryable": false }),
-            ));
+            return Err(ApiError::static_json(502, br#"{"code":"LEGACY_UPSTREAM_RESPONSE_TOO_LARGE","retryable":false}"#));
         }
         let need = size.checked_add(2).ok_or_else(bad_chunk)?;
         while buf.len() < need {
@@ -456,10 +429,7 @@ pub(super) fn read_upstream_body<R: Read>(
     }
     while read_more_upstream(stream, buf)? > 0 {
         if buf.len() > MAX_UPSTREAM_RESPONSE_BYTES {
-            return Err(ApiError::new(
-                502,
-                json!({ "code": "LEGACY_UPSTREAM_RESPONSE_TOO_LARGE", "retryable": false }),
-            ));
+            return Err(ApiError::static_json(502, br#"{"code":"LEGACY_UPSTREAM_RESPONSE_TOO_LARGE","retryable":false}"#));
         }
     }
     Ok(buf.split().freeze())

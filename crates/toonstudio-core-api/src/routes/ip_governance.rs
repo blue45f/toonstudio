@@ -367,7 +367,7 @@ fn map_pg_rw_error(err: PgRwError) -> ApiError {
         PgRwError::NotFound(m) => ApiError::not_found(&m),
         PgRwError::BadRequest(m) => ApiError::bad_request(&m),
         PgRwError::Conflict { code, message, details } => ApiError::conflict(code.as_deref().unwrap_or("CONFLICT"), &message, details),
-        PgRwError::RateLimited(m) => ApiError::new(429, json!({ "statusCode": 429, "error": "Too Many Requests", "code": "RATE_LIMITED", "message": m })),
+        PgRwError::RateLimited(m) => ApiError::rate_limited(m),
         PgRwError::Unavailable(msg) => { log_pg_rw_error("unavailable", &msg); database_unavailable_503(CAPABILITY) }
         PgRwError::InvalidConfig(msg) => { log_pg_rw_error("invalid_config", &msg); database_unavailable_503(CAPABILITY) }
     }

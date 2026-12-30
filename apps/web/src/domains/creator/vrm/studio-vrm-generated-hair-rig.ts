@@ -114,7 +114,7 @@ export function planHairRig(
   rig: StudioVrmRig,
   state: AvatarForgeState,
   parts: readonly AvatarForgeHairPart[],
-  meshVersion: StudioVrmGeneratedMeshVersion, scalpFit: boolean,
+  meshVersion: StudioVrmGeneratedMeshVersion, scalpFit: boolean, portrait = false,
 ): { readonly inputs: readonly GeneratedHairInput[]; readonly hairRig: StudioVrmHairRig | null; readonly hairAutoRig: StudioVrmHairRig | null } {
   // 조형 배율을 입히기 전에 메시와 체인 조인트가 같은 중심선을 공유하게 한다.
   const cap = scalpFit && meshVersion === 2 && parts.some(part => part.role === "braid") && parts.find(part => part.role === "cap");
@@ -124,7 +124,7 @@ export function planHairRig(
     const planned = hairPartTransform(part, rig.head);
     const knot = scalpFit ? seatGeneratedHairKnot(part, planned, rig.head) : undefined;
     const transform = braids?.get(part.id) ?? knot ?? fitHairPartToSkull(part, planned, rig.head, state.hair.fringe);
-    const lock = meshVersion === 2 ? fitStudioVrmGeneratedHairLock(part, transform, rig.head, scalpFit) : undefined;
+    const lock = meshVersion === 2 ? fitStudioVrmGeneratedHairLock(part, transform, rig.head, scalpFit, portrait) : undefined;
     return lock ? { part, transform, lock, spine: lock.spineAt } : { part, transform };
   });
   if (meshVersion === 2) {

@@ -311,29 +311,13 @@ fn take_client_budget(
     let key: String = client_ip.chars().take(100).collect();
     if let Some((_, count)) = guard.clients.get_mut(&key) {
         if *count >= CLIENT_LIMIT {
-            return Err(ApiError::new(
-                429,
-                json!({
-                    "statusCode": 429,
-                    "error": "Too Many Requests",
-                    "code": "RATE_LIMITED",
-                    "message": "요청이 많아요. 1분 후 다시 검색하세요.",
-                }),
-            ));
+            return Err(ApiError::rate_limited("요청이 많아요. 1분 후 다시 검색하세요."));
         }
         *count += 1;
         return Ok(());
     }
     if guard.clients.len() >= 500 {
-        return Err(ApiError::new(
-            429,
-            json!({
-                "statusCode": 429,
-                "error": "Too Many Requests",
-                "code": "RATE_LIMITED",
-                "message": "검색이 혼잡해요. 잠시 후 다시 검색하세요.",
-            }),
-        ));
+        return Err(ApiError::rate_limited("검색이 혼잡해요. 잠시 후 다시 검색하세요."));
     }
     guard
         .clients

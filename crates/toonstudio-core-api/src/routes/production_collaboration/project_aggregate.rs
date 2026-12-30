@@ -76,7 +76,7 @@ pub fn fail_issues(message: &str, issues: Vec<String>) -> Result<(), ApiError> {
 }
 
 pub fn conflict_msg(message: &str) -> ApiError {
-    ApiError::new(409, json!({ "statusCode": 409, "error": "Conflict", "message": message }))
+    ApiError::conflict_message(message)
 }
 
 pub fn conflict_extra(message: &str, key: &str, val: Value) -> ApiError {
@@ -89,7 +89,7 @@ pub fn conflict_extra(message: &str, key: &str, val: Value) -> ApiError {
 }
 
 pub fn too_many_requests(message: &str) -> ApiError {
-    ApiError::new(429, json!({ "statusCode": 429, "error": "Too Many Requests", "message": message }))
+    ApiError::too_many_requests(message)
 }
 
 // --- 경량 JSON 필드 접근기 ---

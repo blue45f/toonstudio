@@ -146,7 +146,7 @@ fn require_org_manager(
     let read_membership = || -> Result<(Option<String>, i64), ApiError> {
         let guard = ledger_mutex
             .lock()
-            .map_err(|_| ApiError::new(500, json!({ "error": "Organization state poisoned" })))?;
+            .map_err(|_| ApiError::state_poisoned("Organization state poisoned"))?;
         let role = guard.org_members.get(&format!("{org_id}:{}", principal.user_id)).map(|m| m.role.clone());
         let rev = guard.organizations.get(org_id).map(|o| o.revision).unwrap_or(0);
         Ok((role, rev))
@@ -248,7 +248,7 @@ fn create_provider(
         client_id = Some(cid);
         secret_ct = Some(
             encrypt_client_secret(&csec, &key)
-                .map_err(|_| ApiError::new(503, json!({ "error": "시크릿 암호화에 실패했어요." })))?,
+                .map_err(|_| ApiError::error_message(503, "시크릿 암호화에 실패했어요."))?,
         );
         norm_issuer
     } else {
@@ -364,7 +364,7 @@ fn update_provider(
             let key = require_encryption_key()?;
             updated.client_secret_ciphertext = Some(
                 encrypt_client_secret(&csec, &key)
-                    .map_err(|_| ApiError::new(503, json!({ "error": "시크릿 암호화에 실패했어요." })))?,
+                    .map_err(|_| ApiError::error_message(503, "시크릿 암호화에 실패했어요."))?,
             );
         }
     } else {
@@ -424,7 +424,7 @@ fn delete_provider(
     guard.sso_accounts.retain(|(prov, _), _| prov != &account_key);
     guard.providers.remove(provider_id);
     guard.append_audit(org_id, &actor_id, "organization.sso.provider-deleted", provider_id, org_rev, &now_iso);
-    Ok(private_json(200, &json!({ "deleted": true })))
+    Ok(private_json(200, &crate::http_types::json_deleted(true)))
 }
 
 fn get_saml_sp_metadata(
@@ -457,7 +457,7 @@ fn get_saml_sp_metadata(
         };
         let key = require_encryption_key()?;
         let priv_pem = decrypt_sp_signing_private_key(ct, &key)
-            .map_err(|_| ApiError::new(503, json!({ "error": "SP 서명 개인키를 복호화하지 못했어요." })))?;
+            .map_err(|_| ApiError::error_message(503, "SP 서명 개인키를 복호화하지 못했어요."))?;
         if !verify_sp_signing_key_pair(&priv_pem, cert) {
             return Err(ApiError::not_found("SAML 제공자를 찾을 수 없어요."));
         }
@@ -605,7 +605,7 @@ fn resolve_saml_signing(
         let enc_key = require_encryption_key()?;
         signing_private_key_ciphertext = Some(
             encrypt_sp_signing_private_key(&pk, &enc_key)
-                .map_err(|_| ApiError::new(503, json!({ "error": "SP 서명 개인키 암호화에 실패했어요." })))?,
+                .map_err(|_| ApiError::error_message(503, "SP 서명 개인키 암호화에 실패했어요."))?,
         );
         signing_certificate = Some(cert);
     }
@@ -653,8 +653,8 @@ fn opt_raw_bounded(raw: Option<&str>, min: usize, max: usize) -> Result<Option<S
     Ok(Some(s.to_string()))
 }
 fn conflict(message: &str) -> ApiError {
-    ApiError::new(409, json!({ "statusCode": 409, "error": "Conflict", "message": message }))
+    ApiError::conflict_message(message)
 }
 fn poisoned_err() -> ApiError {
-    ApiError::new(500, json!({ "error": "SSO state poisoned" }))
+    ApiError::state_poisoned("SSO state poisoned")
 }

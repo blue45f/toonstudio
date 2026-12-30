@@ -4,6 +4,7 @@ import { studioMediaBlobSha256 } from "../media-provenance/studio-media-provenan
 import { parseStudioUploadImageDimensions } from "../studio-upload-image-safety";
 import { generatedVideoMime } from "./generated-video-media";
 import { motionResourceIdSchema, type MotionAssetKind, type MotionOperation } from "./motion-production-contract";
+import { readStudioArtifactBytes, withStudioArtifactDeadline } from "./studio-artifact-download";
 
 const taskId = motionResourceIdSchema;
 const receiptSchema = z.object({ id: taskId, kind: z.enum(["video", "image"]), traceId: z.string().max(80).optional(), credits: z.number().nonnegative().optional() }).strict();
@@ -148,31 +149,23 @@ export async function validateMotionArtifact(blob: Blob, kind: MotionAssetKind, 
 }
 export async function downloadMotionArtifact(id: string, kind: MotionAssetKind, key: string, signal: AbortSignal): Promise<Blob> {
   taskId.parse(id);
-  const response = await api.raw.post(apiPath("/studio-ai/motion/artifacts/" + id + "?kind=" + kind), {
-    json: {}, headers: headers(key), signal, timeout: 90_000, retry: 0,
-  });
-  const mime = (response.headers.get("content-type") ?? "").split(";")[0];
-  const expectedHash = response.headers.get("x-content-sha256");
-  const expectedLength = Number(response.headers.get("content-length"));
-  if (!expectedHash || !/^[a-f0-9]{64}$/u.test(expectedHash) || !Number.isSafeInteger(expectedLength)
-    || expectedLength < 1 || expectedLength > 64 * 1024 * 1024 || !response.body) {
-    await response.body?.cancel(); throw new Error("결과 파일의 검증 정보를 확인하지 못했어요.");
-  }
-  const reader = response.body.getReader(); const chunks: Uint8Array<ArrayBuffer>[] = []; let size = 0;
-  try {
-    for (;;) {
-      if (signal.aborted) throw new DOMException("Aborted", "AbortError");
-      const next = await reader.read(); if (next.done) break;
-      size += next.value.byteLength;
-      if (size > expectedLength || size > 64 * 1024 * 1024) throw new Error("결과 파일이 용량 한도를 넘었어요.");
-      chunks.push(Uint8Array.from(next.value));
+  return withStudioArtifactDeadline(signal, 90_000, async (downloadSignal) => {
+    const response = await api.raw.post(apiPath("/studio-ai/motion/artifacts/" + id + "?kind=" + kind), {
+      json: {}, headers: headers(key), signal: downloadSignal, timeout: 90_000, retry: 0,
+    });
+    const mime = (response.headers.get("content-type") ?? "").split(";")[0];
+    const expectedHash = response.headers.get("x-content-sha256");
+    const expectedLength = Number(response.headers.get("content-length"));
+    if (!expectedHash || !/^[a-f0-9]{64}$/u.test(expectedHash) || !Number.isSafeInteger(expectedLength)
+      || expectedLength < 1 || expectedLength > 64 * 1024 * 1024 || !response.body) {
+      void response.body?.cancel().catch(() => {});
+      throw new Error("결과 파일의 검증 정보를 확인하지 못했어요.");
     }
-  } catch (cause) { await reader.cancel(); throw cause; }
-  finally { reader.releaseLock(); }
-  if (size !== expectedLength) throw new Error("결과 파일이 끝까지 전송되지 않았어요.");
-  const blob = new Blob(chunks, { type: mime });
-  await validateMotionArtifact(blob, kind, signal);
-  if (await studioMediaBlobSha256(blob, signal) !== expectedHash) throw new Error("전송된 결과 원본의 해시가 달라요.");
-  return blob;
+    const { chunks, size } = await readStudioArtifactBytes(response.body, downloadSignal, expectedLength, "결과 파일이 용량 한도를 넘었어요.");
+    if (size !== expectedLength) throw new Error("결과 파일이 끝까지 전송되지 않았어요.");
+    const blob = new Blob(chunks, { type: mime });
+    await validateMotionArtifact(blob, kind, downloadSignal);
+    if (await studioMediaBlobSha256(blob, downloadSignal) !== expectedHash) throw new Error("전송된 결과 원본의 해시가 달라요.");
+    return blob;
+  });
 }
-

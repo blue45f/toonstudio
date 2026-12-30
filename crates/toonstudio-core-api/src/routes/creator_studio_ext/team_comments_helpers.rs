@@ -379,14 +379,7 @@ pub(super) fn check_replay(
         return Ok(None);
     };
     if receipt.operation != operation || receipt.request_hash != request_hash {
-        return Err(ApiError::new(
-            409,
-            json!({
-                "statusCode": 409,
-                "error": "Conflict",
-                "message": "같은 댓글 요청 식별자가 다른 내용에 이미 사용됐어요. 새 요청으로 다시 시도해 주세요.",
-            }),
-        ));
+        return Err(ApiError::conflict_message("같은 댓글 요청 식별자가 다른 내용에 이미 사용됐어요. 새 요청으로 다시 시도해 주세요."));
     }
     Ok(Some(receipt.response.clone()))
 }

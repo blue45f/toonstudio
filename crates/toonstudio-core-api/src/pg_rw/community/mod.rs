@@ -285,7 +285,7 @@ pub fn parse_json_string_array(raw: &str) -> Vec<String> {
 pub fn decode_json_object_text(raw: &str) -> Value {
     match serde_json::from_str::<Value>(raw) {
         Ok(val @ Value::Object(_)) => val,
-        _ => json!({}),
+        _ => crate::http_types::json_empty_object(),
     }
 }
 

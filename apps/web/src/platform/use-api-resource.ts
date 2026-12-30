@@ -1,4 +1,4 @@
-import { isHTTPError } from "ky";
+import { isHTTPError } from "@/platform/http-client";
 import { useEffect, useState } from "react";
 
 import { api, httpStatus, publicCatalog, READ_RETRY, toAppApiError } from "@/platform/api";

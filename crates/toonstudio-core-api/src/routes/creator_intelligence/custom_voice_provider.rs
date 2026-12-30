@@ -37,14 +37,7 @@ pub(super) fn custom_voice_error(status: u16, code: &str, message: &str) -> ApiE
 }
 
 pub(super) fn provider_503() -> ApiError {
-    ApiError::new(
-        503,
-        json!({
-            "statusCode": 503,
-            "error": "Service Unavailable",
-            "message": "복제 음성의 저장소 또는 공급자 응답을 확인하지 못했습니다. 자동으로 다시 요청하지 않았습니다.",
-        }),
-    )
+    ApiError::service_unavailable_message("복제 음성의 저장소 또는 공급자 응답을 확인하지 못했습니다. 자동으로 다시 요청하지 않았습니다.")
 }
 
 pub(super) fn valid_provider_voice_id(id: &str) -> bool {

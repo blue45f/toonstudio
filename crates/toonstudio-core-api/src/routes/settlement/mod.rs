@@ -445,10 +445,7 @@ pub(super) fn handle(
         return Err(ApiError::forbidden("관리자 권한이 필요해요."));
     }
     if admin && req.method == Post && actor.role != "admin" {
-        return Err(ApiError::new(
-            403,
-            json!({"error":"이 고위험 변경은 관리자만 실행할 수 있어요."}),
-        ));
+        return Err(ApiError::error_message(403, "이 고위험 변경은 관리자만 실행할 수 있어요."));
     }
     if !state.storage.is_ready() {
         return Err(unavailable());
@@ -571,24 +568,24 @@ mod release_tests {
         r1.transition("admin-hold", "hold", json!({ "reason": "정산 검토" })).expect("hold");
         assert_eq!(r1.header.status, "on_hold");
         assert_eq!(r1.header.reviewed_by.as_deref(), Some("admin-hold"));
-        r1.transition("admin-rel", "release", json!({})).expect("release");
+        r1.transition("admin-rel", "release", crate::http_types::json_empty_object()).expect("release");
         assert_eq!(r1.header.status, "pending");
         assert_eq!(r1.header.reviewed_by, None);
         assert_eq!(r1.header.admin_note, "");
 
         // 2) Requested -> return -> hold -> release (no note): preserves original returner & note.
         let mut r2 = sample_record();
-        r2.transition("seller-1", "request", json!({})).expect("req");
+        r2.transition("seller-1", "request", crate::http_types::json_empty_object()).expect("req");
         r2.transition("admin-ret", "return", json!({ "note": "계좌 보완 필요" })).expect("ret");
         r2.transition("admin-hold", "hold", json!({ "reason": "이슈 확인" })).expect("hold");
-        r2.transition("admin-rel", "release", json!({})).expect("release");
+        r2.transition("admin-rel", "release", crate::http_types::json_empty_object()).expect("release");
         assert_eq!(r2.header.status, "pending");
         assert_eq!(r2.header.reviewed_by.as_deref(), Some("admin-ret"));
         assert_eq!(r2.header.admin_note, "계좌 보완 필요");
 
         // 3) Requested -> hold -> release (with non-empty note): persists note without setting reviewed_by.
         let mut r3 = sample_record();
-        r3.transition("seller-1", "request", json!({})).expect("req");
+        r3.transition("seller-1", "request", crate::http_types::json_empty_object()).expect("req");
         r3.transition("admin-hold", "hold", json!({ "reason": "세무 확인" })).expect("hold");
         r3.transition("admin-rel", "release", json!({ "note": "확인 완료, 진행 가능" })).expect("release");
         assert_eq!(r3.header.status, "requested");
@@ -597,7 +594,7 @@ mod release_tests {
 
         // 4) Approved -> hold -> release (with non-empty note): persists note and restores approver.
         let mut r4 = sample_record();
-        r4.transition("seller-1", "request", json!({})).expect("req");
+        r4.transition("seller-1", "request", crate::http_types::json_empty_object()).expect("req");
         r4.transition("admin-app", "approve", json!({ "note": "승인 메모" })).expect("approve");
         r4.transition("admin-hold", "hold", json!({ "reason": "은행 점검" })).expect("hold");
         r4.transition("admin-rel", "release", json!({ "note": "점검 종료 해제" })).expect("release");

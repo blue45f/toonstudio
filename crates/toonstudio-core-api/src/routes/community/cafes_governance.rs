@@ -446,7 +446,7 @@ pub(super) fn handle_archive_cafe(
                     action: "community-archived",
                     target_user_id: None,
                     target_post_id: None,
-                    metadata: json!({}),
+                    metadata: crate::http_types::json_empty_object(),
                 },
                 now_ms,
             );

@@ -309,7 +309,7 @@ impl Ecosystem {
         let Some(body) = body else {
             if let Some(i) = index {
                 self.books.remove(i);
-                return Ok(json!({"deleted":true}));
+                return Ok(crate::http_types::json_deleted(true));
             }
             let items: Vec<_> = self
                 .books

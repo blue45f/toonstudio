@@ -107,7 +107,7 @@ pub fn provision_draft_room(
     }
     let work_id = random_uuid_v4();
     let empty_arr = json!([]);
-    let empty_obj = json!({});
+    let empty_obj = crate::http_types::json_empty_object();
     let baseline_snap = json!({
         "titleId": Value::Null, "title": title, "description": "", "cover": "",
         "tags": [], "format": "cuttoon", "pages": [], "doc": {}, "status": "draft",

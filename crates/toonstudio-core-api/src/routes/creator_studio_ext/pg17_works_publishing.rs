@@ -152,7 +152,7 @@ pub(super) fn unpublish_work(
     };
     let _ = pg_works::update_work_with_revision_checked(pool, actor, id, Some(expected_rev), patch)
         .map_err(map_pg_rw_err)?;
-    Ok(clean_json_resp(200, json!({ "ok": true })))
+    Ok(clean_json_resp(200, crate::http_types::json_ok()))
 }
 
 pub(super) fn save_external_pub(

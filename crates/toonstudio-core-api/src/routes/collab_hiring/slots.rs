@@ -246,7 +246,7 @@ fn set_slot_state(
         }
         invalidate_automation_for_slot(ws, &slot_id, now);
         expire_hiring_holds(ws, &post_id, now);
-        Ok(json!({ "ok": true }))
+        Ok(crate::http_types::json_ok())
     })?;
     Ok(HttpResponse::json(200, &out))
 }

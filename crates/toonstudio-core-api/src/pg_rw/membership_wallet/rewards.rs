@@ -539,7 +539,7 @@ pub fn revoke_team_quota(pool: &PgRwPool, owner_user_id: &str, allocation_id: &s
             let released = if q.status == "active" { q.remaining_credits } else { 0 };
             q.remaining_credits = 0; q.status = "revoked".into();
             if q.revoked_at.is_none() { q.revoked_at = Some(now_iso); }
-            let mut val = serde_json::to_value(&*q).unwrap_or_else(|_| json!({}));
+            let mut val = serde_json::to_value(&*q).unwrap_or_else(|_| crate::http_types::json_empty_object());
             if let Some(obj) = val.as_object_mut() { obj.insert("releasedCredits".into(), json!(released)); }
             Ok((val, q.assistant_user_id.clone(), released))
         }).await?;

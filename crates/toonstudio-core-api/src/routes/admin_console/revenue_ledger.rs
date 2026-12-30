@@ -197,7 +197,7 @@ pub(super) fn get_revenue_value(
             let metadata = if ev.metadata.is_object() {
                 ev.metadata.clone()
             } else {
-                json!({})
+                crate::http_types::json_empty_object()
             };
             json!({
                 "id": ev.id,

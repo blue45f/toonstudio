@@ -20,7 +20,7 @@ pub(crate) fn list_releases(
     let guard = state
         .inner
         .read()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let w = guard
         .works
         .get(id)
@@ -45,7 +45,7 @@ pub(crate) fn create_release(
     let mut guard = state
         .inner
         .write()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let w = guard
         .works
         .get(id)
@@ -93,7 +93,7 @@ pub(crate) fn decide_release(
     let mut guard = state
         .inner
         .write()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let owner = guard
         .works
         .get(id)
@@ -130,7 +130,7 @@ pub(crate) fn publish_release(
 ) -> Result<HttpResponse, ApiError> {
     let actor = require_user(ctx)?;
     let body = if req.body.is_empty() {
-        json!({})
+        crate::http_types::json_empty_object()
     } else {
         parse_json(req)?
     };
@@ -141,7 +141,7 @@ pub(crate) fn publish_release(
     let mut guard = state
         .inner
         .write()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let w = guard
         .works
         .get(id)
@@ -188,7 +188,7 @@ pub(crate) fn unpublish_work(
     let mut guard = state
         .inner
         .write()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let w = guard
         .works
         .get(id)
@@ -202,7 +202,7 @@ pub(crate) fn unpublish_work(
         work_mut.visibility = "private".to_string();
         work_mut.updated_at = format_iso8601_utc(unix_timestamp_ms());
     }
-    Ok(no_store_json(200, &json!({ "ok": true })))
+    Ok(no_store_json(200, &crate::http_types::json_ok()))
 }
 
 pub(crate) fn cancel_scheduled_pub(
@@ -214,7 +214,7 @@ pub(crate) fn cancel_scheduled_pub(
     let mut guard = state
         .inner
         .write()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let w = guard
         .works
         .get(id)
@@ -226,7 +226,7 @@ pub(crate) fn cancel_scheduled_pub(
     if let Some(work_mut) = guard.works.get_mut(id) {
         work_mut.scheduled_publish_at = None;
     }
-    Ok(no_store_json(200, &json!({ "ok": true })))
+    Ok(no_store_json(200, &crate::http_types::json_ok()))
 }
 
 pub(crate) fn list_external_pubs(
@@ -237,7 +237,7 @@ pub(crate) fn list_external_pubs(
     let guard = state
         .inner
         .read()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let w = guard
         .works
         .get(id)
@@ -276,7 +276,7 @@ pub(crate) fn save_external_pub(
     let mut guard = state
         .inner
         .write()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let w = guard
         .works
         .get(id)
@@ -310,7 +310,7 @@ pub(crate) fn delete_external_pub(
     let mut guard = state
         .inner
         .write()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let w = guard
         .works
         .get(id)
@@ -322,7 +322,7 @@ pub(crate) fn delete_external_pub(
     if let Some(list) = guard.external_pubs.get_mut(id) {
         list.retain(|p| p.id != pid);
     }
-    Ok(no_store_json(200, &json!({ "ok": true })))
+    Ok(no_store_json(200, &crate::http_types::json_ok()))
 }
 
 pub(crate) fn provision_draft_room(
@@ -332,7 +332,7 @@ pub(crate) fn provision_draft_room(
 ) -> Result<HttpResponse, ApiError> {
     let actor = require_user(ctx)?;
     let body = if req.body.is_empty() {
-        json!({})
+        crate::http_types::json_empty_object()
     } else {
         parse_json(req)?
     };
@@ -345,7 +345,7 @@ pub(crate) fn provision_draft_room(
             .map(str::to_string)
             .unwrap_or_else(|| format!("wrk_{}", random_uuid_v4())),
         owner_id: actor.to_string(),
-        snapshot: body.get("snapshot").cloned().unwrap_or_else(|| json!({})),
+        snapshot: body.get("snapshot").cloned().unwrap_or_else(crate::http_types::json_empty_object),
         promoted_revision: None,
         created_at: format_iso8601_utc(now_ms),
         expires_at: format_iso8601_utc(now_ms + 24 * 60 * 60 * 1_000),
@@ -353,7 +353,7 @@ pub(crate) fn provision_draft_room(
     let mut guard = state
         .inner
         .write()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     if guard.trash.contains_key(&rec.work_id) {
         return Err(ApiError::not_found("작품을 찾을 수 없어요."));
     }
@@ -377,14 +377,14 @@ pub(crate) fn promote_draft_room(
 ) -> Result<HttpResponse, ApiError> {
     let actor = require_user(ctx)?;
     let body = if req.body.is_empty() {
-        json!({})
+        crate::http_types::json_empty_object()
     } else {
         parse_json(req)?
     };
     let mut guard = state
         .inner
         .write()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let mut room = guard
         .draft_rooms
         .get(room_id)

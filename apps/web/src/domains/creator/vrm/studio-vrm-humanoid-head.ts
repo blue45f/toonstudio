@@ -14,6 +14,7 @@ export type StudioVrmGeneratedMeshVersion = 1 | typeof STUDIO_VRM_GENERATED_MESH
 export type StudioVrmHeadSurface = {
   readonly fit: StudioVrmRigHeadFit;
   readonly version: StudioVrmGeneratedMeshVersion;
+  readonly webtoon?: boolean;
   /** 아래 절반 세로 신장(턱 길이). */
   readonly chin: number;
   /** 광대 볼륨 0~1. */
@@ -24,10 +25,12 @@ export function headSurface(
   rig: StudioVrmRig,
   state: AvatarForgeState,
   version: StudioVrmGeneratedMeshVersion = STUDIO_VRM_GENERATED_MESH_VERSION,
+  webtoon = false,
 ): StudioVrmHeadSurface {
   return {
     fit: rig.head,
     version,
+    webtoon,
     chin: meshClamp(state.face.chinLength, 0.8, 1.25),
     cheek: meshClamp(state.face.cheekVolume, 0, 1),
   };
@@ -46,6 +49,14 @@ function headLatitudeShape(
 ): { narrow: number; cheekGain: number; stretch: number } {
   const lower = meshClamp(-cosTheta, 0, 1);
   const cheekFalloff = Math.exp(-(((cosTheta + 0.18) / 0.34) ** 2));
+  if (surface.webtoon) {
+    // Keep cheek volume through the mid-face, then turn into the jaw below the nose.
+    return {
+      narrow: 1 - (0.385 - 0.12 * surface.cheek) * lower ** 2.35,
+      cheekGain: 1 + (0.015 + surface.cheek * 0.059) * cheekFalloff,
+      stretch: cosTheta < 0 ? surface.chin : 1,
+    };
+  }
   return {
     narrow: 1 - 0.42 * lower ** 1.45,
     cheekGain: 1 + surface.cheek * 0.13 * cheekFalloff,
@@ -132,6 +143,12 @@ function subdivideTurns(count: number, splitAt: (middle: number) => number): num
   return [...turns, 1];
 }
 
+// Reserve the extra samples for the eyes, nose and lip line, away from the covered rear of the skull.
+const COMIC_LATITUDES = subdivideTurns(18, (turn) => turn > 0.46 && turn < 0.75 ? 2 : 1);
+const COMIC_LONGITUDES = subdivideTurns(24, (turn) => {
+  const front = Math.abs(turn - 0.25);
+  return front < 0.043 ? 3 : front < 0.118 ? 2 : 1;
+});
 const LEGACY_LATITUDES = subdivideTurns(22, () => 1);
 const LEGACY_LONGITUDES = subdivideTurns(30, () => 1);
 // 코와 입이 있는 범위의 단면만 세분해 정면 중앙의 굴곡과 표정 패치를 함께 지지한다.
@@ -150,9 +167,10 @@ const PORTRAIT_LONGITUDES = subdivideTurns(30, (turn) => {
  * 얼굴 비율(headWidth/Height/Depth)은 여기서 굽지 않는다. 머리 **노드 스케일**로 들어가므로
  * 이중 적용이 된다(리그 파일의 바인드 규약 참고).
  */
-export function buildHead(builder: SurfaceBuilder, rig: StudioVrmRig, surface: StudioVrmHeadSurface, uv: MeshUvRect): void {
-  const latitudes = surface.version === 1 ? LEGACY_LATITUDES : PORTRAIT_LATITUDES;
-  const longitudes = surface.version === 1 ? LEGACY_LONGITUDES : PORTRAIT_LONGITUDES;
+export function buildHead(builder: SurfaceBuilder, rig: StudioVrmRig, surface: StudioVrmHeadSurface, uv: MeshUvRect, compact = false): void {
+  const latitudes = compact ? COMIC_LATITUDES : surface.version === 1 ? LEGACY_LATITUDES : PORTRAIT_LATITUDES;
+  const longitudes = compact ? COMIC_LONGITUDES : surface.version === 1 ? LEGACY_LONGITUDES : PORTRAIT_LONGITUDES;
+  const earDepth = compact ? 0.025 : 0.11;
   const head = rig.head;
   const skin = studioVrmSkinOnly(rig, "head");
   const [u0, v0, u1, v1] = uv;
@@ -165,12 +183,16 @@ export function buildHead(builder: SurfaceBuilder, rig: StudioVrmRig, surface: S
     const { narrow, cheekGain, stretch } = headLatitudeShape(surface, cosTheta);
     const line: number[] = [];
     for (const longitude of longitudes) {
-      const phi = longitude * Math.PI * 2;
+      if (compact && (latitude === 0 || latitude === 1) && line.length > 0) {
+        line.push(line[0]);
+        continue;
+      }
+      const phi = compact && longitude === 1 ? 0 : longitude * Math.PI * 2;
       const x = -Math.cos(phi) * sinTheta;
       const z = Math.sin(phi) * sinTheta;
 
       const earRelief = Math.abs(x) > 0.88 && Math.abs(z) < 0.24 && cosTheta > -0.24 && cosTheta < 0.14
-        ? 1 + 0.11 * (1 - Math.abs(z) / 0.24) * (1 - Math.abs(cosTheta + 0.05) / 0.19) : 1;
+        ? 1 + earDepth * (1 - Math.abs(z) / 0.24) * (1 - Math.abs(cosTheta + 0.05) / 0.19) : 1;
       line.push(
         builder.vertex([
           head.center[0] + head.radiusX * x * narrow * cheekGain * earRelief,

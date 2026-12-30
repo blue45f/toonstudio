@@ -175,14 +175,7 @@ fn handle_referral_claim(
                     && l.source_key == invitee_source_key
             });
         if already {
-            return Err(ApiError::new(
-                409,
-                json!({
-                    "statusCode": 409,
-                    "error": "Conflict",
-                    "message": "이미 동료 초대 보너스를 수령한 계정이에요.",
-                }),
-            ));
+            return Err(ApiError::conflict_message("이미 동료 초대 보너스를 수령한 계정이에요."));
         }
 
         let (_, month_start, month_end) = kst_month_bounds(now_ms);
@@ -199,14 +192,7 @@ fn handle_referral_claim(
             .fold(0_u64, u64::saturating_add);
         let total_needed = REFERRAL_BONUS_CREDITS * 2;
         if monthly_pool.saturating_add(total_needed) > MONTHLY_ACTIVITY_CREDIT_POOL_CAP {
-            return Err(ApiError::new(
-                409,
-                json!({
-                    "statusCode": 409,
-                    "error": "Conflict",
-                    "message": "이번 달 무상 보너스 크레딧 발행 한도가 모두 소진됐어요.",
-                }),
-            ));
+            return Err(ApiError::conflict_message("이번 달 무상 보너스 크레딧 발행 한도가 모두 소진됐어요."));
         }
 
         let expires_at_ms = activity_reward_expiry_ms(now_ms);

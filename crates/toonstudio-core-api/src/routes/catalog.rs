@@ -219,7 +219,7 @@ fn list_titles(
         let mut items: Vec<&CatalogTitle> = if !ids.is_empty() {
             let mut seen = BTreeSet::new();
             ids.iter()
-                .filter_map(|id| snap.by_id.get(id).and_then(|&idx| snap.titles.get(idx)))
+                .filter_map(|id| snap.by_id.get(id.as_str()).and_then(|&idx| snap.titles.get(idx)))
                 .filter(|t| seen.insert(t.id.as_str()))
                 .take(limit)
                 .collect()

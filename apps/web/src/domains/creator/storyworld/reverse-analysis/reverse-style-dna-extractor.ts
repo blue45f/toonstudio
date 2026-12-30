@@ -73,7 +73,7 @@ function extractEndingToken(sentence: string): string | null {
   return `~${tail}`;
 }
 
-function detectCliffhangerKind(lines: readonly ParsedEpisodeLine[]): CliffhangerKind {
+export function detectCliffhangerKind(lines: readonly ParsedEpisodeLine[]): CliffhangerKind {
   const contentLines = lines.filter((line) => line.kind !== "blank" && line.kind !== "header");
   const tailText = contentLines.slice(-2).map((line) => line.rawText).join(" ");
   if (!tailText.trim()) return "calm-close";

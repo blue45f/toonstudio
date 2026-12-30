@@ -49,7 +49,7 @@ impl StudioAiRuntime {
 pub(in crate::routes) fn require_gateway(ai: &StudioAiRuntime) -> Result<&GatewaySharedState, ApiError> {
     ai.gateway
         .as_deref()
-        .ok_or_else(|| ApiError::new(503, json!({ "error": "studio_ai_unavailable" })))
+        .ok_or_else(|| ApiError::error_message(503, "studio_ai_unavailable"))
 }
 fn env_non_empty(key: &str) -> Option<String> {
     std::env::var(key)
@@ -445,7 +445,7 @@ fn execute_ai_gateway(
     let ticket_id = ai
         .fabric_scheduler
         .lock()
-        .map_err(|_| ApiError::new(503, json!({ "error": "scheduler_unavailable" })))
+        .map_err(|_| ApiError::error_message(503, "scheduler_unavailable"))
         .and_then(|mut sched| {
             sched
                 .admit_raw(
@@ -454,10 +454,7 @@ fn execute_ai_gateway(
                     raw_body.len().max(1) as u64,
                 )
                 .map_err(|_| {
-                    ApiError::new(
-                        429,
-                        json!({ "error": "AI 요청 대기열이 혼잡해요. 잠시 후 다시 시도하세요." }),
-                    )
+                    ApiError::error_message(429, "AI 요청 대기열이 혼잡해요. 잠시 후 다시 시도하세요.")
                 })?;
             Ok(sched.pop_next().map(|t| t.ticket_id))
         })?;
@@ -481,7 +478,7 @@ fn run_gateway_pipeline(
 ) -> Result<AiExecutionOutput, ApiError> {
     let gw = require_gateway(ai)?;
     let lease = gw.quota_gate.lock()
-        .map_err(|_| ApiError::new(503, json!({ "error": "quota_gate_unavailable" })))?
+        .map_err(|_| ApiError::error_message(503, "quota_gate_unavailable"))?
         .acquire_and_reserve(user_id, idem_key, req_hash, 1_024)
         .map_err(|rej| match rej {
             AdmissionReject::UserBusyActiveLease => ApiError::new(429, json!({ "code": "STUDIO_AI_BUSY", "message": "진행 중인 AI 요청이 끝난 뒤 다시 시도해 주세요." })),
@@ -491,7 +488,7 @@ fn run_gateway_pipeline(
                 ApiError::conflict("IDEMPOTENCY_REPLAY_BLOCKED", "이미 완료된 AI 요청 식별자예요. 새 요청으로 다시 시도해 주세요.", None)
             }
             AdmissionReject::DailyTokenQuotaExhausted { .. } => ApiError::new(429, json!({ "code": "FREE_AI_DAILY_QUOTA_REACHED", "message": "일일 무료 AI 한도에 도달했어요." })),
-            AdmissionReject::InvalidFenceToken => ApiError::new(500, json!({ "code": "FENCE_ERROR" })),
+            AdmissionReject::InvalidFenceToken => ApiError::code_only(500, "FENCE_ERROR"),
         })?;
 
     let embedding = text_embedding_16(&format!("{}:{}", body.task, body.user));

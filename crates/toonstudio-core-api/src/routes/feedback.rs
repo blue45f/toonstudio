@@ -163,7 +163,7 @@ fn require_uid(ctx: &RequestContext) -> Result<&str, ApiError> {
 }
 
 fn rate_limited_error(message: &str) -> ApiError {
-    ApiError::new(429, json!({ "statusCode": 429, "error": "Too Many Requests", "message": message }))
+    ApiError::too_many_requests(message)
 }
 
 fn enforce_user_rate_limit(storage: &dyn CoreStorage, prefix: &str, uid: &str, limit: usize) -> Result<(), ApiError> {
@@ -180,8 +180,8 @@ fn map_storage_error(err: StorageError) -> ApiError {
         StorageError::Forbidden(m) => ApiError::forbidden(&m),
         StorageError::BadRequest(m) => ApiError::bad_request(&m),
         StorageError::Conflict { code, message, details } => ApiError::conflict(&code, &message, details),
-        StorageError::Unavailable(m) => ApiError::new(503, json!({ "error": m })),
-        other => ApiError::new(500, json!({ "error": other.to_string() })),
+        StorageError::Unavailable(m) => ApiError::error_message(503, m),
+        other => ApiError::error_message(500, other.to_string()),
     }
 }
 
@@ -263,7 +263,7 @@ fn parse_new_post_body(body_bytes: &[u8]) -> Result<NewFeedbackPostInput, ApiErr
 }
 
 fn parse_feedback_metadata(raw: Option<&Value>) -> Result<Value, ApiError> {
-    let Some(val) = raw else { return Ok(json!({})); };
+    let Some(val) = raw else { return Ok(crate::http_types::json_empty_object()); };
     let map = val.as_object().ok_or_else(|| ApiError::bad_request("추가 정보를 확인해 주세요."))?;
     let mut out = serde_json::Map::new();
     if let Some(area) = map.get("area") {

@@ -352,7 +352,7 @@ pub(super) fn handle_cancel_attachment(
             att.cleanup_at_ms = retire_base.saturating_add(60_000);
             att.updated_at_ms = now_ms;
         }
-        Ok(json!({ "deleted": true }))
+        Ok(crate::http_types::json_deleted(true))
     })?;
     runtime.remove_payload(attachment_id);
     Ok(private_no_store_json(200, &out))

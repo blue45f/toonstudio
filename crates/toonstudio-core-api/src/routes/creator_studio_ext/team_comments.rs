@@ -387,14 +387,7 @@ pub(super) fn add_reply(
             return Err(ApiError::not_found("팀 검수 댓글을 찾을 수 없어요."));
         }
         if thread.status == "resolved" {
-            return Err(ApiError::new(
-                409,
-                json!({
-                    "statusCode": 409,
-                    "error": "Conflict",
-                    "message": "해결된 팀 검수 댓글에는 답글을 추가할 수 없어요. 댓글을 다시 연 뒤 작성해 주세요.",
-                }),
-            ));
+            return Err(ApiError::conflict_message("해결된 팀 검수 댓글에는 답글을 추가할 수 없어요. 댓글을 다시 연 뒤 작성해 주세요."));
         }
         if work_msg_cnt >= MAX_MESSAGES_PER_WORK {
             return Err(ApiError::new(
@@ -606,14 +599,7 @@ pub(super) fn reanchor_thread(
             return Ok(replay);
         }
         if cur_seq != expected_seq {
-            return Err(ApiError::new(
-                409,
-                json!({
-                    "statusCode": 409,
-                    "error": "Conflict",
-                    "message": "댓글이 다른 작업으로 변경됐어요. 최신 댓글을 불러온 뒤 위치를 다시 옮겨 주세요.",
-                }),
-            ));
+            return Err(ApiError::conflict_message("댓글이 다른 작업으로 변경됐어요. 최신 댓글을 불러온 뒤 위치를 다시 옮겨 주세요."));
         }
         let (seq, updated_at) = if same_anchor {
             (cur_seq, cur_updated)
@@ -734,14 +720,7 @@ pub(super) fn set_visibility(
             return Ok(replay);
         }
         if cur_seq != expected_seq {
-            return Err(ApiError::new(
-                409,
-                json!({
-                    "statusCode": 409,
-                    "error": "Conflict",
-                    "message": "댓글이 다른 작업으로 변경됐어요. 최신 댓글을 불러온 뒤 위치를 다시 옮겨 주세요.",
-                }),
-            ));
+            return Err(ApiError::conflict_message("댓글이 다른 작업으로 변경됐어요. 최신 댓글을 불러온 뒤 위치를 다시 옮겨 주세요."));
         }
         let (seq, updated_at) = if cur_vis == visibility {
             (cur_seq, cur_updated)

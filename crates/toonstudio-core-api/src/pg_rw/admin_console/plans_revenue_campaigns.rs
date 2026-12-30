@@ -180,7 +180,7 @@ fn decode_revenue_row(row: &Row, include_meta: bool) -> Result<Value, PgRwError>
         let meta: Value = row.try_get(14).map_err(decode_err)?;
         if let Some(m) = obj.as_object_mut() {
             m.insert("updatedAt".to_string(), json!(created_at));
-            m.insert("metadata".to_string(), if meta.is_object() { meta } else { json!({}) });
+            m.insert("metadata".to_string(), if meta.is_object() { meta } else { crate::http_types::json_empty_object() });
         }
     }
     Ok(obj)
@@ -503,7 +503,7 @@ pub fn delete_campaign(pool: &PgRwPool, actor_id: &str, campaign_id: &str) -> Re
             let deleted = tx.query_opt(sql::DELETE_CAMPAIGN_SQL, &[&id]).await.map_err(map_admin_pg_error)?
                 .ok_or_else(|| PgRwError::BadRequest("삭제할 캠페인을 찾을 수 없어요.".to_string()))?;
             let deleted_id: String = deleted.try_get(0).map_err(decode_err)?;
-            append_audit_utc_tx(tx, &actor, "CAMPAIGN_DELETE", "campaign", Some(&deleted_id), &json!({})).await?;
+            append_audit_utc_tx(tx, &actor, "CAMPAIGN_DELETE", "campaign", Some(&deleted_id), &crate::http_types::json_empty_object()).await?;
             Ok(json!({ "ok": true, "deletedId": deleted_id }))
         })
     })

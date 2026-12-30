@@ -87,7 +87,7 @@ fn read_catalog_author_checked(
         for &idx in idxs {
             if let Some(t) = snap.titles.get(idx as usize) {
                 works.push(json!({ "coverImage": t.cover_image }));
-                genre_set.extend(t.genres.iter().map(String::as_str));
+                genre_set.extend(t.genres.iter().map(|g| g.as_str()));
             }
         }
         let genres: Vec<String> = genre_set.into_iter().take(6).map(str::to_string).collect();
@@ -131,7 +131,7 @@ fn read_creator_work_for_og(pool: &PgRwPool, id: &str) -> Result<Option<Value>, 
             let publication: Option<Value> = row.try_get(7).map_err(decode)?;
             let doc = match publication {
                 Some(p) => json!({ "publication": p }),
-                None => json!({}),
+                None => crate::http_types::json_empty_object(),
             };
             let author_name: Option<String> = row.try_get(9).map_err(decode)?;
             Ok(json!({

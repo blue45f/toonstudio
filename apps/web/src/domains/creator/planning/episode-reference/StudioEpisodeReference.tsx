@@ -1,0 +1,201 @@
+import { useId, useLayoutEffect, useRef, useState } from "react";
+import { PANEL_IMPORT_RIGHTS_STATEMENT_KO } from "@toonstudio/contracts/panel-import-rights";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import type { PanelDetectSensitivity } from "../../panel-detect/panel-detect-types";
+import { MAX_STORY_CHAPTERS, MAX_STORY_SCRIPT_CHARS } from "../story-adaptation";
+import type { ReferenceEpisode } from "./episode-reference";
+import type { ImageProgress } from "./read-image-reference";
+import { ReferenceCheck } from "./ReferenceCheck";
+import { referenceButton, referenceField } from "./reference-styles";
+import { StudioReferencePlan, type ReferenceDestination } from "./StudioReferencePlan";
+
+interface Props extends ReferenceDestination {
+  readonly title: string;
+  readonly body: string;
+}
+
+type Input = "current" | "paste" | "images";
+const fileOrder = new Intl.Collator("ko", { numeric: true });
+
+export function StudioEpisodeReference({ title, body, ...destination }: Props) {
+  const t = useBilingual("StudioEpisodeSequence");
+  const [mode, setMode] = useState<Input>("current");
+  const scriptHint = useId();
+  const [text, setText] = useState("");
+  const [files, setFiles] = useState<readonly File[]>([]);
+  const [licensed, setLicensed] = useState(false);
+  const [recognize, setRecognize] = useState(false);
+  const [combine, setCombine] = useState(true);
+  const [sensitivity, setSensitivity] = useState<PanelDetectSensitivity>("normal");
+  const [episodes, setEpisodes] = useState<readonly ReferenceEpisode[]>([]);
+  const [error, setError] = useState("");
+  const [progress, setProgress] = useState<ImageProgress>();
+  const [busy, setBusy] = useState(false);
+  const [stopping, setStopping] = useState(false);
+  const [cancelled, setCancelled] = useState(false);
+  const task = useRef<AbortController | null>(null);
+  useLayoutEffect(() => () => {
+    task.current?.abort();
+    task.current = null;
+  }, []);
+
+  const reset = () => {
+    setEpisodes([]);
+    setError("");
+    setCancelled(false);
+  };
+  const select = (next: Input) => {
+    if (mode === next || task.current) return;
+    reset();
+    setMode(next);
+    setFiles([]);
+    setLicensed(false);
+    setRecognize(false);
+  };
+  const script = mode === "current" ? body : text;
+  const overLimit = mode === "images" ? files.length > MAX_STORY_CHAPTERS : script.length > MAX_STORY_SCRIPT_CHARS;
+  const ready = mode === "images" ? files.length && licensed : script.trim();
+  const analyze = async () => {
+    if (task.current || overLimit || !ready) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    task.current = controller;
+    reset();
+    setBusy(true);
+    let fileIndex = 0;
+    try {
+      if (mode === "images") {
+        const { readImageReference, imageFailure } = await import("./read-image-reference");
+        if (signal.aborted) return;
+        try {
+          const result = await readImageReference(files, {
+            signal, licensed, sensitivity, recognize, combine, title: t("한 화로 묶은 원고", "Pages from one episode"),
+            onProgress(value) {
+              if (signal.aborted) return;
+              fileIndex = value.index;
+              setProgress(value);
+            },
+          });
+          if (!signal.aborted) setEpisodes(result);
+        } catch (cause) {
+          if (signal.aborted) return;
+          const name = files[fileIndex]?.name ?? "";
+          const issue = imageFailure(cause);
+          const detail = issue === "file-too-large" || issue === "too-many-pixels"
+            ? t("이 기기에서 읽기엔 이미지가 커요. 여러 장으로 나눠 주세요.", "The image is too large for this device. Split it into smaller pages.")
+            : issue === "empty" || issue === "unsupported-format" || issue === "decode-failed"
+              ? t("열 수 있는 PNG, JPG, WebP 파일인지 확인해 주세요.", "Choose a readable PNG, JPG or WebP file.")
+              : t("컷을 찾지 못했어요. 파일과 감도를 확인하고 다시 시도해 주세요.", "Could not detect panels. Check the file and sensitivity and try again.");
+          setError(`${name} · ${detail}`);
+        }
+      } else {
+        const { readScriptReference } = await import("./read-script-reference");
+        if (signal.aborted) return;
+        const result = readScriptReference(script, mode === "current" ? title : t("붙여 넣은 대본", "Pasted script"), mode === "paste");
+        if ("episodes" in result) setEpisodes(result.episodes);
+        else setError({
+          empty: t("분석할 대본을 넣어 주세요.", "Provide a script to analyze."),
+          size: t("한 줄은 4,096자, 한 화는 8,000줄까지 읽을 수 있어요. 대본을 나눠 주세요.",
+            "Split the script into lines of at most 4,096 characters and episodes of at most 8,000 lines."),
+          episodes: t(`한 번에 ${MAX_STORY_CHAPTERS}편까지 분석할 수 있어요.`, `Analyze up to ${MAX_STORY_CHAPTERS} scripts at once.`),
+          "empty-episode": t("제목만 있는 회차가 있어요. 회차 구분과 본문을 확인해 주세요.", "An episode is empty. Check the headings and script."),
+        }[result.error]);
+      }
+    } catch {
+      if (!signal.aborted) setError(t("분석을 마치지 못했어요. 원고를 나눠 다시 시도해 주세요.", "Analysis failed. Try a smaller manuscript."));
+    } finally {
+      if (task.current === controller) {
+        task.current = null;
+        setProgress(undefined);
+        setBusy(false);
+        setStopping(false);
+        setCancelled(signal.aborted);
+      }
+    }
+  };
+
+  const stage = progress?.stage;
+  const status = !stage ? t("컷 찾는 중", "Finding panels")
+    : stage.phase === "loading" ? t("글자 인식 준비 중", "Preparing text recognition")
+      : stage.phase === "detect" ? t(`말풍선 찾는 중 ${stage.done}/${stage.total}`, `Finding bubbles ${stage.done}/${stage.total}`)
+        : t(`글자 읽는 중 ${stage.done}/${stage.total}`, `Reading text ${stage.done}/${stage.total}`);
+  const sources = { current: t("현재 대본", "Current script"), paste: t("여러 화 붙여넣기", "Paste scripts"), images: t("웹툰 이미지", "Webtoon images") };
+  return <section aria-label={t("원고 분석", "Manuscript analysis")} className="min-w-0 space-y-3 text-fg"
+    onChange={event => event.stopPropagation()}>
+    <p className="leading-6">{t("이 기기에서만 분석해요. 컷 수와 직접 고른 사건만 초안에 쓰고 원본은 옮기지 않아요.",
+      "Analysis runs on this device. Drafts use only panel counts and ideas you choose. Source material stays here.")}</p>
+    <fieldset disabled={busy} className="min-w-0 space-y-2">
+      <legend className="sr-only">{t("분석할 원고", "Source material")}</legend>
+      <div className="flex flex-wrap gap-2">
+        {(["current", "paste", "images"] as const).map(key => <button type="button" key={key} className={referenceButton}
+          aria-pressed={mode === key} onClick={() => select(key)}>{sources[key]}</button>)}
+      </div>
+      {mode === "current" && !body.trim() && <p>{t("현재 대본이 비어 있어요. 다른 대본이나 이미지를 골라 주세요.",
+        "The current script is empty. Choose another script or image.")}</p>}
+      {mode === "paste" && <div>
+        <label className="block font-semibold">{t("분석할 대본", "Reference scripts")}
+        <textarea className={referenceField} rows={5} value={text} spellCheck={false} autoComplete="off" aria-describedby={scriptHint}
+          placeholder={t("1화\n컷 1 창문이 열린다.\n컷 2 하은: 누구야?\n2화\n컷 1 새벽의 부두.", "Ep. 1\nPanel 1 A window opens.\nPanel 2 Mira: Who's there?\nEp. 2\nPanel 1 Dawn on the pier.")}
+          onChange={event => { reset(); setText(event.target.value); }} />
+        </label>
+        <span id={scriptHint} className="block text-sm font-normal leading-6">{t("회차는 ‘1화’, ‘2화’로 나누고 컷은 ‘컷 1’이나 ‘1컷’으로 시작해 주세요.",
+          "Use Ep. 1 and Ep. 2 on separate lines. Begin panels with Panel 1 or Cut 1.")}</span>
+      </div>}
+      {mode === "images" && <>
+        <label className="block font-semibold">{t("원고 이미지 선택", "Choose manuscript images")}
+          <input type="file" className={`${referenceField} max-w-full truncate`} accept="image/png,image/jpeg,image/webp"
+            multiple onChange={event => {
+              const list = Array.from(event.currentTarget.files ?? []);
+              reset();
+              setLicensed(false);
+              setFiles(list.sort((a, b) => fileOrder.compare(a.name, b.name)));
+            }} />
+        </label>
+        <p className="leading-6">{t("PNG, JPG, WebP · 한 장에 48MB까지 · 파일 이름의 숫자 순으로 한 장씩 읽어요.",
+          "PNG, JPG, WebP · Up to 48 MB per image. Files are read in numeric filename order, one at a time.")}</p>
+        {files.length > 1 && !overLimit && <>
+          <p className="max-h-24 overflow-y-auto">{files.map(file => file.name).join(" → ")}</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={referenceButton} aria-pressed={combine} onClick={() => { reset(); setCombine(true); }}>
+              {t("한 화로 이어서", "Pages of one episode")}
+            </button>
+            <button type="button" className={referenceButton} aria-pressed={!combine} onClick={() => { reset(); setCombine(false); }}>
+              {t("파일마다 한 화", "One episode per file")}
+            </button>
+          </div>
+        </>}
+        <label className="block font-semibold">{t("컷 경계 감도", "Panel detection sensitivity")}
+          <select className={referenceField} value={sensitivity} onChange={event => {
+            const value = event.target.value;
+            if (value === "normal" || value === "fine" || value === "coarse") { reset(); setSensitivity(value); }
+          }}>
+            <option value="normal">{t("보통", "Normal")}</option>
+            <option value="fine">{t("좁은 틈도 나누기", "Include narrow gutters")}</option>
+            <option value="coarse">{t("넓은 틈만 나누기", "Wide gutters only")}</option>
+          </select>
+        </label>
+        <ReferenceCheck label={t("기기에서 말풍선 글자도 읽기", "Read bubble text on this device")} checked={recognize}
+          onChange={value => { reset(); setRecognize(value); }} />
+        {recognize && <p className="leading-6">{t("처음엔 글자 인식 모델 약 24.5MB와 실행 파일을 받아요. 원고는 전송하지 않아요. 세로쓰기는 건너뛰어요.",
+          "First use downloads about 24.5 MB of model data plus the runtime. Images stay here. Vertical text is skipped.")}</p>}
+        <ReferenceCheck label={t(PANEL_IMPORT_RIGHTS_STATEMENT_KO, "I own or have permission to use these images.")}
+          checked={licensed} onChange={value => { reset(); setLicensed(value); }} />
+      </>}
+      {overLimit && <p role="alert">{mode === "images" ? t(`한 번에 ${MAX_STORY_CHAPTERS}장까지 골라 주세요.`,
+        `Choose up to ${MAX_STORY_CHAPTERS} images at once.`) : t("한 번에 12만 자까지 읽을 수 있어요.", "Supply up to 120,000 characters at once.")}</p>}
+    </fieldset>
+    {busy ? <div className="flex flex-wrap items-center gap-2">
+      <p role="status">{stopping ? t("분석 멈추는 중…", "Stopping…")
+        : mode === "images" ? `${(progress?.index ?? 0) + 1}/${files.length} · ${status}` : t("대본 분석 중…", "Reading script…")}</p>
+      <button type="button" className={referenceButton} disabled={stopping} onClick={() => {
+        setStopping(true);
+        task.current?.abort();
+      }}>{t("분석 취소", "Cancel analysis")}</button>
+    </div> : <button type="button" className={referenceButton} disabled={overLimit || !ready} onClick={() => void analyze()}>
+      {episodes.length ? t("다시 분석하기", "Analyze again") : t("원고 분석하기", "Analyze manuscript")}
+    </button>}
+    {cancelled && <p role="status">{t("분석을 취소했어요. 기획과 대본은 그대로예요.", "Analysis cancelled. Plans and scripts are unchanged.")}</p>}
+    {error && <p role="alert">{error}</p>}
+    {episodes.length > 0 && <StudioReferencePlan {...destination} episodes={episodes} />}
+  </section>;
+}

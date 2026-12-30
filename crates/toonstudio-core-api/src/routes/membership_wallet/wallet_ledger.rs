@@ -166,9 +166,7 @@ impl MembershipWalletLedger {
         if self.ledger_entries.iter().any(|e| e.account_id == account_id && e.idempotency_key == idem) {
             return Ok(json!({ "adjusted": false, "idempotent": true, "accountId": account_id, "amount": -(amount as i64) }));
         }
-        let insufficient = || ApiError::new(409, json!({
-            "statusCode": 409, "error": "Conflict", "message": "회수 가능한 포인트 잔액이 부족해요.",
-        }));
+        let insufficient = || ApiError::conflict_message("회수 가능한 포인트 잔액이 부족해요.");
         let acc_key = account_map_key(user_id, asset);
         if self.accounts.get(&acc_key).map_or(0, |a| a.available_amount) < amount {
             return Err(insufficient());
@@ -344,7 +342,7 @@ impl MembershipWalletLedger {
                 "만료된 내부 지갑 항목 정리".to_string(),
                 Some(source_key),
                 format!("expire:{lot_id}"),
-                json!({}),
+                crate::http_types::json_empty_object(),
                 now_ms,
             );
         }
@@ -599,14 +597,14 @@ impl MembershipWalletLedger {
         let reason = feature_key.clone().unwrap_or_else(|| "wallet-reservation".to_string());
         let ref_key = feature_key.unwrap_or_else(|| rid.clone());
         if actual > 0 && released > 0 {
-            self.record_ledger(account_id.clone(), user_id.clone(), "studio_credit".into(), None, Some(rid.clone()), "capture", actual, 0, -(actual as i64), reason.clone(), Some(ref_key.clone()), format!("capture:{rid}"), json!({}), now_ms);
-            self.record_ledger(account_id, user_id, "studio_credit".into(), None, Some(rid.clone()), "release", released, released as i64, -(released as i64), reason, Some(ref_key), format!("release:{rid}"), json!({}), now_ms);
+            self.record_ledger(account_id.clone(), user_id.clone(), "studio_credit".into(), None, Some(rid.clone()), "capture", actual, 0, -(actual as i64), reason.clone(), Some(ref_key.clone()), format!("capture:{rid}"), crate::http_types::json_empty_object(), now_ms);
+            self.record_ledger(account_id, user_id, "studio_credit".into(), None, Some(rid.clone()), "release", released, released as i64, -(released as i64), reason, Some(ref_key), format!("release:{rid}"), crate::http_types::json_empty_object(), now_ms);
         } else if actual > 0 {
             let idemp = format!("capture:{rid}");
-            self.record_ledger(account_id, user_id, "studio_credit".into(), None, Some(rid), "capture", actual, 0, -(actual as i64), reason, Some(ref_key), idemp, json!({}), now_ms);
+            self.record_ledger(account_id, user_id, "studio_credit".into(), None, Some(rid), "capture", actual, 0, -(actual as i64), reason, Some(ref_key), idemp, crate::http_types::json_empty_object(), now_ms);
         } else if released > 0 {
             let idemp = format!("release:{rid}");
-            self.record_ledger(account_id, user_id, "studio_credit".into(), None, Some(rid), "release", released, released as i64, -(released as i64), reason, Some(ref_key), idemp, json!({}), now_ms);
+            self.record_ledger(account_id, user_id, "studio_credit".into(), None, Some(rid), "release", released, released as i64, -(released as i64), reason, Some(ref_key), idemp, crate::http_types::json_empty_object(), now_ms);
         }
         Ok(settled)
     }

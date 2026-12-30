@@ -238,7 +238,8 @@ export type StudioVrmCustomExpressionTemplateId =
   | "determined"
   | "teary"
   | "sleepy"
-  | "laugh";
+  | "laugh"
+  | "strained" | "aching" | "deadpan" | "fuming";
 
 export type StudioVrmCustomExpressionTemplate = {
   readonly id: StudioVrmCustomExpressionTemplateId;
@@ -310,6 +311,14 @@ export const STUDIO_VRM_CUSTOM_EXPRESSION_TEMPLATES: readonly StudioVrmCustomExp
       hint: "눈을 접고 크게 웃기",
       delta: { browRaise: 0.3, eyeClose: 0.85, eyeSmile: 1, mouthOpen: 0.9, mouthWidth: 0.35, mouthCurve: 0.8 },
     },
+    { id: "strained", label: "애써 웃기", hint: "처진 눈썹과 억지로 올린 입꼬리",
+      delta: { browRaise: 0.3, browAngle: -0.75, eyeClose: 0.5, eyeSmile: 0.55, mouthCurve: 0.55, mouthWidth: 0.1 } },
+    { id: "aching", label: "울컥", hint: "울음을 참느라 커진 눈과 떨리는 입",
+      delta: { browRaise: 0.25, browAngle: -0.85, eyeWiden: 0.35, irisSize: 0.15, mouthOpen: 0.32, mouthWidth: -0.4, mouthCurve: -0.7 } },
+    { id: "deadpan", label: "어이없음", hint: "반쯤 감긴 눈과 굳은 입술",
+      delta: { browRaise: 0.5, eyeClose: 0.6, irisSize: -0.4, mouthWidth: -0.38, mouthOpen: -0.5, mouthCurve: -0.28 } },
+    { id: "fuming", label: "발끈", hint: "치켜뜬 눈과 크게 벌린 입",
+      delta: { browRaise: -0.38, browAngle: 0.95, eyeWiden: 0.75, irisSize: -0.45, mouthOpen: 0.78, mouthCurve: -0.6 } },
   ]);
 
 const TEMPLATE_BY_ID = new Map<string, StudioVrmCustomExpressionTemplate>(

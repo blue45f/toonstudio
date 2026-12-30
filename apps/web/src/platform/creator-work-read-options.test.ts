@@ -1,4 +1,4 @@
-import ky from "ky";
+import { defaultHttp as ky } from "./http-client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { creatorWorkReadOptions } from "./creator-work-read-options";

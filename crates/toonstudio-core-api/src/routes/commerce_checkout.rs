@@ -17,7 +17,7 @@ pub(super) fn get_market_quote(
         let guard = state
             .inner
             .read()
-            .map_err(|_| ApiError::new(500, json!({ "error": "Commerce state poisoned" })))?;
+            .map_err(|_| ApiError::state_poisoned("Commerce state poisoned"))?;
         let quote = if let Some(ref info) = market_info {
             if info.operation_mode == "free" {
                 (false, 0, info.already_entitled, Some("FREE_MODE"))
@@ -53,7 +53,7 @@ pub(super) fn create_market_order(
 ) -> Result<HttpResponse, ApiError> {
     let uid = require_active_user(ctx, storage)?;
     let body = if req.body.is_empty() {
-        json!({})
+        crate::http_types::json_empty_object()
     } else {
         parse_json_body(req)?
     };
@@ -73,7 +73,7 @@ pub(super) fn create_market_order(
     let mut guard = state
         .inner
         .write()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Commerce state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Commerce state poisoned"))?;
     if let Some(key) = &idem_key {
         if let Some(existing_id) = guard
             .idempotency_orders

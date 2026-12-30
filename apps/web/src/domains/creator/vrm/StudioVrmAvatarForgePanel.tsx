@@ -32,6 +32,7 @@ import {
   type AvatarForgeHairParams,
   type AvatarForgeState,
 } from "./studio-vrm-avatar-forge";
+import { FACE_SHAPE_PRESETS } from "./studio-vrm-face-shapes";
 import { useAvatarForgeText } from "./studio-vrm-avatar-forge-i18n";
 import { avatarForgeBangNameId, useAvatarForgeNames } from "./studio-vrm-avatar-forge-names-i18n";
 import { carryAvatarForgeVrmAuthoring } from "./studio-vrm-avatar-forge-authoring";
@@ -79,36 +80,6 @@ const FORGE_PRESET_FILTERS: ReadonlyArray<{
   { id: "modern", keywords: ["natural", "short", "pop", "modern", "senior", "내추럴", "숏", "팝"] },
   { id: "action", keywords: ["action", "pony", "fire", "wolf", "액션", "파이어"] },
   { id: "fantasy", keywords: ["elegant", "silver", "mint", "gold", "fantasy", "엘리건트", "실버"] },
-] as const;
-
-const FACE_SHAPE_PRESETS: ReadonlyArray<{
-  readonly id: "balanced" | "soft-round" | "oval" | "sharp" | "soft-volume" | "chibi";
-  readonly face: AvatarForgeFaceParams;
-}> = [
-  {
-    id: "balanced",
-    face: { ...DEFAULT_AVATAR_FORGE_STATE.face },
-  },
-  {
-    id: "soft-round",
-    face: { headWidth: 1.1, headHeight: 0.96, headDepth: 1.02, cheekVolume: 0.72, chinLength: 0.94 },
-  },
-  {
-    id: "oval",
-    face: { headWidth: 0.98, headHeight: 1.08, headDepth: 1, cheekVolume: 0.42, chinLength: 1.05 },
-  },
-  {
-    id: "sharp",
-    face: { headWidth: 0.91, headHeight: 1.05, headDepth: 1.02, cheekVolume: 0.18, chinLength: 1.1 },
-  },
-  {
-    id: "soft-volume",
-    face: { headWidth: 1.04, headHeight: 1.02, headDepth: 0.96, cheekVolume: 0.66, chinLength: 0.98 },
-  },
-  {
-    id: "chibi",
-    face: { headWidth: 1.14, headHeight: 0.93, headDepth: 1.06, cheekVolume: 0.8, chinLength: 0.9 },
-  },
 ] as const;
 
 const HAIR_COLOR_PRESETS = [

@@ -17,15 +17,17 @@ type HairRow = { readonly center: MeshVec3; readonly at: HairPoint };
 
 export interface StudioVrmGeneratedHairFit {
   readonly spineAt: (t: number) => MeshVec3;
-  readonly write: (builder: SurfaceBuilder, skin: HairSkin, uv: MeshUvRect) => void;
+  readonly write: (builder: SurfaceBuilder, skin: HairSkin, uv: MeshUvRect, compact?: boolean) => void;
 }
 
 /** 바깥면과 안쪽 면을 양옆 및 양끝에서 연결해 한 장의 닫힌 가닥을 만든다. */
-function closedHairSurface(rowAt: (t: number) => HairRow, columns: number): StudioVrmGeneratedHairFit {
-  const rows = 20;
+function closedHairSurface(rowAt: (t: number) => HairRow, sections: number): StudioVrmGeneratedHairFit {
   return {
     spineAt: (t) => rowAt(t).center,
-    write(builder, skin, [u0, v0, u1, v1]) {
+    write(builder, skin, [u0, v0, u1, v1], compact) {
+      // Keep the same continuous spine and joint weights even on the lighter export.
+      const rows = compact ? 11 : 20;
+      const columns = compact ? Math.min(sections, 6) : sections;
       const grid: number[][][] = [[], []];
       for (let row = 0; row <= rows; row++) {
         const t = row / rows;
@@ -224,7 +226,7 @@ function twinTail(
   };
   return {
     spineAt,
-    write: (builder, skin, uv) => addGeneratedPonytail(builder, { part, transform }, spineAt, skin, uv, true),
+    write: (builder, skin, uv, compact) => addGeneratedPonytail(builder, { part, transform }, spineAt, skin, uv, true, compact),
   };
 }
 
@@ -251,13 +253,53 @@ function sculptedShellFit(surface: () => ReturnType<typeof lowBunSurface>, trans
   };
 }
 
+/** A tapered arc over the forehead. Its centreline is also used to place spring joints. */
+function portraitFringe(
+  part: AvatarForgeHairPart, transform: StudioVrmHairPartTransform, head: StudioVrmRigHeadFit,
+): StudioVrmGeneratedHairFit {
+  const [cx, cy, cz] = head.center;
+  const { radiusX: rx, radiusY: ry, radiusZ: rz } = head;
+  const span = meshClamp(Math.abs(transform.scale[0]) / rx, 0.08, 0.46);
+  const drop = (transform.translation[1] - transform.scale[1] - cy) / ry;
+  const offset = (transform.translation[0] - cx) / rx;
+  const side = Math.sign(offset);
+  const curtain = part.id.startsWith("bang-curtain");
+  const split = part.id.startsWith("bang-split");
+  const outer = part.id.includes("outer") || part.id.includes("wisp");
+  const blunt = part.id.startsWith("bang-blunt");
+  const main = part.id === "bang-sweep-main";
+  const full = part.id === "bang-center" || part.id === "bang-left" || part.id === "bang-right";
+  const ends = blunt ? 0.66 : full ? 0.41 : 0.045;
+  const spread = curtain ? 0.37 : split ? 0.17 : full ? 0.21 : 0;
+  const curl = curtain || split ? side * (outer ? 0.056 : 0.058) : main ? 0.047 : -0.045;
+  const aim = meshClamp(offset + 0.63 * transform.rotation[2] + side * spread + (main ? 0.345 : 0), -0.89, 0.89);
+  const length = curtain || split ? (outer ? 0.15 : -0.01) * spread / 0.32 : 0;
+  const tip = meshClamp(0.19 + drop * 0.64 - 0.034 * side - length, -0.32, 0.58);
+  return closedHairSurface((t) => {
+    const arc = Math.sin(Math.PI * t);
+    const x = meshLerp(main ? -0.25 : 0.36 * offset, aim, t) + arc * curl;
+    const width = span * (0.88 + 0.26 * arc) * (1 - t ** (main || curtain ? 1.85 : 3.5) * (1 - ends));
+    const at: HairPoint = (u, inner) => {
+      const edge = u * 2 - 1;
+      const px = x + width * edge;
+      const hem = (full || blunt ? 0.017 : 0.012) * edge ** 2 + (full ? 0.044 : 0.03) * edge * side;
+      const py = meshLerp(0.865, tip, t) + hem * t;
+      const surface = Math.sqrt(Math.max(0.01, 1.095 - px * px - py * py));
+      const lift = (main ? 0.083 : 0.071) * arc + 0.018 * (1 - edge * edge) - (inner ? 0.048 : 0);
+      return [cx + px * rx, cy + py * ry, cz + (surface + lift) * rz];
+    };
+    return { at, center: at(0.5, false) };
+  }, 6);
+}
+
 export function fitStudioVrmGeneratedHairLock(
-  part: AvatarForgeHairPart, transform: StudioVrmHairPartTransform, head: StudioVrmRigHeadFit, scalpFit = false,
+  part: AvatarForgeHairPart, transform: StudioVrmHairPartTransform, head: StudioVrmRigHeadFit, scalpFit = false, portrait = false,
 ): StudioVrmGeneratedHairFit | undefined {
+  if (portrait && part.role === "bang" && !part.shortLock) return portraitFringe(part, transform, head);
   if (part.sectionCut === "low-bun" && (part.role === "cap" || part.role === "bun")) {
     return sculptedShellFit(() => lowBunSurface(part.role === "cap"), transform);
   }
-  if (scalpFit && part.role === "braid") return sculptedShellFit(() => braidedLinkSurface(part), transform);
+  if (scalpFit && part.role === "braid") return sculptedShellFit(() => braidedLinkSurface(part, portrait), transform);
   if (part.shortLock) return strandFit(part, transform, head, scalpFit);
   if (scalpFit && part.role === "ahoge") return crownCurl(part, transform, head);
   if (scalpFit && (part.id === "twin-left" || part.id === "twin-right")) return twinTail(part, transform, head);

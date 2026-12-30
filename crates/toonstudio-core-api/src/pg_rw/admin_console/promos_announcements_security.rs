@@ -307,7 +307,7 @@ pub fn toggle_promo(pool: &PgRwPool, actor_id: &str, promo_id: &str) -> Result<V
             if affected == 0 {
                 return Err(PgRwError::NotFound("프로모션을 찾을 수 없어요.".into()));
             }
-            insert_audit(&client, &actor, "PROMO_TOGGLE", "promo", Some(&pid), &json!({})).await?;
+            insert_audit(&client, &actor, "PROMO_TOGGLE", "promo", Some(&pid), &crate::http_types::json_empty_object()).await?;
             Ok(json!({ "ok": true, "id": pid }))
         })
     })
@@ -325,7 +325,7 @@ pub fn delete_promo(pool: &PgRwPool, actor_id: &str, promo_id: &str) -> Result<V
             if affected == 0 {
                 return Err(PgRwError::NotFound("프로모션을 찾을 수 없어요.".into()));
             }
-            insert_audit(&client, &actor, "PROMO_DELETE", "promo", Some(&pid), &json!({})).await?;
+            insert_audit(&client, &actor, "PROMO_DELETE", "promo", Some(&pid), &crate::http_types::json_empty_object()).await?;
             Ok(json!({ "ok": true, "id": pid }))
         })
     })
@@ -449,7 +449,7 @@ pub fn delete_announcement(pool: &PgRwPool, actor_id: &str, announcement_id: &st
             if client.query_opt(DELETE_ANNOUNCEMENT_SQL, &[&aid]).await.map_err(|e| map_pg_err("admin.announcements.delete", e))?.is_none() {
                 return Err(PgRwError::BadRequest(ANNOUNCEMENT_MISSING_MSG.into()));
             }
-            insert_audit(&client, &actor, "ANNOUNCEMENT_DELETE", "announcement", Some(&aid), &json!({})).await?;
+            insert_audit(&client, &actor, "ANNOUNCEMENT_DELETE", "announcement", Some(&aid), &crate::http_types::json_empty_object()).await?;
             Ok(json!({ "ok": true, "id": aid }))
         })
     })
@@ -518,7 +518,7 @@ pub fn delete_ip_rule(pool: &PgRwPool, actor_id: &str, rule_id: &str) -> Result<
             if affected == 0 {
                 return Err(PgRwError::NotFound("IP 규칙을 찾을 수 없어요.".into()));
             }
-            insert_audit(&client, &actor, "SECURITY_IP_UNBLOCK", "security", Some(&rid), &json!({})).await?;
+            insert_audit(&client, &actor, "SECURITY_IP_UNBLOCK", "security", Some(&rid), &crate::http_types::json_empty_object()).await?;
             Ok(json!({ "ok": true, "id": rid }))
         })
     })

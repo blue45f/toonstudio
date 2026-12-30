@@ -147,6 +147,39 @@ impl HttpRequest {
             .map(String::as_str)
     }
 }
+pub(crate) const JSON_OK_BYTES: &[u8] = br#"{"ok":true}"#;
+pub(crate) const JSON_ACCEPTED_TRUE_BYTES: &[u8] = br#"{"accepted":true}"#;
+pub(crate) const JSON_UNAUTHENTICATED_BYTES: &[u8] = br#"{"authenticated":false,"user":null}"#;
+
+pub(crate) fn json_empty_object() -> Value {
+    Value::Object(serde_json::Map::new())
+}
+
+pub(crate) fn json_bool_field(key: &'static str, value: bool) -> Value {
+    let mut map = serde_json::Map::new();
+    map.insert(key.to_owned(), Value::Bool(value));
+    Value::Object(map)
+}
+
+pub(crate) fn json_ok() -> Value {
+    json_bool_field("ok", true)
+}
+
+pub(crate) fn json_deleted(deleted: bool) -> Value {
+    json_bool_field("deleted", deleted)
+}
+
+pub(crate) fn json_deleted_soft_false() -> Value {
+    let mut map = serde_json::Map::new();
+    map.insert("deleted".to_owned(), Value::Bool(false));
+    map.insert("soft".to_owned(), Value::Bool(false));
+    Value::Object(map)
+}
+
+pub(crate) fn json_received() -> Value {
+    json_bool_field("received", true)
+}
+
 pub struct SseStreamGuard(Option<Box<dyn FnOnce() + Send>>);
 
 impl SseStreamGuard {
@@ -180,7 +213,7 @@ impl HttpResponse {
         Self::serializable_json(status, value)
     }
 
-    pub(crate) fn serializable_json(status: u16, value: &impl serde::Serialize) -> Self {
+    pub fn serializable_json(status: u16, value: &impl serde::Serialize) -> Self {
         let payload = serde_json::to_vec(value).unwrap_or_else(|_| b"{}".to_vec());
         let mut headers = Vec::with_capacity(14);
         headers.push((
@@ -191,6 +224,19 @@ impl HttpResponse {
             status,
             headers,
             body: ResponseBody::Bytes(payload.into()),
+        }
+    }
+
+    pub fn static_json(status: u16, body: &'static [u8]) -> Self {
+        let mut headers = Vec::with_capacity(14);
+        headers.push((
+            Cow::Borrowed("Content-Type"),
+            Cow::Borrowed("application/json; charset=utf-8"),
+        ));
+        Self {
+            status,
+            headers,
+            body: ResponseBody::Bytes(Bytes::from_static(body)),
         }
     }
 

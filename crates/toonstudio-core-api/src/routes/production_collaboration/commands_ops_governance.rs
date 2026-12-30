@@ -553,7 +553,7 @@ fn apply_commercial_record(agg: &Value, rec: &Value, actor_user_id: &str) -> Res
 fn apply_change_request(agg: &Value, cmd: &Value) -> Result<CommandResult, ApiError> {
     let req = cmd.get("request").filter(|v| v.is_object()).ok_or_else(|| ApiError::bad_request("request가 필요해요."))?;
     assert_project_identity(agg, req)?;
-    let (hints, stage) = (cmd.get("impactHints").cloned().unwrap_or_else(|| json!({})), str_f(req, "stage"));
+    let (hints, stage) = (cmd.get("impactHints").cloned().unwrap_or_else(crate::http_types::json_empty_object), str_f(req, "stage"));
     let (mut acts, mut procs, mut expl) = (Vec::new(), Vec::new(), Vec::new());
     let (mut sev, mut sch, mut comp, mut agr, mut rights) = ("medium", false, false, false, false);
     if stage == "pre-lock" { acts.push("acknowledge"); sev = "low"; expl.push("잠금 전 변경이므로 영향받는 초안 branch를 다시 확인하면 돼요."); }

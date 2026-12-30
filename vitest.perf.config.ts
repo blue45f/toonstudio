@@ -1,3 +1,5 @@
+import { fileURLToPath } from "node:url";
+
 import { configDefaults, defineConfig } from "vitest/config";
 
 import baseConfig from "./vitest.config";
@@ -14,6 +16,8 @@ export default defineConfig({
   ...baseConfig,
   test: {
     ...baseConfig.test,
+    projects: undefined,
+    setupFiles: [fileURLToPath(new URL("./vitest.setup.ts", import.meta.url))],
     include: [...SERIAL_TEST_FILES],
     exclude: [...configDefaults.exclude],
     // One file at a time, one worker. The budgets in these files are single-digit to

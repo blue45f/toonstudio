@@ -162,14 +162,7 @@ pub(super) fn start_automation_with_flags(
     }
     let (enabled, supported) = flags;
     if !enabled || !supported {
-        return Err(ApiError::new(
-            503,
-            json!({
-                "statusCode": 503,
-                "error": "Service Unavailable",
-                "message": "자동 초대가 운영 설정에서 활성화되지 않았어요. 수동 초대를 이용해 주세요.",
-            }),
-        ));
+        return Err(ApiError::service_unavailable_message("자동 초대가 운영 설정에서 활성화되지 않았어요. 수동 초대를 이용해 주세요."));
     }
 
     let digest = canonical_digest(&json!({
@@ -291,7 +284,7 @@ fn stop_automation(
                 }
             }
         }
-        Ok(json!({ "ok": true }))
+        Ok(crate::http_types::json_ok())
     })?;
     Ok(HttpResponse::json(201, &out))
 }

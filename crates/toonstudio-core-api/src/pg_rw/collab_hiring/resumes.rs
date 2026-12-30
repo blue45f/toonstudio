@@ -361,7 +361,7 @@ pub fn delete_resume(pool: &PgRwPool, actor: &str, resume_id: &str, expected_rev
             return Err(conflict_code("resume_revision_conflict", "이력서가 변경되었어요. 최신 버전을 불러와 주세요."));
         }
         client.execute(DELETE_RESUME_SQL, &[&resume_id, &actor]).await.map_err(map_pg_error)?;
-        Ok(json!({ "ok": true }))
+        Ok(crate::http_types::json_ok())
     }))
 }
 

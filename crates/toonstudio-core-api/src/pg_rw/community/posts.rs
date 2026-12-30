@@ -530,7 +530,7 @@ pub fn delete_post(pool: &PgRwPool, post_id: &str, user_id: &str) -> Result<Valu
     pool.with_rw_tx(|tx| {
         Box::pin(async move {
             let Some(row) = tx.query_opt(sql::SELECT_POST_FOR_DELETE_SQL, &[&pid]).await.map_err(map_community_pg_error)? else {
-                return Ok(json!({ "deleted": false }));
+                return Ok(crate::http_types::json_deleted(false));
             };
             let scope: String = row.try_get(0).map_err(decode_err)?;
             let target_id: String = row.try_get(1).map_err(decode_err)?;
@@ -539,12 +539,12 @@ pub fn delete_post(pool: &PgRwPool, post_id: &str, user_id: &str) -> Result<Valu
             if scope == "cafe" {
                 let cafe = match load_cafe_by_slug_tx_for_update(tx, &target_id).await {
                     Ok(c) => c,
-                    Err(PgRwError::NotFound(_)) => return Ok(json!({ "deleted": false })),
+                    Err(PgRwError::NotFound(_)) => return Ok(crate::http_types::json_deleted(false)),
                     Err(err) => return Err(err),
                 };
                 let st = load_viewer_state_tx(tx, &cafe.id, Some(&actor)).await?;
                 if cafe.visibility != "public" && st.effective_role().is_none() {
-                    return Ok(json!({ "deleted": false }));
+                    return Ok(crate::http_types::json_deleted(false));
                 }
                 if owner_id != actor {
                     if !can_moderate_cafe(st.effective_role()) {
@@ -559,7 +559,7 @@ pub fn delete_post(pool: &PgRwPool, post_id: &str, user_id: &str) -> Result<Valu
             let deleted = tx.query_opt(sql::DELETE_POST_SQL, &[&pid]).await.map_err(map_community_pg_error)?.is_some();
             if deleted {
                 if let Some(ref cafe_id) = staff_cafe_id {
-                    insert_moderation_log_tx(tx, cafe_id, Some(&actor), "post-removed", Some(&owner_id), Some(&pid), &json!({})).await?;
+                    insert_moderation_log_tx(tx, cafe_id, Some(&actor), "post-removed", Some(&owner_id), Some(&pid), &crate::http_types::json_empty_object()).await?;
                 }
             }
             Ok(json!({ "deleted": deleted }))
@@ -693,7 +693,7 @@ pub fn delete_post_reply(pool: &PgRwPool, post_id: &str, reply_id: &str, user_id
     pool.with_rw_tx(|tx| {
         Box::pin(async move {
             let Some(row) = tx.query_opt(sql::SELECT_POST_REPLY_FOR_UPDATE_SQL, &[&rid, &pid]).await.map_err(map_community_pg_error)? else {
-                return Ok(json!({ "deleted": false, "soft": false }));
+                return Ok(crate::http_types::json_deleted_soft_false());
             };
             let reply_owner: String = row.try_get(0).map_err(decode_err)?;
             let scope: String = row.try_get(1).map_err(decode_err)?;
@@ -702,12 +702,12 @@ pub fn delete_post_reply(pool: &PgRwPool, post_id: &str, reply_id: &str, user_id
             if scope == "cafe" {
                 let cafe = match load_cafe_by_slug_tx_for_update(tx, &target_id).await {
                     Ok(c) => c,
-                    Err(PgRwError::NotFound(_)) => return Ok(json!({ "deleted": false, "soft": false })),
+                    Err(PgRwError::NotFound(_)) => return Ok(crate::http_types::json_deleted_soft_false()),
                     Err(err) => return Err(err),
                 };
                 let st = load_viewer_state_tx(tx, &cafe.id, Some(&actor)).await?;
                 if cafe.visibility != "public" && st.effective_role().is_none() {
-                    return Ok(json!({ "deleted": false, "soft": false }));
+                    return Ok(crate::http_types::json_deleted_soft_false());
                 }
                 if reply_owner != actor {
                     if !can_moderate_cafe(st.effective_role()) {

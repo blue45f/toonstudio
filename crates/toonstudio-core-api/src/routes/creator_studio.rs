@@ -151,7 +151,7 @@ fn list_works(
     let guard = state
         .inner
         .read()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let mut works: Vec<Value> = guard
         .works
         .values()
@@ -227,7 +227,7 @@ fn create_work(
     let mut guard = state
         .inner
         .write()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     guard.revisions.insert(work_id.clone(), vec![rev]);
     let projected = project_work(&work, Some(actor));
     guard.works.insert(work_id, work);
@@ -243,7 +243,7 @@ fn get_work(
     let guard = state
         .inner
         .read()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let w = guard
         .works
         .get(id)
@@ -268,7 +268,7 @@ fn update_work(
     let mut guard = state
         .inner
         .write()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let existing = guard
         .works
         .get(id)
@@ -333,7 +333,7 @@ fn delete_work(
     let mut guard = state
         .inner
         .write()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let w = guard
         .works
         .get(id)
@@ -342,7 +342,7 @@ fn delete_work(
         return Err(ApiError::forbidden("작품을 삭제할 권한이 없어요."));
     }
     guard.works.remove(id);
-    Ok(no_store_json(200, &json!({ "ok": true })))
+    Ok(no_store_json(200, &crate::http_types::json_ok()))
 }
 
 fn get_work_media(
@@ -356,7 +356,7 @@ fn get_work_media(
     let guard = state
         .inner
         .read()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let w = guard
         .works
         .get(id)
@@ -379,7 +379,7 @@ fn list_revisions(
     let guard = state
         .inner
         .read()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let w = guard
         .works
         .get(id)
@@ -404,7 +404,7 @@ fn get_revision(
     let guard = state
         .inner
         .read()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let w = guard
         .works
         .get(id)
@@ -433,7 +433,7 @@ fn compare_revision(
     let guard = state
         .inner
         .read()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let w = guard
         .works
         .get(id)
@@ -470,14 +470,14 @@ fn restore_revision(
         .parse()
         .map_err(|_| ApiError::bad_request("유효하지 않은 리비전 번호예요."))?;
     let body = if req.body.is_empty() {
-        json!({})
+        crate::http_types::json_empty_object()
     } else {
         parse_json(req)?
     };
     let mut guard = state
         .inner
         .write()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let mut w = guard
         .works
         .get(id)
@@ -543,7 +543,7 @@ fn toggle_work_like(
     let mut guard = state
         .inner
         .write()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let w = guard
         .works
         .get_mut(id)
@@ -569,7 +569,7 @@ fn toggle_work_bookmark(
     let mut guard = state
         .inner
         .write()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let w = guard
         .works
         .get_mut(id)
@@ -594,14 +594,14 @@ fn report_work(
 ) -> Result<HttpResponse, ApiError> {
     let actor = require_user(ctx)?;
     let body = if req.body.is_empty() {
-        json!({})
+        crate::http_types::json_empty_object()
     } else {
         parse_json(req)?
     };
     let mut guard = state
         .inner
         .write()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     if !guard.works.contains_key(id) {
         return Err(ApiError::not_found("작품을 찾을 수 없어요."));
     }
@@ -614,7 +614,7 @@ fn report_work(
             "reason": body.get("reason").and_then(Value::as_str).unwrap_or("other"),
             "createdAt": format_iso8601_utc(unix_timestamp_ms()),
         }));
-    Ok(no_store_json(200, &json!({ "ok": true })))
+    Ok(no_store_json(200, &crate::http_types::json_ok()))
 }
 
 fn extract_tags(val: Option<&Value>) -> Vec<String> {

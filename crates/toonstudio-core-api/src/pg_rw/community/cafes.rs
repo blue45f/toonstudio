@@ -702,7 +702,7 @@ pub fn archive_cafe(pool: &PgRwPool, slug: &str, actor_id: &str) -> Result<Value
             }
             if cafe.status != "archived" {
                 tx.execute(sql::ARCHIVE_CAFE_SQL, &[&cafe.id]).await.map_err(map_community_pg_error)?;
-                insert_moderation_log_tx(tx, &cafe.id, Some(&actor), "community-archived", None, None, &json!({})).await?;
+                insert_moderation_log_tx(tx, &cafe.id, Some(&actor), "community-archived", None, None, &crate::http_types::json_empty_object()).await?;
             }
             let refreshed = load_cafe_by_id_tx(tx, &cafe.id).await?;
             let refreshed_state = load_viewer_state_tx(tx, &cafe.id, Some(&actor)).await?;

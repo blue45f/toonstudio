@@ -177,7 +177,7 @@ pub(super) fn finish_login_redirect(
                     Ok(user) => Ok(user),
                     Err(code) => {
                         login_err = Some(code);
-                        Err(ApiError::new(500, json!({ "error": "sso_login_error" })))
+                        Err(ApiError::error_message(500, "sso_login_error"))
                     }
                 }
             });
@@ -265,7 +265,7 @@ fn complete_login_with_identity(
     let read_org = || -> Result<(Option<String>, Option<String>, usize, i64), ApiError> {
         let guard = ledger_mutex
             .lock()
-            .map_err(|_| ApiError::new(500, json!({ "error": "Organization state poisoned" })))?;
+            .map_err(|_| ApiError::state_poisoned("Organization state poisoned"))?;
         let role = membership_uid.and_then(|uid| {
             guard
                 .org_members

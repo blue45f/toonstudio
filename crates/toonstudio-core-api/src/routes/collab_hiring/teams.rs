@@ -19,10 +19,7 @@ use super::model::{
 };
 
 fn too_many(msg: &str) -> ApiError {
-    ApiError::new(
-        429,
-        json!({ "statusCode": 429, "error": "Too Many Requests", "message": msg }),
-    )
+    ApiError::too_many_requests(msg)
 }
 
 pub fn require_team<'a>(
@@ -187,7 +184,7 @@ pub fn handle_teams(
                     team.name = name;
                     team.revision = team.revision.saturating_add(1);
                 }
-                Ok(json!({ "ok": true }))
+                Ok(crate::http_types::json_ok())
             })?;
             Ok(Some(HttpResponse::json(200, &out)))
         }
@@ -285,7 +282,7 @@ pub fn handle_teams(
                         },
                     );
                 }
-                Ok(json!({ "ok": true }))
+                Ok(crate::http_types::json_ok())
             })?;
             Ok(Some(HttpResponse::json(201, &out)))
         }
@@ -372,7 +369,7 @@ pub fn handle_teams(
                     "relationship-ended",
                     now,
                 );
-                Ok(json!({ "ok": true }))
+                Ok(crate::http_types::json_ok())
             })?;
             Ok(Some(HttpResponse::json(200, &out)))
         }
@@ -448,7 +445,7 @@ pub fn handle_teams(
                     return Err(ApiError::not_found("팀의 그룹을 찾을 수 없어요."));
                 }
                 ws.team_groups.remove(&group_id);
-                Ok(json!({ "ok": true }))
+                Ok(crate::http_types::json_ok())
             })?;
             Ok(Some(HttpResponse::json(200, &out)))
         }

@@ -1,9 +1,11 @@
-import { useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useMemo, useRef, useState } from "react";
 import type { SeasonPlan } from "@toonstudio/contracts/production";
 import { getAuthSessionRevision, getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { StudioSurfaceErrorBoundary } from "../workspace/StudioSurfaceErrorBoundary";
+import type { ReferenceSelection } from "./episode-reference/episode-reference";
 import { useStoryStyleAuth } from "./story-beats/use-story-style-auth";
 import {
   readLastStoryScene, storyEnding, suggestStoryDirection,
@@ -24,6 +26,8 @@ import { StudioSequenceLength } from "./StudioSequenceLength";
 import { StudioSequenceOutline } from "./StudioSequenceOutline";
 import { StudioSequenceTargets } from "./StudioSequenceTargets";
 import { StudioStoryPanelCount } from "./StudioStoryPanelCount";
+
+const Reference = lazy(() => import("./episode-reference/StudioEpisodeReference").then(m => ({ default: m.StudioEpisodeReference })));
 
 const field = "mt-1 block min-h-11 w-full min-w-0 rounded-lg border border-line-strong bg-panel px-3 py-2 text-base font-normal text-fg focus-visible:outline-2 focus-visible:outline-accent sm:text-sm";
 const action = "min-h-11 h-auto whitespace-normal py-2";
@@ -146,6 +150,9 @@ export function StudioEpisodeSequence({ source, sourceId, projectId, available, 
   const speaker = useMemo(() => readLastStoryScene(source.body).speaker, [source.body]);
   const last = source.number + count - 1;
   const snapshot = useMemo(() => JSON.stringify([projectId, source, ko, season]), [projectId, source, ko, season]);
+  const [referenceFor, setReferenceFor] = useState<string | null>(null);
+  const reading = referenceFor === snapshot;
+  if (referenceFor && !reading) setReferenceFor(null);
   const stale = Boolean(review && (review.snapshot !== snapshot || !countOk));
   // 다른 탭에서 후보가 바뀌어도 설정으로 돌아오면 새 목록을 읽는다.
   const pickingPlans = !season && !review;
@@ -163,7 +170,7 @@ export function StudioEpisodeSequence({ source, sourceId, projectId, available, 
   const originals = [...groups].flatMap(([n, choices]) => choices.filter(c => selected.get(n) === c.plan.episodeId));
   const ideas = sequenceEvents(events);
   const conflict = originals.find(({ plan }) => ideas[plan.episodeNumber - source.number] || (plan.episodeNumber === last && finale.trim()));
-  const problem = !available ? t("이 작품의 대본 목록이 가득 찼어요. 쓰던 내용을 복사해 두세요.", "The chapter list is full. Copy your draft before closing.")
+  const settingsProblem = !available ? t("이 작품의 대본 목록이 가득 찼어요. 쓰던 내용을 복사해 두세요.", "The chapter list is full. Copy your draft before closing.")
     : !countOk ? t(`1~${available} 사이의 회차 수를 입력해 주세요.`, `Enter a whole number from 1 to ${available}.`)
     : shifted ? t(`입력할 때는 ${inputStart}화부터였어요. 지금은 ${source.number}화부터 이어져요. 새 번호에 맞춰 쓸까요?`,
       `The first episode changed from ${inputStart} to ${source.number}. Use the new numbers for your notes?`)
@@ -172,9 +179,9 @@ export function StudioEpisodeSequence({ source, sourceId, projectId, available, 
     : missing ? t(`${missing[0]}화에 선택한 기획을 찾을 수 없어요. 선택을 해제하거나 기획을 다시 골라 주세요.`,
       `The plan for episode ${missing[0]} is unavailable. Clear the selection or choose another plan.`)
     : conflict ? t(`${conflict.plan.episodeNumber}화에 기획과 직접 쓴 내용이 겹쳐요. 하나를 골라 주세요.`,
-      `Episode ${conflict.plan.episodeNumber} has a plan and a new idea. Choose one.`)
-    : !ending && !events.trim() && !finale.trim() && originals.length === 0
-      ? t("이어 쓸 내용이 없어요. 사건이나 마지막 장면을 적어 주세요.", "Enter an event or a final scene to get started.") : "";
+      `Episode ${conflict.plan.episodeNumber} has a plan and a new idea. Choose one.`) : "";
+  const problem = settingsProblem || (!ending && !events.trim() && !finale.trim() && originals.length === 0
+    ? t("이어 쓸 내용이 없어요. 사건이나 마지막 장면을 적어 주세요.", "Enter an event or a final scene to get started.") : "");
   const rows = review?.rows.slice(0, count) ?? [];
   const hidden = (review?.rows.length ?? 0) - rows.length;
   const current = index < count ? review?.rows[index] : undefined;
@@ -223,10 +230,13 @@ export function StudioEpisodeSequence({ source, sourceId, projectId, available, 
       editor.current?.scrollIntoView?.({ block: "start" });
     }
   };
-  const generate = () => {
-    if (problem || !currentOwner()) return;
+  const generate = (reference?: ReferenceSelection) => {
+    if ((reference?.motif ? settingsProblem : problem) || !currentOwner()) return;
+    if (reference && !reading) return;
+    const panelTargets = reference?.targets;
+    if (panelTargets && (panels || panelTargets.length !== count)) return;
     const planned = new Map(originals.map(({ plan, script }) => [plan.episodeNumber, script] as const));
-    const rows = draftEpisodeSequence({ source, count, lead, direction, events, finale, ko, planned,
+    const rows = draftEpisodeSequence({ source, count, lead, direction, events, finale, ko, planned, panelTargets, motif: reference?.motif,
       defaultPanels: panels ? Number(panels) : undefined });
     if (rows.length !== count) {
       setError(t("회차 번호와 입력한 사건을 확인해 주세요.", "Check the episode numbers and events."));
@@ -236,12 +246,13 @@ export function StudioEpisodeSequence({ source, sourceId, projectId, available, 
     const uniquePlans = new Set(originals.filter(item => groups.get(item.plan.episodeNumber)?.length === 1)
       .map(item => item.plan.episodeNumber));
     setDiscard(null);
-    setReview({ rows, snapshot, originals, edited: false, uniquePlans });
+    setReferenceFor(null);
+    setReview({ rows, snapshot, originals, edited: Boolean(reference), repeat: reference?.repeat, uniquePlans });
     setError("");
   };
   const resize = (size: number) => {
     if (!review || !currentOwner() || stale || !Number.isSafeInteger(size) || size < 1 || size > available) return;
-    const extended = extendEpisodeSequence(review.rows, size, { lead, direction, ko, defaultPanels: panels ? Number(panels) : undefined });
+    const extended = extendEpisodeSequence(review.rows, size, { lead, direction, ko, defaultPanels: panels ? Number(panels) : undefined }, review.repeat);
     if (extended.length < size) {
       setError(t("마지막 화에 이어 쓸 대사나 지문을 적어 주세요.", "Add dialogue or action at the end to continue."));
       return;
@@ -377,6 +388,26 @@ export function StudioEpisodeSequence({ source, sourceId, projectId, available, 
           </select>
         </label>
       </div>
+      <div className="min-w-0 space-y-2 border-y border-line py-2">
+        <button type="button" className={choice} aria-expanded={reading} onClick={() => setReferenceFor(reading ? null : snapshot)}>
+          {reading ? t("분석 닫기", "Close analysis") : t("웹툰·대본 분석", "Analyze a webtoon or script")}
+        </button>
+        {reading && <StudioSurfaceErrorBoundary surfaceLabel={t("원고 분석", "Manuscript analysis")} resetKey={sourceId}
+          onExit={() => setReferenceFor(null)}>
+          <Suspense fallback={<p role="status">{t("분석 도구 여는 중…", "Opening analysis…")}</p>}>
+            <Reference key={sourceId} body={source.body} title={source.title} start={source.number} count={countOk ? count : 0}
+              reserved={new Set(originals.map(item => item.plan.episodeNumber - source.number))}
+              manual={Boolean(panels)} problem={problem} settingsProblem={settingsProblem} onPreview={generate}
+              direction={direction} ko={ko} written={ideas.flatMap((line, i) => line && i < count ? [i] : [])}
+              onSuggest={!ideas[0] && countOk && !shifted && !originals.some(item => item.plan.episodeNumber === source.number)
+                && events.length <= 11800 ? idea => {
+                  if (!currentOwner() || !reading) return;
+                  noteInput();
+                  setEvents(idea + events.replace(/^[^\r\n]*/u, ""));
+                } : undefined} />
+          </Suspense>
+        </StudioSurfaceErrorBoundary>}
+      </div>
       <div>
         <label className="block font-semibold">{t("회차별 사건", "Events by episode")}
           <textarea className={`${field} min-h-24 leading-6`} rows={3} maxLength={12_000} value={events}
@@ -405,7 +436,7 @@ export function StudioEpisodeSequence({ source, sourceId, projectId, available, 
         setSelected(next);
         setDiscard(null);
       }}>{t(`${missing[0]}화 기획 선택 해제`, `Clear plan for episode ${missing[0]}`)}</button>}
-      <button type="button" className={buttonClass({ className: action })} disabled={Boolean(problem)} onClick={generate}>
+      <button type="button" className={buttonClass({ className: action })} disabled={Boolean(problem)} onClick={() => generate()}>
         {t("전개와 대본 미리보기", "Preview outline and scripts")}
       </button>
     </div> : <>
@@ -414,6 +445,10 @@ export function StudioEpisodeSequence({ source, sourceId, projectId, available, 
           "Change panel counts in the outline or select a title to edit its script. A new ending updates the opening of the next untouched draft.")}
       </p>
       {!stale && <div hidden={enteringTargets}>
+        {review.repeat && <p className="pb-2 text-sm leading-6 text-fg-2">
+          {t("편수를 늘리면 분석에서 고른 분량을 이어 가요. 이미 고친 컷 수는 그대로 둬요.",
+            "Added episodes follow your chosen pattern. Edited panel counts stay as they are.")}
+        </p>}
         <StudioSequenceLength key={`length-${count}`} count={count} maximum={available} retained={review.rows.length}
           start={start} onChange={resize} />
       </div>}

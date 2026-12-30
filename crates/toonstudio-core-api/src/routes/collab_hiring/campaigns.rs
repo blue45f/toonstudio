@@ -247,7 +247,7 @@ fn stop_campaign(
             }
         }
         invalidate_automation_for_campaign_stop(ws, &slot_id, now);
-        Ok(json!({ "ok": true }))
+        Ok(crate::http_types::json_ok())
     })?;
     Ok(HttpResponse::json(201, &out))
 }

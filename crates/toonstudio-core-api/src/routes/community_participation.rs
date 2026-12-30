@@ -226,7 +226,7 @@ fn client_key(req: &HttpRequest, resolved_ip: Option<IpAddr>, bucket: &str) -> S
 
 fn rate_limit_error(window_ms: u64, with_code: bool) -> ApiError {
     if !with_code {
-        return no_store_err(ApiError::new(429, json!({ "statusCode": 429, "error": "Too Many Requests", "message": RATE_LIMITED_MESSAGE })));
+        return no_store_err(ApiError::too_many_requests(RATE_LIMITED_MESSAGE));
     }
     let retry_after_secs = window_ms.div_ceil(1000).max(1);
     let mut err = ApiError::new(
@@ -356,7 +356,7 @@ fn map_storage_error(err: StorageError) -> ApiError {
         StorageError::BadRequest(m) => ApiError::bad_request(&m),
         StorageError::Conflict { code, message, details } => ApiError::conflict(&code, &message, details),
         StorageError::Unavailable(_) => ApiError::new(503, pg_cp::unavailable_error_payload()),
-        other => ApiError::new(500, json!({ "error": other.to_string() })),
+        other => ApiError::error_message(500, other.to_string()),
     };
     no_store_err(api_err)
 }
@@ -512,7 +512,7 @@ fn parse_creator_answers(val: Option<&Value>) -> Result<Value, ApiError> {
 fn parse_empty_answers(val: Option<&Value>) -> Result<Value, ApiError> {
     let map = val.and_then(Value::as_object).ok_or_else(invalid_participation)?;
     if !map.is_empty() { return Err(invalid_participation()); }
-    Ok(json!({}))
+    Ok(crate::http_types::json_empty_object())
 }
 
 fn parse_participation_contact(role: &str, val: Option<&Value>) -> Result<Option<Value>, ApiError> {

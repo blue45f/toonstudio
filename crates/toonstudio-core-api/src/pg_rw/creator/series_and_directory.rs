@@ -242,7 +242,7 @@ pub fn delete_series(pool: &PgRwPool, actor_id: &str, series_id: &str) -> Result
                 .await
                 .map_err(map_creator_pg_error)?
             else {
-                return Ok(json!({ "deleted": false }));
+                return Ok(crate::http_types::json_deleted(false));
             };
             let owner_id: String = cur.try_get(0).map_err(decode_err)?;
             if owner_id != locked_actor.user_id && !locked_actor.is_admin() {
@@ -254,7 +254,7 @@ pub fn delete_series(pool: &PgRwPool, actor_id: &str, series_id: &str) -> Result
             tx.execute(DELETE_SERIES_SQL, &[&sid])
                 .await
                 .map_err(map_creator_pg_error)?;
-            Ok(json!({ "deleted": true }))
+            Ok(crate::http_types::json_deleted(true))
         })
     })
 }

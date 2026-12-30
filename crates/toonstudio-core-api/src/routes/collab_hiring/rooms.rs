@@ -24,10 +24,7 @@ const MAX_ROOM_DURATION_MS: u64 = 4 * 3_600_000;
 const LOBBY_EARLY_MS: u64 = 15 * 60_000;
 
 fn too_many(msg: &str) -> ApiError {
-    ApiError::new(
-        429,
-        json!({ "statusCode": 429, "error": "Too Many Requests", "message": msg }),
-    )
+    ApiError::too_many_requests(msg)
 }
 
 fn load_application(
@@ -326,14 +323,7 @@ pub fn handle_rooms(
             run_ledger(state, ledger, true, |ws| {
                 let (room, _) = check_room_scope(state, ws, &actor, &room_id)?;
                 check_live(&room, now, Some(expected))?;
-                Err(ApiError::new(
-                    503,
-                    json!({
-                        "statusCode": 503,
-                        "error": "Service Unavailable",
-                        "message": "음성·영상 제공자가 구성되지 않았어요. 대기실과 텍스트 대화만 사용할 수 있어요.",
-                    }),
-                ))
+                Err(ApiError::service_unavailable_message("음성·영상 제공자가 구성되지 않았어요. 대기실과 텍스트 대화만 사용할 수 있어요."))
             })?;
             Ok(None)
         }

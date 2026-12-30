@@ -441,7 +441,7 @@ fn get_team_doc(
             json!({
                 "workId": work_id,
                 "version": work.get("revision"),
-                "document": work.get("doc").cloned().unwrap_or_else(|| json!({})),
+                "document": work.get("doc").cloned().unwrap_or_else(crate::http_types::json_empty_object),
                 "updatedBy": work.get("userId"),
                 "updatedAt": work.get("updatedAt"),
             }),
@@ -541,7 +541,7 @@ fn delete_comment(
     let _ = require_visible_work_pg17(pool, work_id, Some(actor))?;
     let _ = pg_social::soft_delete_work_comment(pool, actor, work_id, comment_id)
         .map_err(map_pg_rw_err)?;
-    Ok(clean_json_resp(200, json!({ "ok": true })))
+    Ok(clean_json_resp(200, crate::http_types::json_ok()))
 }
 
 fn set_comment_like(

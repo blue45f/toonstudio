@@ -43,9 +43,10 @@ export function addGeneratedPonytail(
   skin: (t: number) => MeshSkinBinding,
   [u0, v0, u1, v1]: MeshUvRect,
   rounded = false,
+  compact = false,
 ): void {
-  const sides = rounded ? 14 : 16;
-  const sections = 22;
+  const sides = compact ? 10 : rounded ? 14 : 16;
+  const sections = compact ? 14 : 22;
   const { rotation, scale } = input.transform;
   const cap = builder.vertex(spine(0), [(u0 + u1) / 2, v1], skin(0));
   let previous: number[] = [];

@@ -2,7 +2,6 @@
 //! `learning` 모듈 순수 Rust 핸들러 (`GET /api/learning/youtube/search`).
 
 use serde::{Deserialize, Serialize};
-use serde_json::json;
 use std::collections::{HashMap, VecDeque};
 use std::sync::Mutex;
 
@@ -71,14 +70,7 @@ impl LearningState {
         let key: String = client_ip.chars().take(100).collect();
         if let Some(bucket) = guard.get_mut(&key) {
             if bucket.count >= RATE_LIMIT_MAX {
-                return Err(ApiError::new(
-                    429,
-                    json!({
-                        "statusCode": 429,
-                        "error": "Too Many Requests",
-                        "message": "요청이 많아요. 잠시 후 다시 시도하세요.",
-                    }),
-                ));
+                return Err(ApiError::too_many_requests("요청이 많아요. 잠시 후 다시 시도하세요."));
             }
             bucket.count += 1;
         } else if guard.len() < 1_000 {
@@ -90,14 +82,7 @@ impl LearningState {
                 },
             );
         } else {
-            return Err(ApiError::new(
-                429,
-                json!({
-                    "statusCode": 429,
-                    "error": "Too Many Requests",
-                    "message": "검색이 혼잡해요. 잠시 후 다시 시도하세요.",
-                }),
-            ));
+            return Err(ApiError::too_many_requests("검색이 혼잡해요. 잠시 후 다시 시도하세요."));
         }
         Ok(())
     }
@@ -390,6 +375,7 @@ pub fn search_youtube(
 mod tests {
     use super::*;
     use crate::outbound_http::{OutboundError, OutboundResponse};
+    use serde_json::json;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
     struct MockYtClient {

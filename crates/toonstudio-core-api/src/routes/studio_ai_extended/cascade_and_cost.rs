@@ -425,7 +425,7 @@ fn run_cascade_plan(
         }
     }
 
-    let final_selected = selected.or_else(|| waterfall.last().cloned()).unwrap_or_else(|| json!({}));
+    let final_selected = selected.or_else(|| waterfall.last().cloned()).unwrap_or_else(crate::http_types::json_empty_object);
     let active_tier = final_selected.get("tier").and_then(Value::as_str).unwrap_or("tier3-local-gpu");
     Ok(json!({
         "taskKind": task_kind, "activeTier": active_tier, "selectedRoute": final_selected,

@@ -232,7 +232,7 @@ pub(super) fn manage_scoped_write(
         &now_iso,
     )
     .map_err(with_no_store_err)?;
-    let ownership_val = serde_json::to_value(&policy.ownership).unwrap_or_else(|_| json!({}));
+    let ownership_val = serde_json::to_value(&policy.ownership).unwrap_or_else(|_| crate::http_types::json_empty_object());
     let saved = pg_prod::save_scoped_write_policy(
         pool,
         actor,

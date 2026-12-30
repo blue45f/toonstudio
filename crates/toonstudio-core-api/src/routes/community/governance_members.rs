@@ -473,7 +473,7 @@ pub(super) fn handle_join_cafe(
                     action: "member-joined",
                     target_user_id: Some(&user_id),
                     target_post_id: None,
-                    metadata: json!({}),
+                    metadata: crate::http_types::json_empty_object(),
                 },
                 now_ms,
             );
@@ -533,7 +533,7 @@ pub(super) fn handle_leave_cafe(
                     action: "member-left",
                     target_user_id: Some(&user_id),
                     target_post_id: None,
-                    metadata: json!({}),
+                    metadata: crate::http_types::json_empty_object(),
                 },
                 now_ms,
             );

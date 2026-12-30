@@ -237,20 +237,17 @@ fn create_inquiry(
         ANON_RATE_LIMIT_WINDOW_MS,
         now_ms,
     ) {
-        return Err(ApiError::new(
-            429,
-            json!({ "statusCode": 429, "error": "Too Many Requests", "message": "요청이 너무 잦아요. 잠시 후 다시 시도해 주세요." }),
-        ));
+        return Err(ApiError::too_many_requests("요청이 너무 잦아요. 잠시 후 다시 시도해 주세요."));
     }
     let input = match parse_create_inquiry(&req.body)? {
         CreateParseResult::SpamHoneypot => {
-            return Ok(no_store(201, &json!({ "received": true })));
+            return Ok(no_store(201, &crate::http_types::json_received()));
         }
         CreateParseResult::Valid(v) => *v,
     };
     if let Some(pool) = pg_rw {
         pg_inquiry::insert_business_inquiry(pool, input).map_err(map_pg_rw_error)?;
-        return Ok(no_store(201, &json!({ "received": true })));
+        return Ok(no_store(201, &crate::http_types::json_received()));
     }
     let now_iso = crate::crypto::format_iso8601_utc(now_ms);
     storage
@@ -265,9 +262,9 @@ fn create_inquiry(
                 json!({ "statusCode": 429, "error": "Too Many Requests", "code": code, "message": message, "details": details }),
             ),
             StorageError::BadRequest(m) => ApiError::bad_request(&m),
-            other => ApiError::new(500, json!({ "error": other.to_string() })),
+            other => ApiError::error_message(500, other.to_string()),
         })?;
-    Ok(no_store(201, &json!({ "received": true })))
+    Ok(no_store(201, &crate::http_types::json_received()))
 }
 
 fn list_inquiries(
@@ -336,7 +333,7 @@ fn map_storage_error(err: StorageError) -> ApiError {
         StorageError::Forbidden(m) => ApiError::forbidden(&m),
         StorageError::NotFound(m) => ApiError::not_found(&m),
         StorageError::BadRequest(m) => ApiError::bad_request(&m),
-        other => ApiError::new(500, json!({ "error": other.to_string() })),
+        other => ApiError::error_message(500, other.to_string()),
     }
 }
 
@@ -351,15 +348,7 @@ fn map_pg_rw_error(err: PgRwError) -> ApiError {
             message,
             details,
         } => ApiError::conflict(code.as_deref().unwrap_or("CONFLICT"), &message, details),
-        PgRwError::RateLimited(m) => ApiError::new(
-            429,
-            json!({
-                "statusCode": 429,
-                "error": "Too Many Requests",
-                "code": "RATE_LIMITED",
-                "message": m,
-            }),
-        ),
+        PgRwError::RateLimited(m) => ApiError::rate_limited(m),
         PgRwError::Unavailable(msg) => {
             log_pg_rw_error("unavailable", &msg);
             database_unavailable_503("business-inquiry")

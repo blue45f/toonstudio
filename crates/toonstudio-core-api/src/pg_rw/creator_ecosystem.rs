@@ -593,7 +593,7 @@ pub fn delete_collection_item(pool: &PgRwPool, actor_id: &str, item_id: &str) ->
         {
             return Err(PgRwError::NotFound(COLLECTION_NOT_FOUND_MSG.into()));
         }
-        Ok(json!({ "deleted": true }))
+        Ok(crate::http_types::json_deleted(true))
     }))
 }
 

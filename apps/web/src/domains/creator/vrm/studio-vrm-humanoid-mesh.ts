@@ -18,10 +18,12 @@
  *    텍스처가 아니라 지오메트리로 만들고, 눈/눈썹/입 패치의 파라미터를 바꿔 델타를 굽는다.
  *    덕분에 생성 캐릭터가 눈 깜빡임 안정화·웹캠 트래킹·표정 적용 경로에 그대로 올라탄다.
  */
+import { webtoonFacePatch, webtoonFaceMorph, type FacePatchParams, type WebtoonStylePack } from "./studio-vrm-webtoon-face";
 import { planHairRig } from "./studio-vrm-generated-hair-rig";
 import type { AvatarForgeHairPart, AvatarForgeState } from "./studio-vrm-avatar-forge";
 import { buildGeneratedHairParts } from "./studio-vrm-avatar-forge-hair-layers";
-import { shortHairCapAngle, shortHairCapStyle, shortHairCrown } from "./studio-vrm-short-hair-fit";
+import { shortHairCapStyle } from "./studio-vrm-short-hair-fit";
+import { addHairSphere } from "./studio-vrm-humanoid-hair-shell";
 import {
   buildStudioVrmHumanoidMaterials, materialForStudioVrmHairColor, STUDIO_VRM_HUMANOID_MATERIALS,
 } from "./studio-vrm-humanoid-materials";
@@ -76,7 +78,7 @@ import {
   type StudioVrmGeneratedMeshVersion,
   type StudioVrmHeadSurface,
 } from "./studio-vrm-humanoid-head";
-import { buildStudioVrmBottomsShell } from "./studio-vrm-humanoid-bottoms";
+import { buildStudioVrmBottomsShell, buildWebtoonTrousers } from "./studio-vrm-humanoid-bottoms";
 import { addGeneratedPonytail } from "./studio-vrm-generated-ponytail";
 import { buildStudioVrmSkirtMesh } from "./studio-vrm-generate-skirt-mesh";
 import { buildStudioVrmSkirtRig, type StudioVrmSkirtRig } from "./studio-vrm-generate-skirt-rig";
@@ -187,7 +189,7 @@ function buildArm(
   // 어깨 안쪽에서 출발해 몸통 실루엣에 파묻히게 한다(겨드랑이 틈 방지).
   const rootX = meshLerp(0, shoulderX, 0.42);
   const stops: readonly (readonly [x: number, radius: number, skin: MeshSkinBinding])[] = [
-    [rootX, 0.038, mix(rig, "spine", upper, 0.25)],
+    [rootX, builder.closed ? 0.022 : 0.038, mix(rig, "spine", upper, builder.closed ? 0.03 : 0.25)],
     [shoulderX, 0.036, mix(rig, "spine", upper, 0.82)],
     [meshLerp(shoulderX, elbowX, 0.45), 0.031, only(rig, upper)],
     [elbowX, 0.027, mix(rig, upper, lower, 0.5)],
@@ -453,7 +455,7 @@ function buildFoot(
   rig: StudioVrmRig,
   side: 1 | -1,
   uvRect: MeshUvRect,
-  outset = 0,
+  outset = 0, inset = 0,
 ): void {
   const unit = bodyUnit(rig);
   const foot = side > 0 ? "leftFoot" : "rightFoot";
@@ -463,8 +465,9 @@ function buildFoot(
   // 밑창이 지면에 앉도록 저작 높이를 미리 되돌려 둔다: A + (s·(y−A)) = groundY 를 y 로 푼 값.
   const footScale = rig.nodeScale[foot]?.[1] ?? 1;
   const soleY = ankleY - (ankleY - rig.groundY) / (footScale === 0 ? 1 : footScale);
-  const halfHeight = (ankleY - soleY) / 2 + outset;
-  const centerY = soleY + halfHeight;
+  // The base of the shoe stays on the ground. Inset the enclosed foot to prevent coincident soles and toe caps.
+  const halfHeight = (ankleY - soleY - inset) / 2 + outset;
+  const centerY = soleY + inset + halfHeight;
 
   const stops: readonly (readonly [z: number, rx: number, ryScale: number])[] = [
     [-0.028, 0.017, 0.7],
@@ -479,7 +482,7 @@ function buildFoot(
     builder,
     stops.map(([z, rx, ryScale], index) =>
       forwardRing(
-        [x, centerY, z * unit],
+        [x, centerY, z * unit - Math.sign(z) * inset],
         rx * unit + outset,
         halfHeight * ryScale,
         only(rig, foot),
@@ -500,27 +503,6 @@ function buildFoot(
 /** 패치 id·표정 연산·기본 표정 테이블은 studio-vrm-generate-expressions 가 단일 권위다(표정 편집과 공유). */
 type FacePatchId = StudioVrmFacePatchId;
 type FaceGroup = "eyeWhite" | "iris" | "brow" | "mouth";
-
-/**
- * 얼굴 피처 하나의 모양. 전부 **두개골 중심 기준 얼굴 평면 좌표**(m)이며,
- * 실제 정점은 이 평면 좌표를 두개골 타원체 위로 올려서 만든다.
- */
-type FacePatchParams = {
-  readonly centerX: number;
-  readonly centerY: number;
-  readonly radiusX: number;
-  readonly radiusY: number;
-  /** 초타원 지수. 2 = 정타원, 크면 사각형에 가까워진다(애니메 눈매). */
-  readonly exponent: number;
-  /** 두개골 표면에서 띄우는 거리. 겹치는 피처의 앞뒤 순서를 정한다. */
-  readonly outset: number;
-  /** 라디안. 눈썹 안쪽 끝의 상하 기울기. */
-  readonly tilt: number;
-  /** 가운데를 위(+)/아래(−)로 휘게 하는 포물선 성분 — 눈썹 아치·입꼬리. */
-  readonly bow: number;
-  /** 미러링 **이후** 월드 X 이동. 두 눈동자가 같은 방향을 보게 하는 시선 모프용. */
-  readonly worldOffsetX: number;
-};
 
 const FACE_PATCH_RINGS = 3;
 const FACE_PATCH_SEGMENTS = 16;
@@ -556,7 +538,9 @@ function facePatchPoint(
 ): MeshVec3 {
   const head = surface.fit;
   const sx = lx * params.radiusX;
-  const sy = ly * params.radiusY + params.bow * (1 - lx * lx);
+  const wing = params.wing ? Math.max(0, (lx - 0.62) / 0.38) ** 2 : 0;
+  const sy = ly * params.radiusY * (params.wing ? 1.05 + 0.55 * lx : 1)
+    + params.bow * (1 - lx * lx) + wing * head.radiusY * 0.043;
   const cos = Math.cos(params.tilt);
   const sin = Math.sin(params.tilt);
   const planarX = params.centerX + sx * cos - sy * sin;
@@ -630,8 +614,9 @@ function addFacePatch(
   const indexStart = builder.indexCursor;
   const center = push(0, 0);
   const rings: number[][] = [];
-  for (let ring = 1; ring <= FACE_PATCH_RINGS; ring += 1) {
-    const t = ring / FACE_PATCH_RINGS;
+  const ringCount = patch.base.portrait ? 2 : FACE_PATCH_RINGS;
+  for (let ring = 1; ring <= ringCount; ring += 1) {
+    const t = ring / ringCount;
     const row: number[] = [];
     for (let column = 0; column < FACE_PATCH_SEGMENTS; column += 1) {
       const angle = (column / FACE_PATCH_SEGMENTS) * Math.PI * 2;
@@ -655,6 +640,15 @@ function addFacePatch(
         rings[ring][next],
       );
     }
+  }
+
+  if (patch.base.portrait) {
+    // Close the patch on the skull side. The back centre copies the front centre's morph deltas.
+    const [x, y, z] = builder.positionAt(center);
+    const back = builder.vertex([x, y, z - 0.10 * surface.fit.radiusZ], [(u0 + u1) / 2, (v0 + v1) / 2], skin);
+    const edge = rings[rings.length - 1];
+    for (let i = 0; i < edge.length; i++) builder.triangle(back, edge[(i + 1) % edge.length], edge[i]);
+    vertices.push([back, 0, 0]);
   }
 
   // X 를 뒤집으면 손잡이가 바뀐다 — 오른쪽 패치는 감김을 되돌려야 정면을 본다.
@@ -689,6 +683,7 @@ function facePatchParams(overrides: Partial<FacePatchParams>): FacePatchParams {
 function buildFacePatches(
   rig: StudioVrmRig,
   surface: StudioVrmHeadSurface,
+  style?: WebtoonStylePack,
 ): {
   readonly builders: Record<FaceGroup, SurfaceBuilder>;
   readonly patches: readonly FacePatchInstance[];
@@ -712,7 +707,7 @@ function buildFacePatches(
     side,
     group,
     mirrored: side === "right",
-    base: facePatchParams(base),
+    base: facePatchParams(style ? webtoonFacePatch(style, surface, id) : base),
   });
 
   const eye = (side: "left" | "right") =>
@@ -773,7 +768,7 @@ function buildFacePatches(
     side: "center",
     group: "mouth",
     mirrored: false,
-    base: facePatchParams({
+    base: facePatchParams(style ? webtoonFacePatch(style, surface, "mouth") : {
       centerX: 0,
       centerY: -0.55 * ry,
       radiusX: 0.15 * rx,
@@ -787,15 +782,15 @@ function buildFacePatches(
   const patches: FacePatchInstance[] = [
     addFacePatch(builders.eyeWhite, rig, surface, eye("left"), [0.02, 0.52, 0.46, 0.98]),
     addFacePatch(builders.eyeWhite, rig, surface, eye("right"), [0.52, 0.52, 0.96, 0.98]),
-    addFacePatch(builders.eyeWhite, rig, surface, glint("left"), [0.04, 0.06, 0.22, 0.24]),
-    addFacePatch(builders.eyeWhite, rig, surface, glint("right"), [0.54, 0.06, 0.72, 0.24]),
+    ...(style ? [] : [addFacePatch(builders.eyeWhite, rig, surface, glint("left"), [0.04, 0.06, 0.22, 0.24]),
+    addFacePatch(builders.eyeWhite, rig, surface, glint("right"), [0.54, 0.06, 0.72, 0.24])]),
     addFacePatch(builders.iris, rig, surface, iris("left"), [0.02, 0.02, 0.48, 0.98]),
     addFacePatch(builders.iris, rig, surface, iris("right"), [0.52, 0.02, 0.98, 0.98]),
     addFacePatch(builders.brow, rig, surface, brow("left"), [0.02, 0.52, 0.48, 0.98]),
     addFacePatch(builders.brow, rig, surface, brow("right"), [0.52, 0.52, 0.98, 0.98]),
     addFacePatch(builders.brow, rig, surface, eyeline("left"), [0.02, 0.02, 0.48, 0.48]),
     addFacePatch(builders.brow, rig, surface, eyeline("right"), [0.52, 0.02, 0.98, 0.48]),
-    addFacePatch(builders.mouth, rig, surface, mouth, [0.02, 0.02, 0.98, 0.98]),
+    addFacePatch(builders.mouth, rig, surface, mouth, [0.02, 0.02, 0.98, style ? 0.48 : 0.98]),
   ];
 
   return { builders, patches };
@@ -816,12 +811,13 @@ function buildFaceMorphTargets(
       if (patch.group !== group) continue;
       const side = morph.patchSides?.[patch.id] ?? morph.side;
       if (side !== undefined && patch.side !== side) continue;
-      const op = morph.ops[patch.id];
+      const op = morph.ops[patch.id] ?? (patch.base.portrait && patch.id === "iris" ? morph.ops.eye : undefined);
       if (!op) continue;
-      const params = morphedParams(patch.base, op, surface.fit);
+      const adjusted = patch.base.portrait ? webtoonFaceMorph(patch.id, patch.base, op, surface.fit) : op;
+      const params = morphedParams(patch.base, adjusted, surface.fit);
       for (const [index, lx, ly] of patch.vertices) {
         const target = facePatchPoint(surface, params, patch.mirrored, lx, ly);
-        const base = builder.positionAt(index);
+        const base = builder.positionAt(lx === 0 && ly === 0 ? patch.vertices[0][0] : index);
         positions[index * 3] = target[0] - base[0];
         positions[index * 3 + 1] = target[1] - base[1];
         positions[index * 3 + 2] = target[2] - base[2];
@@ -843,81 +839,6 @@ const HAIR_CAP_COLUMNS = 24;
 const HAIR_CAP_ROWS = 14;
 const HAIR_SPHERE_COLUMNS = 20;
 const HAIR_SPHERE_ROWS = 12;
-
-/**
- * 단위 구를 파츠 변환에 태워 쌓는다.
- *
- * 캡(두상 덮개)은 방위각에 따라 **덮는 각도를 달리한다** — 앞은 헤어라인에서 끊고 뒤는
- * 목덜미까지 내린다. 대칭 캡(렌더러의 0.7π)은 앞뒤가 같은 높이에서 끊겨 눈·눈썹까지
- * 덮어 버린다. 오버레이 렌더러는 알 수 없는 VRM 의 두상을 추정할 뿐이지만, 여기서는
- * 두개골 실측을 알고 있으므로 실제 머리처럼 앞뒤를 다르게 덮을 수 있다.
- */
-function addHairSphere(
-  builder: SurfaceBuilder,
-  transform: HairTransform,
-  skin: (t: number) => MeshSkinBinding,
-  uvRect: MeshUvRect,
-  options: {
-    readonly columns: number;
-    readonly rows: number;
-    /** 정면(+Z)에서 덮는 극각. */
-    readonly thetaFront: number;
-    /** 후두부(−Z)에서 덮는 극각. */
-    readonly thetaBack: number;
-    /** Break the mathematically perfect helmet silhouette for the skull cap only. */
-    readonly sculpt?: boolean;
-    readonly cut?: ReturnType<typeof shortHairCapStyle>;
-  },
-): void {
-  const [u0, v0, u1, v1] = uvRect;
-  const grid: number[][] = [];
-  for (let row = 0; row <= options.rows; row += 1) {
-    const line: number[] = [];
-    for (let column = 0; column <= options.columns; column += 1) {
-      const phi = (column / options.columns) * Math.PI * 2;
-      // sin(phi) = +1 이 정면(+Z), −1 이 후두부(−Z).
-      const frontness = (Math.sin(phi) + 1) / 2;
-      const theta = (row / options.rows) * (options.cut ? shortHairCapAngle(options.cut, Math.sin(phi))
-        : meshLerp(options.thetaBack, options.thetaFront, frontness));
-      const cosTheta = Math.cos(theta);
-      const sinTheta = Math.sin(theta);
-      const front = Math.max(0, Math.sin(phi));
-      const side = Math.abs(Math.cos(phi));
-      const clump = options.sculpt
-        ? 1 + 0.018 * Math.sin(phi * 5 + 0.65) * Math.pow(sinTheta, 1.35)
-        : 1;
-      const crownLift = options.sculpt ? Math.max(0, cosTheta) * (1 - side) * 0.018 : 0;
-      const foreheadSetback = options.sculpt ? front * Math.pow(sinTheta, 2.2) * 0.045 : 0;
-      const ux = -Math.cos(phi) * sinTheta, uz = Math.sin(phi) * sinTheta;
-      const lift = options.cut ? 1 + shortHairCrown(options.cut, ux, cosTheta, uz) : 1;
-      const unit: MeshVec3 = options.cut ? [ux * lift, cosTheta * lift, uz * lift] : [
-        ux * clump, cosTheta + crownLift, uz * (clump - foreheadSetback),
-      ];
-      line.push(
-        builder.vertex(
-          applyTrs(unit, transform.translation, transform.rotation, transform.scale),
-          [
-            meshLerp(u0, u1, column / options.columns),
-            meshLerp(v0, v1, 1 - row / options.rows),
-          ],
-          // 로컬 Y +1(위) → −1(아래) 을 체인 파라미터 0 → 1 로 옮긴다.
-          skin((1 - cosTheta) / 2),
-        ),
-      );
-    }
-    grid.push(line);
-  }
-  for (let row = 0; row < options.rows; row += 1) {
-    for (let column = 0; column < options.columns; column += 1) {
-      builder.quad(
-        grid[row][column],
-        grid[row + 1][column],
-        grid[row + 1][column + 1],
-        grid[row][column + 1],
-      );
-    }
-  }
-}
 
 /**
  * 가닥(tapered-capsule). 곡률·웨이브 산식은 렌더러의 `createTaperedStrandGeometry` 와
@@ -945,16 +866,17 @@ function addHairStrand(
   transform: HairTransform,
   skin: (t: number) => MeshSkinBinding,
   uvRect: MeshUvRect,
+  cross: number, length: number,
 ): void {
   const [u0, v0, u1, v1] = uvRect;
   const place = (unit: MeshVec3): MeshVec3 =>
     applyTrs(unit, transform.translation, transform.rotation, transform.scale);
-  const columns = HAIR_STRAND_CROSS + 1;
+  const columns = cross + 1;
   const front: number[][] = [];
   const back: number[][] = [];
 
-  for (let row = 0; row <= HAIR_STRAND_LENGTH; row += 1) {
-    const t = row / HAIR_STRAND_LENGTH;
+  for (let row = 0; row <= length; row += 1) {
+    const t = row / length;
     const [curveX, y, curveZ] = studioVrmHairStrandSpine(part, t);
     const width = hairClumpWidth(t, part.taper);
     const depth = width * (0.24 + 0.08 * (1 - t));
@@ -962,9 +884,9 @@ function addHairStrand(
     const frontLine: number[] = [];
     const backLine: number[] = [];
     for (let column = 0; column < columns; column += 1) {
-      const u = column / HAIR_STRAND_CROSS;
+      const u = column / cross;
       const crossAxis = u * 2 - 1;
-      const crown = Math.pow(Math.max(0, 1 - crossAxis * crossAxis), 0.72);
+      const crown = Math.pow(Math.max(builder.closed ? 0.025 : 0, 1 - crossAxis * crossAxis), 0.72);
       const x = curveX + crossAxis * width;
       const frontZ = curveZ + depth * crown;
       const backZ = curveZ - depth * 0.38 * crown;
@@ -976,20 +898,26 @@ function addHairStrand(
     back.push(backLine);
   }
 
-  for (let row = 0; row < HAIR_STRAND_LENGTH; row += 1) {
-    for (let column = 0; column < HAIR_STRAND_CROSS; column += 1) {
+  joinHairLayers(builder, front, back, cross, length, true);
+}
+
+function joinHairLayers(
+  builder: SurfaceBuilder, front: number[][], back: number[][],
+  cross: number, length: number, capRoot: boolean,
+): void {
+  for (let row = 0; row < length; row += 1) {
+    for (let column = 0; column < cross; column += 1) {
       builder.quad(front[row][column], front[row][column + 1], front[row + 1][column + 1], front[row + 1][column]);
       builder.quad(back[row][column + 1], back[row][column], back[row + 1][column], back[row + 1][column + 1]);
     }
     builder.quad(front[row][0], front[row + 1][0], back[row + 1][0], back[row][0]);
-    const edge = HAIR_STRAND_CROSS;
+    const edge = cross;
     builder.quad(front[row + 1][edge], front[row][edge], back[row][edge], back[row + 1][edge]);
   }
 
-  // Close the root. The last row is already near-zero width, so an extra polygon there would only
-  // create a dark pinched cap and visible normal discontinuity.
-  for (let column = 0; column < HAIR_STRAND_CROSS; column += 1) {
-    builder.quad(front[0][column + 1], front[0][column], back[0][column], back[0][column + 1]);
+  for (let c = 0; c < cross; c++) {
+    if (capRoot || builder.closed) builder.quad(front[0][c + 1], front[0][c], back[0][c], back[0][c + 1]);
+    if (builder.closed) builder.quad(front[length][c], front[length][c + 1], back[length][c + 1], back[length][c]);
   }
 }
 
@@ -999,6 +927,7 @@ function addHairDrape(
   transform: HairTransform,
   skin: (t: number) => MeshSkinBinding,
   uvRect: MeshUvRect,
+  cross: number, length: number,
 ): void {
   const [u0, v0, u1, v1] = uvRect;
   const place = (unit: MeshVec3): MeshVec3 =>
@@ -1006,8 +935,8 @@ function addHairDrape(
   const front: number[][] = [];
   const back: number[][] = [];
 
-  for (let row = 0; row <= HAIR_DRAPE_LENGTH; row += 1) {
-    const t = row / HAIR_DRAPE_LENGTH;
+  for (let row = 0; row <= length; row += 1) {
+    const t = row / length;
     const y = 1 - t * 2;
     // Fullness through the mid-length, then a visibly narrower hem instead of a spherical bottom.
     const width = (0.82 + Math.sin(Math.PI * Math.min(1, t * 1.12)) * 0.18)
@@ -1015,10 +944,10 @@ function addHairDrape(
     const rowSkin = skin(t);
     const frontLine: number[] = [];
     const backLine: number[] = [];
-    for (let column = 0; column <= HAIR_DRAPE_CROSS; column += 1) {
-      const u = column / HAIR_DRAPE_CROSS;
+    for (let column = 0; column <= cross; column += 1) {
+      const u = column / cross;
       const crossAxis = u * 2 - 1;
-      const crown = Math.pow(Math.max(0, 1 - crossAxis * crossAxis), 0.7);
+      const crown = Math.pow(Math.max(builder.closed ? 0.025 : 0, 1 - crossAxis * crossAxis), 0.7);
       const sway = Math.sin(t * Math.PI) * crossAxis * 0.035;
       const x = crossAxis * width + sway;
       const depth = (0.22 + 0.08 * (1 - t)) * crown;
@@ -1030,15 +959,7 @@ function addHairDrape(
     back.push(backLine);
   }
 
-  for (let row = 0; row < HAIR_DRAPE_LENGTH; row += 1) {
-    for (let column = 0; column < HAIR_DRAPE_CROSS; column += 1) {
-      builder.quad(front[row][column], front[row][column + 1], front[row + 1][column + 1], front[row + 1][column]);
-      builder.quad(back[row][column + 1], back[row][column], back[row + 1][column], back[row + 1][column + 1]);
-    }
-    builder.quad(front[row][0], front[row + 1][0], back[row + 1][0], back[row][0]);
-    const edge = HAIR_DRAPE_CROSS;
-    builder.quad(front[row + 1][edge], front[row][edge], back[row][edge], back[row + 1][edge]);
-  }
+  joinHairLayers(builder, front, back, cross, length, false);
 }
 
 /**
@@ -1055,13 +976,13 @@ function buildHair(
   rig: StudioVrmRig,
   state: AvatarForgeState,
   materials: StudioVrmExportMaterial[],
-  meshVersion: StudioVrmGeneratedMeshVersion, scalpFit: boolean,
+  meshVersion: StudioVrmGeneratedMeshVersion, scalpFit: boolean, compact: boolean,
 ): { readonly primitives: StudioVrmExportPrimitive[]; readonly hairRig: StudioVrmHairRig | null } | null {
   const parts = buildGeneratedHairParts(state);
   if (parts.length === 0) return null;
   const builders = new Map<number, SurfaceBuilder>();
   const skin = only(rig, "head");
-  const { inputs, hairRig } = planHairRig(rig, state, parts, meshVersion, scalpFit);
+  const { inputs, hairRig } = planHairRig(rig, state, parts, meshVersion, scalpFit, compact);
   const jointBase = rig.bones.length;
 
   /**
@@ -1090,19 +1011,20 @@ function buildHair(
     const material = materialForStudioVrmHairColor(part.baseColor, state.hair.baseColor, materials);
     let builder = builders.get(material);
     if (!builder) {
-      builder = new SurfaceBuilder();
+      builder = new SurfaceBuilder(compact);
       builders.set(material, builder);
     }
     if (input.lock) {
-      input.lock.write(builder, partSkin, uvRect);
+      input.lock.write(builder, partSkin, uvRect, compact);
       return;
     }
     if (part.id === "pony-tail" && input.spine) {
-      addGeneratedPonytail(builder, input, input.spine, partSkin, uvRect, scalpFit);
+      addGeneratedPonytail(builder, input, input.spine, partSkin, uvRect, scalpFit, compact);
       return;
     }
     if (part.primitive === "tapered-capsule") {
-      addHairStrand(builder, part, transform, partSkin, uvRect);
+      addHairStrand(builder, part, transform, partSkin, uvRect,
+        compact ? 6 : HAIR_STRAND_CROSS, compact ? 10 : HAIR_STRAND_LENGTH);
       return;
     }
     if (part.role === "cap") {
@@ -1112,19 +1034,20 @@ function buildHair(
         rows: HAIR_CAP_ROWS,
         thetaFront: Math.PI * 0.36,
         thetaBack: Math.PI * 0.8,
-        sculpt: true, cut: shortHairCapStyle(part.id),
+        sculpt: true, portrait: compact, cut: shortHairCapStyle(part.id),
       });
       return;
     }
     if (part.role === "back" && !part.id.includes("wolf-layer") && !part.id.includes("braid-nape")) {
-      addHairDrape(builder, transform, partSkin, uvRect);
+      addHairDrape(builder, transform, partSkin, uvRect,
+        compact ? 8 : HAIR_DRAPE_CROSS, compact ? 10 : HAIR_DRAPE_LENGTH);
       return;
     }
     addHairSphere(builder, transform, partSkin, uvRect, {
-      columns: HAIR_SPHERE_COLUMNS,
-      rows: HAIR_SPHERE_ROWS,
+      columns: compact ? 16 : HAIR_SPHERE_COLUMNS,
+      rows: compact ? 10 : HAIR_SPHERE_ROWS,
       thetaFront: Math.PI,
-      thetaBack: Math.PI,
+      thetaBack: Math.PI, portrait: compact,
     });
   });
 
@@ -1160,8 +1083,8 @@ function shapeAboutHead(builder: SurfaceBuilder, rig: StudioVrmRig): void {
 /* -------------------------------------------------------------------------- */
 
 /** 상의 — 몸통 실루엣에서 살짝 띄운 셸 + 반소매. */
-function buildTops(rig: StudioVrmRig, state: AvatarForgeState): SurfaceBuilder {
-  const builder = new SurfaceBuilder();
+function buildTops(rig: StudioVrmRig, state: AvatarForgeState, portrait: boolean): SurfaceBuilder {
+  const builder = new SurfaceBuilder(portrait);
   const { h, hipsY, shoulderY, waistY, chestY } = torsoAnchors(rig);
   const unit = bodyUnit(rig);
   const shoulder = meshClamp(state.proportions.shoulderWidth, 0.7, 1.4);
@@ -1173,8 +1096,9 @@ function buildTops(rig: StudioVrmRig, state: AvatarForgeState): SurfaceBuilder {
     [meshLerp(waistY, chestY, 0.55), 0.091, 0.071, 2.3],
     [chestY, 0.107, 0.077, 2.4],
     [shoulderY - 0.012 * h, 0.117, 0.074, 2.5],
-    [shoulderY + 0.028 * h, 0.097, 0.062, 2.4],
-    [shoulderY + 0.048 * h, 0.06, 0.05, 2.2],
+    [shoulderY + (portrait ? 0.036 : 0.028) * h, portrait ? 0.101 : 0.097, 0.062, 2.4],
+    [shoulderY + 0.048 * h, portrait ? 0.07 : 0.06, 0.05, 2.2],
+    ...(portrait ? [[shoulderY + 0.055 * h, 0.035, 0.033, 2.1] as const] : []),
   ];
 
   addLoft(
@@ -1190,7 +1114,7 @@ function buildTops(rig: StudioVrmRig, state: AvatarForgeState): SurfaceBuilder {
         exponent,
       );
     }),
-    { segments: TORSO_SEGMENTS },
+    { segments: TORSO_SEGMENTS, uvRect: portrait ? [0, 0.22, 1, 1] : undefined },
   );
 
   for (const side of [1, -1] as const) {
@@ -1200,9 +1124,9 @@ function buildTops(rig: StudioVrmRig, state: AvatarForgeState): SurfaceBuilder {
     const elbowX = rig.worldRest[lower][0];
     const y = rig.worldRest[upper][1];
     const stops: readonly (readonly [x: number, radius: number, skin: MeshSkinBinding])[] = [
-      [meshLerp(0, shoulderX, 0.5), 0.036, mix(rig, "spine", upper, 0.3)],
-      [shoulderX, 0.035, mix(rig, "spine", upper, 0.82)],
-      [meshLerp(shoulderX, elbowX, 0.4), 0.031, only(rig, upper)],
+      [meshLerp(0, shoulderX, portrait ? 0.42 : 0.5), portrait ? 0.027 : 0.036, mix(rig, "spine", upper, portrait ? 0.03 : 0.3)],
+      [shoulderX, portrait ? 0.043 : 0.035, mix(rig, "spine", upper, 0.82)],
+      [meshLerp(shoulderX, elbowX, 0.4), portrait ? 0.037 : 0.031, only(rig, upper)],
     ];
     addLoft(
       builder,
@@ -1224,8 +1148,8 @@ function buildTops(rig: StudioVrmRig, state: AvatarForgeState): SurfaceBuilder {
 
 /** 하의 — 허리에서 허벅지 중간까지 퍼지는 스커트 셸. 가랑이 위상 없이 실루엣만 만든다. */
 
-function buildShoes(rig: StudioVrmRig): SurfaceBuilder {
-  const builder = new SurfaceBuilder();
+function buildShoes(rig: StudioVrmRig, closed: boolean): SurfaceBuilder {
+  const builder = new SurfaceBuilder(closed);
   const outset = 0.004 * bodyUnit(rig);
   buildFoot(builder, rig, 1, UV.footLeft, outset);
   buildFoot(builder, rig, -1, UV.footRight, outset);
@@ -1283,24 +1207,26 @@ export function buildStudioVrmHumanoidMesh(
   meshVersion: StudioVrmGeneratedMeshVersion = STUDIO_VRM_GENERATED_MESH_VERSION,
   paletteColorSpace?: "srgb",
   scalpFit = false,
+  style?: WebtoonStylePack,
 ): StudioVrmHumanoidMesh {
   const rig = buildStudioVrmRig({ proportions: state.proportions, face: state.face });
 
-  const surface = headSurface(rig, state, meshVersion);
+  const surface = headSurface(rig, state, meshVersion, !!style);
 
-  const body = new SurfaceBuilder();
+  const body = new SurfaceBuilder(!!style);
   buildTorso(body, rig, state, meshVersion);
-  buildHead(body, rig, surface, UV.head);
+  buildHead(body, rig, surface, UV.head, !!style);
   buildArm(body, rig, 1, UV.armLeft);
   buildArm(body, rig, -1, UV.armRight);
   buildHand(body, rig, 1, UV.handLeft, UV.fingersLeft);
   buildHand(body, rig, -1, UV.handRight, UV.fingersRight);
   buildLeg(body, rig, 1, UV.legLeft);
   buildLeg(body, rig, -1, UV.legRight);
-  buildFoot(body, rig, 1, UV.footLeft);
-  buildFoot(body, rig, -1, UV.footRight);
+  const inset = style ? bodyUnit(rig) * 0.004 : 0;
+  buildFoot(body, rig, 1, UV.footLeft, 0, inset);
+  buildFoot(body, rig, -1, UV.footRight, 0, inset);
 
-  const face = buildFacePatches(rig, surface);
+  const face = buildFacePatches(rig, surface, style);
   const morphs = resolveStudioVrmFaceMorphs(sanitizeStudioVrmExpressionAuthoring(state.authoring?.expressions));
   const faceGroups: readonly (readonly [FaceGroup, number])[] = [
     ["eyeWhite", STUDIO_VRM_HUMANOID_MATERIALS.eyeWhite],
@@ -1329,7 +1255,7 @@ export function buildStudioVrmHumanoidMesh(
   ];
 
   const materials = buildStudioVrmHumanoidMaterials(state, paletteColorSpace, scalpFit);
-  const hair = buildHair(rig, state, materials, meshVersion, scalpFit);
+  const hair = buildHair(rig, state, materials, meshVersion, scalpFit, !!style);
   if (hair) {
     parts.push({
       nodeName: "Hair",
@@ -1344,20 +1270,21 @@ export function buildStudioVrmHumanoidMesh(
     {
       nodeName: "Tops",
       meshName: "Tops",
-      primitives: [primitiveOf(buildTops(rig, state), STUDIO_VRM_HUMANOID_MATERIALS.tops)],
+      primitives: [primitiveOf(buildTops(rig, state, !!style), STUDIO_VRM_HUMANOID_MATERIALS.tops)],
     },
     {
       nodeName: "Bottoms",
       meshName: "Bottoms",
       primitives: [primitiveOf(
-        skirtRig ? buildStudioVrmSkirtMesh(rig, skirtRig, rig.bones.length + (hair?.hairRig?.joints.length ?? 0)) : buildStudioVrmBottomsShell(rig),
+        skirtRig ? buildStudioVrmSkirtMesh(rig, skirtRig, rig.bones.length + (hair?.hairRig?.joints.length ?? 0))
+          : style?.id === "kr-webtoon-action" ? buildWebtoonTrousers(rig) : buildStudioVrmBottomsShell(rig, !!style),
         STUDIO_VRM_HUMANOID_MATERIALS.bottoms,
       )],
     },
     {
       nodeName: "Shoes",
       meshName: "Shoes",
-      primitives: [primitiveOf(buildShoes(rig), STUDIO_VRM_HUMANOID_MATERIALS.shoes)],
+      primitives: [primitiveOf(buildShoes(rig, !!style), STUDIO_VRM_HUMANOID_MATERIALS.shoes)],
     },
   );
 

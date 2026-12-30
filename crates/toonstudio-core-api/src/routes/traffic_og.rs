@@ -146,7 +146,7 @@ fn resolve_analytics_secret(config: &ServerConfig) -> Result<String, ApiError> {
         return Ok(format!("traffic-v1:{session}"));
     }
     if config.is_production() {
-        return Err(ApiError::new(503, json!({ "statusCode": 503, "error": "Service Unavailable", "message": "트래픽 분석 수집 키가 설정되지 않았어요." })));
+        return Err(ApiError::service_unavailable_message("트래픽 분석 수집 키가 설정되지 않았어요."));
     }
     Ok(format!("traffic-v1:{DEV_FALLBACK_TRAFFIC_SECRET}"))
 }
@@ -160,7 +160,7 @@ fn excluded_response() -> HttpResponse {
 }
 
 fn record_object_body(bytes: &[u8]) -> Value {
-    serde_json::from_slice::<Value>(bytes).ok().filter(Value::is_object).unwrap_or_else(|| json!({}))
+    serde_json::from_slice::<Value>(bytes).ok().filter(Value::is_object).unwrap_or_else(crate::http_types::json_empty_object)
 }
 
 fn map_pg_rw_error(kind: pg_traffic::TrafficEventKind, err: PgRwError) -> ApiError {
@@ -170,7 +170,7 @@ fn map_pg_rw_error(kind: pg_traffic::TrafficEventKind, err: PgRwError) -> ApiErr
         PgRwError::NotFound(m) => ApiError::not_found(&m),
         PgRwError::BadRequest(m) => ApiError::bad_request(&m),
         PgRwError::Conflict { code, message, details } => ApiError::conflict(code.as_deref().unwrap_or("CONFLICT"), &message, details),
-        PgRwError::RateLimited(m) => ApiError::new(429, json!({ "statusCode": 429, "error": "Too Many Requests", "code": "RATE_LIMITED", "message": m })),
+        PgRwError::RateLimited(m) => ApiError::rate_limited(m),
         PgRwError::Unavailable(msg) => { log_pg_rw_error(kind, "unavailable", &msg); database_unavailable_503("traffic-analytics") }
         PgRwError::InvalidConfig(msg) => { log_pg_rw_error(kind, "invalid_config", &msg); database_unavailable_503("traffic-analytics") }
     }
@@ -243,7 +243,7 @@ fn record_traffic_pg17(kind: pg_traffic::TrafficEventKind, req: &HttpRequest, co
         }
     }
     pg_traffic::maybe_cleanup_expired(pool, crate::crypto::unix_timestamp_ms());
-    Ok(HttpResponse::json(202, &json!({ "accepted": true })))
+    Ok(HttpResponse::static_json(202, crate::http_types::JSON_ACCEPTED_TRUE_BYTES))
 }
 
 fn is_valid_traffic_id(val: &str) -> bool {
@@ -292,7 +292,7 @@ fn record_traffic(
     storage: &dyn CoreStorage,
 ) -> Result<HttpResponse, ApiError> {
     require_browser_proof(req, config)?;
-    let body: Value = serde_json::from_slice(&req.body).unwrap_or_else(|_| json!({}));
+    let body: Value = serde_json::from_slice(&req.body).unwrap_or_else(|_| crate::http_types::json_empty_object());
 
     let privacy_opt_out =
         req.single_header("dnt") == Some("1") || req.single_header("sec-gpc") == Some("1");
@@ -390,8 +390,8 @@ fn record_traffic(
             occurred_at: format_iso8601_utc(unix_timestamp_ms()),
             metadata: body,
         })
-        .map_err(|e| ApiError::new(503, json!({ "error": e.to_string() })))?;
-    Ok(HttpResponse::json(202, &json!({ "accepted": true })))
+        .map_err(|e| ApiError::error_message(503, e.to_string()))?;
+    Ok(HttpResponse::static_json(202, crate::http_types::JSON_ACCEPTED_TRUE_BYTES))
 }
 #[cfg(test)]
 mod tests {
