@@ -9,7 +9,7 @@
 
 import { acquireStudioLocalDatabase } from "../workspace/local-database-runtime";
 import { createStudioOpfsAssetStore, type StudioOpfsAssetStore, type StudioOpfsDigest, type StudioOpfsPutResult } from "../storage/opfs-asset-store";
-import { createStudioOpfsNativeFileSystem, isStudioOpfsError, type StudioOpfsFileSystem, type StudioOpfsStorageManagerLike } from "../studio-opfs-filesystem";
+import { createStudioOpfsNativeFileSystem, isStudioOpfsError, type StudioOpfsFileSystem, type StudioOpfsStorageManagerLike } from "../wasm64/core-runtime/studio-opfs-filesystem";
 
 import { STUDIO_VRM_TEXTURE_PAINT_ARTIFACT_KIND, STUDIO_VRM_TEXTURE_PAINT_ARTIFACT_MIME, STUDIO_VRM_TEXTURE_PAINT_ARTIFACT_SCHEMA_VERSION, type StudioVrmTexturePaintArtifactMetadata } from "./studio-vrm-texture-paint-artifact";
 

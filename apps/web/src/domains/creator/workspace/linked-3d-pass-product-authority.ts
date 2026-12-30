@@ -15,7 +15,7 @@ import {
   createStudioOpfsNativeFileSystem,
   StudioOpfsError,
   type StudioOpfsStorageManagerLike,
-} from "../studio-opfs-filesystem";
+} from "../wasm64/core-runtime/studio-opfs-filesystem";
 
 export const STUDIO_LINKED_3D_PASS_CAS_INDEX_LOCK_NAME =
   "toonstudio-studio-linked-3d-passes:cas-index";

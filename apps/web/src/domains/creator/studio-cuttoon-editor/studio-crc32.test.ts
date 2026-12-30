@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { calculateStudioCrc32 } from "../studio-crc32";
+import { calculateStudioCrc32 } from "../wasm64/core-runtime/studio-crc32";
 
 function independentCrc32(bytes: Uint8Array): number {
   let crc = 0xffff_ffff;

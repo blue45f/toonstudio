@@ -1,4 +1,4 @@
-import { calculateStudioCrc32 } from "../studio-crc32";
+import { calculateStudioCrc32 } from "../wasm64/core-runtime/studio-crc32";
 import { STUDIO_CRC32_WORKER_MAX_BYTES } from "../workspace/crc32-worker-protocol";
 import {
   createStudioWasmMemoryRuntime,

@@ -6,7 +6,7 @@ import { createMotionProductionManager, withMotionSubmissionLock } from "./motio
 import { initialMotionFields, buildMotionPayload, motionInputFingerprint, motionJobSchema, motionScope, type MotionJob, type MotionOperation } from "./motion-production-contract";
 import { createMotionProductionRepository, type MotionProductionRepository } from "./motion-production-store";
 import { createStudioOpfsAssetStore } from "../storage/opfs-asset-store";
-import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
+import { createStudioOpfsMemoryFileSystem } from "../wasm64/core-runtime/studio-opfs-filesystem";
 import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
 import type { MotionTaskStatus } from "./motion-production-client";
 

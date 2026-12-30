@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createStudioOpfsAssetStore } from "../storage/opfs-asset-store";
-import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
+import { createStudioOpfsMemoryFileSystem } from "../wasm64/core-runtime/studio-opfs-filesystem";
 import { createGeneratedVideoProjectRepository } from "../generative/generated-video-project-storage";
 import { generatedVideoProjectScopeKey } from "../generative/generated-video-project";
 import { clearPlotrMemoryStoreForTest, createEmptyPlotrDocument, loadPlotrDocument, plotrStorageKey, savePlotrDocument, stageNewPlotrDocument } from "../planning/story-beats/story-beat-device-store";

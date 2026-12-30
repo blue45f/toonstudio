@@ -2,7 +2,7 @@ import { writePsd, type BlendMode, type Layer, type Psd } from "ag-psd";
 
 import { captureStudioAiGeneratedAssetProvenance } from "../ai/studio-ai-generated-asset-model";
 import type { StudioLayerRole } from "../layer/studio-layer-role-color";
-import { calculateStudioCrc32 } from "../studio-crc32";
+import { calculateStudioCrc32 } from "../wasm64/core-runtime/studio-crc32";
 import type { El, ImageEl } from "../studio-element-model";
 import {
   assertCutDimensions,

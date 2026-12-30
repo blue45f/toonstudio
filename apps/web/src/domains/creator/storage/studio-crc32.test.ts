@@ -1,7 +1,7 @@
 import { crc32 } from "node:zlib";
 import { describe, expect, it } from "vitest";
 
-import { calculateStudioCrc32, finalizeStudioCrc32, STUDIO_CRC32_INITIAL_STATE, updateStudioCrc32 } from "../studio-crc32";
+import { calculateStudioCrc32, finalizeStudioCrc32, STUDIO_CRC32_INITIAL_STATE, updateStudioCrc32 } from "../wasm64/core-runtime/studio-crc32";
 
 /** 시험마다 같은, 값이 고루 섞인 바이트. */
 function bytes(length: number, seed = 1): Uint8Array {

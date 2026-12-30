@@ -177,9 +177,9 @@ const EXTERNAL_WEBAPP_CORE_ADOPTION_GUIDES: readonly ExternalAdoptionBlueprint[]
     ),
     codeTitle: bi("OPFS 바이너리 커밋 & Yjs 리비전 경계", "OPFS Binary Commit & Yjs Revision Boundary"),
     snippet: ADOPTION_SNIPPET_OPFS_CRDT,
-    primaryRepoAnchor: "apps/web/src/domains/creator/studio-opfs-filesystem.ts",
+    primaryRepoAnchor: "apps/web/src/domains/creator/wasm64/core-runtime/studio-opfs-filesystem.ts",
     repoAnchors: [
-      "apps/web/src/domains/creator/studio-opfs-filesystem.ts",
+      "apps/web/src/domains/creator/wasm64/core-runtime/studio-opfs-filesystem.ts",
       "apps/web/src/domains/creator/runtime-resilience/sqlite-opfs-wal-scrubber.ts",
       "apps/web/src/domains/creator/live/studio-crdt-document.ts",
     ],

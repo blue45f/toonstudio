@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { calculateStudioCrc32 } from "../studio-crc32";
+import { calculateStudioCrc32 } from "../wasm64/core-runtime/studio-crc32";
 import {
   STUDIO_CRC32_DIRECT_MAX_BYTES,
   createStudioCrc32WorkerSession,

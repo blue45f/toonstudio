@@ -385,7 +385,7 @@ export const BENCHMARK_AXES: readonly BenchmarkAxis[] = [
     ),
     toonStudioMaturity: "partial",
     evidencePaths: [
-      "apps/web/src/domains/creator/studio-opfs-filesystem.ts",
+      "apps/web/src/domains/creator/wasm64/core-runtime/studio-opfs-filesystem.ts",
       "apps/web/src/domains/creator/live/studio-crdt-compaction.test.ts",
       "apps/web/src/domains/creator/live/studio-cumulative-drawing-stress.bench.test.ts",
       "scripts/verify-collab-stability.mjs",

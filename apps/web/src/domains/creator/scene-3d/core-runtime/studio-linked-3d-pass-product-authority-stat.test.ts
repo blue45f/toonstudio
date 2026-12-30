@@ -3,8 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { acquireStudioLinked3dPassProductAuthority } from "../../workspace/linked-3d-pass-product-authority";
 
 // Node에서는 파일 시스템만 대체하고 제품 authority와 실제 CAS 저장·stat 구현은 함께 실행한다.
-vi.mock("../../studio-opfs-filesystem", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../studio-opfs-filesystem")>();
+vi.mock("../../wasm64/core-runtime/studio-opfs-filesystem", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../wasm64/core-runtime/studio-opfs-filesystem")>();
   return { ...actual, createStudioOpfsNativeFileSystem: () => ({ ...actual.createStudioOpfsMemoryFileSystem(), kind: "opfs" }) };
 });
 

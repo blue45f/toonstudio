@@ -1,7 +1,7 @@
 import { HardDrive, Layers, RefreshCw, RotateCcw, ShieldCheck, Trash2 } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 
-import type { StudioOpfsFileSystem } from "../studio-opfs-filesystem";
+import type { StudioOpfsFileSystem } from "../wasm64/core-runtime/studio-opfs-filesystem";
 import {
   executeOpfsContentDedupeVacuum,
   planOpfsContentDedupeVacuum,
@@ -88,7 +88,7 @@ function OpfsSelfHealPanelSession({
   async function resolveOpfsFileSystem(): Promise<StudioOpfsFileSystem | null> {
     if (fileSystem) return fileSystem;
     if (fileSystem === null) return null;
-    const { selectStudioOpfsFileSystem } = await import("../studio-opfs-filesystem");
+    const { selectStudioOpfsFileSystem } = await import("../wasm64/core-runtime/studio-opfs-filesystem");
     const selection = await selectStudioOpfsFileSystem(
       globalThis as Parameters<typeof selectStudioOpfsFileSystem>[0],
       { rootName: STUDIO_OPFS_SELF_HEAL_ROOT_NAME },

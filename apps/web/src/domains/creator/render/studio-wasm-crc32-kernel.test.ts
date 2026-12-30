@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { calculateStudioCrc32 } from "../studio-crc32";
+import { calculateStudioCrc32 } from "../wasm64/core-runtime/studio-crc32";
 import {
   checkStudioWasm64Capability,
   createStudioWasmMemoryRuntime,

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createStudioOpfsAssetStore } from "../storage/opfs-asset-store";
-import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
+import { createStudioOpfsMemoryFileSystem } from "../wasm64/core-runtime/studio-opfs-filesystem";
 import type { GeneratedVideoBatchItem } from "./generated-video-batch";
 import { GeneratedVideoProviderHttpError } from "./generated-video-provider";
 import { createGeneratedVideoProviderManager } from "./generated-video-provider-manager";

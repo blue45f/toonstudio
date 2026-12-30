@@ -3,7 +3,7 @@
  * 2D UV 시트 순수 PNG 바이너리 베이크 인코더 및 원근 소프트웨어 래스터라이저.
  */
 
-import { calculateStudioCrc32 } from "../studio-crc32";
+import { calculateStudioCrc32 } from "../wasm64/core-runtime/studio-crc32";
 
 export interface Vec3 {
   readonly x: number;

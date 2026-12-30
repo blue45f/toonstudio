@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
-import * as filesystem from "../../studio-opfs-filesystem";
-import { createStudioOpfsMemoryFileSystem } from "../../studio-opfs-filesystem";
+import * as filesystem from "../../wasm64/core-runtime/studio-opfs-filesystem";
+import { createStudioOpfsMemoryFileSystem } from "../../wasm64/core-runtime/studio-opfs-filesystem";
 import { decodeLegacyOriginal, legacyOriginalShelf, openLegacyOriginalShelf } from "./legacy-character-originals";
 import { openLegacyPaintImage, readLegacyPaintImages } from "./legacy-character-paint";
 

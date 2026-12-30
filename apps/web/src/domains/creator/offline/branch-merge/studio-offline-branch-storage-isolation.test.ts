@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { createStudioOpfsAssetStore } from "../../storage/opfs-asset-store";
-import { createStudioOpfsMemoryFileSystem } from "../../studio-opfs-filesystem";
+import { createStudioOpfsMemoryFileSystem } from "../../wasm64/core-runtime/studio-opfs-filesystem";
 import { createProductStudioOfflineBranchStorage } from "./studio-offline-branch-storage";
 import { StudioOfflineBranchYjsEngine } from "./studio-offline-branch-yjs";
 
@@ -18,8 +18,8 @@ vi.mock("../../workspace/local-database-runtime", () => ({
   }),
 }));
 
-vi.mock("../../studio-opfs-filesystem", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../studio-opfs-filesystem")>();
+vi.mock("../../wasm64/core-runtime/studio-opfs-filesystem", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../wasm64/core-runtime/studio-opfs-filesystem")>();
   return {
     ...actual,
     selectStudioOpfsFileSystem: async (_scope: unknown, options: { rootName: string }) => {

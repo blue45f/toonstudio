@@ -127,7 +127,7 @@ describe("오프라인 발표본 충실도: 도감 부록·새 레이아웃", ()
         ...(FIXTURE_ATLAS_OPFS.samples[0] as EngineeringAtlasEntry["samples"][number]),
         kind: "simplified",
         code: "const html = '<script>alert(1)</script>'; // </pre><img src=x onerror=alert(1)>\nconst ok = 1 < 2 && 3 > 2;",
-        source: "apps/web/src/domains/creator/studio-opfs-filesystem.ts",
+        source: "apps/web/src/domains/creator/wasm64/core-runtime/studio-opfs-filesystem.ts",
       }],
     };
     setAtlasEntries(evil, FIXTURE_ATLAS_BUDGET);
@@ -145,7 +145,7 @@ describe("오프라인 발표본 충실도: 도감 부록·새 레이아웃", ()
     expect(html).toMatch(/<span class="t-keyword">const<\/span>/u);
     expect(html).toContain("TypeScript");
     expect(html).toContain("단순화 전 원본");
-    expect(html).toContain("apps/web/src/domains/creator/studio-opfs-filesystem.ts");
+    expect(html).toContain("apps/web/src/domains/creator/wasm64/core-runtime/studio-opfs-filesystem.ts");
     // 도식은 글로 풀린다(구성 요소 + 연결)
     expect(html).toContain("구성 요소");
     expect(html).toContain("편집 명령 → Worker (명령)");

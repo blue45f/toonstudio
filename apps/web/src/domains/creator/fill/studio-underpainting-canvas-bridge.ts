@@ -1,5 +1,5 @@
 import type { Layer, PixelData } from "ag-psd";
-import { calculateStudioCrc32 } from "../studio-crc32";
+import { calculateStudioCrc32 } from "../wasm64/core-runtime/studio-crc32";
 import type { El } from "../studio-element-model";
 import type { PageState } from "../project/page-state";
 import type {

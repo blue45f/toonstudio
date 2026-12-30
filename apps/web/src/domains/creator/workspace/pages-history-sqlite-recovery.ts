@@ -1,6 +1,6 @@
 import { decodeStandardBase64, encodeStandardBase64 } from "@/shared/lib/standard-base64";
 
-import { calculateStudioCrc32 } from "../studio-crc32";
+import { calculateStudioCrc32 } from "../wasm64/core-runtime/studio-crc32";
 import { createStudioSqliteValidationCache } from "./pages-history-sqlite-validation-cache";
 
 import type { StudioLocalDatabase } from "./local-database";

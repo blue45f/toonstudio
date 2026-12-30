@@ -6,7 +6,7 @@ import { liftStudioImageTo3dGlb } from "../lift3d/studio-lift3d-pipeline";
 import { createStudioArtworkPropFile } from "../lift3d/studio-lift3d-prop-file";
 import { discImage } from "../lift3d/studio-lift3d.test-fixture";
 import { createStudioOpfsAssetStore } from "../storage/opfs-asset-store";
-import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
+import { createStudioOpfsMemoryFileSystem } from "../wasm64/core-runtime/studio-opfs-filesystem";
 import { createBgCustomModelInstance } from "../workspace/background-3d-model";
 import type { StudioGeneric3dClassification } from "../workspace/generic-3d-workflow-metadata";
 import { openStudioLocalDatabase, type StudioLocalDatabase } from "../workspace/local-database";

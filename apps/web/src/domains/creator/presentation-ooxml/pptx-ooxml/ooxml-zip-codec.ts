@@ -6,7 +6,7 @@
  * - Store(0) 동기 읽기/쓰기 및 Deflate(8) 비동기 읽기(DecompressionStream) 지원
  */
 
-import { calculateStudioCrc32 } from "../../studio-crc32";
+import { calculateStudioCrc32 } from "../../wasm64/core-runtime/studio-crc32";
 
 const LOCAL_FILE_HEADER_SIG = 0x04034b50;
 const CENTRAL_DIR_HEADER_SIG = 0x02014b50;

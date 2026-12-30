@@ -12,7 +12,7 @@ import {
 } from "./bg3d-model-library";
 import { openStudioLocalDatabase, type StudioLocalDatabase } from "../workspace/local-database";
 import { createStudioOpfsAssetStore } from "../storage/opfs-asset-store";
-import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
+import { createStudioOpfsMemoryFileSystem } from "../wasm64/core-runtime/studio-opfs-filesystem";
 import { createStudioBg3dLibrariesAuthority, STUDIO_BG3D_LIBRARIES_SQLITE_NAMESPACE, STUDIO_BG3D_LIBRARY_MANIFEST_KEYS } from "./studio-bg3d-libraries-sqlite-opfs-authority";
 import type { StudioBg3dLibrariesAuthority } from "./studio-bg3d-libraries-sqlite-opfs-authority";
 import { resetStudioBg3dBundleThemePacksCache } from "./studio-bg3d-bundle-theme-packs";

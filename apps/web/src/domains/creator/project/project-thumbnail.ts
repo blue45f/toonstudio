@@ -39,7 +39,7 @@ import {
   createStudioOpfsNativeFileSystem,
   type StudioOpfsFileSystem,
   type StudioOpfsStorageManagerLike,
-} from "../studio-opfs-filesystem";
+} from "../wasm64/core-runtime/studio-opfs-filesystem";
 import { sha256HexPortable } from "../studio-sha256";
 import {
   readStudioProjectLibrary,

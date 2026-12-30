@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sha256HexPortable } from "@/shared/lib/sha256-portable";
 import { useApp } from "@/shared/lib/store";
-import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
+import { createStudioOpfsMemoryFileSystem } from "../wasm64/core-runtime/studio-opfs-filesystem";
 import { createStudioOpfsAssetStore } from "../storage/opfs-asset-store";
 import {
   changeStoryGalleryImage, listStoryGallery, readStoryGalleryImage, saveStoryGalleryImage,

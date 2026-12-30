@@ -3,7 +3,7 @@ import { Image, encodePng } from "image-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { persistSession } from "@/platform/auth-session-bridge";
-import type { StudioOpfsDirectoryHandleLike } from "../studio-opfs-filesystem";
+import type { StudioOpfsDirectoryHandleLike } from "../wasm64/core-runtime/studio-opfs-filesystem";
 import { acquireStudioLocalDatabase } from "../workspace/local-database-runtime";
 import {
   deleteStoredBg3dModelV12,

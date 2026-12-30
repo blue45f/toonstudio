@@ -137,7 +137,7 @@ describe("inventory stays in sync with the owning modules (drift contract)", () 
     );
     expect(STUDIO_OPFS_ROOTS).toContain("toonstudio-studio-sqlite");
     expect(STUDIO_OPFS_ROOTS).toContain("toonstudio-studio-sqlite-r1");
-    expect(read("./studio-opfs-filesystem.ts")).toContain(
+    expect(read("./wasm64/core-runtime/studio-opfs-filesystem.ts")).toContain(
       'rootName = "toonstudio-studio-assets"',
     );
     expect(read("./storage/opfs-sync-access-store.ts")).toContain(

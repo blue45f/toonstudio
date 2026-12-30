@@ -367,7 +367,7 @@ export const DEEP_COMPARE_DOMAINS: readonly DeepCompareDomain[] = [
         }),
       row("draw-opfs-sqlite", ["오프라인 로컬 저장 (OPFS/SQLite)", "Offline Local Storage (OPFS/SQLite)"],
         ["브라우저 Origin Private File System(OPFS) + SQLite WASM 저널로 오프라인 작업·충돌 복구 보장", "Origin Private File System (OPFS) + SQLite WASM journal ensures crash-safe offline work"],
-        "apps/web/src/domains/creator/studio-opfs-filesystem.ts", {
+        "apps/web/src/domains/creator/wasm64/core-runtime/studio-opfs-filesystem.ts", {
           toonstudio: c("current", "SQLite WASM + OPFS 오프라인 정본", "SQLite WASM + OPFS local store"), magma: c("limited", "클라우드 세션 중심 · 오프라인 정본 제한", "Cloud-first; limited offline store"),
           csp: c("native-strength", "네이티브 로컬 .clip 저장·자동 복구", "Native local .clip + auto-recover"), procreate: c("native-strength", "iPad 로컬 고속 자동 저장 검증", "Proven instant local iPad saves"),
           photoshop: c("native-strength", "로컬 .psd/.psb + 클라우드 문서 병행", "Local .psd/.psb + Cloud Docs"), rebelle7: c("native-strength", "로컬 .reb 데스크톱 고속 저장", "Fast desktop local .reb saves"),

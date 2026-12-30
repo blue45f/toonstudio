@@ -1,4 +1,4 @@
-import { calculateStudioCrc32 } from "../studio-crc32";
+import { calculateStudioCrc32 } from "../wasm64/core-runtime/studio-crc32";
 import { sha256HexPortable } from "../studio-sha256";
 
 export const STUDIO_LAYER_LIFT_ARTIFACT_KIND =

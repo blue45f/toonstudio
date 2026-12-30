@@ -4,7 +4,7 @@ import {
   finalizeStudioCrc32,
   STUDIO_CRC32_INITIAL_STATE,
   updateStudioCrc32,
-} from "../studio-crc32";
+} from "../wasm64/core-runtime/studio-crc32";
 
 export const ZIP_LOCAL_FILE_HEADER_SIGNATURE = 0x04034b50;
 export const ZIP_CENTRAL_DIRECTORY_SIGNATURE = 0x02014b50;

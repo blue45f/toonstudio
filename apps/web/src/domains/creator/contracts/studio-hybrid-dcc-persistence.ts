@@ -321,7 +321,7 @@ export function useStudioHybridDccPersistence(
       });
     }, STUDIO_HYBRID_DCC_RECOVERY_TIMEOUT_MS);
     const persistencePromise = Promise.all([
-      import("../studio-opfs-filesystem"),
+      import("../wasm64/core-runtime/studio-opfs-filesystem"),
       import("../hybrid-dcc/studio-hybrid-dcc-workspace-persistence"),
     ]).then(async ([{ selectStudioOpfsFileSystem }, {
       createStudioHybridDccWorkspacePersistenceFromFileSystem,

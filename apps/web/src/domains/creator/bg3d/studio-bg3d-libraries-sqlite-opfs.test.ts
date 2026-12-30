@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { openStudioLocalDatabase } from "../workspace/local-database";
 import { StudioLocalDatabaseCommitOutcomeUnknownError } from "../workspace/local-database-commit-outcome";
 import { createStudioOpfsAssetStore } from "../storage/opfs-asset-store";
-import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
+import { createStudioOpfsMemoryFileSystem } from "../wasm64/core-runtime/studio-opfs-filesystem";
 
 import {
   compensateImportedBg3dModelsIfCreationMatchesV12,
@@ -54,7 +54,7 @@ import type {
   StudioOpfsAssetStore,
   StudioOpfsContentHash,
 } from "../storage/opfs-asset-store";
-import type { StudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
+import type { StudioOpfsMemoryFileSystem } from "../wasm64/core-runtime/studio-opfs-filesystem";
 
 const JSON_CHUNK = 0x4e4f534a;
 const databases = new Set<StudioLocalDatabase>();

@@ -34,7 +34,7 @@ import type {
 import {
   createStudioOpfsNativeFileSystem,
   type StudioOpfsStorageManagerLike,
-} from "../studio-opfs-filesystem";
+} from "../wasm64/core-runtime/studio-opfs-filesystem";
 
 import type {
   StudioAsset,

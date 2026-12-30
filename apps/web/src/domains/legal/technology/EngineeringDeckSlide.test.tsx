@@ -95,7 +95,7 @@ describe("도감 카드 슬라이드(atlas)", () => {
     samples: [{
       ...(FIXTURE_ATLAS_OPFS.samples[0] as EngineeringAtlasEntry["samples"][number]),
       kind: "simplified",
-      source: "apps/web/src/domains/creator/studio-opfs-filesystem.ts",
+      source: "apps/web/src/domains/creator/wasm64/core-runtime/studio-opfs-filesystem.ts",
     }],
   };
 
@@ -137,7 +137,7 @@ describe("도감 카드 슬라이드(atlas)", () => {
     expect(Number(size)).toBeGreaterThan(0.8);
     expect(Number(size)).toBeLessThanOrEqual(1.7);
     expect(container.querySelector(".deck-atlas__explain-text")?.textContent).toBe(FIXTURE_ATLAS_OPFS.samples[0]?.explain.ko);
-    expect(container.querySelector(".deck-atlas__source code")?.textContent).toBe("apps/web/src/domains/creator/studio-opfs-filesystem.ts");
+    expect(container.querySelector(".deck-atlas__source code")?.textContent).toBe("apps/web/src/domains/creator/wasm64/core-runtime/studio-opfs-filesystem.ts");
     // 코드 영역은 키보드로 읽을 수 있는 이름 있는 영역이다.
     expect(block?.querySelector('[role="region"]')?.getAttribute("aria-label")).toMatch(/코드|code/u);
   });
@@ -149,7 +149,7 @@ describe("도감 카드 슬라이드(atlas)", () => {
     expect(container.querySelector(".deck-atlas__feature")?.textContent).toBe("캔버스 편집기 · 자동 저장");
     expect(container.querySelector(".deck-atlas__role")?.textContent).toBe("새로고침해도 작업이 돌아오도록 레이어를 기록합니다.");
     const pathCode = container.querySelector<HTMLElement>(".deck-atlas__paths code");
-    expect(pathCode?.getAttribute("title")).toBe("apps/web/src/domains/creator/studio-opfs-filesystem.ts");
+    expect(pathCode?.getAttribute("title")).toBe("apps/web/src/domains/creator/wasm64/core-runtime/studio-opfs-filesystem.ts");
     expect(container.querySelector(".deck-atlas__route")?.textContent).toBe("/studio");
     expect(container.querySelector(".deck-atlas__facts dd")?.textContent).toBe("64");
     const links = [...container.querySelectorAll<HTMLAnchorElement>("a.deck-atlas__link")];

@@ -115,7 +115,7 @@ export const EXTENDED_ENGINE_METRICS: readonly ExtendedEngineMetricItem[] = [
     },
     evidencePaths: [
       "apps/web/src/domains/creator/live/studio-crdt-document.ts",
-      "apps/web/src/domains/creator/studio-opfs-filesystem.ts",
+      "apps/web/src/domains/creator/wasm64/core-runtime/studio-opfs-filesystem.ts",
       "apps/web/src/domains/creator/project/workspace-sqlite-runtime.ts",
     ],
   },

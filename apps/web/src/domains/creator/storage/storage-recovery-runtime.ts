@@ -182,7 +182,7 @@ async function defaultCreateRuntime(): Promise<StudioOpfsRecoveryRuntime | null>
     journalModule,
     { createStudioOpfsRecoveryRuntime },
   ] = await Promise.all([
-    import("../studio-opfs-filesystem"),
+    import("../wasm64/core-runtime/studio-opfs-filesystem"),
     import("./opfs-recovery-journal"),
     import("../studio-opfs-recovery-runtime"),
   ]);

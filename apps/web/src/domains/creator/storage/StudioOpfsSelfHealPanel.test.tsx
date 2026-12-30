@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
+import { createStudioOpfsMemoryFileSystem } from "../wasm64/core-runtime/studio-opfs-filesystem";
 import { readOpfsContentAddressedAsset } from "./studio-opfs-content-dedupe-vacuum";
 import { createOpfsSnapshotTimeMachine } from "./studio-opfs-self-heal-engine";
 import { StudioOpfsSelfHealPanel } from "./StudioOpfsSelfHealPanel";

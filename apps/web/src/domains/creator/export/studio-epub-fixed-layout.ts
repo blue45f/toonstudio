@@ -14,7 +14,7 @@
  * 4. `OEBPS/nav.xhtml` 및 각 `OEBPS/pages/page-XXX.xhtml`(viewport 메타 포함)을 생성한다.
  */
 
-import { calculateStudioCrc32 } from "../studio-crc32";
+import { calculateStudioCrc32 } from "../wasm64/core-runtime/studio-crc32";
 
 export type EpubPageImageMediaType = "image/jpeg" | "image/png" | "image/webp";
 

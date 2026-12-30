@@ -1,7 +1,7 @@
 import { inflateSync } from "node:zlib";
 import { describe, expect, it, vi } from "vitest";
 import { buildMatrixTrcIccProfile, SRGB_ICC_BUILD_OPTIONS } from "../render/studio-canvaskit-icc-profile";
-import { calculateStudioCrc32 } from "../studio-crc32";
+import { calculateStudioCrc32 } from "../wasm64/core-runtime/studio-crc32";
 import { studioPageToCrdtPage, validateStudioCrdtPagePayload, hasSameStudioCrdtPageMetadata } from "../live/studio-crdt-page-payload";
 import { parseStudioProjectFile, serializeStudioProjectFile } from "../project/project-file";
 import { importStudioColorProofProfile, loadStudioColorProofProfile, transformStudioColorProofPixels } from "./studio-rgb-icc-transform";
