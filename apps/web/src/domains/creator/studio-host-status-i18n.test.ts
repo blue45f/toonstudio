@@ -92,6 +92,7 @@ const HOST_STATUS_KEYS = [
   "studio.hostStatus.cutPlanConnectionError",
   "studio.hostStatus.cutPlanSafetyCheckFailed",
   "studio.hostStatus.dialogueEngineLoadFailed",
+  "studio.hostStatus.dialogueNeedsLongerCanvas",
   "studio.hostStatus.dialoguePlaceFailed",
   "studio.hostStatus.dodgeBurnApplyFailed",
   "studio.hostStatus.dropImportUnavailable",
@@ -296,6 +297,7 @@ describe("studio host status i18n batch2", () => {
     const hostSource = readStudioCuttoonEditorHostSource("host-relative");
     const source = [
       hostSource,
+      readSource("cuttoon-editor/useStudioSavedClipLibrary.ts"),
       readSource("cuttoon-edit/studio-host-raster-edit-and-shape-helpers.ts"),
       readSource("cuttoon-edit/studio-image-ai-executors.ts"),
     ].join("\n");

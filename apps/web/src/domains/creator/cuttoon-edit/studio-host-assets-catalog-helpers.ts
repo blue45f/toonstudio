@@ -335,6 +335,7 @@ export async function runStudioAddDialogueBubbles<TDeferredAction>({
   targetFrameId,
   singleShape,
   dialogueScript,
+  masterEditMode,
   comipoActionBusyRef,
   captureDeferredComipoAction,
   canApplyDeferredComipoAction,
@@ -345,21 +346,24 @@ export async function runStudioAddDialogueBubbles<TDeferredAction>({
   setTool,
   setError,
   placeFailedMessage,
+  masterExpansionBlockedMessage,
   engineLoadFailedMessage,
 }: {
   readonly targetFrameId?: string;
   readonly singleShape?: BubbleVariant;
   readonly dialogueScript: string;
+  readonly masterEditMode: boolean;
   readonly comipoActionBusyRef: MutableRefObject<boolean>;
   readonly captureDeferredComipoAction: () => TDeferredAction;
   readonly canApplyDeferredComipoAction: (action: TDeferredAction) => boolean;
   readonly studioInsertState: () => StudioPageInsertState;
-  readonly commit: (nextElements: El[]) => boolean;
+  readonly commit: (nextElements: El[], patch?: Pick<PageState, "canvasH">) => boolean;
   readonly setDialogueScript: Dispatch<SetStateAction<string>>;
   readonly setMenu: (next: null) => void;
   readonly setTool: Dispatch<SetStateAction<Tool>>;
   readonly setError: Dispatch<SetStateAction<string | null>>;
   readonly placeFailedMessage: string;
+  readonly masterExpansionBlockedMessage: string;
   readonly engineLoadFailedMessage: string;
 }): Promise<void> {
   if (!dialogueScript.trim()) return;
@@ -376,6 +380,11 @@ export async function runStudioAddDialogueBubbles<TDeferredAction>({
       setError(placeFailedMessage);
       return;
     }
+    const needsMoreHeight = result.canvasH > state.canvasH;
+    if (masterEditMode && needsMoreHeight) {
+      setError(masterExpansionBlockedMessage);
+      return;
+    }
     let elements = result.elements as El[];
     // 한 줄에 직접 고른 모양만 적용한다. 기존 말풍선과 내레이션은 손대지 않는다.
     if (singleShape) {
@@ -387,7 +396,8 @@ export async function runStudioAddDialogueBubbles<TDeferredAction>({
         elements = elements.map(element => element === line ? shaped : element);
       }
     }
-    if (!commit(elements)) return;
+    const committed = needsMoreHeight ? commit(elements, { canvasH: result.canvasH }) : commit(elements);
+    if (!committed) return;
     setDialogueScript((current) => (current === script ? "" : current));
     setMenu(null);
     setTool("select");
