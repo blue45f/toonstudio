@@ -162,7 +162,11 @@ test("수동 후보 편집 하네스도 전체 타입 검사를 3MiB 묶음과 1
     "정본 전체 native 검사는 수동 하네스용 JS 샤드 예산에 의존하지 않습니다.");
   assert.equal(core.needs, undefined);
   assert.ok(workflow.jobs.core.needs.includes("typecheck-coverage"));
-  assert.equal(core["timeout-minutes"], 30);
+  assert.equal(core["timeout-minutes"], 45);
+  assert.equal(required["timeout-minutes"], 30);
+  const rust = core.steps.find((step) => step.name === "Core API Rust integration inventory and tests");
+  assert.equal(rust?.["timeout-minutes"], 15);
+  assert.equal(rust?.["continue-on-error"], undefined);
   assert.equal(core["continue-on-error"], undefined);
   assert.equal(required["continue-on-error"], undefined);
   assert.equal(required.if, undefined);
@@ -587,6 +591,8 @@ test("실제 방 배치와 배경 회귀의 원본·썸네일·원장은 3D 최�
   ]);
   const fixtures = [...new Set([
     ...localModels, ...hero,
+    "/apps/web/public/assets/3d/toonstudio-props/reviewed-v1/study-desk-desktop.glb",
+    "/apps/web/public/assets/3d/toonstudio-props/reviewed-v1/study-desk-mobile.glb",
     "/apps/web/public/assets/3d/everyday_backpack.glb",
     "/apps/web/public/assets/3d/environments/expansion-v1/police_interview_room.glb",
     "/apps/web/public/assets/3d/environments/expansion-v2/fashion_boutique.glb",

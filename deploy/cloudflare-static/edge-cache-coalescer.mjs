@@ -279,7 +279,12 @@ function buildBypassResponse(response, classification, enforcePrivateCacheContro
   headers.set(API_LANE_HEADER, classification.lane);
   headers.set(EDGE_CACHE_HEADER, EDGE_CACHE_STATUS.BYPASS);
   if (enforcePrivateCacheControl) headers.set("cache-control", CORE_BYPASS_CACHE_CONTROL);
-  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+    ...(headers.has("content-encoding") ? { encodeBody: "manual" } : {}),
+  });
 }
 
 function edgeFreshSecondsOf(classification) {
@@ -381,15 +386,88 @@ export function createEdgeApiCacheCoalescer(options = {}) {
 
   async function readBoundedSnapshot(response, reservation) {
     const declaredBytes = parseContentLength(response.headers);
-    if (declaredBytes !== null && declaredBytes > maxCacheableBytes) return null;
+    const stream = (response) => ({ kind: "stream", response });
+    if (declaredBytes !== null && declaredBytes > maxCacheableBytes) return stream(response);
     const estimate = declaredBytes !== null ? declaredBytes : maxCacheableBytes;
-    if (inFlightBufferedBytes + estimate > maxInFlightBufferedBytes) {
-      return { kind: "watermark-exceeded" };
-    }
+    if (inFlightBufferedBytes + estimate > maxInFlightBufferedBytes) return stream(response);
     inFlightBufferedBytes += estimate;
     reservation.bytes = estimate;
-    const meta = await captureSnapshot(response);
-    return { ...meta, oversized: meta.bodyBytes.byteLength > maxCacheableBytes };
+    const meta = {
+      status: response.status,
+      statusText: response.statusText,
+      headers: [...response.headers.entries()],
+    };
+    if (!response.body) return { ...meta, bodyBytes: new ArrayBuffer(0) };
+    const reader = response.body.getReader();
+    const chunks = [];
+    let bytes = 0;
+    let handedOff = false;
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value.byteLength === 0) continue;
+        const next = bytes + value.byteLength;
+        const additional = Math.max(0, next - reservation.bytes);
+        if (next > maxCacheableBytes || inFlightBufferedBytes + additional > maxInFlightBufferedBytes) {
+          // 본문 길이는 헤더와 다를 수 있다. 읽은 조각을 그대로 돌려주고 나머지는
+          // 요청자에게 스트리밍한다. 캐시용 전체 본문 버퍼를 만들지 않는다.
+          chunks.push(value);
+          let index = 0;
+          const body = new ReadableStream({
+            async pull(controller) {
+              try {
+                if (index < chunks.length) {
+                  controller.enqueue(chunks[index]);
+                  chunks[index++] = null;
+                  if (index === chunks.length) releaseReservation(reservation);
+                  return;
+                }
+                const part = await reader.read();
+                if (part.done) {
+                  reader.releaseLock();
+                  controller.close();
+                } else {
+                  controller.enqueue(part.value);
+                }
+              } catch (error) {
+                releaseReservation(reservation);
+                reader.releaseLock();
+                controller.error(error);
+              }
+            },
+            async cancel(reason) {
+              chunks.length = 0;
+              releaseReservation(reservation);
+              try { await reader.cancel(reason); } finally { reader.releaseLock(); }
+            },
+          }, { highWaterMark: 0 });
+          const headers = new Headers(response.headers);
+          const bypass = new Response(body, {
+            status: response.status,
+            statusText: response.statusText,
+            headers,
+            ...(headers.has("content-encoding") ? { encodeBody: "manual" } : {}),
+          });
+          handedOff = true;
+          reservation.handedOff = true;
+          return stream(bypass);
+        }
+        inFlightBufferedBytes += additional;
+        reservation.bytes += additional;
+        chunks.push(value);
+        bytes = next;
+      }
+      const body = new Uint8Array(bytes);
+      let offset = 0;
+      for (const chunk of chunks) {
+        body.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
+      return { ...meta, bodyBytes: body.buffer };
+    } finally {
+      if (!handedOff) reader.releaseLock();
+    }
   }
 
   function createDetachedOriginRequest(request, method = request.method) {
@@ -400,7 +478,7 @@ export function createEdgeApiCacheCoalescer(options = {}) {
   }
 
   async function executeOriginFlight(request, classification, flightKey, cacheKeyRequest, keyedByAccept, keyedByOrigin, cacheStore, originFetch) {
-    const reservation = { bytes: 0 };
+    const reservation = { bytes: 0, handedOff: false };
     try {
       // 선두 탭이 요청 도중 닫혀 request.signal이 취소되더라도 병합 대기 중인 팔로워와 엣지 캐시 채우기는 중단되지 않도록 분리한다.
       const sharedRequest = createDetachedOriginRequest(request);
@@ -410,17 +488,17 @@ export function createEdgeApiCacheCoalescer(options = {}) {
       }
       const cacheable = isEdgeCacheablePublicRead(sharedRequest, originResponse);
       const snapshot = await readBoundedSnapshot(originResponse, reservation);
-      if (!snapshot || snapshot.kind === "watermark-exceeded") {
-        return { kind: "private-unshareable", leaderResponse: originResponse };
+      if (snapshot.kind === "stream") {
+        return { kind: "private-unshareable", leaderResponse: snapshot.response };
       }
-      if (!cacheable || snapshot.oversized) return { kind: "shared-uncacheable-safe", snapshot };
+      if (!cacheable) return { kind: "shared-uncacheable-safe", snapshot };
 
       if (cacheStore) {
         await safeCachePut(cacheStore, cacheKeyRequest, buildStoredCacheEntry(snapshot, classification, now()));
       }
       return { kind: "shared-cacheable", snapshot };
     } finally {
-      releaseReservation(reservation);
+      if (!reservation.handedOff) releaseReservation(reservation);
       inFlightMisses.delete(flightKey);
     }
   }
@@ -430,7 +508,7 @@ export function createEdgeApiCacheCoalescer(options = {}) {
     const refreshRequest = createDetachedOriginRequest(request, "GET");
 
     const refreshPromise = (async () => {
-      const reservation = { bytes: 0 };
+      const reservation = { bytes: 0, handedOff: false };
       try {
         const refreshed = await originFetch(refreshRequest);
         if (isUnshareableOriginResponse(refreshed, keyedByAccept, keyedByOrigin) || !isEdgeCacheablePublicRead(refreshRequest, refreshed)) {
@@ -438,16 +516,15 @@ export function createEdgeApiCacheCoalescer(options = {}) {
           return;
         }
         const snapshot = await readBoundedSnapshot(refreshed, reservation);
-        if (!snapshot || snapshot.kind === "watermark-exceeded") {
-          await cancelBodySafely(refreshed);
+        if (snapshot.kind === "stream") {
+          await cancelBodySafely(snapshot.response);
           return;
         }
-        if (snapshot.oversized) return;
         await safeCachePut(cacheStore, cacheKeyRequest, buildStoredCacheEntry(snapshot, classification, now()));
       } catch {
         // 백그라운드 재검증 실패는 이미 반환된 STALE 응답을 깨뜨리지 않는다.
       } finally {
-        releaseReservation(reservation);
+        if (!reservation.handedOff) releaseReservation(reservation);
         inFlightRevalidations.delete(flightKey);
       }
     })();
@@ -611,7 +688,12 @@ export function createEdgeApiCacheCoalescer(options = {}) {
       // await 이후 동기 구간에서 즉시 inFlightMisses를 확인·등록해 N건 동시 미스를 정확히 1건으로 병합한다.
       const existingFlight = inFlightMisses.get(flightKey);
       if (!existingFlight && inFlightBufferedBytes >= maxInFlightBufferedBytes) {
-        return buildBypassResponse(await originFetch(request), classification, false);
+        const originResponse = await originFetch(request);
+        if (STALE_IF_ERROR_STATUSES.has(originResponse.status)) {
+          const fallback = await consumeStaleIfError(originResponse);
+          if (fallback) return fallback;
+        }
+        return buildBypassResponse(originResponse, classification, false);
       }
       const isLeader = !existingFlight;
       const flightPromise = existingFlight ?? (() => {

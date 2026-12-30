@@ -247,3 +247,21 @@ it("낮은 신뢰도·손상된 좌표·불완전한 리그는 기본 포즈로 
   expect(stageScannedFingerPose({ ...detection, worldLandmarks: [[...points.slice(0, 20), point(NaN, 0)]] }, hand, joints)).toBeNull();
   expect(stageScannedFingerPose(detection, hand, joints.slice(0, 20))).toBeNull();
 });
+
+it("카메라 재생이 거부되면 열린 트랙과 영상 연결을 즉시 정리한다", async () => {
+  const stream = cameraStream();
+  camera.mockResolvedValue(stream);
+  const played: HTMLMediaElement[] = [];
+  vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementationOnce(function (this: HTMLMediaElement) {
+    played.push(this);
+    return Promise.reject(new Error("blocked"));
+  });
+  const f = mount(true);
+  click("왼손 스캔");
+  expect((await screen.findByRole("alert")).textContent).toContain("카메라를 열 수 없어요");
+  expect(stream.track.stop).toHaveBeenCalledOnce();
+  expect(played).toHaveLength(1);
+  expect(played[0]?.srcObject).toBeNull();
+  expect(readModel).not.toHaveBeenCalled();
+  expect(f.update).not.toHaveBeenCalled();
+});
