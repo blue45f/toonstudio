@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, posix } from "node:path";
+import ts from "typescript";
 
 import {
   resolveTsgoFullBucketProjects,
@@ -10,6 +12,7 @@ import {
   TSGO_FULL_BUCKET_CONFIGS,
 } from "./lib/typecheck-tsgo-buckets.mjs";
 import { parseArguments } from "./typecheck-shards.mjs";
+import { REPOSITORY_ROOT } from "./lib/typecheck-shards-checkpoint.mjs";
 
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 
@@ -78,4 +81,74 @@ test("runTsgoBucketedTypecheck는 6개 버킷을 순차 실행하고 중복 진�
   assert.equal(report.buckets[0].complete, true);
   assert.equal(report.buckets[1].diagnosticCount, 1);
   assert.equal(report.buckets[5].diagnosticCount, 1);
+});
+
+
+// Use the tracked tree and TypeScript's own include/exclude matcher, not six
+// compiler programs or a scan of build caches/untracked worktrees. This proves
+// root-file partitioning only: the local buckets' allowJs/types options and
+// transitive program graphs differ. CI retains the monolithic root check.
+function bucketRootPartition(tracked, readConfig) {
+  const root = "/toonstudio-tracked-config";
+  const files = new Set(tracked.map(file => `${root}/${file}`));
+  const directories = new Map();
+  const directory = name => {
+    if (!directories.has(name)) directories.set(name, { files: [], directories: new Set() });
+    return directories.get(name);
+  };
+  for (const file of files) {
+    let parent = posix.dirname(file);
+    directory(parent).files.push(posix.basename(file));
+    while (parent !== root) {
+      const upper = posix.dirname(parent);
+      directory(upper).directories.add(posix.basename(parent));
+      parent = upper;
+    }
+  }
+  const host = {
+    useCaseSensitiveFileNames: true,
+    readDirectory: (name, extensions, excludes, includes, depth) => ts.matchFiles(
+      name, extensions, excludes, includes, true, root, depth,
+      path => {
+        const entry = directories.get(path);
+        return entry ? { files: entry.files, directories: [...entry.directories] } : { files: [], directories: [] };
+      },
+      path => path,
+    ),
+    fileExists: name => files.has(name),
+    directoryExists: name => directories.has(name),
+    readFile: name => name.startsWith(`${root}/`) && files.has(name) ? readConfig(name.slice(root.length + 1)) : undefined,
+    getCurrentDirectory: () => root,
+  };
+  const configPaths = ["tsconfig.json", ...TSGO_FULL_BUCKET_CONFIGS.map(entry => entry.config)];
+  const programs = configPaths.map(name => {
+    const configPath = `${root}/${name}`;
+    const config = ts.readConfigFile(configPath, host.readFile);
+    assert.equal(config.error, undefined, name);
+    const parsed = ts.parseJsonConfigFileContent(config.config, host, root, undefined, configPath);
+    assert.equal(parsed.errors.length, 0, `${name}: ${parsed.errors.map(error => ts.flattenDiagnosticMessageText(error.messageText, "\n")).join("; ")}`);
+    return new Set(parsed.fileNames);
+  });
+  const [full, ...buckets] = programs;
+  const union = new Set(buckets.flatMap(bucket => [...bucket]));
+  return {
+    rootCount: full.size,
+    unionCount: union.size,
+    missing: [...full].filter(file => !union.has(file)),
+    extra: [...union].filter(file => !full.has(file)),
+    duplicates: [...union].filter(file => !/\.d\.[cm]?ts$/u.test(file)
+      && buckets.filter(bucket => bucket.has(file)).length > 1),
+  };
+}
+
+test("tracked TSGo bucket root files exactly partition the monolithic config", () => {
+  const tracked = execFileSync("git", ["ls-files", "--cached", "-z"], {
+    cwd: REPOSITORY_ROOT, maxBuffer: 32 * 1024 * 1024,
+  }).toString("utf8").split("\0").filter(Boolean);
+  const partition = bucketRootPartition(tracked, name => readFileSync(join(REPOSITORY_ROOT, name), "utf8"));
+  assert.ok(partition.rootCount > 0, "root program must have tracked source files");
+  assert.deepEqual(partition.missing, [], "root files absent from bucket configs");
+  assert.deepEqual(partition.extra, [], "bucket-only root files");
+  assert.deepEqual(partition.duplicates, [], "only declarations may appear in several buckets");
+  assert.equal(partition.unionCount, partition.rootCount);
 });
