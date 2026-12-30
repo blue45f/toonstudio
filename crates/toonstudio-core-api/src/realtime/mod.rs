@@ -41,7 +41,7 @@ pub mod tscr_stroke_stream;
 pub mod ws;
 pub mod ws_strokes_session;
 pub mod ws_upgrade;
-pub mod yjs_protocol_v1;
+pub use toonstudio_yjs_wire as yjs_protocol_v1;
 
 #[cfg(test)]
 mod pg17_crdt_deletion_ack_tests;

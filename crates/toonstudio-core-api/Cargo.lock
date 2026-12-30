@@ -1067,6 +1067,7 @@ dependencies = [
  "tokio-postgres",
  "tokio-postgres-rustls",
  "toonstudio-rust-db",
+ "toonstudio-yjs-wire",
  "unicode-normalization",
  "url",
  "webpki-roots",
@@ -1084,6 +1085,13 @@ dependencies = [
  "studio-unified-fabric",
  "url",
  "webpki-roots",
+]
+
+[[package]]
+name = "toonstudio-yjs-wire"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
 ]
 
 [[package]]
