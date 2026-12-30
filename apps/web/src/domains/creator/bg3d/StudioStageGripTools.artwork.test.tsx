@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { useI18n } from "@/shared/lib/i18n";
 import { StudioStageGripTools } from "./StudioStageGripTools";
 import type { AddStageFurniture } from "./StudioStageSeatTools";
-import { isStageCastProp } from "./StudioUnifiedStageCastSection";
+import { isStageCastProp } from "./studio-stage-cast-prop";
 import { StudioUnifiedStageInspector } from "./StudioUnifiedStageInspector";
 import type { StudioStageModel } from "./studio-stage-dialogue-pair";
 import { STAGE_GRIP_CATALOG } from "./studio-stage-grip-catalog";
