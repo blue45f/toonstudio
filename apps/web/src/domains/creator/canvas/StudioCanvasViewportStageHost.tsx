@@ -584,7 +584,8 @@ export const StudioCanvasViewportStageHost = memo(function StudioCanvasViewportS
                 canvasSelectionResizeCancelSignal: viewport.canvasSelectionResizeCancelSignal,
                 canvasH, canvasW,
                 canvasSelectionEls,
-                canvasToolArmed,
+                // 입력을 마칠 때까지 손잡이만 비운다. 선택과 변형 대상은 그대로 둔다.
+                canvasToolArmed: canvasToolArmed || editingUseOverlay,
                 commitCanvasSelectionResize,
                 completeSelectionGroup,
                 effScale,

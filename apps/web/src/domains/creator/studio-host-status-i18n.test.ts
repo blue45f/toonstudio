@@ -160,6 +160,8 @@ const HOST_STATUS_KEYS = [
   "studio.hostStatus.paletteSaveFailed",
   "studio.hostStatus.panelLayoutsLoadFailed",
   "studio.hostStatus.penEraserSettingsSaveFailed",
+  "studio.hostStatus.pixelSelectionPreparingCopy",
+  "studio.hostStatus.pixelSelectionOnCopy",
   "studio.hostStatus.pixelSelectionRasterPrepareFailed",
   "studio.hostStatus.projectImportInputNotReady",
   "studio.hostStatus.psdImportInputNotReady",

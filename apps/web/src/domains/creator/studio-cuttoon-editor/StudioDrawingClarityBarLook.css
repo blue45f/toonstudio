@@ -70,3 +70,11 @@ html[data-studio-stage-transition="true"]::view-transition-new(studio-drawing-st
   #studio-app-shell[data-studio-drawing-clarity-mobile=true] #studio-inspector [data-studio-layer-available-count="0"]:has(input[type="search"]:placeholder-shown):not(:has([data-studio-layer-help="active"])) [data-studio-layer-quick-create="true"]{padding-inline:12px}
   #studio-app-shell[data-studio-drawing-clarity-mobile=true] #studio-inspector [data-studio-layer-available-count="0"]:has(input[type="search"]:placeholder-shown):not(:has([data-studio-layer-help="active"])) [data-studio-layer-quick-create="true"]>span{position:static;width:auto;height:auto;overflow:visible;clip-path:none}
 }
+
+/* 화면 아래 양손 도구와 선택 작업 줄을 가리지 않게, 안내만 원고 위쪽에 둔다. */
+html[data-studio-clarity-mobile="true"] .studio-shortcut-notice {
+  top: .5rem;
+  bottom: auto !important;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}

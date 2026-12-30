@@ -80,15 +80,16 @@ describe("Tooning Editor (ED) & Tooning Magic (MG) Engine", () => {
     expect(screen.getByTestId("tooning-editor-bubble-character-panel")).toBeTruthy();
     expect(screen.getByTestId("ed-procedural-bubble-tab")).toBeTruthy();
 
+    fireEvent.click(screen.getByText("말풍선 연결"));
     expect(screen.getByRole("button", { name: "연결 말풍선 만들기" })).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "기본 텍스트 말풍선 넣기" }));
     expect(onInsertBubble).toHaveBeenCalledWith("shout");
 
-    fireEvent.click(screen.getByRole("tab", { name: /16파츠 캐릭터/u }));
+    fireEvent.click(screen.getByRole("tab", { name: "캐릭터" }));
     expect(screen.getByTestId("ed-smart-character-tab")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("tab", { name: /가변 컷·9종 대지/u }));
+    fireEvent.click(screen.getByRole("tab", { name: "컷·대지" }));
     expect(screen.getByTestId("ed-editable-cut-tab")).toBeTruthy();
   });
 

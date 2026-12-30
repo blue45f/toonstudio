@@ -1,17 +1,20 @@
-import { useState } from "react";
+import { ActionIcon } from "@/shared/components/icons/ActionIcon";
+import { useId, useRef, useState, type KeyboardEvent } from "react";
 
-import { ArrowLeftRight, Eraser, Palette, Pipette } from "lucide-react";
+import { ArrowLeftRight, Check, Eraser, Palette, Pipette } from "lucide-react";
 
 import { useStudioColorWorkspace } from "../color/StudioColorWorkspaceContext";
 import { useStudioSharedColorHistory } from "../color/useStudioSharedColorHistory";
 import { LazyStudioColorPopover } from "./StudioLazyColorPopover";
-import { StudioTransparentColorToggle } from "./StudioTransparentColorToggle";
+import { StudioTransparentColorChipMark, StudioTransparentColorToggle } from "./StudioTransparentColorToggle";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { studioToolHintFromLabel } from "../studio-tool-hints";
 import { StudioToolHintTarget } from "../inspector/StudioToolHint";
 
 import { cn } from "@/shared/lib/utils";
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
+import "./studio-color-trigger.css";
 
 /* eslint-disable react-refresh/only-export-components -- shared typed hints are tested with their controls */
 export const STUDIO_DUAL_COLOR_WELL_HINTS = {
@@ -61,7 +64,6 @@ export function StudioDualColorWell({
 }) {
   const bt = useBilingual("studio.colorWell");
   const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
-  // 도움말 그림은 표의 한국어 이름으로 정해지므로, 글자만 화면 언어로 바꾼다.
   const hintFor = (key: keyof typeof HINTS_EN) => {
     const hint = STUDIO_DUAL_COLOR_WELL_HINTS[key];
     return { ...hint, title: bt(hint.title, HINTS_EN[key][0]), description: bt(hint.description, HINTS_EN[key][1]) };
@@ -69,7 +71,16 @@ export function StudioDualColorWell({
   const history = useStudioSharedColorHistory(recent);
   const workspace = useStudioColorWorkspace();
   const [recentOverflowOpen, setRecentOverflowOpen] = useState(false);
-  const showSecondary = Boolean(secondary !== undefined && onSecondaryChange);
+  const more = useRef<HTMLElement>(null);
+  const closeRecent = () => {
+    setRecentOverflowOpen(false);
+    more.current?.focus();
+  };
+  const showSecondary = secondary !== undefined && onSecondaryChange !== undefined;
+  const valuesId = useId();
+  const mainLabel = bt("주 색", "Main color");
+  const secondLabel = bt("보조 색", "Second color");
+  const toolClass = cn("grid size-11 shrink-0 place-items-center rounded-lg border border-line text-fg hover:bg-raised", STUDIO_FOCUS_RING);
   const toolbarRecentColors = history.colors.slice(0, TOOLBAR_RECENT_COLOR_LIMIT);
   const pinnedRecentColors = toolbarRecentColors.slice(0, PINNED_RECENT_COLOR_LIMIT);
   const overflowRecentColors = toolbarRecentColors.slice(PINNED_RECENT_COLOR_LIMIT);
@@ -85,11 +96,34 @@ export function StudioDualColorWell({
     onBeforeOpen: workspace?.onBeforePopupOpen,
   };
 
-  const applyRecentColor = (color: string) => {
-    onPrimaryChange(color);
-    history.rememberColor(color);
+  const onRecentKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (!recentOverflowOpen || event.key !== "Escape") return;
+    event.stopPropagation();
+    event.preventDefault();
+    closeRecent();
   };
-  // 캔버스를 가리던 창은 스포이드를 켤 때 함께 닫는다.
+  const recentButton = (color: string) => {
+    const selected = primary.toLowerCase() === color.toLowerCase();
+    return (
+      <button
+        key={color}
+        type="button"
+        data-studio-recent-color="true"
+        onKeyDown={overflowRecentColors.includes(color) ? onRecentKeyDown : undefined}
+        aria-label={say("최근 선택 색 {color} 적용", "Use recent color {color}", { color })}
+        aria-pressed={selected}
+        onClick={() => {
+          onPrimaryChange(color);
+          history.rememberColor(color);
+          if (recentOverflowOpen && overflowRecentColors.includes(color)) closeRecent();
+        }}
+        className={cn("grid size-11 shrink-0 place-items-center rounded-lg", STUDIO_FOCUS_RING)}
+        style={{ background: color }}
+      >
+        {selected && <Check size={19} className="rounded-full bg-panel p-0.5 text-fg" strokeWidth={3} aria-hidden />}
+      </button>
+    );
+  };
   const sampling = (start: (() => void) | undefined) =>
     start &&
     (() => {
@@ -103,6 +137,31 @@ export function StudioDualColorWell({
     workspace?.onRequestSample ? () => workspace.sampleColor("secondary") : undefined,
   );
 
+  const colorSlot = (target: "primary" | "secondary", value: string, change: (hex: string) => void) => {
+    const main = target === "primary";
+    return (
+      <div className="relative flex">
+        <LazyStudioColorPopover
+          {...common}
+          value={value}
+          onChange={change}
+          label={main ? mainLabel : secondLabel}
+          targetKey={target}
+          triggerVariant={main && !compact ? "labeled" : "swatch"}
+          onRequestOpen={() => workspace?.requestDock(target) ?? false}
+          onPinToWorkspace={workspace ? () => workspace.pinDock(target) : undefined}
+          onRequestCanvasEyedropper={main ? samplePrimary : sampleSecondary}
+        />
+        {compact && main && brushEraseAvailable && <StudioTransparentColorChipMark className="inset-px rounded-lg" />}
+        {compact && (
+          <span className="studio-color-caption" aria-hidden>
+            {main ? bt("주 색", "Main") : bt("보조 색", "Second")}
+          </span>
+        )}
+      </div>
+    );
+  };
+
   return (
     <div
       data-studio-dual-color-well="true"
@@ -110,33 +169,15 @@ export function StudioDualColorWell({
       data-studio-secondary-color={secondary?.toLowerCase()}
       role="group"
       aria-label={bt("색상", "Color")}
-      className={cn("flex shrink-0 items-center gap-1.5", className)}
+      aria-describedby={valuesId}
+      className={cn("flex shrink-0 items-center gap-1", className)}
     >
-      <div data-studio-color-stack="true" className="flex shrink-0 items-center gap-1.5">
-        <LazyStudioColorPopover
-          {...common}
-          value={primary}
-          onChange={onPrimaryChange}
-          label={bt("주 색", "Main color")}
-          targetKey="primary"
-          triggerVariant={compact ? "swatch" : "labeled"}
-          onRequestOpen={() => workspace?.requestDock("primary") ?? false}
-          onPinToWorkspace={workspace ? () => workspace.pinDock("primary") : undefined}
-          onRequestCanvasEyedropper={samplePrimary}
-        />
-        {showSecondary ? (
-          <LazyStudioColorPopover
-            {...common}
-            value={secondary!}
-            onChange={onSecondaryChange!}
-            label={bt("보조 색", "Second color")}
-            targetKey="secondary"
-            triggerVariant="swatch"
-            onRequestOpen={() => workspace?.requestDock("secondary") ?? false}
-            onPinToWorkspace={workspace ? () => workspace.pinDock("secondary") : undefined}
-            onRequestCanvasEyedropper={sampleSecondary}
-          />
-        ) : null}
+      <span role="status" id={valuesId} className="sr-only">
+        {mainLabel} {primary.toUpperCase()}{showSecondary && `, ${secondLabel} ${secondary.toUpperCase()}`}
+      </span>
+      <div data-studio-color-stack="true" className="flex shrink-0 items-center gap-1">
+        {colorSlot("primary", primary, onPrimaryChange)}
+        {showSecondary && colorSlot("secondary", secondary, onSecondaryChange)}
       </div>
 
       {showSecondary && onSwap ? (
@@ -147,12 +188,11 @@ export function StudioDualColorWell({
             aria-label={bt("주 색과 보조 색 교체", "Swap the main and second colors")}
             aria-keyshortcuts="X"
             data-studio-color-swap="true"
-            className={cn(
-              "grid size-10 shrink-0 place-items-center rounded-lg border border-line bg-card text-fg-2 pointer-coarse:size-11",
-              STUDIO_FOCUS_RING,
-            )}
+            aria-describedby={valuesId}
+            className={toolClass}
           >
             <ArrowLeftRight size={18} aria-hidden />
+            {compact && <span className="text-xs" aria-hidden>{bt("교체", "Swap")}</span>}
           </button>
         </StudioToolHintTarget>
       ) : null}
@@ -165,12 +205,10 @@ export function StudioDualColorWell({
             workspace?.onBeforePopupOpen();
             samplePrimary();
           }}
-          className={cn(
-            "grid size-10 shrink-0 place-items-center rounded-lg border border-line text-fg-2 pointer-coarse:size-11",
-            STUDIO_FOCUS_RING,
-          )}
+          className={toolClass}
         >
-          <Pipette size={18} aria-hidden />
+          <ActionIcon icon={Pipette} glyph="dropper" size={20} />
+          {compact && <span className="text-xs" aria-hidden>{bt("색 따기", "Pick")}</span>}
         </button>
       ) : null}
 
@@ -184,10 +222,7 @@ export function StudioDualColorWell({
             aria-label={bt("지우개로 전환", "Switch to the eraser")}
             aria-pressed={isTransparent || undefined}
             data-studio-transparent-color-well="true"
-            className={cn(
-              "grid size-10 shrink-0 place-items-center rounded-lg border border-line text-fg-2 pointer-coarse:size-11",
-              STUDIO_FOCUS_RING,
-            )}
+            className={toolClass}
           >
             <Eraser size={18} aria-hidden />
           </button>
@@ -200,21 +235,7 @@ export function StudioDualColorWell({
           role="group"
           aria-label={bt("최근 선택 색 목록", "Recent colors")}
         >
-          {pinnedRecentColors.map((color) => (
-            <button
-              key={color}
-              type="button"
-              data-studio-recent-color="true"
-              aria-label={say("최근 선택 색 {color} 적용", "Use recent color {color}", { color })}
-              aria-pressed={primary.toLowerCase() === color.toLowerCase()}
-              onClick={() => applyRecentColor(color)}
-              className={cn(
-                "size-9 shrink-0 rounded-md border border-line-strong pointer-coarse:size-11",
-                STUDIO_FOCUS_RING,
-              )}
-              style={{ background: color }}
-            />
-          ))}
+          {pinnedRecentColors.map(recentButton)}
           {overflowRecentColors.length > 0 ? (
             <details
               open={recentOverflowOpen}
@@ -222,6 +243,8 @@ export function StudioDualColorWell({
               data-studio-recent-color-overflow="true"
             >
               <summary
+                ref={more}
+                onKeyDown={onRecentKeyDown}
                 role="button"
                 aria-label={say("최근 선택 색 {count}개 더 보기", "More recent colors: {count}", { count: overflowRecentColors.length })}
                 aria-expanded={recentOverflowOpen}
@@ -230,7 +253,7 @@ export function StudioDualColorWell({
                   setRecentOverflowOpen((open) => !open);
                 }}
                 className={cn(
-                  "grid size-9 cursor-pointer list-none place-items-center rounded-md border border-line bg-card text-fg-2 hover:bg-raised [&::-webkit-details-marker]:hidden",
+                  "grid size-11 cursor-pointer list-none place-items-center rounded-md border border-line bg-card text-fg-2 hover:bg-raised [&::-webkit-details-marker]:hidden",
                   STUDIO_FOCUS_RING,
                 )}
               >
@@ -242,24 +265,7 @@ export function StudioDualColorWell({
                 hidden={!recentOverflowOpen}
                 className="absolute bottom-[calc(100%+0.5rem)] right-0 z-[70] grid grid-cols-3 gap-2 rounded-xl border border-line bg-panel p-2 shadow-xl"
               >
-                {overflowRecentColors.map((color) => (
-                  <button
-                    key={color}
-                    type="button"
-                    data-studio-recent-color="true"
-                    aria-label={say("최근 선택 색 {color} 적용", "Use recent color {color}", { color })}
-                    aria-pressed={primary.toLowerCase() === color.toLowerCase()}
-                    onClick={() => {
-                      applyRecentColor(color);
-                      setRecentOverflowOpen(false);
-                    }}
-                    className={cn(
-                      "size-9 rounded-md border border-line-strong",
-                      STUDIO_FOCUS_RING,
-                    )}
-                    style={{ background: color }}
-                  />
-                ))}
+                {overflowRecentColors.map(recentButton)}
               </div>
             </details>
           ) : null}

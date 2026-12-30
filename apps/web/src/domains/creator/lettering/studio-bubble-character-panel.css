@@ -1,0 +1,242 @@
+.studio-bubble-vector {
+  container: bubble-vector / inline-size;
+  min-inline-size: 0;
+  margin: 8px;
+  line-height: 1.5;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  accent-color: var(--color-accent);
+}
+
+.studio-bubble-vector :is(button, select, input, summary) {
+  min-height: 44px;
+  min-width: 44px;
+  max-width: 100%;
+  touch-action: manipulation;
+}
+
+.studio-bubble-vector :is(button, label, summary) {
+  white-space: normal;
+}
+
+.studio-bubble-vector :is(button, summary, select) {
+  cursor: pointer;
+}
+
+.studio-bubble-vector :is(button, select, input):disabled {
+  cursor: not-allowed;
+  opacity: .55;
+}
+
+.studio-bubble-vector :is(button, select, input, summary):focus-visible {
+  outline: 2px solid var(--color-fg);
+  outline-offset: 1px;
+}
+
+.studio-bubble-vector :is(select, input[type="number"]) {
+  width: 100%;
+  padding-inline: 6px;
+  background-color: var(--color-field);
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-md);
+}
+
+.studio-bubble-vector p {
+  margin-block: 4px;
+}
+
+.studio-bubble-vector label {
+  min-width: 0;
+}
+
+.studio-bubble-vector-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.studio-bubble-vector-tabs,
+.studio-vector-shapes,
+.studio-vector-formats,
+.studio-vector-tails {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.studio-bubble-vector-tabs {
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.studio-vector-tails {
+  grid-template-columns: repeat(auto-fit, minmax(46px, 1fr));
+}
+
+.studio-bubble-vector-stack button {
+  position: relative;
+  padding: 5px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background-color: var(--color-card);
+  font-weight: 600;
+}
+
+.studio-bubble-vector-tabs button,
+.studio-vector-shapes button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.studio-bubble-vector-tabs button {
+  padding: 4px 0;
+  border-bottom: 3px solid transparent;
+  color: var(--color-fg-2);
+  font-weight: 600;
+}
+
+.studio-bubble-vector-tabs [aria-selected="true"] {
+  border-bottom-color: var(--color-accent);
+  color: var(--color-fg);
+}
+
+.studio-vector-shapes svg {
+  max-width: 100%;
+}
+
+.studio-bubble-vector .studio-vector-toggle[aria-pressed="true"],
+.studio-bubble-vector-stack [aria-pressed="true"] {
+  border-color: var(--color-accent);
+  background-color: var(--color-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+}
+
+.studio-vector-check {
+  position: absolute;
+  top: 3px;
+  inset-inline-end: 3px;
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+  border-radius: 50%;
+  padding: 1px;
+}
+
+.studio-vector-proof,
+.studio-vector-insert,
+.studio-vector-settings,
+.studio-vector-join,
+.studio-vector-setting {
+  display: grid;
+  gap: 6px;
+  align-items: center;
+}
+
+.studio-vector-proof {
+  grid-template-columns: minmax(0, 1fr) minmax(8rem, 1fr);
+}
+
+.studio-vector-proof > :is(img, svg) {
+  display: block;
+  width: 100%;
+  height: 108px;
+  padding: 4px;
+  object-fit: contain;
+  border-radius: var(--radius-md);
+  background-color: var(--color-raised);
+}
+
+.studio-vector-proof > :only-child {
+  grid-column: 1 / -1;
+}
+
+.studio-vector-insert {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.studio-bubble-vector-stack .studio-vector-primary {
+  background-color: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.studio-bubble-vector-stack details {
+  border-top: 1px solid var(--color-line);
+}
+
+.studio-bubble-vector-stack summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+  font-weight: 600;
+}
+
+.studio-bubble-vector-stack summary::-webkit-details-marker {
+  display: none;
+}
+
+.studio-bubble-vector-stack summary svg {
+  flex: none;
+}
+
+.studio-bubble-vector-stack summary svg:last-child {
+  margin-inline-start: auto;
+}
+
+.studio-bubble-vector-stack details[open] > summary svg:last-child {
+  transform: rotate(180deg);
+}
+
+.studio-vector-setting {
+  grid-template-columns: auto minmax(0, 1fr);
+  font-weight: 600;
+}
+
+.studio-vector-join {
+  grid-template-columns: minmax(5rem, 2fr) minmax(0, 3fr);
+}
+
+.studio-vector-settings {
+  grid-template-columns: repeat(auto-fit, minmax(min(7.5rem, 100%), 1fr));
+  align-items: end;
+  gap: 4px 12px;
+}
+
+.studio-vector-settings label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  font-variant-numeric: tabular-nums;
+}
+
+.studio-vector-settings input {
+  width: 100%;
+}
+
+@container bubble-vector (max-width: 15rem) {
+  .studio-vector-proof,
+  .studio-vector-join,
+  .studio-vector-setting {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .studio-vector-tails { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@container bubble-vector (min-width: 29rem) {
+  .studio-vector-shapes { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .studio-bubble-vector-tabs button { flex-direction: row; gap: 6px; }
+}
+
+@media (hover: hover) {
+  .studio-bubble-vector button:enabled:hover { border-color: var(--color-accent); }
+  .studio-bubble-vector summary:hover { background-color: var(--color-accent-soft); }
+}
+
+@media (forced-colors: active) {
+  .studio-bubble-vector :is([aria-selected="true"], [aria-pressed="true"]) {
+    outline: 2px solid Highlight;
+    outline-offset: -3px;
+  }
+}

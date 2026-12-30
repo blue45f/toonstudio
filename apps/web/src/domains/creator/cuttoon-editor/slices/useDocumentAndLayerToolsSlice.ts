@@ -513,7 +513,7 @@ function clearSelectionForEdit() {
       : null;
     setPixelBusy(true);
     setError(null);
-    announceDrawingShortcut("벡터 원본을 보존하며 픽셀 선택 대상을 준비하고 있어요");
+    announceDrawingShortcut(t("studio.hostStatus.pixelSelectionPreparingCopy", "선택할 그림을 복사하고 있어요."));
 
     try {
       const rasterRuntime = await import("../../render/studio-raster-edit-preparation");
@@ -692,7 +692,7 @@ function clearSelectionForEdit() {
       }
       setError(null);
       announceDrawingShortcut(
-        "원본은 숨겨 보존하고 편집용 래스터 복사본에서 픽셀 선택을 시작해요",
+        t("studio.hostStatus.pixelSelectionOnCopy", "원본은 숨겨 두었어요. 복사본에서 선택하세요."),
       );
     } catch (preparationError) {
       if (

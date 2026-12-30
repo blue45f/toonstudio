@@ -18,11 +18,11 @@ import { studioBubbleVariantName } from "./studio-bubble-variant-names";
 import { segmentGraphemes } from "./studio-kinsoku-line-break";
 import { StudioBubbleTaskBar, type BubbleTask } from "./StudioBubbleTaskBar";
 import { StudioBubbleLibraryPanel } from "./StudioBubbleLibraryPanel";
-import { StudioBubblePresetEditorPanel } from "./StudioBubblePresetEditorPanel";
+import { StudioBubbleStyleSection } from "./StudioBubbleStyleSection";
 import { StudioBubbleScenePlacementDisclosure } from "./StudioBubbleScenePlacementDisclosure";
 import { StudioBubbleVariantGlyph } from "./StudioBubbleVariantGlyph";
 import { StudioParametricEmotionBubblePanel } from "./StudioParametricEmotionBubblePanel";
-import { StudioSmartBubbleCharacterPanel } from "./StudioSmartBubbleCharacterPanel";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import {
   BUBBLE_LIBRARY_PREFERENCES_STORAGE_KEY,
   EMPTY_BUBBLE_LIBRARY_PREFERENCES,
@@ -49,6 +49,15 @@ import { cn } from "@/shared/lib/utils";
 
 import "./studio-bubble-tool-i18n";
 import "./studio-bubble-tasks.css";
+
+const StudioBubblePresetEditorPanel = lazyRetry(
+  () => import("./StudioBubblePresetEditorPanel").then(module => ({ default: module.StudioBubblePresetEditorPanel })),
+  "StudioBubblePresetEditorPanel",
+);
+const StudioSmartBubbleCharacterPanel = lazyRetry(
+  () => import("./StudioSmartBubbleCharacterPanel").then(module => ({ default: module.StudioSmartBubbleCharacterPanel })),
+  "StudioSmartBubbleCharacterPanel",
+);
 
 export interface StudioBubbleToolPopoverBodyProps {
   readonly toolBelt: StudioToolBeltContentProps;
@@ -435,9 +444,10 @@ export function StudioBubbleToolPopoverBody({
         />
       </div>
       <div {...panel("style")}>
-        <fieldset className="m-0 min-w-0 border-0 p-0" disabled={locked}>
-          <StudioParametricEmotionBubblePanel onInsertBalloon={locked ? undefined : addShapedBubble} />
-
+        <StudioParametricEmotionBubblePanel onInsertBalloon={locked ? undefined : addShapedBubble} />
+        <StudioBubbleStyleSection kind="vector" title={bt("벡터 도구", "Vector tools")}
+          hint={bt("말풍선 연결 · 캐릭터 · 컷", "Join bubbles, draw characters or panels")}
+          icon={<StudioBubbleVariantGlyph variant="double" />}>
           <StudioSmartBubbleCharacterPanel
             onInsertBubble={insertBubble}
             onInsertFrame={locked ? undefined : toolBelt.stableHandlers.addEditableFrame}
@@ -449,9 +459,12 @@ export function StudioBubbleToolPopoverBody({
             insertionDisabled={locked}
             insertionTargetKey={toolBelt.activePage.id}
           />
-
-          <StudioBubblePresetEditorPanel onInsertBubble={insertBubble} />
-        </fieldset>
+        </StudioBubbleStyleSection>
+        <StudioBubbleStyleSection kind="presets" title={bt("스타일 골라 쓰기", "Choose a style")}
+          hint={bt("선 모양 · 글꼴 · 꼬리 방향", "Lines, font and tail")}
+          icon={<StudioBubbleVariantGlyph variant="heart" />}>
+          <StudioBubblePresetEditorPanel dialogue={sample} onInsertBubble={addShapedBubble} insertionDisabled={locked} />
+        </StudioBubbleStyleSection>
       </div>
       <button type="button" className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 border-t border-line px-3 text-sm text-accent hover:bg-raised"
         onClick={() => { setMenu(null); openFeatureTutorial("bubble"); }}>

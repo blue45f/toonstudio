@@ -8,6 +8,7 @@ import { useI18n } from "@/shared/lib/i18n-core";
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   useI18n.getState().setLang("ko");
 });
 
@@ -58,6 +59,68 @@ describe("StudioColorWheelOverlay 좌측 레일 팝오버 & 롱프레스 원형 
     expect(onSelect).toHaveBeenLastCalledWith("#804040");
     const hex = screen.getByRole("textbox", { name: "16진수 색상 코드" });
     expect(hex instanceof HTMLInputElement && hex.value).toBe("#804040");
+  });
+
+  it("색상 면의 모서리에서 표시를 밀어내지 않고 드래그를 시작한 손가락만 따라간다", () => {
+    const onSelect = vi.fn();
+    render(<StudioColorWheelOverlay open center={null} colors={["#ff0000"]} onSelect={onSelect} onClose={vi.fn()} />);
+    const box = screen.getByRole("dialog").querySelector<HTMLElement>("[data-sv-box]");
+    if (!box) throw new Error("채도와 명도 조절 영역이 없습니다.");
+    const marker = box.querySelector<HTMLElement>(".studio-color-marker");
+    vi.spyOn(box, "getBoundingClientRect").mockReturnValue(new DOMRect(12, 74, 260, 144));
+    expect([marker?.style.left, marker?.style.top]).toEqual(["100%", "0%"]);
+    expect(box.classList.contains("overflow-hidden")).toBe(false);
+    fireEvent.pointerDown(box, { pointerId: 1, button: 0, clientX: 12, clientY: 74 });
+    fireEvent.pointerMove(box, { pointerId: 2, buttons: 1, clientX: 55, clientY: 99 });
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith("#ffffff");
+    expect([marker?.style.left, marker?.style.top]).toEqual(["0%", "0%"]);
+    expect(screen.getByRole("button", { name: "색상 #ffffff 선택" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.pointerMove(box, { pointerId: 1, buttons: 1, clientX: 315, clientY: 255 });
+    expect([marker?.style.left, marker?.style.top]).toEqual(["100%", "100%"]);
+    expect(onSelect).toHaveBeenLastCalledWith("#000000");
+    fireEvent.pointerUp(box, { pointerId: 1 });
+    fireEvent.pointerMove(box, { pointerId: 1, clientX: 12, clientY: 74 });
+    expect(onSelect).toHaveBeenCalledTimes(2);
+  });
+
+  it("최근 색 갱신 중 무채색을 지나도 색조를 유지하고 새로 열면 현재 색을 읽는다", () => {
+    const onSelect = vi.fn();
+    const picker = (open: boolean, color: string) => (
+      <StudioColorWheelOverlay open={open} center={null} colors={[color]} onSelect={onSelect} onClose={vi.fn()} />
+    );
+    const { rerender } = render(picker(true, "#0000ff"));
+    const saturation = screen.getByRole("slider", { name: "채도" });
+    fireEvent.change(saturation, { target: { value: "0" } });
+    rerender(picker(true, "#ffffff"));
+    fireEvent.change(saturation, { target: { value: "100" } });
+    expect(onSelect).toHaveBeenLastCalledWith("#0000ff");
+    const brightness = screen.getByRole("slider", { name: "명도" });
+    fireEvent.change(brightness, { target: { value: "0" } });
+    rerender(picker(true, "#000000"));
+    fireEvent.change(brightness, { target: { value: "100" } });
+    expect(onSelect.mock.calls.flat()).toEqual(["#ffffff", "#0000ff", "#000000", "#0000ff"]);
+    rerender(picker(false, "#0000ff"));
+    rerender(picker(true, "#00ff00"));
+    expect(screen.getByRole<HTMLInputElement>("textbox").value).toBe("#00ff00");
+  });
+
+  it("한글 조합 중 Escape는 남겨 두고 닫으면 열었던 단추로 돌아간다", () => {
+    const onClose = vi.fn();
+    const content = (open: boolean) => <>
+      <button type="button">색 열기</button>
+      <StudioColorWheelOverlay open={open} center={null} colors={[]} onSelect={vi.fn()} onClose={onClose} />
+    </>;
+    const { rerender } = render(content(false));
+    const trigger = screen.getByRole("button", { name: "색 열기" });
+    trigger.focus();
+    rerender(content(true));
+    expect(document.activeElement).toBe(screen.getByRole("dialog"));
+    fireEvent.keyDown(document, { key: "Escape", isComposing: true });
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledOnce();
+    rerender(content(false));
+    expect(document.activeElement).toBe(trigger);
   });
 
   it("영어 선택 시 제목, 접근성 이름, 추천 팔레트와 버튼을 번역한다", () => {

@@ -173,6 +173,9 @@ export interface StudioImageNodeLike extends StudioNodeLike {
 }
 
 export interface StudioLayerLike extends StudioNodeLike {
+  /** 획을 그리는 동안 입력 판정을 멈춘 뒤 직전 상태로 되돌린다. */
+  listening(): boolean;
+  listening(value: boolean): unknown;
   batchDraw(): unknown;
   draw?(): unknown;
   drawScene(): unknown;
@@ -300,6 +303,8 @@ export interface StudioContainerLike extends StudioSceneNodeLike {
 export type StudioGroupNodeLike = StudioContainerLike;
 
 export interface StudioSceneLayerLike extends StudioContainerLike {
+  listening(): boolean;
+  listening(value: boolean): unknown;
   batchDraw(): unknown;
   draw(): unknown;
   drawScene(): unknown;

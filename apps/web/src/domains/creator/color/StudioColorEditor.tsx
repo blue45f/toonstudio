@@ -1,3 +1,4 @@
+import { ActionIcon } from "@/shared/components/icons/ActionIcon";
 import { StudioColorSwatches } from "./StudioColorSwatches";
 import {
   COLOR_VISION_SOFTPROOF_MODES,
@@ -296,7 +297,7 @@ export function StudioColorEditor({ session, onChange: publishRaw, onGestureComm
           }).catch(() => { if (aliveRef.current && ownerRef.current === key) setNotice({ text: t("studio.brushCanvasStatus.color.copyCodeFailed", "색상 코드 복사에 실패했어요."), failed: true }); });
         }}><Copy size={16} aria-hidden /></button>
         {onRequestCanvasEyedropper ? <button type="button" className={`${button} grid size-11 shrink-0 place-items-center p-0`} aria-label={bt("캔버스에서 정밀 색 가져오기", "Pick a color from the canvas")}
-          onClick={onRequestCanvasEyedropper}><Pipette size={16} aria-hidden /></button> : null}
+          onClick={onRequestCanvasEyedropper}><ActionIcon icon={Pipette} glyph="dropper" size={18} /></button> : null}
       </div>
       {!session.valid ? <p id={`${id}-invalid`} role={showInvalid || error ? "alert" : undefined} className="text-xs text-warn">{bt("#RGB 또는 #RRGGBB 형식으로 입력하세요. 입력 내용은 유지돼요.", "Enter it as #RGB or #RRGGBB. What you typed is kept.")}</p> : null}
       {error && session.valid ? <p role="alert" className="text-xs text-warn">{error}</p> : null}

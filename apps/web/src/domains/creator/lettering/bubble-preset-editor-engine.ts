@@ -105,7 +105,7 @@ export const SERIAL_STUDIO_BUBBLE_FONTS: readonly SerialStudioBubbleFontSpec[] =
 ] as const;
 
 export const SERIAL_STUDIO_DEFAULT_CANVAS_FONT = "NanumSquare";
-export const SERIAL_STUDIO_DEFAULT_ITEXT_FONT = "NanumGothic";
+export const SERIAL_STUDIO_DEFAULT_ITEXT_FONT = "Pretendard";
 export const SERIAL_STUDIO_FONT_PRELOAD_SAMPLE_TEXT =
   "가나다라마바사아자차카타파하텍스트를입력하세요힘꿈웹툰만화력텍";
 export const SERIAL_STUDIO_FAV_FONTS_STORAGE_KEY = "dreamtoon_fav_fonts";

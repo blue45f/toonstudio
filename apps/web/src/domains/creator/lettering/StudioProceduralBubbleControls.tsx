@@ -1,4 +1,5 @@
 import type { StudioProceduralBubbleParams } from "@toonstudio/contracts/studio-procedural-svg";
+import { StudioVectorToggle } from "./StudioVectorToggle";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { createDefaultEdProceduralBubbleParams } from "./studio-smart-editor-magic-suite";
 
@@ -71,7 +72,7 @@ export function StudioProceduralBubbleControls({ params, onChange }: Props) {
           }} />
       </label>)}
     </div>
-    <label className="inline-flex min-h-11 items-center gap-2"><input type="checkbox" checked={params.hasTail}
-      onChange={(event) => onChange({ ...params, hasTail: event.target.checked })} />{pick("꼬리 표시", "Show tail")}</label>
+    <StudioVectorToggle option="tail" pressed={params.hasTail} label={pick("꼬리 표시", "Show tail")}
+      onChange={hasTail => onChange({ ...params, hasTail })} />
   </div>;
 }

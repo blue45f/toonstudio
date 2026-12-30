@@ -1,6 +1,7 @@
-import { useState, type PointerEvent as ReactPointerEvent, type ReactElement, type ReactNode } from "react";
+import { useState, type PointerEvent as ReactPointerEvent, type ReactElement } from "react";
 
 import { StudioBrushSizeGhost } from "../brush/StudioBrushSizeGhost";
+import { StudioPreciseNumberInput } from "../brush/StudioPreciseNumberInput";
 import { STUDIO_BRUSH_OPACITY_RANGE, STUDIO_BRUSH_SIZE_RANGE } from "../brush/studio-brush-size-range";
 import { StudioStrokeSwatchPreview } from "../brush/StudioStrokeSwatchPreview";
 
@@ -10,29 +11,69 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 const OPACITY_MIN = STUDIO_BRUSH_OPACITY_RANGE.min * 100;
 const OPACITY_MAX = STUDIO_BRUSH_OPACITY_RANGE.max * 100;
 
-function TuningRow({ label, low, high, children, number }: {
+function TuningRow({
+  label, numberLabel, sliderLabel, value, min, max, suffix, onChange, onDragStart, onDragEnd,
+}: {
   readonly label: string;
-  /** 눈금 양끝 그림. 글 대신 점의 크기·진하기로 방향을 알린다. */
-  readonly low: ReactNode;
-  readonly high: ReactNode;
-  readonly children: ReactNode;
-  readonly number: ReactNode;
+  readonly numberLabel: string;
+  readonly sliderLabel: string;
+  readonly value: number;
+  readonly min: number;
+  readonly max: number;
+  readonly suffix: "px" | "%";
+  readonly onChange: (next: number) => void;
+  readonly onDragStart?: (event: ReactPointerEvent<HTMLInputElement>) => void;
+  readonly onDragEnd?: () => void;
 }) {
+  const [preview, setPreview] = useState<number | null>(null);
+  const width = suffix === "px";
+  const id = width ? "mobile-brush-width" : "mobile-brush-opacity";
+  const shown = preview ?? value;
   return (
-    <div className="grid grid-cols-[3.25rem_minmax(0,1fr)_4rem] items-center gap-2">
-      <span className="text-xs font-medium text-fg-2 [word-break:keep-all]">{label}</span>
+    <div className="grid grid-cols-[3.25rem_minmax(0,1fr)_4.25rem] items-center gap-2">
+      <label htmlFor={id} className="flex min-h-11 cursor-text items-center text-xs font-medium text-fg-2 [word-break:keep-all]">
+        {label}
+      </label>
       <span className="flex min-w-0 items-center gap-1.5">
-        <span aria-hidden="true" className="grid w-4 shrink-0 place-items-center text-fg">{low}</span>
-        {children}
-        <span aria-hidden="true" className="grid w-4 shrink-0 place-items-center text-fg">{high}</span>
+        <span aria-hidden="true" className="grid w-4 shrink-0 place-items-center text-fg">
+          <span className={width ? "size-1 rounded-full bg-current" : "size-3.5 rounded-full bg-current opacity-25"} />
+        </span>
+        <input
+          type="range"
+          min={min}
+          max={max}
+          step={1}
+          value={shown}
+          onChange={(event) => onChange(event.currentTarget.valueAsNumber)}
+          onPointerDown={(event) => {
+            event.currentTarget.focus({ preventScroll: true });
+            onDragStart?.(event);
+          }}
+          onPointerUp={onDragEnd}
+          onPointerCancel={onDragEnd}
+          onBlur={onDragEnd}
+          className="h-11 w-full min-w-11 accent-accent focus-visible:outline-2 focus-visible:outline-accent"
+          aria-label={sliderLabel}
+          aria-valuetext={`${shown}${suffix}`}
+        />
+        <span aria-hidden="true" className="grid w-4 shrink-0 place-items-center text-fg">
+          <span className={width ? "size-4 rounded-full bg-current" : "size-3.5 rounded-full bg-current"} />
+        </span>
       </span>
-      {number}
+      <StudioPreciseNumberInput
+        id={id}
+        label={numberLabel}
+        value={value}
+        min={min}
+        max={max}
+        suffix={suffix}
+        touch
+        onPreview={setPreview}
+        onChange={onChange}
+      />
     </div>
   );
 }
-
-const dot = (className: string) => <span className={`block rounded-full bg-current ${className}`} />;
-const NUMBER_CLASS = "min-h-11 w-full rounded-lg border border-line bg-card px-1 text-center text-sm tabular-nums text-fg outline-none focus:border-accent";
 
 /** 폰 `펜` 창의 첫 화면: 지금 설정으로 그은 획, 굵기, 불투명도. 끄는 동안 원고 위에 실제 굵기를 비춘다. */
 export function StudioMobileBrushTuning({ drawMode, color, strokeWidth, brushOpacity, viewScale = 1, opacityAvailable, onStrokeWidth, onOpacity }: {
@@ -64,74 +105,31 @@ export function StudioMobileBrushTuning({ drawMode, color, strokeWidth, brushOpa
       )}
       {drawMode !== "pixel" ? (
         <TuningRow
+          key={`${drawMode}-width`}
           label={erase ? bt("지우개 굵기", "Eraser size") : bt("굵기", "Size")}
-          low={dot("size-1")}
-          high={dot("size-4")}
-          number={<>
-            <label className="sr-only" htmlFor="mobile-brush-width">{bt("브러시 굵기 숫자", "Brush size number")}</label>
-            <input
-              id="mobile-brush-width"
-              type="number"
-              min={STUDIO_BRUSH_SIZE_RANGE.min}
-              max={STUDIO_BRUSH_SIZE_RANGE.max}
-              inputMode="numeric"
-              value={strokeWidth}
-              onChange={(event) => onStrokeWidth(Math.min(
-                STUDIO_BRUSH_SIZE_RANGE.max,
-                Math.max(STUDIO_BRUSH_SIZE_RANGE.min, Number(event.target.value) || STUDIO_BRUSH_SIZE_RANGE.min),
-              ))}
-              className={NUMBER_CLASS}
-            />
-          </>}
-        >
-          <input
-            type="range"
-            min={STUDIO_BRUSH_SIZE_RANGE.min}
-            max={STUDIO_BRUSH_SIZE_RANGE.max}
-            value={strokeWidth}
-            onChange={(event) => onStrokeWidth(Number(event.target.value))}
-            onPointerDown={beginSizeDrag}
-            onPointerUp={endSizeDrag}
-            onPointerCancel={endSizeDrag}
-            onBlur={endSizeDrag}
-            className="h-11 w-full min-w-0 accent-accent"
-            aria-label={bt("브러시 굵기 슬라이더", "Brush size slider")}
-            aria-valuetext={`${strokeWidth}px`}
-          />
-        </TuningRow>
+          numberLabel={erase ? bt("지우개 굵기 숫자", "Eraser size number") : bt("브러시 굵기 숫자", "Brush size number")}
+          sliderLabel={erase ? bt("지우개 굵기 슬라이더", "Eraser size slider") : bt("브러시 굵기 슬라이더", "Brush size slider")}
+          value={strokeWidth}
+          min={STUDIO_BRUSH_SIZE_RANGE.min}
+          max={STUDIO_BRUSH_SIZE_RANGE.max}
+          suffix="px"
+          onChange={onStrokeWidth}
+          onDragStart={beginSizeDrag}
+          onDragEnd={endSizeDrag}
+        />
       ) : null}
       {opacityAvailable ? (
         <TuningRow
+          key={`${drawMode}-opacity`}
           label={erase ? bt("지우기 강도", "Eraser strength") : bt("불투명도", "Opacity")}
-          low={dot("size-3.5 opacity-25")}
-          high={dot("size-3.5")}
-          number={<>
-            <label className="sr-only" htmlFor="mobile-brush-opacity">{erase ? bt("지우기 강도 숫자", "Eraser strength number") : bt("브러시 불투명도 숫자", "Brush opacity number")}</label>
-            <input
-              id="mobile-brush-opacity"
-              type="number"
-              min={OPACITY_MIN}
-              max={OPACITY_MAX}
-              step={1}
-              inputMode="numeric"
-              value={percent}
-              onChange={(event) => onOpacity(Math.min(OPACITY_MAX, Math.max(OPACITY_MIN, Number(event.target.value) || OPACITY_MIN)) / 100)}
-              className={NUMBER_CLASS}
-            />
-          </>}
-        >
-          <input
-            type="range"
-            min={OPACITY_MIN}
-            max={OPACITY_MAX}
-            step={1}
-            value={percent}
-            onChange={(event) => onOpacity(Number(event.target.value) / 100)}
-            className="h-11 w-full min-w-0 accent-accent"
-            aria-label={erase ? bt("지우기 강도 슬라이더", "Eraser strength slider") : bt("브러시 불투명도 슬라이더", "Brush opacity slider")}
-            aria-valuetext={`${percent}%`}
-          />
-        </TuningRow>
+          numberLabel={erase ? bt("지우기 강도 숫자", "Eraser strength number") : bt("브러시 불투명도 숫자", "Brush opacity number")}
+          sliderLabel={erase ? bt("지우기 강도 슬라이더", "Eraser strength slider") : bt("브러시 불투명도 슬라이더", "Brush opacity slider")}
+          value={percent}
+          min={OPACITY_MIN}
+          max={OPACITY_MAX}
+          suffix="%"
+          onChange={(next) => onOpacity(next / 100)}
+        />
       ) : null}
       {ghostY !== null ? (
         <StudioBrushSizeGhost centerY={ghostY} diameter={strokeWidth * viewScale} color={color} opacity={shownOpacity} erase={erase} />

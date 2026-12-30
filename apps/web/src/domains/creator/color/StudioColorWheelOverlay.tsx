@@ -1,8 +1,8 @@
 // Krita 스타일 롱프레스 원형 색상 휠(center != null) + 좌측 레일·상단 바 색상 선택 팝오버(center == null).
 // 기존 center == null 또는 recentColors == [] 일 때 null을 반환하며 colorWheelOpen=true 고착으로
 // 캔버스 드로잉과 브러시 커서를 먹통으로 만들던 버그를 근본 해결한다.
-import { X } from "lucide-react";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Check, X } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import {
   COLOR_WHEEL_SWATCH_RADIUS_PX,
@@ -15,6 +15,8 @@ import { WEBTOON_SWATCH_SECTIONS } from "./webtoon-swatch-sections";
 
 import { cx } from "@/shared/lib/cx";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
+import "./studio-color-disc.css";
 
 const DEFAULT_WHEEL_COLORS = [
   "#111111",
@@ -155,27 +157,40 @@ export function StudioColorWheelOverlay({
   const bt = useBilingual("StudioColorWheelOverlay");
   const manuscriptColorCheck = useStudioColorWorkspace()?.manuscriptColorCheck;
   const rootRef = useRef<HTMLDivElement>(null);
-  const svAreaRef = useRef<HTMLDivElement>(null);
+  const svPointer = useRef<number | null>(null);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
-  const effectiveColors = useMemo(
-    () => (colors.length > 0 ? colors : [...DEFAULT_WHEEL_COLORS]),
-    [colors],
-  );
+  const effectiveColors = colors.length > 0 ? colors : DEFAULT_WHEEL_COLORS;
   const defaultHex = normalizeHex6(effectiveColors[0]) ?? "#111111";
   const [hsv, setHsv] = useState(() => hexToHsv(readCurrentRailSwatchHex(defaultHex)));
   const [hexDraft, setHexDraft] = useState(() => readCurrentRailSwatchHex(defaultHex));
   const [popoverPos, setPopoverPos] = useState(() => resolvePopoverPosition());
 
+  const mode = !open ? null : center ? "wheel" : "popover";
+  const previousMode = useRef<typeof mode>(null);
   useLayoutEffect(() => {
-    if (!open) return;
+    // 색을 고르면 최근색 목록도 바뀐다. 그때마다 HSV를 다시 계산하면 흰색·검정에서 직전 색조를 잃는다.
+    if (previousMode.current === mode) return;
+    previousMode.current = mode;
+    svPointer.current = null;
+    if (!mode) return;
     setHoveredIndex(null);
-    const freshHex = readCurrentRailSwatchHex(normalizeHex6(effectiveColors[0]) ?? "#111111");
+    const freshHex = readCurrentRailSwatchHex(defaultHex);
     setHsv(hexToHsv(freshHex));
     setHexDraft(freshHex);
-    if (!center) {
-      setPopoverPos(resolvePopoverPosition());
-    }
-  }, [open, center, effectiveColors]);
+    if (mode === "popover") setPopoverPos(resolvePopoverPosition());
+  }, [mode, defaultHex]);
+
+  useLayoutEffect(() => {
+    if (mode !== "popover") return;
+    const dialog = rootRef.current;
+    const origin = document.activeElement;
+    dialog?.focus({ preventScroll: true });
+    return () => {
+      if (origin instanceof HTMLElement && origin.isConnected && (document.activeElement === document.body || dialog?.contains(document.activeElement))) {
+        origin.focus({ preventScroll: true });
+      }
+    };
+  }, [mode]);
 
   useEffect(() => {
     if (!open) return;
@@ -191,7 +206,7 @@ export function StudioColorWheelOverlay({
       onClose();
     };
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
+      if (e.key === "Escape" && !e.isComposing && e.keyCode !== 229) {
         e.preventDefault();
         e.stopPropagation();
         onClose();
@@ -209,34 +224,6 @@ export function StudioColorWheelOverlay({
       window.removeEventListener("resize", onResize);
     };
   }, [open, center, onClose]);
-
-  const applyHexLive = useCallback(
-    (nextHex: string, closeAfter = false) => {
-      const normalized = normalizeHex6(nextHex);
-      if (!normalized) return;
-      setHsv(hexToHsv(normalized));
-      setHexDraft(normalized);
-      onSelect(normalized);
-      if (closeAfter) onClose();
-    },
-    [onClose, onSelect],
-  );
-
-  const updateSvFromPointer = useCallback(
-    (clientX: number, clientY: number) => {
-      const box = svAreaRef.current?.getBoundingClientRect();
-      if (!box || box.width <= 0 || box.height <= 0) return;
-      const nextS = Math.max(0, Math.min(1, (clientX - box.left) / box.width));
-      const nextV = Math.max(0, Math.min(1, 1 - (clientY - box.top) / box.height));
-      setHsv((prev) => {
-        const nextHex = hsvToHex(prev.h, nextS, nextV);
-        setHexDraft(nextHex);
-        onSelect(nextHex);
-        return { h: prev.h, s: nextS, v: nextV };
-      });
-    },
-    [onSelect],
-  );
 
   if (!open) return null;
 
@@ -290,8 +277,8 @@ export function StudioColorWheelOverlay({
                   onClose();
                 }}
                 className={cx(
-                  "absolute size-9 -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-full border-2 shadow-lg transition-transform duration-150",
-                  active ? "scale-125 border-accent" : "border-line",
+                  "studio-color-sample absolute size-11 -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-full border-2 shadow-lg motion-safe:transition-transform",
+                  active ? "motion-safe:scale-110 border-accent" : "border-line",
                 )}
                 style={{ left: offset.x, top: offset.y, background: c }}
               />
@@ -306,22 +293,64 @@ export function StudioColorWheelOverlay({
   const activeHex = hsvToHex(hsv.h, hsv.s, hsv.v);
   const pureHueHex = hsvToHex(hsv.h, 1, 1);
 
+  function selectHsv(next: typeof hsv) {
+    const hex = hsvToHex(next.h, next.s, next.v);
+    setHsv(next);
+    setHexDraft(hex);
+    onSelect(hex);
+  }
+
+  function applyHexLive(color: string) {
+    const normalized = normalizeHex6(color);
+    if (!normalized) return;
+    setHsv(hexToHsv(normalized));
+    setHexDraft(normalized);
+    onSelect(normalized);
+  }
+
+  function adjustSv(event: React.PointerEvent<HTMLDivElement>) {
+    const box = event.currentTarget.getBoundingClientRect();
+    if (box.width <= 0 || box.height <= 0) return;
+    selectHsv({
+      h: hsv.h,
+      s: Math.max(0, Math.min(1, (event.clientX - box.left) / box.width)),
+      v: Math.max(0, Math.min(1, 1 - (event.clientY - box.top) / box.height)),
+    });
+  }
+
+  function finishSv(event: React.PointerEvent<HTMLDivElement>) {
+    if (svPointer.current !== event.pointerId) return;
+    svPointer.current = null;
+    if (event.currentTarget.hasPointerCapture?.(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+  }
+
+  function swatchButton(swatch: string, label: string) {
+    const selected = normalizeHex6(swatch) === activeHex;
+    return <button type="button" key={swatch} title={swatch} aria-label={label} aria-pressed={selected}
+      className="studio-color-swatch" onClick={() => applyHexLive(swatch)}>
+      <span className="studio-color-sample" style={{ backgroundColor: swatch }} aria-hidden="true">
+        {selected && <Check size={18} strokeWidth={3} className="rounded-full bg-panel p-0.5 text-fg" />}
+      </span>
+    </button>;
+  }
+
   return (
     <div
       ref={rootRef}
       role="dialog"
+      tabIndex={-1}
       aria-modal="false"
       aria-label={bt("색상 선택", "Choose color")}
       data-studio-color-popover="true"
       data-studio-shortcut-boundary="true"
       style={{ left: popoverPos.left, top: popoverPos.top, maxHeight: `calc(100dvh - ${Math.max(12, Math.round(popoverPos.top) + 12)}px)` }}
-      className="fixed z-[180] flex max-h-[calc(100dvh-1.5rem)] w-[19rem] max-w-[calc(100vw-1.5rem)] flex-col gap-2.5 overflow-y-auto overscroll-contain rounded-2xl border border-line-strong bg-panel p-3.5 text-fg shadow-2xl [word-break:keep-all]"
+      className="studio-color-overlay fixed z-[180] flex w-[19rem] max-w-[calc(100vw-1.5rem)] flex-col gap-2.5 overflow-y-auto overscroll-contain rounded-2xl border border-line-strong bg-panel p-3 text-fg shadow-2xl [word-break:keep-all]"
     >
       <header className="flex items-center justify-between gap-2 border-b border-line pb-2">
         <div className="flex items-center gap-2">
           <span
             aria-hidden="true"
-            className="size-6 shrink-0 rounded-lg border border-line-strong shadow-inner"
+            className="studio-color-sample size-8 shrink-0 rounded-lg border border-line-strong"
             style={{ backgroundColor: activeHex }}
           />
           <div>
@@ -341,34 +370,19 @@ export function StudioColorWheelOverlay({
         </button>
       </header>
 
-      {/* 채도·명도 2D 필드 */}
-      <div
-        ref={svAreaRef}
-        aria-hidden="true"
-        style={{
-          backgroundColor: pureHueHex,
-          backgroundImage:
-            "linear-gradient(to top, #000000, transparent), linear-gradient(to right, #ffffff, transparent)",
-          touchAction: "none",
+      {/* 두 네이티브 범위 입력과 같은 채도·명도를 가리킨다. */}
+      <div className="studio-color-sv relative h-36 w-full" data-sv-box="true" aria-hidden="true"
+        style={{ color: pureHueHex }}
+        onPointerDown={(event) => {
+          if (event.button !== 0 || svPointer.current !== null) return;
+          svPointer.current = event.pointerId;
+          try { event.currentTarget.setPointerCapture?.(event.pointerId); }
+          catch { /* 캡처를 지원하지 않아도 선택 영역 안에서 조절할 수 있다. */ }
+          adjustSv(event);
         }}
-        onPointerDown={(e) => {
-          e.currentTarget.setPointerCapture(e.pointerId);
-          updateSvFromPointer(e.clientX, e.clientY);
-        }}
-        onPointerMove={(e) => {
-          if ((e.buttons & 1) === 1) updateSvFromPointer(e.clientX, e.clientY);
-        }}
-        className="relative h-36 w-full cursor-crosshair select-none overflow-hidden rounded-xl border border-line-strong"
-      >
-        <span
-          aria-hidden="true"
-          style={{
-            left: `${hsv.s * 100}%`,
-            top: `${(1 - hsv.v) * 100}%`,
-            backgroundColor: activeHex,
-          }}
-          className="pointer-events-none absolute size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-panel ring-2 ring-fg shadow-md"
-        />
+        onPointerMove={(event) => { if (svPointer.current === event.pointerId) adjustSv(event); }}
+        onPointerUp={finishSv} onPointerCancel={finishSv} onLostPointerCapture={finishSv}>
+        <span className="studio-color-marker" style={{ left: `${hsv.s * 100}%`, top: `${(1 - hsv.v) * 100}%`, backgroundColor: activeHex }} />
       </div>
 
       <div className="grid grid-cols-2 gap-3">
@@ -385,14 +399,9 @@ export function StudioColorWheelOverlay({
               step={1}
               value={Math.round(hsv[axis] * 100)}
               aria-label={axis === "s" ? bt("채도", "Saturation") : bt("명도", "Brightness")}
-              onChange={(e) => {
-                const next = { ...hsv, [axis]: Number(e.currentTarget.value) / 100 };
-                const nextHex = hsvToHex(next.h, next.s, next.v);
-                setHsv(next);
-                setHexDraft(nextHex);
-                onSelect(nextHex);
-              }}
-              className="h-6 w-full min-w-0 cursor-pointer accent-accent focus-visible:outline-2 focus-visible:outline-accent"
+              aria-valuetext={`${Math.round(hsv[axis] * 100)}%`}
+              onChange={(event) => selectHsv({ ...hsv, [axis]: event.currentTarget.valueAsNumber / 100 })}
+              className="h-11 w-full min-w-0 cursor-pointer accent-accent"
             />
           </label>
         ))}
@@ -401,7 +410,7 @@ export function StudioColorWheelOverlay({
       {/* 색상(Hue) 360도 슬라이더 */}
       <label className="flex flex-col gap-1">
         <span className="flex items-center justify-between text-xs font-medium text-fg-2">
-          <span>{bt("색상 링", "Hue")}</span>
+          <span>{bt("색조", "Hue")}</span>
           <span className="tabular-nums">{Math.round(hsv.h)}°</span>
         </span>
         <input
@@ -411,24 +420,15 @@ export function StudioColorWheelOverlay({
           step={1}
           aria-label={bt("색상 각도 조절", "Hue angle")}
           value={Math.round(hsv.h)}
-          onChange={(e) => {
-            const nextH = Number(e.currentTarget.value);
-            const nextHex = hsvToHex(nextH, hsv.s, hsv.v);
-            setHsv((prev) => ({ ...prev, h: nextH }));
-            setHexDraft(nextHex);
-            onSelect(nextHex);
-          }}
-          style={{
-            background:
-              "linear-gradient(to right, #ff0000 0%, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%)",
-          }}
-          className="h-3 w-full cursor-pointer appearance-none rounded-full border border-line"
+          aria-valuetext={`${Math.round(hsv.h)}°`}
+          onChange={(event) => selectHsv({ ...hsv, h: event.currentTarget.valueAsNumber })}
+          className="studio-color-hue-range h-11 w-full cursor-pointer"
         />
       </label>
 
       {/* HEX 직접 입력 + OS 스포이드/컬러피커 */}
       <div className="flex items-center gap-2">
-        <label className="relative flex min-h-11 flex-1 items-center">
+        <label className="relative flex min-h-11 min-w-0 flex-1 items-center">
           <span className="sr-only">{bt("16진수 색상 코드", "Hex color code")}</span>
           <input
             type="text"
@@ -457,47 +457,22 @@ export function StudioColorWheelOverlay({
       </div>
 
       {/* 웹툰 전용 추천 팔레트 + 최근 사용 색상 */}
-      <div className="max-h-[min(22rem,48dvh)] space-y-2.5 overflow-y-auto overscroll-contain pr-0.5">
-        {colors.length > 0 ? (
+      <div className="space-y-2">
+        {colors.length > 0 && (
           <div>
-            <p className="mb-1 text-xs font-medium text-fg-2">{bt("최근 사용 색상", "Recent colors")}</p>
-            <div className="flex flex-wrap gap-1.5">
-              {colors.slice(0, 8).map((swatch, idx) => (
-                <button
-                  key={`recent-${swatch}-${idx}`}
-                  type="button"
-                  title={swatch}
-                  aria-label={bt("최근 색상 {color} 적용", "Apply recent color {color}").replace("{color}", swatch)}
-                  onClick={() => applyHexLive(swatch)}
-                  style={{ backgroundColor: swatch }}
-                  className="size-8 rounded-lg border border-line-strong transition-transform duration-150 active:scale-95 focus-visible:outline-2 focus-visible:outline-accent"
-                />
-              ))}
+            <p className="text-xs font-medium text-fg-2">{bt("최근 사용 색상", "Recent colors")}</p>
+            <div className="studio-color-swatches">
+              {colors.slice(0, 8).map((swatch) => swatchButton(swatch,
+                bt("최근 색상 {color} 적용", "Apply recent color {color}").replace("{color}", swatch)))}
             </div>
           </div>
-        ) : null}
+        )}
         {WEBTOON_SWATCH_SECTIONS.map((section) => (
-          <div key={section.title}>
-            <p className="mb-1 text-xs font-medium text-fg-2">{bt(section.title, section.titleEn)}</p>
-            <div className={section.swatches.length === 8 ? "grid grid-cols-8 gap-1" : "flex flex-wrap gap-1.5"}>
-              {section.swatches.map((swatch) => {
-                const selected = normalizeHex6(swatch) === activeHex;
-                return (
-                  <button
-                    key={swatch}
-                    type="button"
-                    title={swatch}
-                    aria-label={bt("색상 {color} 선택", "Choose color {color}").replace("{color}", swatch)}
-                    aria-pressed={selected}
-                    onClick={() => applyHexLive(swatch)}
-                    style={{ backgroundColor: swatch }}
-                    className={cx(
-                      section.swatches.length === 8 ? "aspect-square w-full rounded-lg border transition-transform duration-150 active:scale-95 focus-visible:outline-2 focus-visible:outline-accent" : "size-8 rounded-lg border transition-transform duration-150 active:scale-95 focus-visible:outline-2 focus-visible:outline-accent",
-                      selected ? "scale-105 border-accent ring-2 ring-accent" : "border-line-strong",
-                    )}
-                  />
-                );
-              })}
+          <div key={section.id}>
+            <p className="text-xs font-medium text-fg-2">{bt(section.title, section.titleEn)}</p>
+            <div className="studio-color-swatches">
+              {section.swatches.map((swatch) => swatchButton(swatch,
+                bt("색상 {color} 선택", "Choose color {color}").replace("{color}", swatch)))}
             </div>
           </div>
         ))}

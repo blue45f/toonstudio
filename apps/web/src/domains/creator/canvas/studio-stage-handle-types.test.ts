@@ -237,6 +237,7 @@ class NativeVelloNodeAdapter implements StudioNodeLike {
 
 class NativeVelloLayerAdapter extends NativeVelloNodeAdapter implements StudioLayerLike {
   readonly drawCalls = { batch: 0, scene: 0 };
+  private listeningForInput = true;
   private readonly surface: StudioLayerCanvasLike;
   private readonly children: StudioNodeLike[] = [];
 
@@ -254,6 +255,14 @@ class NativeVelloLayerAdapter extends NativeVelloNodeAdapter implements StudioLa
 
   addChild(node: StudioNodeLike): void {
     this.children.push(node);
+  }
+
+  listening(): boolean;
+  listening(value: boolean): this;
+  listening(value?: boolean): boolean | this {
+    if (value === undefined) return this.listeningForInput;
+    this.listeningForInput = value;
+    return this;
   }
 
   batchDraw(): this {
@@ -448,6 +457,11 @@ describe("studio-stage-handle-types Phase 0 neutral contract", () => {
     expect(stageRef.current).toBe(stageHandle);
     expect(stageHandle.getLayers()).toHaveLength(1);
     expect(layerHandle.getStage()).toBe(konvaStage);
+    expect(layerHandle.listening()).toBe(true);
+    layerHandle.listening(false);
+    expect(stageHandle.getLayers()[0].listening()).toBe(false);
+    layerHandle.listening(true);
+    expect(konvaLayer.isListening()).toBe(true);
     expect(studioElementIdOf(rectHandle)).toBe("el-konva-rect");
     expect(lineHandle.points()).toEqual([0, 0, 50, 50]);
     expect(imageHandle.image()).toBeUndefined();
@@ -478,6 +492,11 @@ describe("studio-stage-handle-types Phase 0 neutral contract", () => {
     const layer = new NativeVelloLayerAdapter(document.createElement("canvas"));
     layer.attachHierarchy(stage, null, stage);
     stage.addLayer(layer);
+    expect(layer.listening()).toBe(true);
+    stage.getLayers()[0].listening(false);
+    expect(layer.listening()).toBe(false);
+    layer.listening(true);
+    expect(stage.getLayers()[0].listening()).toBe(true);
 
     const group = new NativeVelloNodeAdapter({ studioElementId: "el-vello-1", x: 12, y: 16, width: 100, height: 60 });
     group.attachHierarchy(layer, layer, stage);

@@ -1,12 +1,7 @@
-/**
- * StudioBubblePresetEditorPanel.tsx
- *
- * https://www.ggumtoon.com/studio (`0-du3dytc8ifq.js` 내 `BubbleEditor`)의
- * 66종 말풍선(`[57..66, 1..56]`)·3종 효과·40종 한국어 서체(`dreamtoon_fav_fonts` 즐겨찾기)·
- * 9종 도형 클립 프레임·6방향 정렬·60단계 Undo/Redo 히스토리를 툰스튜디오 말풍선 도구함에 내장한 패널.
- */
-import { Copy, Frame, Redo2, Compass, Star, Type, Undo2 } from "lucide-react";
-import { useMemo, useState, type ReactElement } from "react";
+import { Check, Copy, Plus, Redo2, Search, Star, Undo2, X } from "lucide-react";
+import { useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import {
   buildSerialStudioBubbleTailSvgPath,
@@ -15,427 +10,445 @@ import {
   computeSerialStudioClipFramePolygon,
   createEmptySerialStudioCanvasHistory,
   filterSerialStudioBubbleOrEffectTemplates,
-  SERIAL_STUDIO_BUBBLE_FONTS,
+  SERIAL_STUDIO_BUBBLE_TEMPLATES,
   SERIAL_STUDIO_CANVAS_ALIGNMENTS,
+  SERIAL_STUDIO_CANVAS_BASE_WIDTH,
   SERIAL_STUDIO_CLIP_FRAMES,
   SERIAL_STUDIO_DEFAULT_ITEXT_FONT,
+  SERIAL_STUDIO_FAV_FONTS_STORAGE_KEY,
+  SERIAL_STUDIO_EFFECT_TEMPLATES,
   partitionSerialStudioFontsByFavorite,
   pushSerialStudioCanvasHistorySnapshot,
   redoSerialStudioCanvasHistory,
   toggleSerialStudioFavoriteFont,
   undoSerialStudioCanvasHistory,
-  type SerialStudioBubbleTailDirection,
-  type SerialStudioCanvasAlignType,
+  type SerialStudioBubbleAssetTemplate,
   type SerialStudioCanvasLayerObject,
   type SerialStudioClipFrameType,
 } from "./bubble-preset-editor-engine";
+import { ALIGN_NAMES, FRAME_NAMES, LINE_NAMES, TAIL_NAMES } from "./studio-bubble-preset-copy";
+import { StudioBubbleVariantGlyph } from "./StudioBubbleVariantGlyph";
 
-import type { BubbleVariant } from "../studio-assets";
+import { findStudioGoogleFont } from "../workspace/google-fonts";
+import { buildStudioPresetFontsCss2Url, findStudioPresetFont } from "../workspace/preset-font-loading";
+import { segmentGraphemes } from "./studio-kinsoku-line-break";
+import { makePresetBalloon, PRESET_LINES, PRESET_SAMPLE_FONT_SIZE, PRESET_SHAPES, presetIllustration, presetLineStyle } from "./studio-bubble-preset-shape";
+import type { StudioShapedBalloon } from "./studio-shaped-balloon";
 
-import { cn } from "@/shared/lib/utils";
+import "./studio-bubble-preset-editor.css";
 
 export interface StudioBubblePresetEditorPanelProps {
-  readonly onInsertBubble?: (variant: BubbleVariant) => void;
+  readonly onInsertBubble?: (balloon: StudioShapedBalloon) => boolean;
+  readonly dialogue?: string;
+  readonly insertionDisabled?: boolean;
+}
+
+type Category = SerialStudioBubbleAssetTemplate["category"];
+type Tail = keyof typeof TAIL_NAMES;
+
+const TAILS = ["bottom-left", "none", "bottom-right"] as const;
+const CATEGORIES = ["bubble", "effect"] as const;
+
+function Sample({ template, tail, font, text }: {
+  template: SerialStudioBubbleAssetTemplate;
+  tail: Tail;
+  font?: string;
+  text?: string;
+}) {
+  const { path, line, pattern, weight, fill, stroke, textFill } = presetIllustration(template, tail);
+  return (
+    <svg viewBox="0 0 144 86" className="bubble-sample" aria-hidden="true" data-line={line}>
+      <path data-testid={text ? "ggumtoon-tail-svg-path" : undefined} d={path}
+        fill={text ? fill : undefined} stroke={text ? stroke : undefined} strokeWidth={text ? weight : weight * 1.6} strokeDasharray={pattern?.join(" ")} />
+      {text && <text x="72" y="34" dominantBaseline="central" fontFamily={font} fontWeight="bold" fill={textFill} fontSize={PRESET_SAMPLE_FONT_SIZE} textAnchor="middle">{text}</text>}
+    </svg>
+  );
+}
+
+function FrameIcon({ frame }: { frame: SerialStudioClipFrameType }) {
+  return (
+    <svg aria-hidden="true" viewBox="-12 -12 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round">
+      {frame === "none" ? <path d="M-8 8 8 -8" /> : frame === "roundRect" ? (
+        <rect x="-10" y="-9" width="20" height="18" rx="5" />
+      ) : (
+        <polygon points={computeSerialStudioClipFramePolygon(frame).map(({ x, y }) => `${20 * x},${20 * y}`).join(" ")} />
+      )}
+    </svg>
+  );
+}
+
+const INITIAL_LAYER: SerialStudioCanvasLayerObject = {
+  id: "sample",
+  dataType: "speech-text",
+  left: 220,
+  top: 430,
+  width: 160,
+  height: 60,
+  scaleX: 1,
+  scaleY: 1,
+  opacity: 1,
+  flipX: false,
+  flipY: false,
+};
+
+function PositionPreview() {
+  const bt = useBilingual("studio.bubblePreset");
+  const [history, setHistory] = useState(() => createEmptySerialStudioCanvasHistory(JSON.stringify(INITIAL_LAYER)));
+  // 이 컴포넌트가 아래에서 기록한 위치만 되돌린다. 원고 편집 기록과는 분리한다.
+  const layer: SerialStudioCanvasLayerObject = JSON.parse(history.snapshots[history.currentIndex] ?? JSON.stringify(INITIAL_LAYER));
+  const move = (next: SerialStudioCanvasLayerObject) => {
+    if (layer.left !== next.left || layer.top !== next.top) {
+      setHistory(pushSerialStudioCanvasHistorySnapshot(history, JSON.stringify(next)));
+    }
+  };
+  return (
+    <details>
+      <summary>{bt("위치와 복제 미리보기", "Preview placement and copies")}</summary>
+      <div className="bubble-position">
+        <svg viewBox={`0 0 ${SERIAL_STUDIO_CANVAS_BASE_WIDTH} 900`} aria-hidden="true">
+          <rect x={layer.left} y={layer.top} width={layer.width} height={layer.height} rx="18" fill="currentColor" />
+        </svg>
+        <div className="bubble-toolbar">
+          {SERIAL_STUDIO_CANVAS_ALIGNMENTS.map(({ id }, index) => {
+            const label = bt(...ALIGN_NAMES[id]);
+            return (
+              <button key={id} type="button" data-testid={`ggumtoon-align-${id}`} aria-label={label} title={label}
+                onClick={() => move({ ...layer, ...computeSerialStudioAlignedObjectPosition({ object: layer, align: id }) })}>
+                <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+                  <g transform={index >= 3 ? "rotate(90 12 12)" : undefined} fill="currentColor">
+                    <path d="M2 2 V22 M22 2 V22" stroke="currentColor" strokeWidth="1.5" />
+                    <rect x={4 + (index % 3) * 4} y="5" width="8" height="14" rx="2" />
+                  </g>
+                </svg>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <div className="bubble-toolbar">
+        <button type="button" data-testid="ggumtoon-history-undo" disabled={!history.canUndo}
+          onClick={() => setHistory(undoSerialStudioCanvasHistory(history).state)}>
+          <Undo2 size={16} aria-hidden />{bt("되돌리기", "Undo")}
+        </button>
+        <button type="button" data-testid="ggumtoon-history-redo" disabled={!history.canRedo}
+          onClick={() => setHistory(redoSerialStudioCanvasHistory(history).state)}>
+          <Redo2 size={16} aria-hidden />{bt("다시 실행", "Redo")}
+        </button>
+        <button type="button" data-testid="ggumtoon-layer-clone"
+          onClick={() => move(cloneSerialStudioCanvasObjectWithOffset(layer, `sample-${history.snapshots.length}`))}>
+          <Copy size={16} aria-hidden />{bt("복제", "Copy")}
+        </button>
+      </div>
+      <p role="status" data-testid="ggumtoon-active-layer-coords" className="tabular-nums">
+        {bt("예시 위치", "Sample position")} ({layer.left}, {layer.top}) · {bt("복제", "Copy")} +20 px
+      </p>
+    </details>
+  );
+}
+
+// 목록의 이름은 즐겨찾기 키로 보존하고 원고와 미리보기에는 렌더러가 아는 이름을 쓴다.
+function fontName(key: string): string {
+  if (key === "NanumGothic") return "Nanum Gothic";
+  if (key === "NanumMyeongjo") return "Nanum Myeongjo";
+  return key;
+}
+
+function fontSource(key: string) {
+  const name = fontName(key);
+  return findStudioPresetFont(name) ?? findStudioGoogleFont(name);
+}
+
+function readFavoriteFonts(): readonly string[] {
+  try {
+    const raw: unknown = JSON.parse(window.localStorage.getItem(SERIAL_STUDIO_FAV_FONTS_STORAGE_KEY) ?? "[]");
+    if (!Array.isArray(raw)) return [];
+    return partitionSerialStudioFontsByFavorite(raw.filter((key): key is string => typeof key === "string"))
+      .favorites.map(({ family }) => family);
+  } catch {
+    return [];
+  }
+}
+
+function FontPreview({ font, onChange }: { font: string; onChange: (font: string) => void }) {
+  const bt = useBilingual("studio.bubblePreset");
+  const [favorites, setFavorites] = useState<readonly string[]>(readFavoriteFonts);
+  const [temporary, setTemporary] = useState(false);
+  const [unavailable, setUnavailable] = useState<string>();
+  const preset = fontSource(font);
+  const source = preset && buildStudioPresetFontsCss2Url([preset]);
+  const builtIn = font === SERIAL_STUDIO_DEFAULT_ITEXT_FONT;
+  const { favorites: pinned, others } = partitionSerialStudioFontsByFavorite(favorites);
+  const groups = [
+    { label: bt("즐겨찾기", "Favorites"), fonts: pinned },
+    { label: bt("웹 글꼴", "Web fonts"), fonts: others.filter(({ family }) => fontSource(family)) },
+    { label: bt("기기 글꼴", "Device fonts"), fonts: others.filter(({ family }) => !fontSource(family)) },
+  ];
+  const favorite = favorites.includes(font);
+  const toggle = () => {
+    const next = toggleSerialStudioFavoriteFont(favorites, font);
+    setFavorites(next);
+    try {
+      window.localStorage.setItem(SERIAL_STUDIO_FAV_FONTS_STORAGE_KEY, JSON.stringify(next));
+      setTemporary(false);
+    } catch {
+      setTemporary(true);
+    }
+  };
+  const favoriteLabel = favorite
+    ? bt("즐겨찾기에서 빼기", "Remove font from favorites")
+    : bt("즐겨찾기에 추가", "Add font to favorites");
+  return (
+    <>
+      {source && (
+        <link key={source} rel="stylesheet" href={source}
+          onError={() => setUnavailable(font)} onLoad={() => setUnavailable(undefined)} />
+      )}
+      <div className="bubble-row">
+        <select aria-label={bt("대사 글꼴", "Dialogue font")} data-testid="ggumtoon-font-select"
+          value={font} onChange={(event) => onChange(event.target.value)}>
+          <option value={SERIAL_STUDIO_DEFAULT_ITEXT_FONT}>{bt("기본 글꼴", "Default font")}</option>
+          {groups.map(({ label, fonts }) => fonts.length > 0 && (
+            <optgroup key={label} label={label}>
+              {fonts.map(({ label: name, family }) => (
+                <option key={family} value={family}>{bt(name, family)}</option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+        {!builtIn && (
+          <button type="button" data-testid="ggumtoon-toggle-fav-font-btn"
+            aria-label={favoriteLabel} title={favoriteLabel} aria-pressed={favorite} onClick={toggle}>
+            <Star size={18} fill={favorite ? "currentColor" : "none"} aria-hidden />
+          </button>
+        )}
+      </div>
+      {!builtIn && (!source || unavailable === font) && <p role="status">
+        {source ? bt("글꼴을 불러오지 못해 기기 글꼴로 표시해요.", "This font didn’t load. Your device will substitute a font.")
+          : bt("이 글꼴이 설치된 기기에서만 같은 모양으로 보여요.", "This font must be installed to look the same on another device.")}
+      </p>}
+      {temporary && <p role="status">{bt("즐겨찾기는 이 창에서만 유지돼요.", "Favorites will last until this panel closes.")}</p>}
+    </>
+  );
 }
 
 export function StudioBubblePresetEditorPanel({
   onInsertBubble,
-}: StudioBubblePresetEditorPanelProps): ReactElement {
-  const [assetCategory, setAssetCategory] = useState<"bubble" | "effect">("bubble");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedTemplateId, setSelectedTemplateId] = useState<number>(1);
-  const [favoriteFonts, setFavoriteFonts] = useState<readonly string[]>([
-    "NanumSquare",
-    "NanumGothic",
-    "ChosunCentennial",
-    "MoneygraphyRounded",
-  ]);
-  const [selectedFont, setSelectedFont] = useState<string>(SERIAL_STUDIO_DEFAULT_ITEXT_FONT);
-  const [clipFrame, setClipFrame] = useState<SerialStudioClipFrameType>("none");
-  const [tailDirection, setTailDirection] =
-    useState<SerialStudioBubbleTailDirection>("bottom-left");
-  const [activeLayer, setActiveLayer] = useState<SerialStudioCanvasLayerObject>({
-    id: "gt-layer-1",
-    dataType: "speech-text",
-    left: 220,
-    top: 430,
-    width: 160,
-    height: 60,
-    scaleX: 1,
-    scaleY: 1,
-    opacity: 1,
-    flipX: false,
-    flipY: false,
-    text: "텍스트를 입력하세요",
-    fontFamily: SERIAL_STUDIO_DEFAULT_ITEXT_FONT,
-    fontSize: 18,
-  });
-
-  const [historyState, setHistoryState] = useState(() =>
-    createEmptySerialStudioCanvasHistory(
-      JSON.stringify({ left: 220, top: 430, font: SERIAL_STUDIO_DEFAULT_ITEXT_FONT }),
-    ),
+  insertionDisabled = false,
+  dialogue,
+}: StudioBubblePresetEditorPanelProps) {
+  const bt = useBilingual("studio.bubblePreset");
+  const id = useId();
+  const search = useRef<HTMLInputElement>(null);
+  const [category, setCategory] = useState<Category>("bubble");
+  const [query, setQuery] = useState("");
+  const [selectedId, setSelectedId] = useState(1);
+  const [font, setFont] = useState<string>(SERIAL_STUDIO_DEFAULT_ITEXT_FONT);
+  const [frame, setFrame] = useState<SerialStudioClipFrameType>("none");
+  const [tail, setTail] = useState<Tail>("bottom-left");
+  const lineIndex = Math.floor((selectedId - 1) / PRESET_SHAPES);
+  const templates = useMemo(() => {
+    const items = filterSerialStudioBubbleOrEffectTemplates(category, query);
+    if (category === "effect" || query.trim()) return items;
+    return items.slice(lineIndex * PRESET_SHAPES, (lineIndex + 1) * PRESET_SHAPES);
+  }, [category, query, lineIndex]);
+  const selected = templates.find((item) => item.id === selectedId);
+  const isEffect = category === "effect";
+  const [failedChoice, setFailedChoice] = useState<string>();
+  const choice = [category, selectedId, font, tail, dialogue].join("/");
+  const glyphs = useMemo(() => segmentGraphemes(dialogue ?? ""), [dialogue]);
+  const example = glyphs.length ? glyphs.slice(0, 5).join("") + (glyphs.length > 5 ? "…" : "")
+    : isEffect ? bt("쾅!", "BAM!") : bt("잠깐만!", "Wait!");
+  const categoryName = (key: Category) => key === "effect" ? bt("효과", "Effects") : bt("말풍선", "Balloons");
+  const templateName = (item: SerialStudioBubbleAssetTemplate) => formatI18nTemplate(
+    isEffect ? bt("효과 예시 {number}", "Effect sample {number}") : bt("말풍선 예시 {number}", "Balloon sample {number}"),
+    { number: item.id },
   );
-
-  const filteredTemplates = useMemo(
-    () => filterSerialStudioBubbleOrEffectTemplates(assetCategory, searchQuery),
-    [assetCategory, searchQuery],
-  );
-
-  const partitionedFonts = useMemo(
-    () => partitionSerialStudioFontsByFavorite(favoriteFonts),
-    [favoriteFonts],
-  );
-
-  const clipPolygon = useMemo(
-    () => computeSerialStudioClipFramePolygon(clipFrame),
-    [clipFrame],
-  );
-
-  const tailSvgPath = useMemo(
-    () =>
-      buildSerialStudioBubbleTailSvgPath({
-        x: 8,
-        y: 6,
-        w: 120,
-        h: 48,
-        tail: tailDirection,
-      }),
-    [tailDirection],
-  );
-
-  const handleAlign = (align: SerialStudioCanvasAlignType) => {
-    const pos = computeSerialStudioAlignedObjectPosition({
-      object: activeLayer,
-      align,
-    });
-    const nextLayer: SerialStudioCanvasLayerObject = {
-      ...activeLayer,
-      left: pos.left,
-      top: pos.top,
-    };
-    setActiveLayer(nextLayer);
-    setHistoryState((prev) =>
-      pushSerialStudioCanvasHistorySnapshot(
-        prev,
-        JSON.stringify({
-          left: nextLayer.left,
-          top: nextLayer.top,
-          font: nextLayer.fontFamily,
-        }),
-      ),
-    );
+  const chooseCategory = (next: Category) => {
+    if (category === next) return;
+    setCategory(next);
+    setQuery("");
+    setSelectedId(1);
   };
-
-  const handleClone = () => {
-    const cloned = cloneSerialStudioCanvasObjectWithOffset(
-      activeLayer,
-      `gt-layer-${historyState.snapshots.length + 1}`,
-    );
-    setActiveLayer(cloned);
-    setHistoryState((prev) =>
-      pushSerialStudioCanvasHistorySnapshot(
-        prev,
-        JSON.stringify({
-          left: cloned.left,
-          top: cloned.top,
-          font: cloned.fontFamily,
-        }),
-      ),
-    );
+  const handleTabKey = (event: KeyboardEvent<HTMLButtonElement>) => {
+    let next: Category;
+    if (event.key === "Home") next = "bubble";
+    else if (event.key === "End") next = "effect";
+    else if (event.key === "ArrowRight" || event.key === "ArrowLeft") next = isEffect ? "bubble" : "effect";
+    else return;
+    event.preventDefault();
+    chooseCategory(next);
+    document.getElementById(`${id}-${next}`)?.focus();
   };
-
-  const handleUndo = () => {
-    const res = undoSerialStudioCanvasHistory(historyState);
-    setHistoryState(res.state);
-    if (res.snapshot) {
-      const parsed = JSON.parse(res.snapshot) as {
-        left: number;
-        top: number;
-        font?: string;
-      };
-      setActiveLayer((prev) => ({
-        ...prev,
-        left: parsed.left,
-        top: parsed.top,
-        fontFamily: parsed.font ?? prev.fontFamily,
-      }));
-    }
+  const filterByNumber = (value: string) => {
+    setQuery(value);
+    const matches = filterSerialStudioBubbleOrEffectTemplates(category, value);
+    if (matches[0] && !matches.some((item) => item.id === selectedId)) setSelectedId(matches[0].id);
   };
-
-  const handleRedo = () => {
-    const res = redoSerialStudioCanvasHistory(historyState);
-    setHistoryState(res.state);
-    if (res.snapshot) {
-      const parsed = JSON.parse(res.snapshot) as {
-        left: number;
-        top: number;
-        font?: string;
-      };
-      setActiveLayer((prev) => ({
-        ...prev,
-        left: parsed.left,
-        top: parsed.top,
-        fontFamily: parsed.font ?? prev.fontFamily,
-      }));
-    }
+  const clearQuery = () => {
+    setQuery("");
+    search.current?.focus();
+  };
+  const title = bt("말풍선 프리셋 미리보기", "Balloon preset preview");
+  const hint = !onInsertBubble
+    ? bt("모양과 글꼴은 여기서만 미리 볼 수 있어요.", "Shapes and fonts are for preview only.")
+    : insertionDisabled
+      ? bt("원고가 잠겨 있어 미리보기만 할 수 있어요.", "The page is locked. Preview only.")
+      : dialogue
+        ? bt("입력한 대사 한 줄과 함께 넣어요.", "Your line will go inside the balloon.")
+        : bt("원고에 넣으면 바로 대사를 쓸 수 있어요.", "Start typing on the page after insertion.");
+  const insert = () => {
+    if (!selected || insertionDisabled || !onInsertBubble) return;
+    const balloon = makePresetBalloon(selected, tail, fontName(font));
+    const accepted = onInsertBubble(dialogue ? { ...balloon, text: dialogue } : balloon);
+    setFailedChoice(accepted ? undefined : choice);
   };
 
   return (
-    <section
-      aria-label="말풍선 프리셋 미리보기"
-      data-testid="ggumtoon-bubble-editor-panel"
-      className="mx-2.5 mt-2.5 space-y-2.5 rounded-xl border border-accent/30 bg-card/90 p-2.5 text-xs"
-    >
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
-          <Compass size={13} className="text-accent" aria-hidden="true" />
-          <h4 className="text-xs font-bold text-fg">
-            말풍선 프리셋 미리보기
-          </h4>
+    <section aria-label={title} data-testid="ggumtoon-bubble-editor-panel" className="bubble-presets" data-studio-shortcut-boundary="true">
+      {!onInsertBubble && <h4 className="font-semibold">{title}</h4>}
+      <div role="tablist" aria-label={bt("미리보기 종류", "Preview type")} className="bubble-tabs">
+        {CATEGORIES.map((key) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            id={`${id}-${key}`}
+            aria-selected={key === category}
+            aria-controls={`${id}-panel`}
+            tabIndex={key === category ? 0 : -1}
+            data-testid={`ggumtoon-asset-tab-${key}`}
+            onClick={() => chooseCategory(key)}
+            onKeyDown={handleTabKey}
+          >
+            <StudioBubbleVariantGlyph className="w-6 shrink-0" variant={key === "bubble" ? "speech" : "shout"} />
+            {categoryName(key)} {key === "bubble" ? SERIAL_STUDIO_BUBBLE_TEMPLATES.length : SERIAL_STUDIO_EFFECT_TEMPLATES.length}
+          </button>
+        ))}
+      </div>
+      <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${category}`} className="bubble-panel">
+        <div className="bubble-row">
+          <label className="bubble-search">
+            <Search size={16} aria-hidden />
+            <input
+              type="search"
+              inputMode="numeric"
+              ref={search}
+              data-testid="ggumtoon-bubble-number-search"
+              aria-label={isEffect ? bt("효과 번호 검색", "Find effect by number") : bt("말풍선 번호 검색", "Find balloon by number")}
+              placeholder={bt("번호 검색", "Search by number")}
+              value={query}
+              onChange={(event) => filterByNumber(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) {
+                  event.stopPropagation();
+                  return;
+                }
+                if (event.key === "Escape" && query) {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  clearQuery();
+                }
+              }}
+            />
+          </label>
+          {query && (
+            <button type="button" aria-label={bt("검색 지우기", "Clear search")} onClick={clearQuery}>
+              <X size={18} aria-hidden />
+            </button>
+          )}
         </div>
-        <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent">
-          60단계 히스토리 ({historyState.currentIndex + 1}/{historyState.snapshots.length})
-        </span>
+        <div role="radiogroup" aria-label={bt("모양 미리보기", "Preview shapes")} className="bubble-gallery" key={category}>
+          {templates.map((item) => (
+            <label key={item.id} className="bubble-choice">
+              <input
+                type="radio"
+                name={id}
+                aria-label={templateName(item)}
+                data-testid={`ggumtoon-tpl-${category}-${item.id}`}
+                checked={selected?.id === item.id}
+                onChange={() => setSelectedId(item.id)}
+              />
+              <Sample template={item} tail={tail} />
+              <span>{item.id}</span>
+              {selected?.id === item.id && <Check className="bubble-check" size={14} aria-hidden />}
+            </label>
+          ))}
+        </div>
+        {!isEffect && !query.trim() && (
+          <div role="group" aria-label={bt("선 모양", "Line style")} className="bubble-lines">
+            {PRESET_LINES.map((line, index) => {
+              const { pattern, weight } = presetLineStyle(line);
+              const label = bt(...LINE_NAMES[line]);
+              return (
+                <button key={line} type="button" title={label} aria-label={label}
+                  aria-pressed={lineIndex === index}
+                  onClick={() => setSelectedId(index * PRESET_SHAPES + (selectedId - 1) % PRESET_SHAPES + 1)}>
+                  <svg aria-hidden viewBox="0 0 34 14">
+                    {line === "solid" ? <rect x="2" y="2" width="30" height="10" rx="4" fill="currentColor" />
+                      : <path d="M2 7H32" stroke="currentColor" strokeWidth={weight} strokeDasharray={pattern?.join(" ")} />}
+                  </svg>
+                </button>
+              );
+            })}
+          </div>
+        )}
+        <div role="status" aria-atomic="true" className="bubble-preview">
+          {selected ? (
+            <>
+              <Sample template={selected} tail={tail} font={fontName(font)} text={example} />
+              <div>
+                <strong>{templateName(selected)}</strong>
+                <p>{bt(...LINE_NAMES[presetIllustration(selected, tail).line])}</p>
+              </div>
+            </>
+          ) : (
+            <p>{bt("일치하는 번호가 없어요. 다른 번호를 입력해 보세요.", "No matches. Try another number.")}</p>
+          )}
+        </div>
       </div>
 
-      {/* 말풍선 66종 / 효과 3종 전환 및 번호 검색 */}
-      <div className="space-y-1.5 rounded-lg border border-line/60 bg-raised/70 p-2">
-        <div className="flex items-center justify-between gap-1.5">
-          <div className="flex gap-1" role="tablist" aria-label="말풍선 및 효과 카테고리">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={assetCategory === "bubble"}
-              data-testid="ggumtoon-asset-tab-bubble"
-              onClick={() => setAssetCategory("bubble")}
-              className={cn(
-                "rounded px-2 py-1 text-xs font-semibold transition-colors",
-                assetCategory === "bubble"
-                  ? "bg-accent text-fg"
-                  : "bg-card text-fg-3 hover:text-fg",
-              )}
-            >
-              말풍선
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={assetCategory === "effect"}
-              data-testid="ggumtoon-asset-tab-effect"
-              onClick={() => setAssetCategory("effect")}
-              className={cn(
-                "rounded px-2 py-1 text-xs font-semibold transition-colors",
-                assetCategory === "effect"
-                  ? "bg-accent text-fg"
-                  : "bg-card text-fg-3 hover:text-fg",
-              )}
-            >
-              효과 (3종)
-            </button>
-          </div>
-          <input
-            type="search"
-            aria-label="말풍선 번호 검색"
-            data-testid="ggumtoon-bubble-number-search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="번호 검색…"
-            className="w-24 rounded border border-line bg-card px-2 py-0.5 text-xs text-fg outline-none"
-          />
-        </div>
-
-        <div className="flex max-h-20 flex-wrap gap-1 overflow-y-auto pt-1">
-          {filteredTemplates.slice(0, 18).map((tpl) => (
-            <button
-              key={`${tpl.category}-${tpl.id}`}
-              type="button"
-              data-testid={`ggumtoon-tpl-${tpl.category}-${tpl.id}`}
-              onClick={() => {
-                setSelectedTemplateId(tpl.id);
-                onInsertBubble?.(tpl.category === "effect" ? "shout" : "speech");
-              }}
-              className={cn(
-                "rounded border px-1.5 py-0.5 text-xs font-medium transition-colors",
-                selectedTemplateId === tpl.id
-                  ? "border-accent bg-accent-soft text-accent"
-                  : "border-line/60 bg-card text-fg-2 hover:bg-raised",
-              )}
-            >
-              #{tpl.id} (원본 {tpl.assetNumber})
+      <FontPreview font={font} onChange={setFont} />
+      <div role="group" aria-label={bt("꼬리 방향", "Tail direction")} className="bubble-toolbar">
+        {TAILS.map((direction) => (
+          <button key={direction} type="button" data-testid={`ggumtoon-tail-${direction}`}
+            aria-pressed={tail === direction} onClick={() => setTail(direction)}>
+            <svg aria-hidden="true" width="36" height="22" viewBox="0 0 136 78">
+              <path d={buildSerialStudioBubbleTailSvgPath({ x: 8, y: 6, w: 120, h: 48, tail: direction })}
+                fill="none" stroke="currentColor" strokeWidth="6" strokeLinejoin="round" />
+            </svg>
+            {bt(...TAIL_NAMES[direction])}
+          </button>
+        ))}
+      </div>
+      <p id={`${id}-hint`}>{hint}</p>
+      {onInsertBubble && (
+        <button type="button" className="bubble-insert" aria-describedby={`${id}-hint`}
+          disabled={insertionDisabled || !selected} onClick={insert}>
+          {selected ? <Sample template={selected} tail={tail} /> : <Plus size={16} aria-hidden />}
+          {dialogue ? bt("대사와 함께 넣기", "Insert with dialogue")
+            : isEffect ? bt("이 효과로 대사 쓰기", "Insert effect and type") : bt("이 모양으로 대사 쓰기", "Insert balloon and type")}
+        </button>
+      )}
+      {selected && failedChoice === choice && !insertionDisabled && <p role="alert">
+        {bt("넣지 못했어요. 원고의 잠금 상태를 확인해 주세요.", "Could not insert. Check whether the page is locked.")}
+      </p>}
+      <details>
+        <summary>
+          {bt("프레임 미리보기", "Preview frame")}
+          <FrameIcon frame={frame} />
+          {bt(...FRAME_NAMES[frame])}
+        </summary>
+        <div role="group" aria-label={bt("프레임 모양", "Frame shape")} className="bubble-frames">
+          {SERIAL_STUDIO_CLIP_FRAMES.map(({ id: key }) => (
+            <button key={key} type="button" data-testid={`ggumtoon-clip-frame-${key}`}
+              title={bt(...FRAME_NAMES[key])} aria-label={bt(...FRAME_NAMES[key])}
+              aria-pressed={frame === key} onClick={() => setFrame(key)}>
+              <FrameIcon frame={key} />
             </button>
           ))}
         </div>
-        <p className="text-xs text-fg-3">
-          {filteredTemplates.length === 0
-            ? "검색 결과가 없어요. 번호를 바꿔 보세요."
-            : `검색 결과 ${filteredTemplates.length}개 · 누르면 기본 말풍선이 삽입돼요. 모양·서체 조정은 아직 원고에 적용되지 않는 미리보기예요.`}
-        </p>
-      </div>
-
-      {/* 40종 한국어 서체 & dreamtoon_fav_fonts 즐겨찾기 */}
-      <div className="space-y-1.5 rounded-lg border border-line/60 bg-raised/70 p-2">
-        <div className="flex items-center justify-between">
-          <span className="inline-flex items-center gap-1 text-xs font-semibold text-fg">
-            <Type size={11} aria-hidden="true" />
-            40종 한국어 서체 ({SERIAL_STUDIO_BUBBLE_FONTS.length}종 · ★ 즐겨찾기{" "}
-            {partitionedFonts.favorites.length}개)
-          </span>
-          <button
-            type="button"
-            data-testid="ggumtoon-toggle-fav-font-btn"
-            onClick={() =>
-              setFavoriteFonts((prev) => toggleSerialStudioFavoriteFont(prev, selectedFont))
-            }
-            className="inline-flex items-center gap-0.5 rounded border border-line bg-card px-1.5 py-0.5 text-xs font-semibold text-fg-2 hover:bg-raised"
-          >
-            <Star size={10} aria-hidden="true" />
-            {favoriteFonts.includes(selectedFont) ? "★ 즐겨찾기 해제" : "☆ 즐겨찾기 추가"}
-          </button>
-        </div>
-
-        <select
-          aria-label="꿈툰 40종 한국어 서체 선택"
-          data-testid="ggumtoon-font-select"
-          value={selectedFont}
-          onChange={(e) => {
-            const nextFont = e.target.value;
-            setSelectedFont(nextFont);
-            setActiveLayer((prev) => ({ ...prev, fontFamily: nextFont }));
-          }}
-          className="w-full rounded border border-line bg-card px-2 py-1 text-xs text-fg"
-        >
-          <optgroup label="★ 즐겨찾기 서체">
-            {partitionedFonts.favorites.map((f) => (
-              <option key={`fav-${f.family}`} value={f.family}>
-                ★ {f.label} ({f.family})
-              </option>
-            ))}
-          </optgroup>
-          <optgroup label="전체 한국어 서체">
-            {partitionedFonts.others.map((f) => (
-              <option key={f.family} value={f.family}>
-                {f.label} ({f.family})
-              </option>
-            ))}
-          </optgroup>
-        </select>
-      </div>
-
-      {/* 9종 도형 클립 프레임 + 꼬리 방향 + 6방향 정렬 + 60단계 Undo/Redo */}
-      <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-        <div className="space-y-1 rounded-lg border border-line/60 bg-raised/70 p-2">
-          <span className="inline-flex items-center gap-1 text-xs font-semibold text-fg">
-            <Frame size={11} aria-hidden="true" />
-            도형 프레임 ({clipPolygon.length}꼭짓점) & 꼬리
-          </span>
-          <div className="flex flex-wrap gap-1">
-            {SERIAL_STUDIO_CLIP_FRAMES.map((frame) => (
-              <button
-                key={frame.id}
-                type="button"
-                data-testid={`ggumtoon-clip-frame-${frame.id}`}
-                onClick={() => setClipFrame(frame.id)}
-                className={cn(
-                  "rounded border px-1.5 py-0.5 text-xs font-medium",
-                  clipFrame === frame.id
-                    ? "border-accent bg-accent-soft text-accent"
-                    : "border-line/60 bg-card text-fg-3",
-                )}
-              >
-                {frame.label}
-              </button>
-            ))}
-          </div>
-          <div className="flex items-center gap-1 pt-1">
-            {(["bottom-left", "bottom-right", "none"] as const).map((dir) => (
-              <button
-                key={dir}
-                type="button"
-                data-testid={`ggumtoon-tail-${dir}`}
-                onClick={() => setTailDirection(dir)}
-                className={cn(
-                  "rounded border px-1.5 py-0.5 text-xs",
-                  tailDirection === dir
-                    ? "border-accent bg-accent-soft text-accent"
-                    : "border-line/60 bg-card text-fg-3",
-                )}
-              >
-                꼬리:{dir}
-              </button>
-            ))}
-          </div>
-          <svg
-            viewBox="0 0 140 76"
-            className="h-9 w-full rounded bg-card/60"
-            aria-label="말풍선 꼬리 벡터 미리보기"
-          >
-            <path
-              data-testid="ggumtoon-tail-svg-path"
-              d={tailSvgPath}
-              fill="var(--color-accent-soft)"
-              stroke="var(--color-accent)"
-              strokeWidth="1.5"
-            />
-          </svg>
-        </div>
-
-        <div className="space-y-1 rounded-lg border border-line/60 bg-raised/70 p-2">
-          <span className="text-xs font-semibold text-fg">
-            위치 정렬 (600px 캔버스) · 복제(+20px)
-          </span>
-          <div className="grid grid-cols-3 gap-1">
-            {SERIAL_STUDIO_CANVAS_ALIGNMENTS.map((align) => (
-              <button
-                key={align.id}
-                type="button"
-                data-testid={`ggumtoon-align-${align.id}`}
-                onClick={() => handleAlign(align.id)}
-                className="rounded border border-line/60 bg-card px-1.5 py-0.5 text-xs font-medium text-fg-2 hover:bg-raised"
-              >
-                {align.label}
-              </button>
-            ))}
-          </div>
-          <div className="flex items-center justify-between gap-1 pt-1">
-            <button
-              type="button"
-              data-testid="ggumtoon-history-undo"
-              disabled={!historyState.canUndo}
-              onClick={handleUndo}
-              className="inline-flex flex-1 items-center justify-center gap-0.5 rounded border border-line bg-card py-1 text-xs font-semibold text-fg-2 disabled:opacity-40"
-            >
-              <Undo2 size={10} aria-hidden="true" />
-              취소
-            </button>
-            <button
-              type="button"
-              data-testid="ggumtoon-history-redo"
-              disabled={!historyState.canRedo}
-              onClick={handleRedo}
-              className="inline-flex flex-1 items-center justify-center gap-0.5 rounded border border-line bg-card py-1 text-xs font-semibold text-fg-2 disabled:opacity-40"
-            >
-              <Redo2 size={10} aria-hidden="true" />
-              다시
-            </button>
-            <button
-              type="button"
-              data-testid="ggumtoon-layer-clone"
-              onClick={handleClone}
-              className="inline-flex flex-1 items-center justify-center gap-0.5 rounded border border-accent/40 bg-accent-soft py-1 text-xs font-semibold text-accent"
-            >
-              <Copy size={10} aria-hidden="true" />
-              복제
-            </button>
-          </div>
-          <p
-            data-testid="ggumtoon-active-layer-coords"
-            className="text-xs text-fg-3"
-          >
-            좌표: ({activeLayer.left}, {activeLayer.top}) · 서체: {activeLayer.fontFamily}
-          </p>
-        </div>
-      </div>
+      </details>
+      <PositionPreview />
     </section>
   );
 }

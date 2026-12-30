@@ -151,6 +151,8 @@ export const StudioPixelSelectionHud = memo(function StudioPixelSelectionHud({
       const safeArea = studioOnCanvasSafeArea(canvasRect, viewportRect());
       const maxWidth = `${Math.floor(safeArea.width)}px`;
       if (node.style.maxWidth !== maxWidth) node.style.maxWidth = maxWidth;
+      // 해제까지 여섯 칸씩 두 줄로 놓을 수 있으면 가로로 밀어 찾을 필요가 없다.
+      node.toggleAttribute("data-pixel-tools-grid", safeArea.width >= 282 && safeArea.width < 740 && safeArea.height >= 152);
       const bar = { width: node.offsetWidth, height: node.offsetHeight };
       if (!bar.width || !bar.height || bar.width > safeArea.width || bar.height > safeArea.height) {
         hide();
@@ -348,9 +350,9 @@ export const StudioPixelSelectionHud = memo(function StudioPixelSelectionHud({
             <ActionIcon icon={Minus} />
           </button>
           <label className="relative min-h-11 min-w-12 px-1 text-center">
-            <span className="pointer-events-none relative z-10">{bt("페더 (px)", "Feather (px)")}</span>
+            <span className="pointer-events-none relative z-10">{bt("페더", "Feather")}<span className="studio-feather-unit"> (px)</span></span>
             <input
-              type="number"
+              type="number" role="spinbutton"
               min={SELECTION_FEATHER_RANGE.min}
               max={SELECTION_FEATHER_RANGE.max}
               step={SELECTION_FEATHER_RANGE.step}
@@ -359,6 +361,7 @@ export const StudioPixelSelectionHud = memo(function StudioPixelSelectionHud({
               disabled={locked}
               onChange={(event) => changeFeather(event.currentTarget.valueAsNumber)}
               aria-label={bt("선택 페더 픽셀", "Selection feather in pixels")}
+              aria-valuetext={`${feather}px`}
               title={lockedReason ?? bt("가장자리가 번지는 폭을 조절해요.", "Set how far the edge fades.")}
               className="absolute inset-0 w-full rounded-md border border-line bg-card pt-4 text-center text-base tabular-nums"
             />

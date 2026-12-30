@@ -15,6 +15,8 @@ import {
 
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
+import "./studio-color-disc.css";
+
 export interface StudioColorQuickPickerProps {
   readonly value: string;
   readonly onPreview: (hex: string) => void;
@@ -148,7 +150,7 @@ export function StudioColorQuickPicker({
   const pureHue = `hsl(${hsv.h} 100% 50%)`;
 
   return (
-    <div className="space-y-2" data-studio-quick-color-picker="true" data-studio-shortcut-boundary="true">
+    <div className="space-y-2 px-2 pt-2" data-studio-quick-color-picker="true" data-studio-shortcut-boundary="true">
       <button
         ref={svRef}
         type="button"
@@ -171,24 +173,11 @@ export function StudioColorQuickPicker({
         onPointerCancel={(event) => finishSv(event, true)}
         onLostPointerCapture={(event) => finishSv(event, true)}
         onKeyDown={handleSvKeyDown}
-        className="relative h-36 w-full touch-none overflow-hidden rounded-xl border border-on-scrim/15 shadow-[inset_0_0_0_1px_rgba(0,0,0,0.14),0_8px_20px_rgba(0,0,0,0.18)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        style={{ backgroundColor: pureHue }}
+        className="studio-color-sv relative h-36 w-full touch-none"
+        style={{ color: pureHue }}
       >
-        <span
-          className="pointer-events-none absolute inset-0"
-          style={{ background: "linear-gradient(to right,#fff,transparent)" }}
-          aria-hidden
-        />
-        <span
-          className="pointer-events-none absolute inset-0"
-          style={{ background: "linear-gradient(to top,#000,transparent)" }}
-          aria-hidden
-        />
-        <span
-          className="pointer-events-none absolute size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-on-scrim shadow-[0_1px_4px_rgba(0,0,0,0.9),0_0_0_1px_rgba(0,0,0,0.45)]"
-          style={{ left: `${hsv.s}%`, top: `${100 - hsv.v}%`, background: value }}
-          aria-hidden
-        />
+        <span aria-hidden="true" className="studio-color-marker"
+          style={{ left: `${hsv.s}%`, top: `${100 - hsv.v}%`, backgroundColor: value }} />
       </button>
 
       <div className="space-y-1">
@@ -226,14 +215,7 @@ export function StudioColorQuickPicker({
             }
           }}
           onBlur={() => { if (!hueDragRef.current) commitHue(); }}
-          className="h-6 w-full touch-none cursor-pointer appearance-none rounded-full bg-transparent pointer-coarse:h-11 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-moz-range-thumb]:size-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-on-scrim [&::-moz-range-thumb]:bg-transparent [&::-webkit-slider-thumb]:size-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-on-scrim [&::-webkit-slider-thumb]:bg-transparent [&::-webkit-slider-thumb]:shadow-[0_1px_4px_rgba(0,0,0,0.8)]"
-          style={{
-            backgroundImage:
-              "linear-gradient(to right,#f00 0%,#ff0 16.66%,#0f0 33.33%,#0ff 50%,#00f 66.66%,#f0f 83.33%,#f00 100%)",
-            backgroundSize: "100% 12px",
-            backgroundPosition: "center",
-            backgroundRepeat: "no-repeat",
-          }}
+          className="studio-color-hue-range h-11 w-full touch-none cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         />
       </div>
     </div>

@@ -292,14 +292,15 @@ body:has(
   box-shadow: 0 20px 56px color-mix(in oklch, var(--color-canvas) 70%, transparent) !important;
 }
 
-[data-studio-editor="true"] :where(input, textarea, select) {
+/* 원고 위의 투명 입력창은 캐럿과 IME만 맡는다. 배경을 칠하면 실제 식자가 가려진다. */
+[data-studio-editor="true"] :where(input, textarea:not([data-studio-text-overlay]), select) {
   border-color: var(--color-line) !important;
   /* 배경을 통째로 바꾸면 선택 상자의 펼침 화살표와 색 막대의 그라데이션까지 지워진다. */
   background-color: var(--color-control-fill, var(--color-card)) !important;
   color: var(--color-fg) !important;
 }
 
-[data-studio-editor="true"] :where(input, textarea, select):focus {
+[data-studio-editor="true"] :where(input, textarea:not([data-studio-text-overlay]), select):focus {
   border-color: var(--color-accent) !important;
   box-shadow: 0 0 0 2px var(--color-accent-soft) !important;
 }

@@ -8,6 +8,19 @@ import { StudioColorQuickPicker } from "../color/StudioColorQuickPicker";
 afterEach(cleanup);
 
 describe("StudioColorQuickPicker", () => {
+  it.each([
+    ["#ff0000", "100%", "0%"], ["#ffffff", "0%", "0%"], ["#000000", "0%", "100%"],
+  ])("%s의 선택 표시 중심과 실제 채도·명도 좌표가 일치한다", (value, left, top) => {
+    render(<StudioColorQuickPicker value={value} onPreview={vi.fn()} />);
+    const plane = screen.getByRole("slider", { name: "채도와 명도" });
+    const marker = plane.querySelector<HTMLElement>(".studio-color-marker");
+    expect(marker?.style.left).toBe(left);
+    expect(marker?.style.top).toBe(top);
+    expect(plane.classList.contains("overflow-hidden")).toBe(false);
+    expect(plane.classList.contains("studio-color-sv")).toBe(true);
+    expect(screen.getByRole("slider", { name: "빠른 색조" }).classList.contains("studio-color-hue-range")).toBe(true);
+  });
+
   it("previews and commits one keyboard color adjustment", () => {
     const onPreview = vi.fn();
     const onCommit = vi.fn();

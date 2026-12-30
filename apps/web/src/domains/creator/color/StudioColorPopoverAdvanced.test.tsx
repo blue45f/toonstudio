@@ -63,6 +63,23 @@ describe("shared advanced color workspace", () => {
     expect(changed).not.toHaveBeenCalled(); apply();
     expect(changed).toHaveBeenCalledOnce(); expect(changed.mock.calls[0]?.[0]).not.toBe("#ff0000");
   });
+  it("색상환에서 흰색과 검정을 지나도 직전 색조를 유지하고 적용한 색만 보낸다", () => {
+    const changed = open("#0000ff");
+    fireEvent.change(screen.getByRole("combobox", { name: "색상 선택 방식" }), { target: { value: "wheel" } });
+    const box = screen.getByRole("slider", { name: "명도 및 채도 선택기" });
+    const selected = screen.getByLabelText("선택 중인 색상");
+    fireEvent.keyDown(box, { key: "Home" });
+    expect(selected.textContent).toBe("#000000");
+    fireEvent.keyDown(box, { key: "End" });
+    expect(selected.textContent).toBe("#0000FF");
+    for (let i = 0; i < 10; i++) fireEvent.keyDown(box, { key: "ArrowLeft", shiftKey: true });
+    expect(selected.textContent).toBe("#FFFFFF");
+    fireEvent.keyDown(box, { key: "ArrowRight", shiftKey: true });
+    expect(selected.textContent).toBe("#E6E6FF");
+    expect(changed).not.toHaveBeenCalled();
+    apply();
+    expect(changed).toHaveBeenCalledExactlyOnceWith("#e6e6ff");
+  });
   it("preserves harmony choices and confirms a complementary color", () => {
     const changed = open(); harmony();
     expect(screen.getByText(/180도 반대편 색으로/)).toBeTruthy();
