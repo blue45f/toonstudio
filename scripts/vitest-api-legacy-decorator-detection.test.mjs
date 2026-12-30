@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
 import { hasApiLegacyDecorators } from "./lib/vitest-api-legacy-decorator-detection.mjs";
+
+const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 
 test("legacy decorators include bare, qualified, lowercase, member and parameter forms", () => {
   for (const code of [

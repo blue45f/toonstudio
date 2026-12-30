@@ -4,7 +4,7 @@ import { Suspense, useEffect, useRef, useState, type ReactElement, type RefObjec
 import { formatI18nTemplate, useBilingual, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
-import type { StudioAutosavePayload, studioAutosaveKey } from "../studio-autosave";
+import { readStudioAutosave, studioAutosaveKey, type StudioAutosavePayload } from "../studio-autosave";
 import { readStudioProjectDocuments } from "../project/project-document-reader";
 import type { StudioProjectLibraryEntry } from "../project/project-library-reader";
 import { studioProjectFormatProfile } from "../project/project-format-catalog";
@@ -140,9 +140,9 @@ function startProjectPreviewLoad(
   project: StudioProjectLibraryEntry,
   authUserId: string | null,
 ): ProjectPreviewLoad {
-  // 자동저장 해석기와 내구 저장소는 미리보기가 필요할 때만 불러온다.
-  const browserRead = import("../studio-autosave").then(({ readStudioAutosave, studioAutosaveKey: autosaveKey }) => {
-    const keys = studioProjectPreviewAutosaveKeys(storage, project, authUserId, autosaveKey);
+  // 저장소 거부나 더 최신 문서의 읽기 거절은 미리보기의 실패 경로에서 처리한다.
+  const browserRead = Promise.resolve().then(() => {
+    const keys = studioProjectPreviewAutosaveKeys(storage, project, authUserId, studioAutosaveKey);
     return { keys, payloads: keys.map((key) => readStudioAutosave(storage, key)?.payload ?? null) };
   });
   const browser = browserRead.then(({ payloads }) => newestCandidate(payloads));

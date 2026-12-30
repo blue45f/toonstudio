@@ -1,6 +1,6 @@
 "use no memo";
 import { Check, ImagePlus } from "lucide-react";
-import { lazy, Suspense, useId, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useId, useMemo, useRef, useState } from "react";
 
 import { STAGE_FACE_CHANNELS } from "./studio-stage-face-binding";
 import { WEBTOON_STAGE_FOLDER } from "./studio-stage-illustrated-models";
@@ -8,6 +8,7 @@ import { stageWebtoonActorForHash } from "./studio-stage-model-identity";
 import { cn } from "@/shared/lib/utils";
 import { useStageToolAnchor } from "./useStageToolAnchor";
 import { useStageCharacterSlider } from "./useStageCharacterSlider";
+import { useStageDisclosureEscape } from "./useStageDisclosureEscape";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { applyStageFaceWeights, resolveStageFaceSupport, type StageFaceHost } from "./studio-stage-character-controls";
@@ -35,6 +36,13 @@ export function StudioStageFaceControls({ h, hash, busy, targets, onNotice, onCh
   const [opened, setOpened] = useState(false);
   const header = useRef<HTMLElement>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const foldPicture = useCallback(() => {
+    const disclosure = header.current?.closest("details");
+    if (disclosure) disclosure.open = false;
+    setOpened(false);
+    header.current?.focus({ preventScroll: true });
+  }, []);
+  useStageDisclosureEscape(header, opened, foldPicture);
   const support = useMemo(() => resolveStageFaceSupport(targets, hash), [targets, hash]);
   if (!actor || !h.updateCustomModelMorph || !support.keys.size) return null;
   const name = stageWebtoonActorForHash(hash);
@@ -95,14 +103,6 @@ export function StudioStageFaceControls({ h, hash, busy, targets, onNotice, onCh
         className="min-w-0 rounded-lg border border-line bg-card text-xs text-fg [word-break:keep-all]"
         onToggle={event => {
           if (event.target === event.currentTarget) setOpened(event.currentTarget.open);
-        }}
-        onKeyDown={event => {
-          if (!opened || event.key !== "Escape" || event.defaultPrevented || event.nativeEvent.isComposing) return;
-          event.preventDefault();
-          event.stopPropagation();
-          event.currentTarget.open = false;
-          setOpened(false);
-          header.current?.focus();
         }}>
         <summary ref={header} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-2.5 font-bold hover:bg-raised focus-visible:outline-accent">
           <ImagePlus size={15} aria-hidden className="text-accent" />
@@ -111,10 +111,7 @@ export function StudioStageFaceControls({ h, hash, busy, targets, onNotice, onCh
         {opened && <Suspense fallback={<p role="status" className="px-3 pb-3">{bt("그림 도구 여는 중…", "Opening image tools…")}</p>}>
           <StagePictureExpression h={h} busy={busy} hash={hash} fields={support.fields} apply={apply}
             done={() => {
-              const disclosure = header.current?.closest("details");
-              if (disclosure) disclosure.open = false;
-              setOpened(false);
-              header.current?.focus({ preventScroll: true });
+              foldPicture();
               (onNotice ?? setNotice)(bt("선택한 부위에만 표정을 적용했어요.", "Applied the expression to the chosen features."));
             }} />
         </Suspense>}

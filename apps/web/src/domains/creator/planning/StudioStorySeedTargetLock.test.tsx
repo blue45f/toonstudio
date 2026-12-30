@@ -41,6 +41,14 @@ function applySeed() {
   if (overwrite) fireEvent.click(overwrite);
 }
 
+function renderStoryPlanning(projectId: string) {
+  return render(<StudioProjectStoryPlanning projectId={projectId} view="episodes" />, {
+    wrapper: ({ children }) => (
+      <MemoryRouter initialEntries={[`/studio/p/${projectId}/story?view=episodes`]}>{children}</MemoryRouter>
+    ),
+  });
+}
+
 function saveInitialPlan(projectId: string, logline: string) {
   const plan = ensureStudioProjectPlanning(window.localStorage, projectId).plans[0];
   if (!plan) throw new Error("첫 회차가 없습니다.");
@@ -192,7 +200,7 @@ describe("스토리 씨앗 빌더 대상 회차 고정·원문 비교·부분 �
       synopsis: "2화 원래 줄거리",
     });
 
-    render(<MemoryRouter><StudioProjectStoryPlanning projectId={projectId} view="episodes" /></MemoryRouter>);
+    renderStoryPlanning(projectId);
 
     // 2화 탭/항목을 선택한다
     const ep2Buttons = screen.getAllByRole("button", { name: /2화/u });
@@ -230,14 +238,14 @@ describe("스토리 씨앗 빌더 대상 회차 고정·원문 비교·부분 �
       readonly data: { readonly content: string };
     }>();
     textAi.complete.mockReturnValue(pending.promise);
-    const { rerender } = render(<MemoryRouter><StudioProjectStoryPlanning projectId="seed-prev-project" view="episodes" /></MemoryRouter>);
+    const { rerender } = renderStoryPlanning("seed-prev-project");
     fireEvent.click(screen.getByRole("button", { name: "판타지" }));
     fireEvent.click(screen.getByTestId("story-seed-ai-expand-btn"));
     await waitFor(() => expect(textAi.complete).toHaveBeenCalledTimes(1));
     const signal: unknown = textAi.complete.mock.calls[0]?.[2];
     if (!(signal instanceof AbortSignal)) throw new Error("취소 신호가 전달되지 않았습니다.");
 
-    rerender(<MemoryRouter><StudioProjectStoryPlanning projectId="seed-next-project" view="episodes" /></MemoryRouter>);
+    rerender(<StudioProjectStoryPlanning projectId="seed-next-project" view="episodes" />);
     await act(async () => {
       pending.resolve({
         ok: true,
@@ -266,7 +274,7 @@ describe("스토리 씨앗 빌더 대상 회차 고정·원문 비교·부분 �
     saveStudioEpisodePlan(window.localStorage, projectId, {
       ...first, episodeId: secondEpisodeId, episodeNumber: 2, title: "2화 전용", logline: "기존 2화 원문",
     });
-    render(<MemoryRouter><StudioProjectStoryPlanning projectId={projectId} view="episodes" /></MemoryRouter>);
+    renderStoryPlanning(projectId);
     fireEvent.click(screen.getAllByRole("button", { name: /2화/u })[0]!);
     await createLocalSeed();
 
@@ -292,7 +300,7 @@ describe("스토리 씨앗 빌더 대상 회차 고정·원문 비교·부분 �
     saveInitialPlan(projectId, "직접 저장한 원문");
     const initial = readStudioProjectPlanning(window.localStorage, projectId)?.plans[0];
     if (!initial) throw new Error("회차 기획을 읽지 못했습니다.");
-    render(<MemoryRouter><StudioProjectStoryPlanning projectId={projectId} view="episodes" /></MemoryRouter>);
+    renderStoryPlanning(projectId);
     await createLocalSeed();
     applySeed();
     const applied = readStudioProjectPlanning(window.localStorage, projectId)?.plans[0];
@@ -319,7 +327,7 @@ describe("스토리 씨앗 빌더 대상 회차 고정·원문 비교·부분 �
   it("씨앗 적용과 되돌리기 쓰기가 실패하면 기존 내용을 유지하고 다시 시도할 수 있다", async () => {
     const projectId = "seed-retry-storage";
     saveInitialPlan(projectId, "쓰기 전 원문");
-    render(<MemoryRouter><StudioProjectStoryPlanning projectId={projectId} view="episodes" /></MemoryRouter>);
+    renderStoryPlanning(projectId);
     await createLocalSeed();
 
     const key = studioPlanningStorageKey(projectId);
@@ -362,7 +370,7 @@ describe("스토리 씨앗 빌더 대상 회차 고정·원문 비교·부분 �
   it("초안이 준비된 뒤 같은 회차에 저장한 원문을 덮어쓰지 않는다", async () => {
     const projectId = "seed-stale-revision";
     ensureStudioProjectPlanning(window.localStorage, projectId);
-    render(<MemoryRouter><StudioProjectStoryPlanning projectId={projectId} view="episodes" /></MemoryRouter>);
+    renderStoryPlanning(projectId);
     await createLocalSeed();
 
     act(() => {
@@ -382,7 +390,7 @@ describe("스토리 씨앗 빌더 대상 회차 고정·원문 비교·부분 �
     const plan = ensureStudioProjectPlanning(window.localStorage, projectId).plans[0];
     if (!plan) throw new Error("첫 회차가 없습니다.");
     saveStudioEpisodePlan(window.localStorage, projectId, { ...plan, openingHook: "직접 쓴 회차 도입부" });
-    render(<MemoryRouter><StudioProjectStoryPlanning projectId={projectId} view="episodes" /></MemoryRouter>);
+    renderStoryPlanning(projectId);
     await createLocalSeed();
 
     fireEvent.click(screen.getByRole("button", { name: "이 초안을 회차 기획에 넣기" }));

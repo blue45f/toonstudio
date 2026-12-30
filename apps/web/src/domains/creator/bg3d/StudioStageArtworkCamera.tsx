@@ -1,8 +1,9 @@
 import { ChevronDown, ImagePlus } from "lucide-react";
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import type { StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
+import { useStageDisclosureEscape } from "./useStageDisclosureEscape";
 
 type CameraPanel = typeof import("./StudioShotReverseCameraDropper").StudioShotReverseCameraDropper;
 
@@ -27,11 +28,12 @@ export function StudioStageArtworkCamera({ h, busy, onApplied }: Props) {
       () => setPanel("failed"),
     );
   }
-  function fold() {
+  const fold = useCallback(() => {
     if (container.current) container.current.open = false;
     setExpanded(false);
     trigger.current?.focus({ preventScroll: true });
-  }
+  }, []);
+  useStageDisclosureEscape(trigger, expanded, fold);
   return <details ref={container} data-testid="stage-artwork-camera"
     data-studio-shortcut-boundary="true" data-studio-escape-scope={expanded ? "true" : undefined}
     className="group min-w-0 rounded-xl border border-line bg-card text-fg [word-break:keep-all]"
@@ -40,12 +42,6 @@ export function StudioStageArtworkCamera({ h, busy, onApplied }: Props) {
       const open = event.currentTarget.open;
       setExpanded(open);
       if (open && !Panel) loadPanel();
-    }}
-    onKeyDown={event => {
-      if (event.key !== "Escape" || event.defaultPrevented || event.nativeEvent.isComposing || !expanded) return;
-      event.preventDefault();
-      event.stopPropagation();
-      fold();
     }}>
     <summary ref={trigger} className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
       <ImagePlus className="text-accent" size={16} aria-hidden />

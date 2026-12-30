@@ -24,7 +24,10 @@ import {
   type StudioBrushBackendQualityFamily,
 } from "./studio-brush-backend-quality-policy";
 import type { StudioCanonicalBrushDrawAdapterRequirement } from "./canonical-brush-draw-adapter";
-import type { StudioCanonicalBrushPlan } from "./canonical-brush-plan";
+import {
+  hashStudioCanonicalBrushPlan,
+  type StudioCanonicalBrushPlan,
+} from "./canonical-brush-plan";
 import {
   requireQualityShadowStagePosture,
   type AuthorityStage,
@@ -570,12 +573,8 @@ export async function submitStudioCanonicalVNextQualityShadowFinalParity(
     return Object.freeze({ status: "skipped", reason: "route-not-vnext" });
   }
 
-  const [
-    { adaptStudioDrawElementToCanonicalBrushPlan },
-    { hashStudioCanonicalBrushPlan },
-  ] = await Promise.all([
+  const [{ adaptStudioDrawElementToCanonicalBrushPlan }] = await Promise.all([
     import("./canonical-brush-draw-adapter"),
-    import("./canonical-brush-plan"),
   ]);
 
   const epoch = nextEpoch();

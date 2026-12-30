@@ -23,18 +23,22 @@ const library = vi.hoisted((): { character: VRM | null } => ({ character: null }
 vi.mock("./studio-vrm-asset-runtime", async (importOriginal) => ({
   ...await importOriginal<object>(), loadStudioVrmAsset: async () => library.character,
 }));
-vi.mock("../workspace/local-database-runtime", async (importOriginal) => ({
-  ...await importOriginal<object>(),
-  acquireStudioLocalDatabase: async () => ({
-    kvGet: async (namespace: string, key: string) => database.rows.get(`${namespace}/${key}`) ?? null,
-    kvSet: async (namespace: string, key: string, value: string) => { database.rows.set(`${namespace}/${key}`, value); },
-    asAsyncKeyValueStore: (namespace: string) => ({
-      get: async (key: string) => database.rows.get(`${namespace}/${key}`) ?? null,
-      set: async (key: string, value: string) => { database.rows.set(`${namespace}/${key}`, value); },
-      delete: async (key: string) => { database.rows.delete(`${namespace}/${key}`); },
-    }),
-  }),
-}));
+vi.mock("../workspace/local-database-runtime", async (importOriginal) => {
+  const { createCharacterAuthoringDatabase } = await import(
+    "../character-platform/runtime/__fixtures__/character-authoring-database"
+  );
+  return {
+    ...await importOriginal<object>(),
+    acquireStudioLocalDatabase: async () => {
+      const authoring = createCharacterAuthoringDatabase(database.rows);
+      return {
+        ...authoring,
+        kvGet: async (namespace: string, key: string) => authoring.asAsyncKeyValueStore(namespace).get(key),
+        kvSet: async (namespace: string, key: string, value: string) => authoring.asAsyncKeyValueStore(namespace).set(key, value),
+      };
+    },
+  };
+});
 
 afterEach(() => { cleanup(); database.rows.clear(); });
 

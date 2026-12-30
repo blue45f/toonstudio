@@ -19,6 +19,7 @@ import { cn } from "@/shared/lib/utils";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
 import { useAiStudioSurfaceItems } from "../ai/ai-studio-surface-items";
+import { stageContiForLayeredStage } from "../ai/studio-conti-layered-roundtrip-bridge";
 import {
   stageStudioComfyLineartGuide,
   type StudioComfyLineartGuideOrigin,
@@ -26,6 +27,7 @@ import {
 import { StudioDetailSection } from "../components/StudioDetailSection";
 import { formatStudio3dByteLimit, resolveStudio3dUploadLimitPolicy } from "../import-safety/studio-3d-upload-limit-policy";
 import { localSpatialImage } from "../spatial-reader/spatial-book";
+import { creativeBlobDataUrl } from "./creative-tools/creative-input";
 import { hasConfiguredUserApiKey } from "./cloud-credit-media-adapter";
 import { CloudCreditPriorityPanel } from "./CloudCreditPriorityPanel";
 import { useCreditManuscriptVisibility } from "./useCreditManuscriptVisibility";
@@ -669,10 +671,6 @@ export function StudioGenerativePage() {
                 const abortTransfer = () => controller.abort();
                 signal.addEventListener("abort", abortTransfer, { once: true });
                 try {
-                  signal.throwIfAborted();
-                  const [{ stageContiForLayeredStage }, { creativeBlobDataUrl }] = await Promise.all([
-                    import("../ai/studio-conti-layered-roundtrip-bridge"), import("./creative-tools/creative-input"),
-                  ]);
                   signal.throwIfAborted();
                   const dataUrl = await creativeBlobDataUrl(artifact.blob, controller.signal);
                   signal.throwIfAborted();

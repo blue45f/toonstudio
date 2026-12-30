@@ -10,6 +10,10 @@ const layoutHelpersSource = readFileSync(
   new URL("../cuttoon-edit/studio-host-workspace-layout-and-modal-helpers.ts", import.meta.url),
   "utf8",
 );
+const workspacePersistenceSliceSource = readFileSync(
+  new URL("../cuttoon-editor/slices/useWorkspacePersistenceSlice.ts", import.meta.url),
+  "utf8",
+);
 const persistenceSource = readFileSync(
   new URL("../project/page-workspace-persistence.ts", import.meta.url),
   "utf8",
@@ -161,9 +165,9 @@ describe("Studio drawing palette workspace integration boundary", () => {
       "pending external workspace replay",
     );
     const autosave = sourceBetween(
-      pageSource,
+      workspacePersistenceSliceSource,
       "const persistStudioWorkspaceStateFromEffect = useEffectEvent(",
-      "// 재사용 클립 보관함",
+      "const { clips, commitSavedClipMutation, isClipLibraryCurrent } = useStudioSavedClipLibrary({",
       "workspace autosave",
     );
 
@@ -226,11 +230,21 @@ describe("Studio drawing palette workspace integration boundary", () => {
     expect(autosave).toContain("rightDragging: rightResize.dragging");
     expect(autosave).toContain("authoredDrawingPalettes: viewportPanelMemory.authoredDrawingPalettes");
     expect(autosave).toContain("persistState: persistStudioWorkspaceStateFromEffect");
+    expect(autosave).toContain("persistStudioWorkspaceState,");
+    expect(autosave).toContain("currentWorkspaceOwnerScope, workspaceRuntimeRef");
+    expect(autosave).toContain("studioDrawingClarityBaseline");
+    expect(autosave).toContain("workspacePersistenceOwnerScope");
+    expect(autosave).toContain("workspacePersistenceFailure");
+    expect(autosave).toContain("drawingPaletteDragging, pendingExternalWorkspaceSync");
     expect(autosave).not.toContain("localStorage");
     expect(persistHelper).toContain("input.leftDragging");
     expect(persistHelper).toContain("input.rightDragging");
     expect(persistHelper).toContain("input.drawingPaletteDragging");
     expect(persistHelper).toContain("input.pendingExternalWorkspaceSync");
+    expect(persistHelper).toContain("workspacePersistence.ownerScope !== ownerScope || runtime?.ownerScope !== ownerScope");
+    expect(persistHelper).toContain("input.studioDrawingClarityBaseline === null");
+    expect(persistHelper).toContain("workspacePersistence.failure === null");
+    expect(persistHelper).toContain('runtime.authority() !== "memory-only"');
     expect(persistHelper).toContain("drawingPalettes: input.authoredDrawingPalettes");
     expect(persistHelper).toContain("persistStudioWorkspaceStateFromEffect(");
     expect(persistHelper).not.toContain("localStorage");
