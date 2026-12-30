@@ -340,7 +340,7 @@ export function createFederatedWebxrLipsyncC2paExtensions(): readonly SupergapEx
             ],
           },
           c2paChain: chain,
-        });
+        }, { signingKey: key, sealTimestampIso: "2026-11-28T05:06:00Z" });
         const decoded = wave98.decodeCentennialArchive(sealed.archiveBytes);
         const audit = wave98.auditCentennialPreservationReadiness(decoded, key);
         const ok = audit.readyForCentennialSeal && audit.badges.bitExact2126 && audit.badges.glyphComplete;

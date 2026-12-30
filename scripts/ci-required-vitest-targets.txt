@@ -1805,6 +1805,7 @@ apps/web/src/domains/creator/vrm/vrm-action-silhouette-presets.test.ts
 apps/web/src/domains/creator/vrm/vrm-rights-derived-assets.test.ts
 apps/web/src/domains/creator/wasm64/autonomous-overnight-finishing-qa/autonomous-overnight-finishing-qa.test.ts
 apps/web/src/domains/creator/wasm64/capability-thermal-orchestrator/wasm64-capability-runtime-hub.test.ts
+apps/web/src/domains/creator/wasm64/centennial-deterministic-c2pa-archive/centennial-deterministic-c2pa-archive.test.ts
 apps/web/src/domains/creator/wasm64/dependency-auditor/dependency-wasm64-audit.test.tsx
 apps/web/src/domains/creator/wasm64/federated-style-delta/federated-studio-style-delta.test.ts
 apps/web/src/domains/creator/wasm64/onnx-generative-off.test.ts

@@ -18,7 +18,8 @@ export type C2paAssertionLabel =
   | "c2pa.created"
   | "c2pa.edited"
   | "toonstudio.rights-bom.v1"
-  | "toonstudio.ai-disclosure.v1";
+  | "toonstudio.ai-disclosure.v1"
+  | "toonstudio.archive-content.v1";
 
 export interface C2paCreatorIdentity {
   readonly creatorId: string;
@@ -77,7 +78,8 @@ export type C2paVerificationFailureCode =
   | "CLAIM_HASH_MISMATCH"
   | "INVALID_SIGNATURE"
   | "HEAD_HASH_MISMATCH"
-  | "EXTERNAL_URL_FORBIDDEN";
+  | "EXTERNAL_URL_FORBIDDEN"
+  | "CONTENT_MANIFEST_MISMATCH";
 
 export interface C2paChainVerificationResult {
   readonly valid: boolean;
