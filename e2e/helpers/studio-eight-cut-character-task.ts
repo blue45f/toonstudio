@@ -228,14 +228,27 @@ async function pixels(page: Page, src: string) {
   }, src);
 }
 
-export async function runStudioEightCutTask(page: Page, info: TestInfo) {
+async function openEightCutCanvas(page: Page, draft: string) {
   // A cold software GPU can block even a visible preset button during the untimed fixture.
   page.setDefaultTimeout(120_000);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/studio/draft/eight-cut-task?language=ko", { waitUntil: "domcontentloaded" });
+  await page.goto(`/studio/draft/${draft}?language=ko`, { waitUntil: "domcontentloaded" });
   const canvas = page.locator("[data-studio-canvas-viewport]").first();
   await waitForStudioCanvasTools(page, canvas, 180_000);
   await expect(canvas).toHaveAttribute("data-studio-canvas-input-state", "ready", { timeout: 180_000 });
+}
+
+async function chooseRightFist(shaper: Locator) {
+  const handPoses = await selectDesktopShelf(shaper, "pose", "hand-pose");
+  const rightHand = handPoses.getByRole("group", { name: "적용할 손", exact: true })
+    .getByRole("button", { name: "오른손", exact: true });
+  await rightHand.click();
+  await expect(rightHand).toHaveAttribute("aria-pressed", "true");
+  await chooseCard(handPoses, "hand-pose:fist");
+}
+
+export async function runStudioEightCutTask(page: Page, info: TestInfo) {
+  await openEightCutCanvas(page, "eight-cut-task");
   const glassesUrl = BLENDER_PROP_GLTF_URLS.glasses;
   const glasses = await page.request.get(new URL(glassesUrl, page.url()).href);
   expect(glasses.ok(), "The public Studio glasses GLB must be served").toBe(true);
@@ -268,12 +281,7 @@ export async function runStudioEightCutTask(page: Page, info: TestInfo) {
   const accessories = await selectDesktopShelf(shaper, "props", "accessory");
   await chooseCard(accessories, "accessory:glasses");
   console.log("[studio-eight-cut] Glasses applied");
-  const handPoses = await selectDesktopShelf(shaper, "pose", "hand-pose");
-  const rightHand = handPoses.getByRole("group", { name: "적용할 손", exact: true })
-    .getByRole("button", { name: "오른손", exact: true });
-  await rightHand.click();
-  await expect(rightHand).toHaveAttribute("aria-pressed", "true");
-  await chooseCard(handPoses, "hand-pose:fist");
+  await chooseRightFist(shaper);
   console.log("[studio-eight-cut] Right-hand pose applied");
   await saveShot(shaper);
   const editMs = performance.now() - start;
@@ -343,4 +351,200 @@ export async function runStudioEightCutTask(page: Page, info: TestInfo) {
   await writeFile(info.outputPath("hero-before.png"),Buffer.from(local.src.split(",")[1],"base64"));
   await writeFile(info.outputPath("hero-after.png"),Buffer.from(after[2].src.split(",")[1],"base64"));
   console.log(verified ? "[studio-eight-cut-task]" : "[studio-eight-cut-unverified]", JSON.stringify(recorded));
+}
+
+const partTitle = { hair: "머리 모양·색만 갱신", outfit: "의상·신발만 갱신" } as const;
+type Part = keyof typeof partTitle;
+type Raster = Awaited<ReturnType<typeof pixels>>;
+const roseHair = { hair: { style: "ponytail", baseColor: "#9d174d", tipColor: "#fbcfe8" } };
+
+async function editPartSource(page: Page, cut: Cut) {
+  const menu = await cutMenu(page, cut);
+  await menu.getByRole("menuitem", { name: "3D 캐릭터 편집", exact: true }).click();
+  const shaper = page.locator(shaperRoot).filter({ visible: true }).first();
+  await expect(shaper).toBeVisible({ timeout: 120_000 });
+  const tabs = shaper.getByRole("tablist", { name: "시트 내용", exact: true });
+  const section = async (name: string) => {
+    await tabs.getByRole("tab", { name: "정밀 조절", exact: true }).click({ timeout: 120_000 });
+    const details = shaper.locator(`[data-character-inspector-section="${name}"]`);
+    await details.locator("summary").click({ timeout: 120_000 });
+    return details;
+  };
+  await chooseCard(await selectDesktopShelf(shaper, "hair", "hair"), "hair:ponytail");
+  const palette = await section("헤어 팔레트");
+  await palette.getByRole("button", { name: "로즈 핑크", exact: true }).click({ timeout: 120_000 });
+  await expect(palette.getByLabel("모발 끝 색 HEX 값")).toHaveValue("#FBCFE8", { timeout: 30_000 });
+  await activateGpuEditorSelection(shaper.locator('[data-character-category-rail="desktop"] [data-character-category="outfit"]'), "outfit");
+  await activateGpuEditorSelection(shaper.locator('[data-character-subslot-tabs="outfit"] [data-character-slot="top"]'), "top");
+  const layers = (await section("겹쳐 입기")).getByTestId("shaper-layered-outfit-overlay");
+  const wear = (name: string) => activateGpuEditorSelection(layers.getByRole("button", { name, exact: true }), name);
+  await wear("셔츠");
+  await wear("상의 버건디 색 적용");
+  await layers.getByRole("tab", { name: "신발", exact: true }).click();
+  await wear("앵클부츠");
+  await tabs.getByRole("tab", { name: "프리셋", exact: true }).click({ timeout: 120_000 });
+  await chooseRightFist(shaper);
+  await saveShot(shaper);
+}
+
+async function refreshPart(page: Page, cut: Cut, part: Part) {
+  const title = partTitle[part];
+  const menu = await cutMenu(page, cut);
+  await menu.getByRole("menuitem", { name: "이 페이지의 같은 캐릭터 " + title, exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: title, exact: true });
+  await expect(dialog).toBeVisible({ timeout: 30_000 });
+  const close = dialog.getByRole("button", { name: "닫기", exact: true });
+  await expect(close).toBeVisible({ timeout: 480_000 });
+  const text = await dialog.innerText();
+  const counts = /갱신\s+(\d+)\s*·\s*건너뜀\s+(\d+)\s*·\s*실패\s+(\d+)/u.exec(text);
+  if (!counts) throw new Error(title + " 결과를 확인할 수 없습니다. " + text);
+  const batch = { updated: Number(counts[1]), skipped: Number(counts[2]), failed: Number(counts[3]) };
+  expect(batch.failed, text).toBe(0);
+  expect(batch.updated + batch.skipped, text).toBe(6);
+  expect(batch.skipped, text).toBeLessThanOrEqual(1);
+  await close.click();
+  await expect(dialog).toBeHidden();
+  return batch;
+}
+
+// 바뀔 수 있는 필드만 제외한다. 손·포즈·표정·펜선·카메라와 반대쪽 외형은 컷마다 다를 수 있다.
+function fixedScene(scene: StudioVrmSceneDocument, part: Part) {
+  const { appearance, characterDrawing, ...context } = scene;
+  const { customColors, wardrobe, costume, avatarForge, ...body } = appearance;
+  if (part === "outfit") {
+    const { tops: _tops, bottoms: _bottoms, ...colors } = customColors;
+    return { context, body, colors, avatarForge, characterDrawing };
+  }
+  const { hair: _hair, ...colors } = customColors;
+  const { groom: _groom, hairBase: _base, originalHair: _original, materials: _materials, ...drawing } = characterDrawing ?? {};
+  const shape = Object.fromEntries(Object.entries(avatarForge ?? {}).filter(([key]) => key !== "hair"));
+  return { context, body, colors, shape, drawing, wardrobe, costume };
+}
+
+function expectSameCut(cut: Cut, expected: Cut, step: string) {
+  const { src, ...document } = cut;
+  const { src: original, ...saved } = expected;
+  expect(document, step + " " + cut.id).toEqual(saved);
+  // 디코딩을 마친 원고로 되돌릴 때는 재인코딩까지 잡도록 PNG 전체를 비교한다.
+  expect(src === original, step + " " + cut.id + " PNG").toBe(true);
+}
+
+function expectPartSource(cut: Cut, original: Cut) {
+  const scene = cut.vrmScene, saved = original.vrmScene;
+  expect(scene.characterDocumentId).toBe(saved.characterDocumentId);
+  expect(scene.camera).toEqual(saved.camera);
+  expect(scene.expressions).toEqual(saved.expressions);
+  expect(scene.characterDrawing?.ink).toEqual(saved.characterDrawing?.ink);
+  expect(scene.appearance.avatarForge).toMatchObject(roseHair);
+  expect(scene.appearance.wardrobe).toMatchObject({
+    slots: { top: { itemId: "shirt", color: "#6e2434" }, shoes: { itemId: "boots" } },
+  });
+  const { fingerOverrides: oldFingers, ...oldPose } = saved.pose;
+  const { fingerOverrides: newFingers, ...newPose } = scene.pose;
+  const outsideRightHand = (fingers: typeof oldFingers) =>
+    Object.fromEntries(Object.entries(fingers).filter(([key]) => !key.startsWith("right")));
+  expect(newPose).toEqual(oldPose);
+  expect(newFingers).not.toEqual(oldFingers);
+  expect(outsideRightHand(newFingers)).toEqual(outsideRightHand(oldFingers));
+}
+
+// 전신 컷의 위아래를 따로 본다. 투명 여백을 뺀 정수리와 발끝이 서로 다른 시점에 바뀌어야 한다.
+async function checkPartPixels(original: Cut, hair: Cut, outfit: Cut) {
+  const { decodePng } = await import("image-js");
+  const decode = (cut: Cut) => decodePng(Buffer.from(cut.src.split(",")[1], "base64")).convertColor("RGBA").getRawImage();
+  const { data, width, height } = decode(original);
+  const stride = width * 4;
+  const visible = (value: number, index: number) => index % 4 === 3 && value > 32;
+  const start = Math.floor(data.findIndex(visible) / stride) * stride;
+  const end = (1 + Math.floor(data.findLastIndex(visible) / stride)) * stride;
+  expect(end - start).toBeGreaterThan(stride * height / 2);
+  const band = Math.ceil((end - start) / stride * 0.08) * stride;
+  const parts = (bytes: typeof data) => ({
+    head: Buffer.from(bytes.subarray(start, start + band)),
+    feet: Buffer.from(bytes.subarray(end - band, end)),
+  });
+  const a = parts(data), b = parts(decode(hair).data), c = parts(decode(outfit).data);
+  expect(b.head.equals(a.head), "머리 갱신 후 정수리").toBe(false);
+  expect(b.feet.equals(a.feet), "머리 갱신 후 발끝").toBe(true);
+  expect(c.head.equals(b.head), "의상 갱신 후 정수리").toBe(true);
+  expect(c.feet.equals(b.feet), "의상 갱신 후 발끝").toBe(false);
+}
+
+export async function runStudioEightCutParts(page: Page, info: TestInfo) {
+  await openEightCutCanvas(page, "eight-cut-parts");
+  const before = await seedManuscript(page);
+  const local = 2;
+  const readCuts = async () => {
+    const cuts = placed(await exportManuscript(page));
+    expect(cuts.map(cut => cut.id)).toEqual(before.map(cut => cut.id));
+    return cuts;
+  };
+  await editPartSource(page, before[local]);
+  const edited = await readCuts();
+  for (const [i, cut] of edited.entries()) {
+    if (i === local) expectPartSource(cut, before[i]);
+    else expectSameCut(cut, before[i], "한 컷만 수정");
+  }
+
+  // 같은 구도와 원본 PNG가 반복되는 컷은 한 번만 디코딩한다.
+  const cache = new Map<string, ReturnType<typeof pixels>>();
+  const raster = (cut: Cut) => {
+    const value = cache.get(cut.src) ?? pixels(page, cut.src);
+    cache.set(cut.src, value);
+    return value;
+  };
+  const report: { id: string; initial: Raster; saved: Raster; refresh: Partial<Record<Part, Raster>> }[] = [];
+  for (const [i, cut] of edited.entries()) {
+    const initial = await raster(before[i]), saved = await raster(cut);
+    expect(initial.sha256 !== saved.sha256, cut.id + " 개별 수정 픽셀").toBe(i === local);
+    expect([saved.width, saved.height], cut.id).toEqual([initial.width, initial.height]);
+    report.push({ id: cut.id, initial, saved, refresh: {} });
+  }
+  const refresh = async (previous: Cut[], part: Part) => {
+    const batch = await refreshPart(page, previous[0], part);
+    const next = await readCuts();
+    for (const [i, cut] of next.entries()) {
+      const prior = previous[i], scene = cut.vrmScene;
+      const label = partTitle[part] + " " + cut.id;
+      const input = await raster(prior), output = await raster(cut);
+      report[i].refresh[part] = output;
+      if (i >= 6) {
+        expectSameCut(cut, before[i], label);
+        expect(output, label).toEqual(report[i].initial);
+        continue;
+      }
+      const { src: _previous, vrmScene: oldScene, ...placement } = prior;
+      const { src: _next, vrmScene: _scene, ...current } = cut;
+      expect(current, label).toEqual(placement);
+      expect(fixedScene(scene, part), label).toEqual(fixedScene(oldScene, part));
+      const source = edited[local].vrmScene.appearance;
+      if (part === "hair") {
+        expect(scene.appearance.avatarForge, label).toMatchObject(roseHair);
+        expect(scene.appearance.customColors.hair, label).toBe(source.customColors.hair);
+      } else {
+        expect(scene.appearance.wardrobe, label).toEqual(source.wardrobe);
+        expect(scene.appearance.costume, label).toEqual(source.costume);
+        expect(scene.appearance.customColors.tops, label).toBe(source.customColors.tops);
+        expect(scene.appearance.customColors.bottoms, label).toBe(source.customColors.bottoms);
+      }
+      expect([output.width, output.height], label).toEqual([input.width, input.height]);
+      expect(output.sha256, label).not.toBe(report[i].initial.sha256);
+      if (i !== local) expect(output.sha256, label).not.toBe(input.sha256);
+    }
+    return { cuts: next, batch };
+  };
+  const hair = await refresh(edited, "hair");
+  const outfit = await refresh(hair.cuts, "outfit");
+  await info.attach("eight-cut-parts.json", {
+    contentType: "application/json",
+    body: JSON.stringify({ hair: hair.batch, outfit: outfit.batch, cuts: report }, null, 2),
+  });
+  await checkPartPixels(edited[0], hair.cuts[0], outfit.cuts[0]);
+
+  const undo = "되돌리기 · 실행취소", redo = "다시 · 다시실행";
+  for (const [name, snapshot] of [[undo, hair.cuts], [undo, edited], [redo, hair.cuts], [redo, outfit.cuts]] as const) {
+    await page.getByRole("button", { name, exact: true }).filter({ visible: true }).click();
+    const cuts = await readCuts();
+    for (const [i, cut] of cuts.entries()) expectSameCut(cut, snapshot[i], name);
+  }
 }

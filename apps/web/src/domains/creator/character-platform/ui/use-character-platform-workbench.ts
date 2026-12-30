@@ -33,7 +33,7 @@ import {
   validateCharacterDocumentV3,
 } from "../document/character-document-document";
 import { createCurrentStudioWebAuthoringRuntimePlan } from "../../web-runtime/studio-web-authoring-runtime";
-import { useCharacterAuthoringAuthority } from "./use-character-authoring-authority";
+import { useCharacterAuthoringAuthority, type CharacterPartCapture } from "./use-character-authoring-authority";
 import type { CharacterAuthoringSessionEdit } from "../application/character-authoring-authority";
 import { useCharacterCanonicalParts } from "./use-character-canonical-parts";
 import { loadCharacterSurfaceInkDocument } from "../surface-ink/character-surface-ink-storage";
@@ -232,7 +232,7 @@ export function useCharacterPlatformWorkbench(
   binding: CharacterShaperBinding,
   options: {
     readonly documentAuthority?: boolean; readonly legacyEditing?: boolean; readonly readOnlyCapture?: boolean;
-    readonly captureHairOnly?: boolean;
+    readonly capturePart?: CharacterPartCapture;
     readonly documentId?: string; readonly placementScene?: StudioVrmSceneDocument; readonly surfaceInkOutline?: string | null;
   } = {},
 ): CharacterPlatformWorkbenchState {
@@ -406,7 +406,7 @@ export function useCharacterPlatformWorkbench(
     sourceFingerprint,
     {
       placementScene: options.placementScene,
-      captureHairOnly: options.captureHairOnly,
+      capturePart: options.capturePart,
       projectPlacementFingers: (fingers, hands) => projectCharacterHostFingerBones(h.vrm, fingers, { presetHands: hands }),
       modelBaseYaw,
       autosave: !options.readOnlyCapture,
@@ -414,7 +414,7 @@ export function useCharacterPlatformWorkbench(
       lockedPoseBones: rotationLocks,
       // 부위별 복원에서 뼈대 호환성을 검사하기 전 공식 모델의 정보까지 기다린다.
       enabled: (!options.documentAuthority || (h.status === "ready" && Boolean(h.vrm)))
-        && (!options.captureHairOnly || (resolvedManifest === manifestIdentity && Boolean(options.placementScene))),
+        && (!options.capturePart || (resolvedManifest === manifestIdentity && Boolean(options.placementScene))),
       initializeDocument: async (initial) => validateCharacterDocumentV3({
         ...initial,
         surfaceInk: await loadCharacterSurfaceInkDocument(

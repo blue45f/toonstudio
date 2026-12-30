@@ -13,7 +13,7 @@ import type { PageState } from "../../project/page-state";
 import type { StudioVrmSceneDocument } from "../../vrm/studio-vrm-scene-document";
 
 type ImageLayer = Extract<El, { type: "image" }>;
-export type StudioCharacterCutRefreshScope = "appearance" | "hair";
+export type StudioCharacterCutRefreshScope = import("../document/character-placement-session").CharacterAppearanceScope;
 
 export interface StudioCharacterCutRefreshTarget {
   readonly scope: StudioCharacterCutRefreshScope;
@@ -84,13 +84,20 @@ export function planStudioCharacterCutRefresh(
   return { pageId: page.id, documentId, revision, targets, skipped };
 }
 
-function fixedAppearance(scene: StudioVrmSceneDocument) {
+function fixedAppearance(scene: StudioVrmSceneDocument, part: "hair" | "outfit") {
   const { avatarForge, customColors: { hair: _hairColor, ...colors }, ...appearance } = scene.appearance;
   // 커트를 조절하면 전체 프리셋 이름이 풀릴 수 있다. 실제 얼굴·체형 수치는 비교한다.
-  const { hair: _cut, presetId: _preset, bodyPresetId: _bodyPreset, ...shape } = sanitizeAvatarForgeState(avatarForge);
+  const { hair: cut, presetId: _preset, bodyPresetId: _bodyPreset, ...shape } = sanitizeAvatarForgeState(avatarForge);
+  const { wardrobe: _wardrobe, costume: _costume, ...body } = appearance;
+  const { tops: _tops, bottoms: _bottoms, ...faceColors } = colors;
   const drawing = scene.characterDrawing;
+  const fixed = part === "hair" ? { appearance, colors } : {
+    body, faceColors, cut, hair: scene.appearance.customColors.hair,
+    groom: drawing?.groom.groups ?? [], hairBase: drawing?.hairBase ?? null,
+    originalHair: drawing?.originalHair ?? null, materials: drawing?.materials ?? [],
+  };
   return {
-    appearance, colors, shape, props: scene.props,
+    fixed, shape, props: scene.props,
     ink: drawing?.ink.filter(layer => layer.strokes.length) ?? [],
     eyeHighlight: drawing?.eyeHighlight, irisColor: drawing?.irisColor ?? null,
     outline: drawing?.outline ?? null,
@@ -112,7 +119,7 @@ function withHairCut(original: Forge, rendered: Forge): Forge {
 
 /** 렌더에 쓰인 나머지 설정도 같을 때만 머리 색·커트·가닥을 원래 컷에 붙인다. */
 function withCapturedHair(source: StudioVrmSceneDocument, rendered: StudioVrmSceneDocument): StudioVrmSceneDocument | null {
-  if (firstCutDifference(fixedAppearance(source), fixedAppearance(rendered))) return null;
+  if (firstCutDifference(fixedAppearance(source, "hair"), fixedAppearance(rendered, "hair"))) return null;
   const before = source.characterDrawing, after = rendered.characterDrawing;
   const characterDrawing = before && after
     ? { ...before, groom: after.groom, hairBase: after.hairBase, originalHair: after.originalHair, materials: after.materials }
@@ -123,6 +130,13 @@ function withCapturedHair(source: StudioVrmSceneDocument, rendered: StudioVrmSce
       avatarForge: withHairCut(source.appearance.avatarForge, rendered.appearance.avatarForge) },
     ...(characterDrawing ? { characterDrawing } : {}),
   };
+}
+
+/** 의상을 바꾼 픽셀과 머리·펜선·체형 등을 대조한다. 원고의 다른 데이터는 캡처본으로 덮지 않는다. */
+function withCapturedOutfit(source: StudioVrmSceneDocument, rendered: StudioVrmSceneDocument): StudioVrmSceneDocument | null {
+  if (firstCutDifference(fixedAppearance(source, "outfit"), fixedAppearance(rendered, "outfit"))) return null;
+  const { wardrobe, costume, customColors } = rendered.appearance;
+  return { ...source, appearance: { ...source.appearance, wardrobe, costume, customColors } };
 }
 
 /** 촬영 결과의 재사용과 실제 반영에 같은 원본·구도·픽셀 검사를 적용한다. */
@@ -138,7 +152,8 @@ export function resolveStudioCharacterCutCapture(
     || result.width !== size.width || result.height !== size.height) return null;
   // 가닥과 펜선을 전부 지운 경우도 새 픽셀과 같은 원고 상태로 남긴다.
   const { characterDrawing: _previous, ...cut } = source;
-  const scene = target.scope === "hair" ? withCapturedHair(source, result.scene) : {
+  const scene = target.scope === "hair" ? withCapturedHair(source, result.scene)
+    : target.scope === "outfit" ? withCapturedOutfit(source, result.scene) : {
     ...cut, appearance: result.scene.appearance, props: result.scene.props,
     ...(Object.hasOwn(result.scene, "characterDrawing") ? { characterDrawing: result.scene.characterDrawing } : {}),
   };
