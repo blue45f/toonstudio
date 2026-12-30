@@ -5,6 +5,7 @@
 
 #![allow(unsafe_code)]
 
+use alloc::boxed::Box;
 use alloc::vec::Vec;
 use core::slice;
 use studio_wasm_ffi_core::{
@@ -12,7 +13,8 @@ use studio_wasm_ffi_core::{
     FfiRegion,
 };
 
-use crate::km7::{Km7Options, MixModel};
+use crate::dab::WeaveTables;
+use crate::km7::{Km7Options, MixModel, Srgb8Lut};
 use crate::session::{OilWetMixSession, SessionMode, WetMixParams};
 use crate::{
     map_error, FFI_ERR_BUFFER_LENGTH, FFI_ERR_INVALID_DIMENSIONS, FFI_ERR_INVALID_HANDLE,
@@ -32,13 +34,34 @@ struct SessionSlot {
     session: Option<OilWetMixSession>,
 }
 
+const MAX_SPARE_ROI_BYTES: usize = 4 * 1024 * 1024;
+
 struct WetMixSessionStore {
     slots: Vec<SessionSlot>,
+    km7_lut: Option<Box<Srgb8Lut>>,
+    weave_tables: Option<Box<WeaveTables>>,
+    spare_roi: Vec<u8>,
 }
 
 impl WetMixSessionStore {
     const fn new() -> Self {
-        Self { slots: Vec::new() }
+        Self {
+            slots: Vec::new(),
+            km7_lut: None,
+            weave_tables: None,
+            spare_roi: Vec::new(),
+        }
+    }
+
+    fn ensure_km7_lut(&mut self) -> &Srgb8Lut {
+        self.km7_lut.get_or_insert_with(|| Box::new(Srgb8Lut::new()))
+    }
+
+    fn ensure_weave_tables(&mut self) -> Option<&WeaveTables> {
+        if self.weave_tables.is_none() {
+            self.weave_tables = WeaveTables::try_new().map(Box::new);
+        }
+        self.weave_tables.as_deref()
     }
 
     fn insert(&mut self, session: OilWetMixSession) -> u32 {
@@ -101,7 +124,13 @@ impl WetMixSessionStore {
         if slot.generation != gen || slot.session.is_none() {
             return false;
         }
-        slot.session = None;
+        let Some(old) = slot.session.take() else {
+            return false;
+        };
+        let buf = old.into_spare_roi();
+        if buf.capacity() > 0 && buf.capacity() <= MAX_SPARE_ROI_BYTES && buf.capacity() >= self.spare_roi.capacity() {
+            self.spare_roi = buf;
+        }
         true
     }
 
@@ -161,10 +190,11 @@ pub extern "C" fn wasm_wet_mix_session_create(width: u32, height: u32, mode: u32
     let Some(parsed_mode) = SessionMode::from_u32(mode) else {
         return 0;
     };
-    let Ok(session) = OilWetMixSession::try_new(width, height, parsed_mode, tile_size) else {
+    let mut store = WET_MIX_SESSIONS.lock();
+    let Ok(session) = OilWetMixSession::try_new_with_spare(width, height, parsed_mode, tile_size, &mut store.spare_roi) else {
         return 0;
     };
-    WET_MIX_SESSIONS.lock().insert(session)
+    store.insert(session)
 }
 
 #[no_mangle]
@@ -281,10 +311,24 @@ pub unsafe extern "C" fn wasm_wet_mix_session_stamp_dabs(
     };
 
     let mut store = WET_MIX_SESSIONS.lock();
-    let Some(session) = store.get_mut(handle) else {
+    if params.mix_model == MixModel::Km7 {
+        let _ = store.ensure_km7_lut();
+    }
+    if params.paper_grain_depth > 0.0 {
+        if store.ensure_weave_tables().is_none() {
+            return crate::FFI_ERR_ALLOC_FAILED;
+        }
+    }
+    let WetMixSessionStore { slots, km7_lut, weave_tables, .. } = &mut *store;
+    let idx_1 = handle & SLOT_MASK;
+    let gen = handle >> GEN_SHIFT;
+    let Some(slot) = (idx_1 != 0 && gen != 0).then_some(()).and_then(|()| slots.get_mut((idx_1 - 1) as usize)) else {
         return FFI_ERR_INVALID_HANDLE;
     };
-    match session.stamp_dabs_packed(raw_dabs, &params) {
+    let Some(session) = (slot.generation == gen).then_some(()).and_then(|()| slot.session.as_mut()) else {
+        return FFI_ERR_INVALID_HANDLE;
+    };
+    match session.stamp_dabs_packed_cached(raw_dabs, &params, km7_lut.as_deref(), weave_tables.as_deref()) {
         Ok(n) => count_to_i32(n),
         Err(err) => map_error(err),
     }

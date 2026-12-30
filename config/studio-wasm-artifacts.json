@@ -6,7 +6,7 @@
     "pathPrefix": "/assets/studio/wasm-cas"
   },
   "source": {
-    "sha256": "79bbd6d5891ee6939071f89c27afb7b31631d6c44e9f4ba02c3c47dec9fa3e9a",
+    "sha256": "53d5126de21580bb9b0864ed64ba37c74c966cfbfee46e7dd5fb7bf6b0ab9b0d",
     "roots": [
       {
         "path": "crates/Cargo.lock",
@@ -80,8 +80,8 @@
       },
       {
         "path": "crates/studio-wasm64-wet-mix/src",
-        "files": 7,
-        "sha256": "66ce14f3507f363eeb0aee6ddf51c663de4f43206ad3362d06b58186ba48ef9e"
+        "files": 8,
+        "sha256": "3d1adba273ea544273c3aeabfb69983a181457c15dc3417b1dde10379ed03833"
       },
       {
         "path": "crates/studio-wasm64-workflow-kernels/Cargo.toml",
@@ -161,7 +161,7 @@
       {
         "path": "scripts/build-wasm64-wet-mix.mjs",
         "files": 1,
-        "sha256": "12de21aa4c5825664dc2b36144044a48e78c87b6a60d39e77184d81b046f0e6b"
+        "sha256": "f027a74d3d7ec57da8a42953f5b89ed6480f2586d9e1ba39d4b5e5eec5127f63"
       },
       {
         "path": "scripts/build-wasm64-workflow-kernels.mjs",
@@ -257,14 +257,14 @@
     {
       "path": "apps/web/public/wasm/studio-wasm64-wet-mix.wasm",
       "assetName": "studio-wasm64-wet-mix.wasm",
-      "sha256": "aa2a994b8ab0c0571be71dcf8c5e92c501a3b53d265e340ab58e9164d623a6a4",
-      "byteLength": 32501
+      "sha256": "4d1c14c5374027b52a4163beda3426959f7933dbeff2ca9ad73b17f3afc304d2",
+      "byteLength": 48687
     },
     {
       "path": "apps/web/public/wasm/studio-wasm64-wet-mix-memory64.wasm",
       "assetName": "studio-wasm64-wet-mix-memory64.wasm",
-      "sha256": "0a23300eac19af206f777206a27d4f61f06c948768b21b656b48d52b9009b435",
-      "byteLength": 33422
+      "sha256": "f4630c70d4bc55cd39ad69400c059b35b777f23de813d2ecc8bec9b00ffff00a",
+      "byteLength": 50234
     },
     {
       "path": "apps/web/public/wasm/studio-wasm64-drawing-core.wasm",

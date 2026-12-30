@@ -13,6 +13,56 @@ const WEAVE_DIAGONAL_FREQUENCY: f32 = 1.110_72;
 pub const MAX_RADIUS_PX: f32 = 512.0;
 pub const MAX_BLUR_RADIUS: i32 = 128;
 pub const MAX_RETAINED_BLUR_FLOATS: usize = 1024 * 1024; // 4 MiB high-water cap
+pub const WEAVE_TABLE_SIZE: usize = 4096;
+
+/// 캔버스 평직 요철(`paperGrainDepth`)용 4,096엔트리 지연 힙 LUT (`.data` 0B, 48 KiB).
+pub struct WeaveTables {
+    pub(crate) sin_x: Vec<f32>,
+    pub(crate) cos_y: Vec<f32>,
+    pub(crate) cos_diag: Vec<f32>,
+}
+
+impl WeaveTables {
+    pub fn try_new() -> Option<Self> {
+        let mut sin_x = Vec::new();
+        let mut cos_y = Vec::new();
+        let mut cos_diag = Vec::new();
+        sin_x.try_reserve_exact(WEAVE_TABLE_SIZE).ok()?;
+        cos_y.try_reserve_exact(WEAVE_TABLE_SIZE).ok()?;
+        cos_diag.try_reserve_exact(WEAVE_TABLE_SIZE).ok()?;
+        for at in 0..WEAVE_TABLE_SIZE {
+            let f = at as f32;
+            sin_x.push(sin_f32(f * WEAVE_AXIS_FREQUENCY));
+            cos_y.push(cos_f32(f * WEAVE_AXIS_FREQUENCY));
+            cos_diag.push(cos_f32(f * WEAVE_DIAGONAL_FREQUENCY));
+        }
+        Some(Self { sin_x, cos_y, cos_diag })
+    }
+
+    #[inline(always)]
+    pub(crate) fn cos_y_at(&self, y: i32) -> f32 {
+        if y >= 0 && (y as usize) < WEAVE_TABLE_SIZE {
+            self.cos_y[y as usize]
+        } else {
+            cos_f32(y as f32 * WEAVE_AXIS_FREQUENCY)
+        }
+    }
+}
+
+#[inline(always)]
+pub(crate) fn eval_weave_grain_at(x: i32, y: i32, weave: Option<&WeaveTables>) -> f32 {
+    if let Some(wv) = weave {
+        let sx = if x >= 0 && (x as usize) < WEAVE_TABLE_SIZE { wv.sin_x[x as usize] } else { sin_f32(x as f32 * WEAVE_AXIS_FREQUENCY) };
+        let cy = wv.cos_y_at(y);
+        let d = x.wrapping_add(y);
+        let cd = if d >= 0 && (d as usize) < WEAVE_TABLE_SIZE { wv.cos_diag[d as usize] } else { cos_f32(d as f32 * WEAVE_DIAGONAL_FREQUENCY) };
+        return 0.5 + 0.25 * sx * cy + 0.25 * cd;
+    }
+    let fx = x as f32;
+    let fy = y as f32;
+    0.5 + 0.25 * sin_f32(fx * WEAVE_AXIS_FREQUENCY) * cos_f32(fy * WEAVE_AXIS_FREQUENCY)
+        + 0.25 * cos_f32((fx + fy) * WEAVE_DIAGONAL_FREQUENCY)
+}
 
 #[derive(Clone, Copy, Debug)]
 pub struct DabParams {
@@ -86,6 +136,11 @@ pub fn wet_mix_blur_radius(radius_px: f32) -> i32 {
 
 #[inline]
 pub fn eval_wet_mix_dab_texture(p: &DabTextureParams, x: i32, y: i32) -> f32 {
+    eval_wet_mix_dab_texture_cached(p, x, y, None)
+}
+
+#[inline]
+pub fn eval_wet_mix_dab_texture_cached(p: &DabTextureParams, x: i32, y: i32, weave: Option<&WeaveTables>) -> f32 {
     let mut weight = 1.0f32;
     let fx = x as f32;
     let fy = y as f32;
@@ -97,9 +152,7 @@ pub fn eval_wet_mix_dab_texture(p: &DabTextureParams, x: i32, y: i32) -> f32 {
         weight *= 1.0 - p.streak * (1.0 - clamp01(tine_wave));
     }
     if p.grain > 0.0 {
-        let height = 0.5
-            + 0.25 * sin_f32(fx * WEAVE_AXIS_FREQUENCY) * cos_f32(fy * WEAVE_AXIS_FREQUENCY)
-            + 0.25 * cos_f32((fx + fy) * WEAVE_DIAGONAL_FREQUENCY);
+        let height = eval_weave_grain_at(x, y, weave);
         weight *= 1.0 - p.grain * (1.0 - clamp01(height));
     }
     clamp01(weight)
@@ -188,6 +241,17 @@ pub fn apply_wet_mix_dab<B: PixelBuffer>(
     deposit: [f32; 3],
     tex: Option<&DabTextureParams>,
 ) {
+    apply_wet_mix_dab_cached(buf, dab, deposit, tex, None);
+}
+
+/// 공유 `WeaveTables`를 사용해 단일 도장을 소스-오버 합성한다.
+pub fn apply_wet_mix_dab_cached<B: PixelBuffer>(
+    buf: &mut B,
+    dab: DabParams,
+    deposit: [f32; 3],
+    tex: Option<&DabTextureParams>,
+    weave: Option<&WeaveTables>,
+) {
     let s = clamp01(dab.strength);
     if s <= 0.0 {
         return;
@@ -217,7 +281,7 @@ pub fn apply_wet_mix_dab<B: PixelBuffer>(
                 continue;
             }
             let mod_w = match tex {
-                Some(t) => eval_wet_mix_dab_texture(t, x, y),
+                Some(t) => eval_wet_mix_dab_texture_cached(t, x, y, weave),
                 None => 1.0,
             };
             let src_a = s * falloff * mod_w;
