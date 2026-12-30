@@ -457,6 +457,12 @@ export function emptyPixelSelection(): PixelSelection {
   return { subpaths: [], featherPx: 0, invert: false };
 }
 
+/** 마스크는 마지막에 반전한다. 화면의 작업과 저장한 경로 사이를 오갈 때 추가와 빼기를 맞바꾼다. */
+function selectionPathMode(mode: SelectionCombineMode, inverted: boolean): SelectionCombineMode {
+  if (!inverted || mode === "intersect") return mode;
+  return mode === "add" ? "subtract" : "add";
+}
+
 /**
  * 서브패스 추가(합치기/빼기/교집합 결합) — 점 위생 처리 후 면적이 무의미하면 기존 선택을 그대로 반환.
  * sel 이 null 이면 빈 선택에서 시작한다.
@@ -473,7 +479,7 @@ export function addSelectionSubpath(
     return intersectSelectionWithPolygon(sel, clean);
   }
   const base = sel ?? emptyPixelSelection();
-  return { ...base, subpaths: [...base.subpaths, { mode, points: clean }] };
+  return { ...base, subpaths: [...base.subpaths, { mode: selectionPathMode(mode, base.invert), points: clean }] };
 }
 
 /**
@@ -543,28 +549,21 @@ export function expandContractSelection(
   sel: PixelSelection | null,
   amountNorm: number
 ): PixelSelection | null {
-  if (!isSelectionUsable(sel)) return null;
+  if (!sel || !isSelectionUsable(sel)) return null;
   const amount = clampNum(amountNorm, -0.5, 0.5, 0);
   if (amount === 0) return sel;
-  if (sel!.invert && amount > 0) return sel; // 이미 전체 선택이면 확장 의미 없음
-  if (sel!.invert && amount < 0) {
-    // 전체 선택 축소 ≈ 가장자리 inset 박스 선택(반전 해제 + 안쪽 사각형)
-    const inset = Math.min(0.45, Math.abs(amount));
-    return {
-      featherPx: sel!.featherPx,
-      invert: false,
-      subpaths: [
-        {
-          mode: "add",
-          points: rectSelectionPolygon({ x: inset, y: inset }, { x: 1 - inset, y: 1 - inset }),
-        },
-      ],
-    };
+  if (sel.invert && !sel.subpaths.some((sp) => sp.mode === "add")) {
+    if (amount > 0) return sel;
+    const inset = Math.min(0.45, -amount);
+    const points = rectSelectionPolygon({ x: inset, y: inset }, { x: 1 - inset, y: 1 - inset });
+    return { ...sel, invert: false, subpaths: [{ mode: "add", points }] };
   }
   const nextSubs: SelectionSubpath[] = [];
-  for (const sp of sel!.subpaths) {
+  for (const sp of sel.subpaths) {
+    // 선택을 넓히면 그 안에서 제외한 영역은 좁아진다.
+    const delta = selectionPathMode(sp.mode, sel.invert) === "add" ? amount : -amount;
     if (sp.kind === "brush") {
-      const radius = clampNum(sp.radius + amount, 0, MAX_BRUSH_RADIUS_NORM);
+      const radius = clampNum(sp.radius + delta, 0, MAX_BRUSH_RADIUS_NORM);
       // 축소로 반경이 사실상 0 이 되면 그 획은 제거한다.
       if (radius < 0.001) continue;
       nextSubs.push({ ...sp, radius });
@@ -579,7 +578,7 @@ export function expandContractSelection(
       const dx = p.x - cx;
       const dy = p.y - cy;
       const len = Math.hypot(dx, dy) || 1e-6;
-      const newLen = len + amount;
+      const newLen = len + delta;
       if (newLen <= 1e-6) {
         collapsed = true;
         break;
@@ -592,8 +591,8 @@ export function expandContractSelection(
       nextSubs.push({ mode: sp.mode, points: scaled });
     }
   }
-  if (nextSubs.length === 0 && !sel!.invert) return null;
-  return { ...sel!, subpaths: nextSubs };
+  const next = { ...sel, subpaths: nextSubs };
+  return isSelectionUsable(next) ? next : null;
 }
 
 /** 선택 마퀴 회전 각도 슬라이더 범위(도). */
@@ -948,7 +947,8 @@ export function addBrushSubpath(
     return intersectSelectionWithPolygon(sel, hull);
   }
   const base = sel ?? emptyPixelSelection();
-  return { ...base, subpaths: [...base.subpaths, { mode, kind: "brush", points: clean, radius }] };
+  const stroke: SelectionBrushSubpath = { mode: selectionPathMode(mode, base.invert), kind: "brush", points: clean, radius };
+  return { ...base, subpaths: [...base.subpaths, stroke] };
 }
 
 /** 마지막 서브패스 한 단계 되돌리기 — 남는 게 없고 반전도 없으면 null(선택 해제). */

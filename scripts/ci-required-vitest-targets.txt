@@ -1802,6 +1802,7 @@ apps/web/src/domains/creator/studio-router/studio-production-command-center-boun
 apps/web/src/domains/creator/studio-router/studio-route-manifest.home-boundary.test.ts
 apps/web/src/domains/creator/studio-router/studio-route-manifest.test.ts
 apps/web/src/domains/creator/studio-router/studio-route-registry.test.ts
+apps/web/src/domains/creator/studio-selection-tools.test.ts
 apps/web/src/domains/creator/studio-shell/MobileFullEditNotice.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioAssetGovernancePanel.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioCanvasFocusHeldTool.test.tsx
