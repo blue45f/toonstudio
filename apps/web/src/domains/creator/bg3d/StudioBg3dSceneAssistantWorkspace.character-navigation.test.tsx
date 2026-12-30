@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, useLocation, useNavigationType } from "react-router-dom";
+import { MemoryRouter, useLocation, useNavigationType, type Location } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n-core";
@@ -14,10 +14,12 @@ import * as framing from "./useStudioStageFraming";
 import { STUDIO_STAGE_VRM_CHARACTER_CATALOG, STUDIO_STAGE_VRM_WEBTOON_CAST } from "./studio-stage-actor-catalog";
 import { StudioStageObjectPicker } from "./StudioStageObjectPicker";
 import { StudioStagePageCast } from "./StudioStageCastShelf";
+import { StudioUnifiedStageInspector } from "./StudioUnifiedStageInspector";
 
 vi.mock("./StudioBg3dEditorViewport", () => ({
   StudioBg3dEditorViewport: () => <div />,
 }));
+vi.mock("./StudioBg3dEditorSidebar", () => ({ StudioBg3dEditorSidebar: () => null }));
 
 afterEach(() => {
   cleanup();
@@ -81,7 +83,26 @@ describe("첫 배역을 불러온 뒤 배치 화면으로 이동", () => {
   });
 });
 
-describe("3D 배경과 원고 인물 사이 이동", () => {
+describe.each(["장면 도우미", "고급 패널"])("%s에서 원고 인물 도구로 이동", panel => {
+  function renderTools(entry: string | Partial<Location>) {
+    const h = createHost();
+    const professional = panel === "고급 패널";
+    render(
+      <MemoryRouter initialEntries={[entry]}>
+        {professional
+          ? <StudioUnifiedStageInspector h={{ handleInsert: h.handleInsert }} activeStage="pose" onSelectStage={vi.fn()} />
+          : <StudioBg3dSceneAssistantWorkspace h={h} onOpenProfessional={vi.fn()} />}
+        <RouteState />
+      </MemoryRouter>,
+    );
+    if (!professional) {
+      fireEvent.click(screen.getByRole("button", { name: /^놓을 것/ }));
+      fireEvent.click(screen.getByRole("button", { name: /인물·포즈/ }));
+    }
+    const tools = within(screen.getByRole(professional ? "navigation" : "group", { name: "인물 제작 도구" }));
+    return { h, tools };
+  }
+
   it.each([
     { pathname: "/studio/draft/scene-a", workId: null, tool: "poser", name: /포즈 편집기/ },
     { pathname: "/studio/p/series-a/d/page-1", workId: "page-1", tool: "character", name: /새 캐릭터 만들기/ },
@@ -92,17 +113,8 @@ describe("3D 배경과 원고 인물 사이 이동", () => {
     };
     const state = { studioWorkspaceReturn, studioBg3dEditTarget: { pageId: "stage-only" } };
     const search = "?workspace=3d&room=team-a&page=two&language=ko&focus=cut%3A8";
-    const h = createHost();
-    render(
-      <MemoryRouter initialEntries={[{ pathname, search, hash: "#frame-8", state }]}>
-        <StudioBg3dSceneAssistantWorkspace h={h} onOpenProfessional={vi.fn()} />
-        <RouteState />
-      </MemoryRouter>,
-    );
-    fireEvent.click(screen.getByRole("button", { name: /^놓을 것/ }));
-    fireEvent.click(screen.getByRole("button", { name: /인물·포즈/ }));
-    const tools = screen.getByRole("group", { name: "인물 제작 도구" });
-    const link = within(tools).getByRole("link", { name });
+    const { h, tools } = renderTools({ pathname, search, hash: "#frame-8", state });
+    const link = tools.getByRole("link", { name });
     const target = new URL(link.getAttribute("href") ?? "", window.location.origin);
     expect(target.origin).toBe(window.location.origin);
     expect(target.pathname).toBe(pathname);
@@ -119,17 +131,25 @@ describe("3D 배경과 원고 인물 사이 이동", () => {
   });
 
   it.each(["/studio/work/current", "/studio/remix/from-work"])("%s 양쪽 도구가 원고의 주소와 컷을 보존한다", base => {
-    render(
-      <MemoryRouter initialEntries={[`${base}/bg3d?page=two#cut-4`]}>
-        <StudioBg3dSceneAssistantWorkspace h={createHost()} onOpenProfessional={vi.fn()} />
-      </MemoryRouter>,
-    );
-    fireEvent.click(screen.getByRole("button", { name: /^놓을 것/ }));
-    fireEvent.click(screen.getByRole("button", { name: /인물·포즈/ }));
-    expect(screen.getByRole("link", { name: /포즈 편집기/ }).getAttribute("href")).toBe(`${base}/poser?page=two#cut-4`);
-    expect(screen.getByRole("link", { name: /새 캐릭터 만들기/ }).getAttribute("href")).toBe(`${base}/character?page=two#cut-4`);
+    const { tools } = renderTools(`${base}/bg3d?page=two#cut-4`);
+    expect(tools.getByRole("link", { name: /포즈 편집기/ }).getAttribute("href")).toBe(`${base}/poser?page=two#cut-4`);
+    expect(tools.getByRole("link", { name: /새 캐릭터 만들기/ }).getAttribute("href")).toBe(`${base}/character?page=two#cut-4`);
   });
 
+  it("영문 포즈 편집기는 독립 인형 대신 원고의 인물을 편집한다", () => {
+    const { lang, setLang } = useI18n.getState();
+    const { tools } = renderTools("/studio/bg3d");
+    try {
+      act(() => setLang("en"));
+      expect(tools.getByRole("link", { name: /Pose editor.*page character/i }).getAttribute("href")).toBe("/studio/canvas/poser");
+      expect(tools.getByRole("link", { name: /Create a character/i }).getAttribute("href")).toBe("/studio/character");
+    } finally {
+      act(() => setLang(lang));
+    }
+  });
+});
+
+describe("배경에 원고 인물 배치", () => {
   it("작업실에서 온 인물의 첫 장소는 기존 배경을 교체하지 않고 바로 적용한다", () => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     const h = createHost({ sharedCharacterCaptureElementIds: ["lead"] });

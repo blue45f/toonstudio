@@ -454,7 +454,7 @@ describe("StudioUnifiedStageInspector", () => {
     expect(screen.getByTestId("unified-inspector-stage-ink").textContent).toContain("선화 굽기");
     expect(screen.getByRole("button", { name: "바닥에 맞추기 (X)" })).toBeTruthy();
     expect(screen.getByTestId("unified-stage-link-character").getAttribute("href")).toBe("/studio/character");
-    expect(screen.getByTestId("unified-stage-link-poser").getAttribute("href")).toBe("/studio/poser");
+    expect(screen.getByTestId("unified-stage-link-poser").getAttribute("href")).toBe("/studio/canvas/poser");
 
     const notice = screen.getByRole("region", { name: "3D 캐릭터 체형 초안" });
     expect(notice.textContent).toContain("유나");
