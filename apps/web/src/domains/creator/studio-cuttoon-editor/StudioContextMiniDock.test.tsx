@@ -52,6 +52,17 @@ describe("StudioContextMiniDock", () => {
     expect(onOpenQuickWheel).toHaveBeenCalledTimes(1);
   });
 
+  it("픽셀 펜 미니 독은 64px까지 조절하고 무효한 보정은 표시하지 않는다", () => {
+    const onStrokeWidthChange = vi.fn();
+    render(<StudioContextMiniDock mode="pixel" strokeWidth={63} onStrokeWidthChange={onStrokeWidthChange}
+      onCycleStabilizer={vi.fn()} />);
+    const slider = screen.getByRole("slider", { name: "두께" });
+    expect(slider.getAttribute("aria-valuemax")).toBe("64");
+    fireEvent.keyDown(slider, { key: "ArrowRight", shiftKey: true });
+    expect(onStrokeWidthChange).toHaveBeenLastCalledWith(64);
+    expect(screen.queryByRole("button", { name: /보정/ })).toBeNull();
+  });
+
   it("지우개·말풍선·3D 모드 전환 시 해당 문맥 컨트롤만 표시한다", () => {
     const onReturnToPen = vi.fn();
     const { rerender } = render(

@@ -1,3 +1,4 @@
+import { STUDIO_PIXEL_PENCIL_MAX_STROKE_WIDTH, STUDIO_PIXEL_PENCIL_MIN_STROKE_WIDTH } from "../workspace/pixel-pencil";
 import { Eraser, Grid3X3, Pencil, Shapes } from "lucide-react";
 
 import type { DrawMode, DrawShapeKind } from "../workspace/editor-tool-model";
@@ -23,7 +24,7 @@ const DRAW_MODES = [
 ] as const;
 
 const PIXEL_TRAITS = [
-  ["1 PX", "한 칸 단위"],
+  ["GRID", "격자에 맞춤"],
   ["HARD", "단단한 가장자리"],
   ["RAW", "필압·보정 없음"],
 ] as const;
@@ -93,7 +94,7 @@ export function StudioInspectorDrawModeControls({
               </span>
             </span>
             <span className="shrink-0 rounded-md border border-accent/35 bg-card px-1.5 py-1 text-xs font-bold tabular-nums text-accent">
-              1px 고정
+              {STUDIO_PIXEL_PENCIL_MIN_STROKE_WIDTH}~{STUDIO_PIXEL_PENCIL_MAX_STROKE_WIDTH}px
             </span>
           </div>
           <div className="mt-2 flex flex-wrap gap-1" aria-label="픽셀 펜 고정 특성">

@@ -146,7 +146,6 @@ describe("StudioDrawingQuickErgonomicsBar", () => {
     fireEvent.click(publishBtn);
     expect(session.setExportMenuOpen).toHaveBeenCalledWith(true);
   });
-
   it("브러시 두께 - / px / + 스테퍼가 단계적 증감을 수행하고 두께 표시 클릭 시 브러시 패널을 연다", () => {
     const clarity = createClarityMock();
 
@@ -177,7 +176,23 @@ describe("StudioDrawingQuickErgonomicsBar", () => {
     fireEvent.click(readoutBtn);
     expect(clarity.open).toHaveBeenCalledWith("brush", readoutBtn);
   });
-
+  it("픽셀 펜에서 스테퍼와 휠은 64px를 넘지 않고 실제 굵기를 알린다", () => {
+    function PixelStepperHarness() {
+      const [width, setWidth] = useState(63);
+      return <StudioDrawingQuickErgonomicsBar session={createErgonomicsSession({ drawMode: "pixel", strokeWidth: width, setStrokeWidth: setWidth })} />;
+    }
+    render(<PixelStepperHarness />);
+    const stepper = screen.getByRole("group", { name: "브러시 두께 빠른 조절" });
+    fireEvent.wheel(stepper, { deltaY: -120, shiftKey: true });
+    const increase = screen.getByRole<HTMLButtonElement>("button", { name: "브러시 크기 키우기" });
+    expect(increase.disabled).toBe(true);
+    expect(screen.getByRole("button", { name: /현재 도구 픽셀 펜, 64px/ })).toBeTruthy();
+    expect(document.getElementById(increase.getAttribute("aria-describedby") ?? "")?.textContent).toContain("64px");
+    fireEvent.wheel(stepper, { deltaY: -120, shiftKey: true });
+    expect(screen.getByRole("button", { name: /현재 브러시 두께 64px/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "브러시 크기 줄이기" }));
+    expect(screen.getByRole("button", { name: /현재 브러시 두께 58px/ })).toBeTruthy();
+  });
   it("손떨림 보정 1클릭 버튼이 0 -> 1 -> 2 -> 3 -> 0 단계로 순환한다", () => {
     function StabilizerHarness() {
       const [stabilizer, setStabilizer] = useState(0);
@@ -399,7 +414,6 @@ describe("StudioDrawingQuickErgonomicsBar", () => {
     rerender(<StudioDrawingQuickErgonomicsBar session={{ ...session, tool: "draw", drawMode: "eraser" }} />);
     expect(toolbar.getAttribute("data-studio-active-draw-mode")).toBe("eraser");
   });
-
   it("펜이면 색 칸 바로 옆에서 투명색으로 칠하기를 켜고 끄며, 켜져 있는 동안 색 칸을 바둑판으로 보인다", () => {
     const session = createErgonomicsSession({
       color: "#1e293b", setColor: vi.fn(), appSettings: { shortcuts: { "toggle-transparent-color": "Alt+K" } },
@@ -427,13 +441,16 @@ describe("StudioDrawingQuickErgonomicsBar", () => {
     expect(document.getElementById(locked.getAttribute("aria-describedby") ?? "")?.textContent)
       .toBe(locked.getAttribute("data-studio-disabled-reason"));
     for (const drawMode of ["eraser", "shape", "pixel"] as const) {
-      view.rerender(<StudioDrawingQuickErgonomicsBar session={{ ...session, drawMode }} />);
+      view.rerender(<StudioDrawingQuickErgonomicsBar session={{ ...session, drawMode, strokeWidth: 64 }} />);
+      if (drawMode === "pixel") {
+        expect(screen.getByRole("button", { name: /현재 도구 픽셀 펜, 64px/ })).toBeTruthy();
+        expect(screen.getByRole<HTMLButtonElement>("button", { name: "브러시 크기 키우기" }).disabled).toBe(true);
+      }
       expect(screen.queryByRole("button", { name: "투명색으로 칠하기" })).toBeNull();
     }
     view.rerender(<StudioDrawingQuickErgonomicsBar session={{ ...session, tool: "select" }} />);
     expect(screen.queryByRole("button", { name: "투명색으로 칠하기" })).toBeNull();
   });
-
   it("필압 단추는 획에 실제로 쓰이는 값을 보여 주고, 고를 때마다 다른 값이 된다", () => {
     const session = createErgonomicsSession();
     const { unmount } = render(<StudioDrawingQuickErgonomicsBar session={session} />);

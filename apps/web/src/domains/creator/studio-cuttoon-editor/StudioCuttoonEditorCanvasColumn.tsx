@@ -546,7 +546,7 @@ export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSessio
         {tool === "draw" && !canvasOnlyMode && (!canvasInteractionBlocked || s.scopedCanvasDrawingAvailable === true) && !isExporting ? (
           <Suspense fallback={null}>
             <LazyStudioEdgeQuickSlidersAndHoldEyedropper
-              visible strokeWidth={strokeWidth} brushOpacity={brushOpacity} currentColor={color} viewScale={effScale}
+              visible pixelPen={drawMode === "pixel"} strokeWidth={strokeWidth} brushOpacity={brushOpacity} currentColor={color} viewScale={effScale}
               handedness={workspaceControlSide === "left" ? "left" : "right"}
               palmRejectionEnabled={appSettings.touch.palmRejection} touchTapPreferences={appSettings.touch} canvasHostRef={wrapRef}
               showStylusHoverCursor={false}

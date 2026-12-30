@@ -27,7 +27,7 @@ describe("StudioInspectorDrawModeControls", () => {
 
     rerender(<StudioInspectorDrawModeControls drawMode="pixel" {...props} />);
     const pixelContract = screen.getByRole("region", { name: "픽셀 펜 특성" });
-    expect(pixelContract.textContent).toContain("1 PX");
+    expect(pixelContract.textContent).toContain("1~64px");
     expect(pixelContract.textContent).toContain("HARD");
     expect(pixelContract.textContent).toContain("RAW");
     expect(

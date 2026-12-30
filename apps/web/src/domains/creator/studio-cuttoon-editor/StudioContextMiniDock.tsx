@@ -10,10 +10,11 @@ import {
 } from "lucide-react";
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 
+import { STUDIO_PIXEL_PENCIL_MAX_STROKE_WIDTH } from "../workspace/pixel-pencil";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
-export type StudioContextMiniDockMode = "pen" | "eraser" | "select" | "bubble" | "bg3d";
+export type StudioContextMiniDockMode = "pen" | "pixel" | "eraser" | "select" | "bubble" | "bg3d";
 
 export interface StudioContextMiniDockProps {
   readonly mode: StudioContextMiniDockMode;
@@ -222,13 +223,13 @@ export function StudioContextMiniDock({
         className,
       )}
     >
-      {(mode === "pen" || mode === "eraser") && (
+      {(mode === "pen" || mode === "pixel" || mode === "eraser") && (
         <>
           <StudioNumericScrubber
             label={bt("두께", "Size")}
             value={strokeWidth}
             min={1}
-            max={200}
+            max={mode === "pixel" ? STUDIO_PIXEL_PENCIL_MAX_STROKE_WIDTH : 200}
             unit="px"
             pxPerStep={3}
             disabled={disabled}
@@ -266,7 +267,7 @@ export function StudioContextMiniDock({
               </span>
             </button>
           ) : null}
-          {mode === "pen" && onToggleSymmetry ? (
+          {(mode === "pen" || mode === "pixel") && onToggleSymmetry ? (
             <button
               type="button"
               disabled={disabled}

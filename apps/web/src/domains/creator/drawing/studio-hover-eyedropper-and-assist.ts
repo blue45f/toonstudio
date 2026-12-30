@@ -225,6 +225,7 @@ export function evaluateEdgeQuickSlider(input: {
   readonly baseValue: number;
   readonly dragDeltaY: number;
   readonly trackHeightPx?: number;
+  readonly maxBrushSize?: number;
 }): number {
   const track = Math.max(80, input.trackHeightPx ?? 220);
   // 위로 드래그(dragDeltaY < 0)하면 값 증가
@@ -236,8 +237,9 @@ export function evaluateEdgeQuickSlider(input: {
   }
 
   // 브러시 크기는 세밀한 펜선(1~20px) 구간에서 더 촘촘하게 움직이도록 제곱근 스케일 적용
-  const safeBase = Math.max(1, Math.min(200, input.baseValue));
-  const normBase = Math.sqrt((safeBase - 1) / 199);
+  const maxSize = Math.max(2, Math.min(200, input.maxBrushSize ?? 200));
+  const safeBase = Math.max(1, Math.min(maxSize, input.baseValue));
+  const normBase = Math.sqrt((safeBase - 1) / (maxSize - 1));
   const nextNorm = Math.max(0, Math.min(1, normBase + normalizedDelta));
-  return Math.max(1, Math.min(200, Math.round(1 + nextNorm * nextNorm * 199)));
+  return Math.max(1, Math.min(maxSize, Math.round(1 + nextNorm * nextNorm * (maxSize - 1))));
 }

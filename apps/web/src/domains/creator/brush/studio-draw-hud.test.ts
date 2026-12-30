@@ -20,8 +20,8 @@ describe("studio draw HUD labels", () => {
         opacity01: 0.85,
       })
     ).toBe("펜(매끈) · 8px · 85%");
-    expect(studioDrawHudToolLabel({ mode: "pixel" })).toBe(
-      "픽셀 펜 · 1px · HARD · RAW"
+    expect(studioDrawHudToolLabel({ mode: "pixel", widthPx: 13 })).toBe(
+      "픽셀 펜 · 13px"
     );
     expect(studioDrawHudToolLabel({ mode: "eraser", widthPx: 12 })).toBe("지우개 12px");
     expect(studioDrawHudToolLabel({

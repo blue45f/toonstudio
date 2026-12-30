@@ -1,4 +1,5 @@
 import { STUDIO_ERASER_PRESETS, studioEraserDisplayName } from "../brush/studio-eraser-presets";
+import { STUDIO_PIXEL_PENCIL_MAX_STROKE_WIDTH } from "../workspace/pixel-pencil";
 import { studioBrushDisplayName } from "../brush/studio-brush-discovery";
 import { resolveStudioBrushPresetOperation } from "../brush/brush";
 import {
@@ -210,14 +211,16 @@ export function StudioDrawingQuickErgonomicsBar({
     ? bt("캔버스 배율이 잠겨 있어요", "Canvas zoom is locked")
     : s.viewTransformSuppressed ? bt("현재 보기 변환이 일시 제한되어 있어요", "View transform is temporarily unavailable") : undefined;
   const activeDrawMode = s.tool !== "draw" ? "inactive" : s.drawMode === "eraser" ? "eraser" : s.drawMode === "shape" ? "shape" : s.drawMode === "pixel" ? "pixel" : "pen";
-  const roundedWidth = Math.max(1, Math.round(Number.isFinite(s.strokeWidth) ? s.strokeWidth : 4));
+  const maxWidth = activeDrawMode === "pixel" ? STUDIO_PIXEL_PENCIL_MAX_STROKE_WIDTH : 200;
+  const roundedWidth = Math.min(maxWidth, Math.max(1, Math.round(Number.isFinite(s.strokeWidth) ? s.strokeWidth : 4)));
   const opacityPercent = Math.max(1, Math.min(100, Math.round((Number.isFinite(s.brushOpacity) ? (s.brushOpacity ?? 1) : 1) * 100)));
   const eraserBrushSelected =
     resolveStudioBrushPresetOperation(s.brush) === "erase" ||
     resolveStudioBrushPresetOperation(s.activeCatalogBrush?.id) === "erase";
   const defaultEraserPreset = STUDIO_ERASER_PRESETS[0];
   const activeBrushName =
-    activeDrawMode === "eraser" && !eraserBrushSelected
+    activeDrawMode === "pixel" ? bt("픽셀 펜", "Pixel pen")
+    : activeDrawMode === "eraser" && !eraserBrushSelected
       ? studioEraserDisplayName(defaultEraserPreset.id, defaultEraserPreset.name, bt) ?? bt("지우개", "Eraser")
       : studioBrushDisplayName(s.activeCatalogBrush?.id, studioEraserDisplayName(s.activeCatalogBrush?.id, s.activeCatalogBrush?.name?.trim(), bt), bt) ||
         (activeDrawMode === "eraser" ? bt("지우개", "Eraser") : bt("G펜", "G-Pen"));
@@ -232,9 +235,11 @@ export function StudioDrawingQuickErgonomicsBar({
   const maxWidthReasonId = useId();
   const zoomReasonId = useId();
   const minWidthDisabled = blocked || s.strokeWidth <= 1;
-  const maxWidthDisabled = blocked || s.strokeWidth >= 200;
+  const maxWidthDisabled = blocked || s.strokeWidth >= maxWidth;
   const minWidthReason = blocked ? blockedReason : s.strokeWidth <= 1 ? bt("이미 가장 얇은 두께예요 (1px)", "Minimum brush size (1px) reached") : undefined;
-  const maxWidthReason = blocked ? blockedReason : s.strokeWidth >= 200 ? bt("이미 가장 두꺼운 두께예요 (200px)", "Maximum brush size (200px) reached") : undefined;
+  const maxWidthReason = blocked ? blockedReason : s.strokeWidth >= maxWidth
+    ? activeDrawMode === "pixel" ? bt("픽셀 펜의 최대 굵기예요 (64px)", "Maximum pixel pen size (64px) reached")
+      : bt("이미 가장 두꺼운 두께예요 (200px)", "Maximum brush size (200px) reached") : undefined;
   const stabilizerSafe = Math.max(0, Math.min(3, Math.round(Number.isFinite(s.stabilizer) ? s.stabilizer : 0)));
   const stabilizerLabel = formatStabilizerLabel(s.stabilizer, bt);
   const optionsLiveSummary = `${bt("현재 도구", "Current tool")} ${activeBrushName}, ${bt("두께", "Size")} ${roundedWidth}px, ${bt("불투명도", "Opacity")} ${opacityPercent}%, ${stabilizerLabel}, ${bt("배율", "Zoom")} ${zoomPercent}%`;
@@ -400,7 +405,7 @@ export function StudioDrawingQuickErgonomicsBar({
   );
   const wrapOptions = (pod: ReactNode) => !optionsAnchor ? null
     : <StudioDrawingOptionsPopoverFrame id={optionsPanelId} anchor={optionsAnchor} panelRef={optionsPanelRef}>{pod}</StudioDrawingOptionsPopoverFrame>;
-  const miniDockMode: StudioContextMiniDockMode = s.bg3dOpen ? "bg3d" : activeDrawMode === "eraser" ? "eraser" : s.tool === "select" ? "select" : "pen";
+  const miniDockMode: StudioContextMiniDockMode = s.bg3dOpen ? "bg3d" : activeDrawMode === "eraser" || activeDrawMode === "pixel" ? activeDrawMode : s.tool === "select" ? "select" : "pen";
 
   return (
     <div
@@ -442,7 +447,7 @@ export function StudioDrawingQuickErgonomicsBar({
               : `${bt("현재 도구", "Current tool")} ${activeBrushName}, ${roundedWidth}px, ${bt("불투명도", "Opacity")} ${opacityPercent}%, ${bt("브러시 선택 열기", "Open brush picker")}`
           }
           data-studio-brush-active-pill="true"
-          data-studio-active-tool-summary={activeDrawMode === "eraser" ? "eraser" : activeDrawMode === "shape" ? "shape" : "pen"}
+          data-studio-active-tool-summary={activeDrawMode === "inactive" ? "pen" : activeDrawMode}
           data-studio-core-draw-control="brush"
           onClick={(event) => {
             if (activeDrawMode === "shape") {
@@ -470,7 +475,7 @@ export function StudioDrawingQuickErgonomicsBar({
             }}
           />
           <span className="studio-drawing-brush-label">{bt("브러시", "Brushes")}</span><span className="studio-drawing-brush-name">{activeDrawMode === "shape" ? bt("펜으로", "Pen") : activeBrushName}</span>
-          <StudioToolArtwork tool={activeDrawMode === "eraser" ? "eraser" : activeDrawMode === "pen" ? "pen" : "brush"} className="studio-brush-picker-art" />
+          <StudioToolArtwork tool={activeDrawMode === "eraser" || activeDrawMode === "pen" || activeDrawMode === "pixel" ? activeDrawMode : "brush"} className="studio-brush-picker-art" />
         </button> : null}
 
         {/* 간단히: 두께는 가장자리 세로 슬라이더와 [ ] 키로 */}
@@ -483,7 +488,7 @@ export function StudioDrawingQuickErgonomicsBar({
             if (blocked || event.deltaY === 0) return;
             event.preventDefault();
             s.setStrokeWidth((current) => {
-              const next = stepBrushWidthFromWheel(current, event.deltaY, event.shiftKey);
+              const next = Math.min(maxWidth, stepBrushWidthFromWheel(current, event.deltaY, event.shiftKey));
               pushCue("Wheel", bt("브러시 두께", "Brush size"), `${next}px`);
               return next;
             });
@@ -493,7 +498,7 @@ export function StudioDrawingQuickErgonomicsBar({
             type="button"
             className="studio-drawing-stepper-btn"
             disabled={minWidthDisabled}
-            onClick={() => s.setStrokeWidth((current) => stepBrushWidth(current, -1))}
+            onClick={() => s.setStrokeWidth((current) => Math.min(maxWidth, stepBrushWidth(current, -1)))}
             aria-label={bt("브러시 크기 줄이기", "Decrease brush size")}
             aria-describedby={minWidthDisabled && minWidthReason ? (blocked ? blockedReasonId : minWidthReasonId) : widthReadoutId}
             data-studio-disabled-reason={minWidthDisabled ? minWidthReason : undefined}
@@ -519,7 +524,7 @@ export function StudioDrawingQuickErgonomicsBar({
             type="button"
             className="studio-drawing-stepper-btn"
             disabled={maxWidthDisabled}
-            onClick={() => s.setStrokeWidth((current) => stepBrushWidth(current, 1))}
+            onClick={() => s.setStrokeWidth((current) => Math.min(maxWidth, stepBrushWidth(current, 1)))}
             aria-label={bt("브러시 크기 키우기", "Increase brush size")}
             aria-describedby={maxWidthDisabled && maxWidthReason ? (blocked ? blockedReasonId : maxWidthReasonId) : widthReadoutId}
             data-studio-disabled-reason={maxWidthDisabled ? maxWidthReason : undefined}
@@ -753,7 +758,7 @@ export function StudioDrawingQuickErgonomicsBar({
 
       {blocked && blockedReason ? <span id={blockedReasonId} className="sr-only">{blockedReason}</span> : null}
       {!blocked && s.strokeWidth <= 1 && minWidthReason ? <span id={minWidthReasonId} className="sr-only">{minWidthReason}</span> : null}
-      {!blocked && s.strokeWidth >= 200 && maxWidthReason ? <span id={maxWidthReasonId} className="sr-only">{maxWidthReason}</span> : null}
+      {!blocked && s.strokeWidth >= maxWidth && maxWidthReason ? <span id={maxWidthReasonId} className="sr-only">{maxWidthReason}</span> : null}
       {zoomDisabled && zoomDisabledReason ? <span id={zoomReasonId} className="sr-only">{zoomDisabledReason}</span> : null}
       <span
         id={optionsLiveSummaryId}

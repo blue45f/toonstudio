@@ -11,7 +11,7 @@ const say = (ko: string, en: string, values: Readonly<Record<string, string | nu
 
 export type StudioDrawHudTool =
   | { mode: "pen"; brushName: string; widthPx: number; opacity01: number }
-  | { mode: "pixel" }
+  | { mode: "pixel"; widthPx: number }
   | { mode: "eraser"; widthPx: number; brushName?: string; opacity01?: number }
   | { mode: "shape"; shapeLabel: string }
   | { mode: "select"; selectionLabel: string | null }
@@ -22,7 +22,7 @@ export function studioDrawHudToolLabel(tool: StudioDrawHudTool): string {
     case "pen":
       return `${tool.brushName} · ${Math.round(tool.widthPx)}px · ${Math.round(tool.opacity01 * 100)}%`;
     case "pixel":
-      return say("픽셀 펜 · 1px · HARD · RAW", "Pixel pen · 1px · HARD · RAW");
+      return say("픽셀 펜 · {width}px", "Pixel pen · {width}px", { width: tool.widthPx });
     case "eraser":
       if (tool.brushName && tool.opacity01 !== undefined) {
         return `${tool.brushName} · ${Math.round(tool.widthPx)}px · ${Math.round(tool.opacity01 * 100)}%`;

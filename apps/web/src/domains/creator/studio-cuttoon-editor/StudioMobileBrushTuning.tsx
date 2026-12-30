@@ -7,6 +7,7 @@ import { StudioPreciseNumberInput } from "../brush/StudioPreciseNumberInput";
 import { STUDIO_BRUSH_OPACITY_RANGE, STUDIO_BRUSH_SIZE_RANGE } from "../brush/studio-brush-size-range";
 import { StudioStrokeSwatchPreview } from "../brush/StudioStrokeSwatchPreview";
 
+import { STUDIO_PIXEL_PENCIL_MAX_STROKE_WIDTH, STUDIO_PIXEL_PENCIL_MIN_STROKE_WIDTH } from "../workspace/pixel-pencil";
 import type { DrawMode } from "../workspace/editor-tool-model";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -93,6 +94,7 @@ export function StudioMobileBrushTuning({ active = true, drawMode, color, stroke
   const bt = useBilingual("studio.brushTuning");
   const [ghostY, setGhostY] = useState<number | null>(null);
   const erase = drawMode === "eraser";
+  const pixel = drawMode === "pixel";
   const showPins = active && (drawMode === "pen" || erase);
   const pins = usePinnedBrushSizes(showPins);
   const percent = Math.round(brushOpacity * 100);
@@ -106,27 +108,25 @@ export function StudioMobileBrushTuning({ active = true, drawMode, color, stroke
   return (
     <div className="mb-2.5 space-y-1.5" data-studio-mobile-brush-tuning="true">
       {drawMode !== "shape" && <div className="flex min-w-0 items-center gap-2">
-        <StudioStrokeSwatchPreview className="min-w-0 flex-1" color={color} width={drawMode === "pixel" ? 1 : strokeWidth} opacity={shownOpacity} viewScale={viewScale} erase={erase} />
+        <StudioStrokeSwatchPreview className="min-w-0 flex-1" color={color} width={strokeWidth} opacity={shownOpacity} viewScale={viewScale} erase={erase} />
         {showPins && pins.sizes.length > 0 && <div key={pins.sizes[0]} className="max-w-[44%] shrink-0">
           <StudioPinnedBrushSizeStrip sizes={pins.sizes} strokeWidth={strokeWidth} onChoose={onStrokeWidth} />
         </div>}
         {showPins && <StudioBrushSizePin strokeWidth={strokeWidth} pins={pins} />}
       </div>}
-      {drawMode !== "pixel" ? (
-        <TuningRow
-          key={`${drawMode}-width`}
-          label={erase ? bt("지우개 굵기", "Eraser size") : bt("굵기", "Size")}
-          numberLabel={erase ? bt("지우개 굵기 숫자", "Eraser size number") : bt("브러시 굵기 숫자", "Brush size number")}
-          sliderLabel={erase ? bt("지우개 굵기 슬라이더", "Eraser size slider") : bt("브러시 굵기 슬라이더", "Brush size slider")}
-          value={strokeWidth}
-          min={STUDIO_BRUSH_SIZE_RANGE.min}
-          max={STUDIO_BRUSH_SIZE_RANGE.max}
-          suffix="px"
-          onChange={onStrokeWidth}
-          onDragStart={beginSizeDrag}
-          onDragEnd={endSizeDrag}
-        />
-      ) : null}
+      <TuningRow
+        key={`${drawMode}-width`}
+        label={erase ? bt("지우개 굵기", "Eraser size") : bt("굵기", "Size")}
+        numberLabel={pixel ? bt("픽셀 펜 굵기 숫자", "Pixel pen size number") : erase ? bt("지우개 굵기 숫자", "Eraser size number") : bt("브러시 굵기 숫자", "Brush size number")}
+        sliderLabel={pixel ? bt("픽셀 펜 굵기 슬라이더", "Pixel pen size slider") : erase ? bt("지우개 굵기 슬라이더", "Eraser size slider") : bt("브러시 굵기 슬라이더", "Brush size slider")}
+        value={strokeWidth}
+        min={pixel ? STUDIO_PIXEL_PENCIL_MIN_STROKE_WIDTH : STUDIO_BRUSH_SIZE_RANGE.min}
+        max={pixel ? STUDIO_PIXEL_PENCIL_MAX_STROKE_WIDTH : STUDIO_BRUSH_SIZE_RANGE.max}
+        suffix="px"
+        onChange={onStrokeWidth}
+        onDragStart={beginSizeDrag}
+        onDragEnd={endSizeDrag}
+      />
       {opacityAvailable ? (
         <TuningRow
           key={`${drawMode}-opacity`}

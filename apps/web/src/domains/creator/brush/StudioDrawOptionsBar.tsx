@@ -69,6 +69,7 @@ import {
 } from "../StudioLivingInkControls";
 import { StudioToolHintTarget } from "../inspector/StudioToolHint";
 
+import { STUDIO_PIXEL_PENCIL_MAX_STROKE_WIDTH, STUDIO_PIXEL_PENCIL_MIN_STROKE_WIDTH } from "../workspace/pixel-pencil";
 import { STUDIO_BRUSH_SIZE_RANGE } from "./studio-draw-ux";
 import { MATERIAL_BRUSH_OPACITY_RANGE, MATERIAL_BRUSH_STROKE_WIDTH_RANGE } from "./studio-brush-library";
 import { StudioBrushPresetIcon } from "./StudioBrushPresetIcon";
@@ -252,8 +253,10 @@ export function StudioDrawOptionsBar({
   const isFavorite = favoriteBrushIds.includes(catalogBrushId);
   const tipColor = drawMode === "eraser" ? "oklch(0.55 0.02 70)" : color;
   const pixelMode = drawMode === "pixel";
+  const minWidth = pixelMode ? STUDIO_PIXEL_PENCIL_MIN_STROKE_WIDTH : STUDIO_BRUSH_SIZE_RANGE.min;
+  const maxWidth = pixelMode ? STUDIO_PIXEL_PENCIL_MAX_STROKE_WIDTH : materialBrush ? MATERIAL_BRUSH_STROKE_WIDTH_RANGE[1] : STUDIO_BRUSH_SIZE_RANGE.max;
   const advancedAvailable = drawMode === "pen" || drawMode === "eraser";
-  const strokeWidthLabel = drawMode === "eraser" ? "지우개 크기" : drawMode === "shape" ? "도형 선 굵기" : "브러시 크기";
+  const strokeWidthLabel = pixelMode ? "픽셀 펜 굵기" : drawMode === "eraser" ? "지우개 크기" : drawMode === "shape" ? "도형 선 굵기" : "브러시 크기";
   const opacityLabel = drawMode === "pixel" ? "픽셀 불투명도" : drawMode === "eraser" ? "지우기 강도" : drawMode === "shape" ? "도형 불투명도" : "브러시 불투명도";
   const activeToolLabel = drawMode === "pen" || eraserPresetActive ? catalogBrushName : drawMode === "pixel" ? "픽셀 펜" : drawMode === "eraser" ? "지우개" : "도형";
   const legacyBrushPresetModified =
@@ -327,7 +330,7 @@ export function StudioDrawOptionsBar({
           <div
             data-studio-pixel-pencil-identity="true"
             role="status"
-            aria-label="픽셀 펜, 1픽셀 고정, 무보정, 필압 없음, 안티앨리어싱 없음"
+            aria-label={`픽셀 펜, ${strokeWidth}픽셀, 무보정, 필압 없음, 안티앨리어싱 없음`}
             data-studio-active-tool-summary="pixel"
             className="flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-accent/45 bg-accent-soft/35 px-2.5 text-accent shadow-[inset_0_1px_0_oklch(0.98_0.01_85/0.08)]"
           >
@@ -337,7 +340,7 @@ export function StudioDrawOptionsBar({
             <span className="leading-none">
               <strong className="block text-xs font-extrabold tracking-tight">픽셀 펜</strong>
               <span className="mt-1 block text-xs font-semibold tabular-nums text-fg-3 [word-break:keep-all]">
-                1px 도트 펜 · 번짐 없음
+                {strokeWidth}px 도트 펜 · 번짐 없음
               </span>
             </span>
           </div>
@@ -460,51 +463,47 @@ export function StudioDrawOptionsBar({
 
         <span aria-hidden className="hidden h-5 w-px shrink-0 bg-line sm:block" />
 
-        {!pixelMode ? (
-          <>
-            <SizePreview size={strokeWidth} color={tipColor} opacity={brushOpacity} />
+        <SizePreview size={strokeWidth} color={tipColor} opacity={brushOpacity} />
 
-            <StudioToolHintTarget
-              className="shrink-0"
-              hint={studioToolHintFromLabel(
-                strokeWidthLabel,
-                `현재 ${strokeWidth}px이에요. 슬라이더나 [ · ] 단축키로 ${
-                  drawMode === "shape" ? "새 도형의 윤곽선 굵기" : "획 굵기"
-                }를 조절하며 왼쪽 원에서 실제 상대 크기를 확인할 수 있어요.`,
-                "[  ]",
-                "brush-size"
-              )}
-            >
-              <div
-                data-studio-draw-primary-control="size"
-                data-studio-core-draw-control="size"
-                className="flex shrink-0 items-center gap-1 text-fg-3"
-              >
-                <Circle size={12} strokeWidth={1.75} className="shrink-0 opacity-80" aria-hidden />
-                <span className="sr-only">크기</span>
-                <input
-                  type="range"
-                  min={STUDIO_BRUSH_SIZE_RANGE.min}
-                  max={materialBrush ? MATERIAL_BRUSH_STROKE_WIDTH_RANGE[1] : STUDIO_BRUSH_SIZE_RANGE.max}
-                  value={strokeWidth}
-                  onChange={(e) => onStrokeWidthChange(Number(e.target.value))}
-                  className="studio-range w-16 sm:w-20"
-                  aria-label={strokeWidthLabel}
-                  aria-valuetext={`${strokeWidth}픽셀`}
-                />
-                <StudioPreciseNumberInput
-                  label={`${strokeWidthLabel} 직접 입력`}
-                  value={strokeWidth}
-                  min={STUDIO_BRUSH_SIZE_RANGE.min}
-                  max={materialBrush ? MATERIAL_BRUSH_STROKE_WIDTH_RANGE[1] : STUDIO_BRUSH_SIZE_RANGE.max}
-                  step={1}
-                  suffix="px"
-                  onChange={onStrokeWidthChange}
-                />
-              </div>
-            </StudioToolHintTarget>
-          </>
-        ) : null}
+        <StudioToolHintTarget
+          className="shrink-0"
+          hint={studioToolHintFromLabel(
+            strokeWidthLabel,
+            `현재 ${strokeWidth}px이에요. 슬라이더나 [ · ] 단축키로 ${
+              drawMode === "shape" ? "새 도형의 윤곽선 굵기" : "획 굵기"
+            }를 조절하며 왼쪽 원에서 실제 상대 크기를 확인할 수 있어요.`,
+            "[  ]",
+            "brush-size"
+          )}
+        >
+          <div
+            data-studio-draw-primary-control="size"
+            data-studio-core-draw-control="size"
+            className="flex shrink-0 items-center gap-1 text-fg-3"
+          >
+            <Circle size={12} strokeWidth={1.75} className="shrink-0 opacity-80" aria-hidden />
+            <span className="sr-only">크기</span>
+            <input
+              type="range"
+              min={minWidth}
+              max={maxWidth}
+              value={strokeWidth}
+              onChange={(e) => onStrokeWidthChange(Number(e.target.value))}
+              className="studio-range w-16 sm:w-20"
+              aria-label={strokeWidthLabel}
+              aria-valuetext={`${strokeWidth}픽셀`}
+            />
+            <StudioPreciseNumberInput
+              label={`${strokeWidthLabel} 직접 입력`}
+              value={strokeWidth}
+              min={minWidth}
+              max={maxWidth}
+              step={1}
+              suffix="px"
+              onChange={onStrokeWidthChange}
+            />
+          </div>
+        </StudioToolHintTarget>
 
 
         <StudioToolHintTarget
@@ -512,7 +511,7 @@ export function StudioDrawOptionsBar({
           hint={studioToolHintFromLabel(
             opacityLabel,
             pixelMode
-              ? `현재 ${Math.round(brushOpacity * 100)}%예요. 픽셀 모양은 1px로 유지되고 색 농도만 바뀌어요.`
+              ? `현재 ${Math.round(brushOpacity * 100)}%예요. 펜 굵기는 그대로 두고 색 농도만 바꿔요.`
               : `현재 ${Math.round(brushOpacity * 100)}%예요. 낮추면 획 아래의 색이 비쳐 여러 번 덧칠할수록 농도가 자연스럽게 쌓여요.`,
             undefined,
             "opacity"

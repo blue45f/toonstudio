@@ -58,11 +58,18 @@ describe("폰 펜 창의 획 미리보기와 굵기", () => {
     expect(ghost()).toBeNull();
   });
 
-  it("지우개는 지운 자국으로 그리고, 픽셀 펜에는 굵기 눈금을 두지 않는다", () => {
+  it("지우개는 지운 자국을, 픽셀 펜은 실제 굵기와 격자에 맞는 조절 범위를 보여 준다", () => {
     const view = render(<StudioMobileBrushTuning {...base} drawMode="eraser" />);
     expect(screen.getByRole("img", { name: "지운 자국 · 20px · 50%" })).toBeTruthy();
     view.rerender(<StudioMobileBrushTuning {...base} drawMode="pixel" />);
-    expect(screen.queryByRole("slider", { name: "브러시 굵기 슬라이더" })).toBeNull();
+    const width = screen.getByRole<HTMLInputElement>("slider", { name: "픽셀 펜 굵기 슬라이더" });
+    const number = screen.getByRole<HTMLInputElement>("spinbutton", { name: "픽셀 펜 굵기 숫자" });
+    expect([width.value, width.min, width.max, width.step]).toEqual(["20", "1", "64", "1"]);
+    expect([number.value, number.min, number.max]).toEqual(["20", "1", "64"]);
+    expect(screen.getByRole("img", { name: "획 미리보기 · 20px · 50%" })).toBeTruthy();
+    expect(strokePath()?.getAttribute("stroke-width")).toBe(String(base.strokeWidth * base.viewScale));
+    fireEvent.change(width, { target: { value: "64" } });
+    expect(base.onStrokeWidth).toHaveBeenCalledExactlyOnceWith(64);
     expect(screen.getByRole("slider", { name: "브러시 불투명도 슬라이더" })).toBeTruthy();
   });
 

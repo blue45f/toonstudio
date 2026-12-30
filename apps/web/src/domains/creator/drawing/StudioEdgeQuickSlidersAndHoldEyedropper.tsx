@@ -17,6 +17,7 @@ import {
   type EyedropperLoupeState,
   type StylusHoverCursorProjection,
 } from "./studio-hover-eyedropper-and-assist";
+import { STUDIO_PIXEL_PENCIL_MAX_STROKE_WIDTH } from "../workspace/pixel-pencil";
 import { StudioTouchGestureGuard, type TouchPointerType } from "./studio-touch-gesture-guard";
 import { showStudioLayersInOwnColor } from "../layer/studio-layer-view-color";
 import { studioKonvaRuntime } from "../render/studio-konva-runtime";
@@ -30,6 +31,7 @@ import { cn } from "@/shared/lib/utils";
 
 export interface StudioEdgeQuickSlidersAndHoldEyedropperProps {
   readonly visible: boolean;
+  readonly pixelPen?: boolean;
   readonly strokeWidth: number;
   /** 0.05 ~ 1 */
   readonly brushOpacity: number;
@@ -140,6 +142,7 @@ function sampleCanvasColorAt(host: HTMLElement | null, clientX: number, clientY:
  */
 export function StudioEdgeQuickSlidersAndHoldEyedropper({
   visible,
+  pixelPen = false,
   strokeWidth,
   brushOpacity,
   currentColor,
@@ -399,7 +402,8 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
   if (!visible) return null;
 
   const opacityPercent = Math.round(Math.max(0.05, Math.min(1, brushOpacity)) * 100);
-  const sizeRatio = Math.sqrt(Math.max(0, strokeWidth - 1) / 199);
+  const maxSize = pixelPen ? STUDIO_PIXEL_PENCIL_MAX_STROKE_WIDTH : 200;
+  const sizeRatio = Math.sqrt(Math.max(0, Math.min(maxSize, strokeWidth) - 1) / (maxSize - 1));
 
   const beginEdgeDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
     event.preventDefault();
@@ -431,7 +435,7 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
       setDraggingKind(active.axis);
     }
     if (active.axis === "brush-size") {
-      onStrokeWidthChange(evaluateEdgeQuickSlider({ kind: "brush-size", baseValue: active.baseSize, dragDeltaY: dy, trackHeightPx: 140 }));
+      onStrokeWidthChange(evaluateEdgeQuickSlider({ kind: "brush-size", baseValue: active.baseSize, dragDeltaY: dy, trackHeightPx: 140, maxBrushSize: maxSize }));
     } else {
       // 오른쪽(왼손 배치면 왼쪽, 막대에서 종이 쪽)으로 끌면 진해진다.
       const towardPaper = handedness === "left" ? -dx : dx;
@@ -461,14 +465,14 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
       event.preventDefault();
       const toMax = event.key === "End";
       if (event.shiftKey) onOpacityChange(toMax ? 1 : 0.05);
-      else onStrokeWidthChange(toMax ? 200 : 1);
+      else onStrokeWidthChange(toMax ? maxSize : 1);
       return;
     }
     if (!vertical && !horizontal) return;
     event.preventDefault();
     const increase = event.key === "ArrowUp" || event.key === "ArrowRight";
     if (vertical) {
-      onStrokeWidthChange(evaluateEdgeQuickSlider({ kind: "brush-size", baseValue: strokeWidth, dragDeltaY: increase ? -step : step, trackHeightPx: 140 }));
+      onStrokeWidthChange(evaluateEdgeQuickSlider({ kind: "brush-size", baseValue: strokeWidth, dragDeltaY: increase ? -step : step, trackHeightPx: 140, maxBrushSize: maxSize }));
     } else {
       onOpacityChange(evaluateEdgeQuickSlider({ kind: "brush-opacity", baseValue: brushOpacity, dragDeltaY: increase ? -step : step, trackHeightPx: 140 }));
     }
@@ -496,7 +500,7 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
           aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"
           aria-orientation="vertical"
           aria-valuemin={1}
-          aria-valuemax={200}
+          aria-valuemax={maxSize}
           aria-valuenow={Math.round(strokeWidth)}
           aria-valuetext={valueText}
           data-studio-edge-slider="brush"
