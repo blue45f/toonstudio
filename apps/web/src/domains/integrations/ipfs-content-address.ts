@@ -28,6 +28,8 @@ export const IPFS_SHA2_256_CODE = 0x12;
 const BASE32_LOWER_ALPHABET = "abcdefghijklmnopqrstuvwxyz234567";
 const BASE58_BTC_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 const SHA2_256_DIGEST_LENGTH = 32;
+const MAX_CID_TEXT_LENGTH = 4096;
+const MAX_CID_INPUT_LENGTH = 8192;
 const CID_V0_BYTE_LENGTH = 34; // [0x12, 0x20, ...32 bytes]
 
 const BASE32_DECODE_TABLE = new Int8Array(128).fill(-1);
@@ -177,19 +179,21 @@ export interface ParsedContentCid {
 
 /** "ipfs://<cid>", 앞뒤 공백, 게이트웨이 URL 형태까지 받아 CID 문자열만 뽑는다. */
 export function extractCidText(input: string): string | null {
+  if (input.length > MAX_CID_INPUT_LENGTH) return null;
   const trimmed = input.trim();
   if (!trimmed) return null;
   const withoutScheme = trimmed.replace(/^ipfs:\/\//iu, "");
   const gatewayMatch = /^https?:\/\/[^/]+\/ipfs\/([^/?#]+)/u.exec(withoutScheme);
   if (gatewayMatch?.[1]) {
     try {
-      return decodeURIComponent(gatewayMatch[1]);
+      const cid = decodeURIComponent(gatewayMatch[1]);
+      return cid.length <= MAX_CID_TEXT_LENGTH ? cid : null;
     } catch {
       return null;
     }
   }
   const bare = withoutScheme.split(/[/?#]/u)[0] ?? "";
-  return bare || null;
+  return bare && bare.length <= MAX_CID_TEXT_LENGTH ? bare : null;
 }
 
 interface ParsedContentCidWithDigest extends ParsedContentCid {
@@ -222,9 +226,9 @@ function parseCidInternal(input: string): ParsedContentCidWithDigest | null {
     };
   }
 
-  // CIDv1 (multibase RFC 4648 base32 lower 'b' / upper 'B' — 대소문자 혼용 금지)
+  // CIDv1: Base32('b'/'B') 또는 Base58btc('z') 멀티베이스를 같은 정본으로 정규화한다.
   const prefix = text[0];
-  if (prefix !== "b" && prefix !== "B") return null;
+  if (prefix !== "b" && prefix !== "B" && prefix !== "z") return null;
   const body = text.slice(1);
   if (
     (prefix === "b" && body !== body.toLowerCase())
@@ -232,7 +236,7 @@ function parseCidInternal(input: string): ParsedContentCidWithDigest | null {
   ) {
     return null;
   }
-  const decoded = decodeBase32Lower(body.toLowerCase());
+  const decoded = prefix === "z" ? decodeBase58Btc(body) : decodeBase32Lower(body.toLowerCase());
   if (!decoded || decoded.length < 4) return null;
 
   const version = readUnsignedVarint(decoded, 0);

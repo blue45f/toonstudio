@@ -13,6 +13,8 @@ import {
 // multiformats 공개 테스트 벡터와 같은 값이다 — 빈 바이트와 "hello world"의 raw CID.
 const EMPTY_RAW_CID = "bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku";
 const HELLO_WORLD_RAW_CID = "bafkreifzjut3te2nhyekklss27nh3k72ysco7y32koao5eei66wof36n5e";
+// Multiformats 14.0.8의 CID.toString(base58btc) 공개 hello-world 벡터.
+const HELLO_WORLD_RAW_BASE58_CID = "zb2rhj7crUKTQYRGCRATFaQ6YFLTde2YzdqbbhAASkL9uRDXn";
 // IPFS 공식 문서 예시에 쓰이는 dag-pb 파일 CID.
 const DAG_PB_CID = "bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi";
 
@@ -67,6 +69,23 @@ describe("parseContentCid / extractCidText", () => {
       hashName: "sha2-256",
     });
     expect(parseContentCid(HELLO_WORLD_RAW_CID.toUpperCase())?.cid).toBe(HELLO_WORLD_RAW_CID);
+  });
+
+  it("Base58btc CIDv1을 정본 Base32로 바꾸고 해시도 같은 값으로 검증한다", async () => {
+    expect(parseContentCid(HELLO_WORLD_RAW_BASE58_CID)?.cid).toBe(HELLO_WORLD_RAW_CID);
+    expect(parseContentCid(`ipfs://${HELLO_WORLD_RAW_BASE58_CID}`)?.version).toBe(1);
+    expect(toIpfsUri(HELLO_WORLD_RAW_BASE58_CID)).toBe(`ipfs://${HELLO_WORLD_RAW_CID}`);
+    await expect(verifyContentBytes(encoder.encode("hello world"), HELLO_WORLD_RAW_BASE58_CID)).resolves.toBe("match");
+    await expect(verifyContentBytes(encoder.encode("goodbye"), HELLO_WORLD_RAW_BASE58_CID)).resolves.toBe("mismatch");
+    expect(parseContentCid("zQmY7Yh4UquoXHLPFo2XbhXkhBvFoPwmQUSa92pxnxjQuPU")).toBeNull();
+    expect(parseContentCid(HELLO_WORLD_RAW_BASE58_CID.slice(0, -1) + "0")).toBeNull();
+    expect(parseContentCid("z1" + HELLO_WORLD_RAW_BASE58_CID.slice(1))).toBeNull();
+    expect(parseContentCid("z" + "2".repeat(4096))).toBeNull();
+    expect(parseContentCid("b" + "a".repeat(4096))).toBeNull();
+    expect(extractCidText("https://ipfs.io/" + "a".repeat(8193))).toBeNull();
+    // Base58BTC로 인코딩한 비정규 version varint(0x81,0x00)와 digest-length 불일치.
+    expect(parseContentCid("z27Erb7Ssx")).toBeNull();
+    expect(parseContentCid(HELLO_WORLD_RAW_BASE58_CID.slice(0, -4))).toBeNull();
   });
 
   it("깨진 입력은 null이다", () => {
