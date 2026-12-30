@@ -51,6 +51,16 @@ SUPPLEMENTAL_STUDIO_ASR_ASSET = re.compile(
     r"^whisper-base-tokenizer(?:-config)?-[A-Za-z0-9_-]{8}\.json$"
 )
 
+# 기본 사본이 여전히 상한을 넘는 경우에만, 실제 빌드에서 확인한 Studio 전용
+# 지연 진입점과 체크포인트 비교 Worker를 보조 사본에 둔다(#4748). 공개 페이지,
+# 공용 엔진, VRM 포저 및 가상 공간의 기존 기본 사본 정책은 건드리지 않는다.
+# 파일 이름과 Vite 해시 길이를 정확히 제한하며 두 사본을 함께 풀면 복원된다.
+SUPPLEMENTAL_STUDIO_LAZY_CHUNK = re.compile(
+    r"^(?:StoryBeatStoryAtelierWorkbench|StudioCutProductionDialog|StudioHybridDccDialog|"
+    r"studio-bg3d-precision-tools|revision-compare\.worker)-[A-Za-z0-9_-]{8}\.js$"
+)
+
+
 # /create의 분위기 선택에서 표시하는 기본 그림과 대체 그림이다.
 CREATE_MOOD_SPRITES = (
     "beginner-1-story.webp", "tool-bubble-sfx.webp",
@@ -184,6 +194,13 @@ def package_preview(root: Path, output: Path, *, supplement: Path | None = None)
             if path.parent == root / "assets" and SUPPLEMENTAL_STUDIO_ASR_ASSET.fullmatch(path.name)
         }
         optional.update(supplemental_asr_assets)
+    supplemental_studio_lazy: set[Path] = set()
+    if supplement is not None and preview_size(files - optional) > MAX_PREVIEW_BYTES:
+        supplemental_studio_lazy = {
+            path for path in files
+            if path.parent == root / "assets" and SUPPLEMENTAL_STUDIO_LAZY_CHUNK.fullmatch(path.name)
+        }
+        optional.update(supplemental_studio_lazy)
     primary = files - optional
     total = preview_size(primary)
     supplemental_total = preview_size(optional)
@@ -195,12 +212,15 @@ def package_preview(root: Path, output: Path, *, supplement: Path | None = None)
         result["supplementalLocaleFiles"] = len(supplemental_locales)
         result["supplementalSceneFiles"] = len(supplemental_scenes)
         result["supplementalCatalogFiles"] = len(supplemental_catalog)
+        result["supplementalStudioLazyFiles"] = len(supplemental_studio_lazy)
         if supplemental_scenes:
             result["restore"] = "Extract both archives into the same directory for all preview languages and wide scene pictures."
         elif supplemental_locales:
             result["restore"] = "Extract both archives into the same directory for all preview languages."
         if supplemental_catalog:
             result["restore"] = result.get("restore", "Extract both archives into the same directory.") + " The full offline catalog and detail corpus also require both archives; the primary archive retains the home, tags and first-shard fallback."
+        if supplemental_studio_lazy:
+            result["restore"] = result.get("restore", "Extract both archives into the same directory.") + " The deferred Studio workbenches and revision comparison worker also require both archives."
     print(json.dumps(result))
     if max(total, supplemental_total) > MAX_PREVIEW_BYTES:
         raise SystemExit("QA preview exceeds 250 MB; inspect selection rather than upload an unbounded asset library")
