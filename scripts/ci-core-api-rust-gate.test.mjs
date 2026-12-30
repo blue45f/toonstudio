@@ -160,3 +160,15 @@ test("actual execution lists the integration binary and runs the complete lib/in
     }
   });
 });
+
+// Furniture PNG re-encoding calls an installed executable on each native runtime target.
+// A CI runner having ffmpeg is not proof that the runtime image does.
+test("Core API runtime images include the furniture image codec executable", () => {
+  const docker = readFileSync(new URL("../deploy/core-api/Dockerfile", import.meta.url), "utf8");
+  for (const name of ["rust-standalone-runtime", "rust-pg17-runtime", "runtime"]) {
+    const section = docker.split(/^FROM /mu).find(part => part.split("\n", 1)[0].endsWith(` AS ${name}`));
+    assert.ok(section, `Missing runtime stage: ${name}`);
+    assert.match(section, /apt-get install -y --no-install-recommends[^\n]*\bffmpeg\b/u);
+    assert.match(section, /&& ffmpeg -version >\/dev\/null/u);
+  }
+});
