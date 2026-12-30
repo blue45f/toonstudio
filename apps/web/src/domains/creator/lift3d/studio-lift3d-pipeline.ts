@@ -452,6 +452,7 @@ export interface StudioLift3dExportOptions {
   readonly texture?: StudioLift3dTexture | null;
   /** 원화를 조명 없이 그대로 보여줄지. 웹툰 원화는 대개 켜 두는 편이 원본에 가깝다. */
   readonly unlit?: boolean;
+  readonly mirrorX?: boolean;
 }
 
 /** 리프트 + GLB 인코딩을 한 번에. UI 의 "3D 로 변환" 버튼이 부르는 진입점이다. */
@@ -471,6 +472,7 @@ export function liftStudioImageTo3dGlb(
     alphaCutoff: request.subject === "prop" && lifted.value.geometry.mode === "inflate" && lifted.value.mask.mode === "alpha"
       ? clampStudioLift3dUnit(request.alphaThreshold ?? STUDIO_LIFT3D_DEFAULT_ALPHA_THRESHOLD) : undefined,
     unlit: options.unlit,
+    mirrorX: request.subject === "prop" && options.mirrorX,
   });
   if (!encoded.ok) return encoded;
   return studioLift3dSuccess(

@@ -11,6 +11,11 @@ const runtime = vi.hoisted(() => ({
   encode: vi.fn(),
   output: vi.fn(),
   move: vi.fn(),
+  rotate: vi.fn(),
+  translate: vi.fn(),
+  rect: vi.fn(),
+  panelFill: vi.fn(),
+  eraseEdge: vi.fn(),
   scale: vi.fn(),
   buffers: [] as HTMLCanvasElement[],
 }));
@@ -36,9 +41,10 @@ vi.mock("../canvas/studio-canvas-image-io", () => ({
     canvas.height = height;
     runtime.buffers.push(canvas);
     const ctx = {
-      putImageData: vi.fn(), drawImage: runtime.output, scale: runtime.scale, translate: vi.fn(),
-      rotate: vi.fn(), beginPath: vi.fn(), moveTo: runtime.move, lineTo: vi.fn(), closePath: vi.fn(),
-      save: vi.fn(), restore: vi.fn(), clearRect: vi.fn(), fill: vi.fn(), fillRect: vi.fn(), getImageData: () => {
+      putImageData: runtime.eraseEdge, drawImage: runtime.output, scale: runtime.scale, translate: runtime.translate,
+      rotate: runtime.rotate, rect: runtime.rect, globalCompositeOperation: "source-over", beginPath: vi.fn(), moveTo: runtime.move, lineTo: vi.fn(), closePath: vi.fn(),
+      save: vi.fn(), restore: vi.fn(), clearRect: vi.fn(),
+      fill() { runtime.panelFill(this.globalCompositeOperation); }, fillRect: vi.fn(), getImageData: () => {
         const data = new Uint8ClampedArray(width * height * 4);
         data[3] = 255;
         data[(width + 2) * 4 + 3] = 72;
@@ -171,6 +177,44 @@ describe("원고 선택에서 입체 소품용 그림 준비", () => {
     expect(runtime.output).toHaveBeenCalledWith(runtime.buffers[1], 0, 0);
     expect(runtime.scale).toHaveBeenCalledWith(-1, 1);
     expect(original).toEqual({ ...image, flipped: true });
+    expect(runtime.buffers.every((canvas) => !canvas.width && !canvas.height)).toBe(true);
+  });
+
+  it.each([true, false])("선택을 반전해도 컷 바깥은 읽지 않는다 (명시 연결 %s)", async explicit => {
+    vi.stubGlobal("ImageData", class {});
+    const cut: El = { type: "frame", id: "cut", x: 3, y: 2, width: 4, height: 4 };
+    const original = { ...image, frameClipId: explicit ? cut.id : undefined };
+    runtime.snapshot.mockResolvedValueOnce({
+      ok: true, source: { width: 8, height: 6, bytes: new Uint8Array(192).fill(255) },
+    });
+    runtime.encode.mockResolvedValueOnce("data:image/png;base64,AQ==");
+    const pixels = { ...selectAllPixels(), featherPx: 1 };
+    expect((await read({ elements: [original, cut], pixels })).ok).toBe(true);
+    expect(runtime.rect).toHaveBeenCalledWith(3, 2, 4, 4);
+    expect(runtime.translate).toHaveBeenCalledWith(-2, -3);
+    expect(runtime.scale).toHaveBeenCalledWith(2, 2);
+    expect(runtime.panelFill).toHaveBeenCalledWith("source-over");
+    expect(runtime.eraseEdge.mock.calls.at(-1)?.[0].data[(8 + 2) * 4 + 3]).toBe(0);
+    expect(runtime.panelFill.mock.invocationCallOrder.at(-1)).toBeLessThan(runtime.encode.mock.invocationCallOrder[0] ?? -1);
+  });
+
+  it("다각형 컷은 문서 좌표에서 원본 픽셀로 역회전·반전하고 잘못된 경로는 전송하지 않는다", async () => {
+    vi.stubGlobal("ImageData", class {});
+    const cut: El = { type: "frame", id: "panel", x: 3, y: 2, width: 4, height: 4, points: [0, 1, 4, 0, 2, 3] };
+    const original = { ...image, frameClipId: cut.id, rotation: 90, flipped: true, flippedY: true };
+    const pixels = selectAllPixels();
+    const source = { width: 8, height: 6, bytes: new Uint8Array(192).fill(255) };
+    runtime.snapshot.mockResolvedValueOnce({ ok: true, source }).mockResolvedValueOnce({ ok: true, source });
+    runtime.encode.mockResolvedValueOnce("data:image/png;base64,AQ==");
+    expect((await read({ elements: [cut, original], pixels })).ok).toBe(true);
+    expect(runtime.move).toHaveBeenCalledWith(3, 3);
+    expect(runtime.rotate).toHaveBeenCalledWith(-Math.PI / 2);
+    expect(runtime.translate).toHaveBeenCalledWith(8, 6);
+    expect(runtime.scale).toHaveBeenCalledWith(-2, -2);
+    expect(runtime.panelFill).toHaveBeenCalledWith("source-over");
+    expect(runtime.eraseEdge.mock.calls.at(-1)?.[0].data[(8 + 2) * 4 + 3]).toBe(0);
+    expect((await read({ elements: [{ ...cut, points: [0, 0, 1] }, original], pixels })).ok).toBe(false);
+    expect(runtime.encode).toHaveBeenCalledTimes(1);
     expect(runtime.buffers.every((canvas) => !canvas.width && !canvas.height)).toBe(true);
   });
 

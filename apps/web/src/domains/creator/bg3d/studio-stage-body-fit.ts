@@ -82,7 +82,8 @@ function planBody(h: Host, request: StageBodyFitRequest) {
     || live.primitives.some(item => item.parentId === id)
     || live.customModels.some(item => item.parentId === id && !item.handGrip)) return null;
   const read = (key: string) => readStudioBg3dModelCacheEntry(cache, key, h.backend);
-  const attachments = h.attachmentByStorageModelIdRef?.current;
+  if (h.editingHost && h.editingHost.physicsRuntimeSourceRef.current !== live) return null;
+  const attachments = h.editingHost?.attachmentByStorageModelIdRef?.current ?? h.attachmentByStorageModelIdRef?.current;
   const source = read(actorModelId);
   if (attachments && attachments.get(actorModelId)?.hash !== source?.record.contentHash) return null;
   if (!source?.root || source.root.parent || source.record.id !== actorModelId || !stageWebtoonActorForHash(source.record.contentHash)) return null;

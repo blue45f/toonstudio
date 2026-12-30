@@ -1,11 +1,24 @@
 import type { VRM } from "@pixiv/three-vrm";
 import { Matrix3, Mesh, Plane, SkinnedMesh, Vector3, type Object3D } from "three";
 
+import { sameStageHeldArtwork } from "../contracts/studio-shared-3d-actor-hands";
+import type { StudioShared3dHeldArtwork } from "../contracts/studio-shared-3d-stage-collection-normalize";
 import { readStagePortraitRig } from "./studio-bg3d-portrait-framing";
 import { visitStudioBg3dDrawnVertices } from "./studio-bg3d-vrm-sole";
 
 type Detail = "headshot" | "leftHand" | "rightHand";
 type Rig = Pick<VRM["humanoid"], "getRawBoneNode"> & Partial<Pick<VRM["humanoid"], "getNormalizedBoneNode">>;
+
+type HeldView = StudioShared3dHeldArtwork & { readonly mesh: Mesh; readonly isCurrent: () => boolean };
+const heldViews = new WeakMap<Object3D, HeldView>();
+
+/** 소품은 VRM과 같은 부모 아래 그린다. 같은 배우를 다시 연 뒤 지난 표시의 해제가 늦어져도 새 표시를 지우지 않는다. */
+export function registerStageVrmHeldView(root: Object3D, view: HeldView) {
+  heldViews.set(root, view);
+  return () => {
+    if (heldViews.get(root) === view) heldViews.delete(root);
+  };
+}
 
 function detailRegion(rig: Rig, shot: Detail) {
   const raw = rig.getRawBoneNode(shot === "headshot" ? "head" : shot);
@@ -62,20 +75,17 @@ export function measureStageVrmDetail(
   shot: "figure" | Detail,
   include: (vertex: Vector3) => void,
   rendered: (mesh: Mesh) => boolean,
-): "joint" | "hidden" | "unavailable" | null {
+  held?: StudioShared3dHeldArtwork | null,
+): "joint" | "hidden" | "unavailable" | "loading" | null {
   const rig = readStagePortraitRig(root);
   if (!rig) return "unavailable";
   const region = shot === "figure" ? undefined : detailRegion(rig, shot);
   if (region === null) return "joint";
 
-  let measured = false, invalid = false;
+  let invalid = false;
   const point = new Vector3();
-  root.traverseVisible(mesh => {
-    if (invalid || !(mesh instanceof Mesh) || !rendered(mesh)) return;
-    const skin = mesh instanceof SkinnedMesh;
-    if (region && !skin && !region.family.has(mesh)) return;
-    const selected = skin ? skinRegion(mesh, region?.family) : undefined;
-    if (selected === null) { invalid = true; return; }
+  function measure(mesh: Mesh, selected?: NonNullable<ReturnType<typeof skinRegion>>) {
+    let measured = false;
     visitStudioBg3dDrawnVertices(mesh, vertex => {
       if (invalid) return;
       const belongs = selected?.(vertex);
@@ -87,6 +97,28 @@ export function measureStageVrmDetail(
       include(point);
       measured = true;
     });
+    return measured;
+  }
+
+  let actor = false;
+  root.traverseVisible(mesh => {
+    if (invalid || !(mesh instanceof Mesh) || !rendered(mesh)) return;
+    const skin = mesh instanceof SkinnedMesh;
+    if (region && !skin && !region.family.has(mesh)) return;
+    const selected = skin ? skinRegion(mesh, region?.family) : undefined;
+    if (selected === null) { invalid = true; return; }
+    if (measure(mesh, selected)) actor = true;
   });
+  if (invalid) return "unavailable";
+  if (!actor) return "hidden";
+  if (!held || (shot !== "figure" && shot !== held.side + "Hand")) return null;
+
+  // 부모를 순회하면 다른 배우나 선택 도우미까지 담긴다. 확인을 마친 해당 손의 표시만 더한다.
+  const view = heldViews.get(root);
+  if (!view || !sameStageHeldArtwork(view, held)) return "loading";
+  if (!root.parent || view.mesh.parent !== root.parent || !view.isCurrent()) return "unavailable";
+  if (!view.mesh.visible || !rendered(view.mesh)) return "hidden";
+  view.mesh.updateWorldMatrix(true, false);
+  const measured = measure(view.mesh);
   return invalid ? "unavailable" : measured ? null : "hidden";
 }

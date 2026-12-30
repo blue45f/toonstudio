@@ -3,7 +3,7 @@ import { useId, useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import type { Studio3dDeviceProfile } from "../import-safety/studio-3d-upload-limit-policy";
-import { StudioModelOrientationPreview } from "./StudioModelOrientationPreview";
+import { StudioModelOrientationPreview, type StudioModelPreviewSource } from "./StudioModelOrientationPreview";
 import type { StudioModelSizeHint } from "./studio-model-size-hint";
 import {
   MAX_MODEL_HEIGHT_CM, type ModelTurnDegrees, modelHeightFloorCm, rotateModelQuarterTurn,
@@ -21,7 +21,7 @@ export interface GeneratedModelPlacement {
 /** 모델의 위아래 경계를 실제 높이에 맞추고 무대 바닥에 놓을 기준을 선택한다. */
 export function StudioAi3dModelPlacement({ disabled, onPlace, label, initialRole = "prop", localSource }: {
   readonly localSource?: {
-    readonly file: File;
+    readonly file: StudioModelPreviewSource;
     readonly profile: Studio3dDeviceProfile;
     readonly hint?: StudioModelSizeHint | undefined;
   };

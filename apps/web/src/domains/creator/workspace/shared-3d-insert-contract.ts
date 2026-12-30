@@ -35,6 +35,8 @@ export interface StudioBg3dSharedStageInsertProjection {
     readonly stagePlacements: readonly {
       readonly elementId: string;
       readonly expectedRuntimeKey: string;
+      /** null이면 손에서 놓는다. 생략한 배치 갱신은 같은 원본의 장면 소품을 유지한다. */
+      readonly heldArtwork?: import("../contracts/studio-shared-3d-stage-collection-normalize").StudioShared3dHeldArtwork | null;
       readonly transform: {
         readonly position: readonly [number, number, number];
         readonly rotationY: number;

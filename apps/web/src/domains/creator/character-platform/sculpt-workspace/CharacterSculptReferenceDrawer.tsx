@@ -1,22 +1,14 @@
 /**
- * Character Shaper — reference drawer: 참고 이미지 AI 추천 · 사진 포즈 · 웹캠.
- *
- * Everything here runs on the device. The AI recommendation panel is the existing MediaPipe
- * image-embedder surface (it only ranks presets — it never edits the avatar by itself), the photo
- * tab is the existing landmark scanner, and the webcam tab drives the host's own tracking session
- * behind an explicit consent step. The palette block decodes the dropped image locally (≤ 96 px)
- * and proposes hair / iris / top colors that the creator applies one at a time.
- *
- * While this drawer shows the recommendation tab it puts the host on its Avatar Forge surface —
- * the runtime gates the catalogue load and the preview/apply calls on that surface being active —
- * and restores the previous tab when the drawer closes.
+ * 참고 도구는 파일 또는 사용을 확인한 원고 선택에서 팔레트와 조합을 기기 안에서 추천한다.
+ * 사용자가 따로 요청한 경우에만 같은 그림을 사진 포즈로 넘긴다. 웹캠은 별도 동의를 받는다.
+ * 추천 탭에서는 기존 Avatar Forge의 카탈로그와 미리보기를 활성화하고 닫을 때 이전 탭을 복원한다.
  */
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { StudioVrmWebcamDetectionStatus } from "../../vrm/StudioVrmWebcamDetectionStatus";
 import { StudioVrmWebcamFreezeButton } from "../../vrm/StudioVrmWebcamFreezeButton";
 import { useStudioVrmWebcamOwner } from "../../vrm/use-studio-vrm-webcam-session";
 import { ImagePlus, Info, LoaderCircle, PersonStanding, TriangleAlert, Video, VideoOff, X } from "lucide-react";
-import { Suspense, lazy, useEffect, useId, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 import { STUDIO_FOCUS_RING } from "../../studio-panel-ui";
 import {
@@ -32,6 +24,7 @@ import { extractCharacterReferencePalette } from "./character-sculpt-palette-ext
 import { recommendReferencePresetCombination } from "./character-sculpt-reference-recommend";
 import { CharacterReferenceCombination } from "./CharacterReferenceCombination";
 import { CharacterReferenceColors } from "./CharacterReferenceColors";
+import { useCharacterReferenceArtwork } from "./useCharacterReferenceArtwork";
 import { shouldSyncGradePoseAfterPhotoApply } from "./character-sculpt-grade-photo-sync";
 import { ToggleRow } from "./CharacterDrawerToggleRow";
 
@@ -94,11 +87,12 @@ interface RecommendState {
 
 const IDLE_RECOMMEND: RecommendState = { status: "idle", result: null };
 
-/** Decodes to a bounded ImageData on the main thread; the bitmap is released either way. */
-async function decodeReferenceImageData(file: File): Promise<ImageData | null> {
+/** 디코딩 중 원고나 권리가 바뀌면 픽셀은 읽지 않고 비트맵만 닫는다. */
+async function decodeReferenceImageData(file: File, current: () => boolean): Promise<ImageData | null> {
   if (typeof createImageBitmap !== "function" || typeof document === "undefined") return null;
   const bitmap = await createImageBitmap(file);
   try {
+    if (!current()) return null;
     const longest = Math.max(bitmap.width, bitmap.height);
     const scale = longest > PALETTE_MAX_EDGE ? PALETTE_MAX_EDGE / longest : 1;
     const width = Math.max(1, Math.round(bitmap.width * scale));
@@ -120,7 +114,7 @@ export function CharacterShaperReferenceDrawer({
   binding,
   mode,
   onModeChange: changeMode,
-  onClose,
+  onClose: closeDrawer,
 }: CharacterShaperReferenceDrawerProps) {
   const t = useT();
   useStudioVrmWebcamOwner(mode === "webcam" ? h.vrm : null, h.setWebcamActive, h.setShowConsent);
@@ -142,12 +136,30 @@ export function CharacterShaperReferenceDrawer({
   const [dragActive, setDragActive] = useState(false);
   const [recommend, setRecommend] = useState<RecommendState>(IDLE_RECOMMEND);
   const [gradeImage, setGradeImage] = useState<{ width: number; height: number; rgba: Uint8ClampedArray } | null>(null);
+  const photoSource = useRef<File | null>(null);
+  const artwork = useCharacterReferenceArtwork({ h, binding, mode }, () => {
+    requestRef.current += 1;
+    photoSource.current = null;
+    setPhotoHandoff(null);
+    setPickedImage(null);
+    setGradeImage(null);
+    setRecommend(IDLE_RECOMMEND);
+    setPalette(IDLE_PALETTE);
+    setSelectedColor(null);
+    setApplied(null);
+  });
+  const onClose = () => { artwork.clear(); closeDrawer(); };
+  const previousMode = useRef(mode);
+  useLayoutEffect(() => {
+    if (previousMode.current === "photo" && mode !== "photo") setPhotoHandoff(null);
+    previousMode.current = mode;
+  }, [mode]);
 
   useEffect(() => {
     hostRef.current = h;
   });
 
-  useEffect(() => () => {
+  useLayoutEffect(() => () => {
     requestRef.current += 1;
   }, []);
 
@@ -161,10 +173,12 @@ export function CharacterShaperReferenceDrawer({
   // deferred by a task to run after the shell's own effect.
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      tabRefs.current.get(mode)?.focus({ preventScroll: true });
+      if (!document.getElementById(tabsId + "-panel")?.contains(document.activeElement)) {
+        tabRefs.current.get(mode)?.focus({ preventScroll: true });
+      }
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [mode]);
+  }, [mode, tabsId]);
 
   // The runtime only loads the recommendation catalogue (and accepts preview/apply) while the
   // Avatar Forge surface is active, so claim it for as long as this tab is open.
@@ -183,15 +197,14 @@ export function CharacterShaperReferenceDrawer({
     };
   }, [mode]);
 
-  const readFile = (file: File) => {
+  const readFile = (file: File, valid?: () => boolean) => {
     // 거절되는 파일도 이전 비동기 읽기를 무효화해야 이전 이미지가 다시 적용되지 않는다.
+    if (!(valid ?? artwork.sameSession)()) return;
+    if (!valid) artwork.clear();
     const request = requestRef.current + 1;
     requestRef.current = request;
-    setGradeImage(null);
-    setRecommend(IDLE_RECOMMEND);
+    const current = () => requestRef.current === request && (valid ?? artwork.sameSession)();
     setPhotoHandoff(null);
-    setSelectedColor(null);
-    setApplied(null);
     if (!file.type.startsWith("image/")) {
       setPickedImage(null);
       setPalette({ status: "error", palette: null, fileName: file.name, message: frozenStatus3Text("studio.frozenStatus3.refDrawer.imageOnlyAllowed", "이미지 파일만 읽을 수 있어요.") });
@@ -206,8 +219,8 @@ export function CharacterShaperReferenceDrawer({
     setPalette({ status: "reading", palette: null, fileName: file.name, message: null });
     void (async () => {
       try {
-        const image = await decodeReferenceImageData(file);
-        if (requestRef.current !== request) return;
+        const image = await decodeReferenceImageData(file, current);
+        if (!current()) return;
         if (!image) {
           setGradeImage(null);
           setPalette({ status: "error", palette: null, fileName: file.name, message: frozenStatus3Text("studio.frozenStatus3.refDrawer.imageUnreadableHere", "이 브라우저에서는 이미지를 읽을 수 없어요.") });
@@ -221,14 +234,14 @@ export function CharacterShaperReferenceDrawer({
         // 그대로 쓰며, 기기 안에서만 계산한다 (서버 전송·유료 AI 없음).
         setRecommend({ status: "analyzing", result: null });
         await Promise.resolve();
-        if (requestRef.current !== request) return;
+        if (!current()) return;
         const combination = recommendReferencePresetCombination(
           { width: image.width, height: image.height, data: image.data },
           { hairColor: extracted.hair },
         );
         setRecommend({ status: "ready", result: combination });
       } catch {
-        if (requestRef.current !== request) return;
+        if (!current()) return;
         setGradeImage(null);
         setRecommend(IDLE_RECOMMEND);
         setPalette({ status: "error", palette: null, fileName: file.name, message: frozenStatus3Text("studio.frozenStatus3.refDrawer.imageReadFailed", "이미지를 읽지 못했어요. 다른 파일로 다시 시도해 주세요.") });
@@ -290,18 +303,18 @@ export function CharacterShaperReferenceDrawer({
     : null);
 
   const retryRecommendation = () => {
-    if (!gradeImage) return;
+    if (!gradeImage || !artwork.current()) return;
     const request = requestRef.current;
     setRecommend({ status: "analyzing", result: null });
     void Promise.resolve().then(() => {
-      if (requestRef.current !== request) return;
+      if (requestRef.current !== request || !artwork.current()) return;
       const combination = recommendReferencePresetCombination(
         { width: gradeImage.width, height: gradeImage.height, data: gradeImage.rgba },
         { hairColor: palette.palette?.hair ?? null },
       );
       setRecommend({ status: "ready", result: combination });
     }).catch(() => {
-      if (requestRef.current !== request) return;
+      if (requestRef.current !== request || !artwork.current()) return;
       const reason = bt("설정화를 분석하지 못했어요. 다른 이미지를 선택해 주세요.", "Could not analyze this character sheet. Try a different image.");
       setRecommend({ status: "ready", result: { ok: false, reason } });
     });
@@ -329,6 +342,7 @@ export function CharacterShaperReferenceDrawer({
         </p>
         <button
           type="button"
+          ref={artwork.fileTrigger}
           className={cn(BUTTON, "mt-2")}
           aria-describedby={palette.status === "error" ? `${tabsId}-image-error` : undefined}
           onClick={() => fileInputRef.current?.click()}
@@ -337,6 +351,7 @@ export function CharacterShaperReferenceDrawer({
           {palette.status === "error" ? t("studio.character.reference.chooseAnotherImage", "다른 이미지 고르기") : "이미지 고르기"}
         </button>
         <input
+          key={artwork.sessionKey}
           ref={fileInputRef}
           type="file"
           accept="image/*"
@@ -348,6 +363,7 @@ export function CharacterShaperReferenceDrawer({
             event.currentTarget.value = "";
           }}
         />
+        {artwork.controls(file => readFile(file, artwork.current))}
         {palette.fileName ? (
           <p className="mt-1.5 truncate text-xs text-fg-3" title={palette.fileName}>
             {palette.fileName}
@@ -365,7 +381,9 @@ export function CharacterShaperReferenceDrawer({
           </p>
         ) : null}
         {palette.status === "error" && pickedImage ? (
-          <button type="button" className={cn(BUTTON, "mt-2 w-full")} onClick={() => readFile(pickedImage)}>
+          <button type="button" className={cn(BUTTON, "mt-2 w-full")} onClick={() => {
+            if (artwork.current()) readFile(pickedImage, artwork.current);
+          }}>
             {t("studio.character.reference.retryImage", "이 이미지 다시 읽기")}
           </button>
         ) : null}
@@ -374,6 +392,8 @@ export function CharacterShaperReferenceDrawer({
             type="button"
             className={cn(BUTTON, "mt-2 w-full")}
             onClick={() => {
+              if (!artwork.current()) return;
+              photoSource.current = pickedImage;
               handoffTokenRef.current += 1;
               setPhotoHandoff({ file: pickedImage, token: handoffTokenRef.current });
               changeMode("photo");
@@ -385,101 +405,104 @@ export function CharacterShaperReferenceDrawer({
         ) : null}
       </div>
 
-      {palette.status === "ready" && palette.palette ? (
-        <CharacterReferenceColors
-          binding={binding}
-          palette={palette.palette}
-          activeSwatch={activeSwatch}
-          onSelect={setSelectedColor}
-          applied={applied}
-          onApplied={setApplied}
-          blockedReason={editingBlocked}
-          garment={h.wardrobeState?.outer ? "outer" : h.wardrobeState?.top ? "top" : null}
-        />
-      ) : null}
+      {pickedImage && <div className="min-w-0 space-y-3" onClickCapture={event => {
+        if (!artwork.current()) { event.preventDefault(); event.stopPropagation(); }
+      }}>
+        {palette.status === "ready" && palette.palette ? (
+          <CharacterReferenceColors
+            binding={binding}
+            palette={palette.palette}
+            activeSwatch={activeSwatch}
+            onSelect={setSelectedColor}
+            applied={applied}
+            onApplied={setApplied}
+            blockedReason={editingBlocked}
+            garment={h.wardrobeState?.outer ? "outer" : h.wardrobeState?.top ? "top" : null}
+          />
+        ) : null}
 
-      {gradeImage ? (
-        <button
-          type="button"
-          className={cn(PRIMARY_BUTTON, "w-full")}
-          disabled={editingBlocked !== null || !binding.applyGradeRecommend}
-          onClick={() => {
-            if (editingBlocked !== null) return;
-            const result = binding.applyGradeRecommend?.(gradeImage);
-            if (result?.ok) setApplied(frozenStatus3Text("studio.frozenStatus3.refDrawer.gradePresetApplied", "참고 이미지 프리셋 추천을 적용했어요."));
-            else if (result?.reason) setApplied(result.reason);
-          }}
-        >
-          참고 실루엣으로 프리셋 추천 적용
-        </button>
-      ) : null}
+        {gradeImage ? (
+          <button
+            type="button"
+            className={cn(PRIMARY_BUTTON, "w-full")}
+            disabled={editingBlocked !== null || !binding.applyGradeRecommend}
+            onClick={() => {
+              if (editingBlocked !== null) return;
+              const result = binding.applyGradeRecommend?.(gradeImage);
+              if (result?.ok) setApplied(frozenStatus3Text("studio.frozenStatus3.refDrawer.gradePresetApplied", "참고 이미지 프리셋 추천을 적용했어요."));
+              else if (result?.reason) setApplied(result.reason);
+            }}
+          >
+            참고 실루엣으로 프리셋 추천 적용
+          </button>
+        ) : null}
 
-      {recommend.status !== "idle" ? (
-        <section
-          aria-label={t("studio.character.reference.comboSection", "2D 설정화 프리셋 조합 추천")}
-          data-character-reference-combo={recommend.status}
-          className="min-w-0 rounded-2xl border border-line bg-card/60 p-3 [overflow-wrap:anywhere] [word-break:keep-all]"
-        >
-          <h3 className="text-xs font-bold text-fg">
-            {t("studio.character.reference.comboTitle", "2D 설정화 AI 프리셋 추천")}
-          </h3>
-          <p className="mt-1 text-xs leading-relaxed text-fg-3">
-            {t(
-              "studio.character.reference.comboNote",
-              "기기 안에서 실루엣과 색을 분석해 체형, 헤어, 의상 프리셋을 골라요. 서버로 보내지 않아요.",
-            )}
-          </p>
-
-          {recommend.status === "analyzing" ? (
-            <p role="status" className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-accent">
-              <LoaderCircle size={12} aria-hidden className="animate-spin motion-reduce:animate-none" />
-              {t("studio.character.reference.comboAnalyzing", "설정화를 분석하는 중")}
+        {recommend.status !== "idle" ? (
+          <section
+            aria-label={t("studio.character.reference.comboSection", "2D 설정화 프리셋 조합 추천")}
+            data-character-reference-combo={recommend.status}
+            className="min-w-0 rounded-2xl border border-line bg-card/60 p-3 [overflow-wrap:anywhere] [word-break:keep-all]"
+          >
+            <h3 className="text-xs font-bold text-fg">
+              {t("studio.character.reference.comboTitle", "2D 설정화 AI 프리셋 추천")}
+            </h3>
+            <p className="mt-1 text-xs leading-relaxed text-fg-3">
+              {t(
+                "studio.character.reference.comboNote",
+                "기기 안에서 실루엣과 색을 분석해 체형, 헤어, 의상 프리셋을 골라요. 서버로 보내지 않아요.",
+              )}
             </p>
-          ) : null}
 
-          {comboResult?.ok ? (
-            <CharacterReferenceCombination
-              key={binding.profile.modelId}
-              binding={binding}
-              blockedReason={blockedReason}
-              result={comboResult}
-              applyOneLabel={t("studio.character.reference.comboApplyOne", "이 프리셋 적용")}
-              applyAllLabel={t("studio.character.reference.comboApplyAll", "조합 전체 적용")}
-              browseLabel={t("studio.character.reference.browseManually", "프리셋 직접 고르기")}
-              onClose={onClose}
-            />
-          ) : null}
-
-          {comboResult && !comboResult.ok ? (
-            <>
-              <p role="alert" className="mt-2 text-xs leading-relaxed font-semibold text-bad">
-                {comboResult.reason}
+            {recommend.status === "analyzing" ? (
+              <p role="status" className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-accent">
+                <LoaderCircle size={12} aria-hidden className="animate-spin motion-reduce:animate-none" />
+                {t("studio.character.reference.comboAnalyzing", "설정화를 분석하는 중")}
               </p>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                <button
-                  type="button"
-                  className={BUTTON}
-                  disabled={!gradeImage}
-                  onClick={retryRecommendation}
-                >
-                  {t("studio.character.reference.comboRetry", "다시 분석")}
-                </button>
-                <button type="button" className={BUTTON} onClick={onClose}>
-                  {t("studio.character.reference.browseManually", "프리셋 직접 고르기")}
-                </button>
-              </div>
-            </>
-          ) : null}
-        </section>
-      ) : null}
+            ) : null}
 
-      {pickedImage ? (
+            {comboResult?.ok ? (
+              <CharacterReferenceCombination
+                key={binding.profile.modelId}
+                binding={binding}
+                blockedReason={blockedReason}
+                result={comboResult}
+                applyOneLabel={t("studio.character.reference.comboApplyOne", "이 프리셋 적용")}
+                applyAllLabel={t("studio.character.reference.comboApplyAll", "조합 전체 적용")}
+                browseLabel={t("studio.character.reference.browseManually", "프리셋 직접 고르기")}
+                onClose={onClose}
+              />
+            ) : null}
+
+            {comboResult && !comboResult.ok ? (
+              <>
+                <p role="alert" className="mt-2 text-xs leading-relaxed font-semibold text-bad">
+                  {comboResult.reason}
+                </p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    className={BUTTON}
+                    disabled={!gradeImage}
+                    onClick={retryRecommendation}
+                  >
+                    {t("studio.character.reference.comboRetry", "다시 분석")}
+                  </button>
+                  <button type="button" className={BUTTON} onClick={onClose}>
+                    {t("studio.character.reference.browseManually", "프리셋 직접 고르기")}
+                  </button>
+                </div>
+              </>
+            ) : null}
+          </section>
+        ) : null}
+
         <Suspense fallback={null}>
           <CharacterFaceMatchSection file={pickedImage} binding={binding} />
         </Suspense>
-      ) : null}
+      </div>}
 
       <StudioVrmAvatarReferenceRecommendationsPanel
+        key={artwork.sessionKey}
         catalogue={catalogue?.catalogue ?? null}
         catalogueStatus={catalogue?.status ?? "idle"}
         catalogueUnavailableReason={
@@ -511,14 +534,21 @@ export function CharacterShaperReferenceDrawer({
   /* ---------------------------------------------------------------------- */
 
   const photoPanel = (
-    <div className="space-y-3">
+    <div className="space-y-3" onChangeCapture={event => {
+      const input = event.target;
+      if (input instanceof HTMLInputElement && input.type === "file" && input.files?.length) photoSource.current = null;
+    }}>
+      {artwork.notice}
       <StudioVrmPhotoPoseScanner
+        key={artwork.sessionKey + ":" + (photoHandoff?.token ?? 0)}
         disabled={!h.vrm || binding.busyReason !== null}
         handoff={photoHandoff}
         onApply={(payload: StudioVrmPhotoPoseApplyPayload) => {
+          if (!artwork.current()) return false;
           const applied = Boolean(h.handlePhotoPoseApply?.(payload));
           // Grade twin must follow the host bone write — never advance on a rejected apply.
-          if (shouldSyncGradePoseAfterPhotoApply(applied) && gradeImage) {
+          if (shouldSyncGradePoseAfterPhotoApply(applied) && gradeImage && photoHandoff
+            && photoSource.current === photoHandoff.file && artwork.current()) {
             binding.applyGradePoseFromImage?.(gradeImage, "photo");
           }
           return applied;

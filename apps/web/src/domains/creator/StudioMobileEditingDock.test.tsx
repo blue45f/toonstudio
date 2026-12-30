@@ -1484,39 +1484,71 @@ describe("StudioMobileEditingDock", () => {
     expect(edit()).toBeNull();
   });
 
-  it("delegates selection toolbar actions without moving controller state into the dock", () => {
-    const stableHandlers = createHandlers();
-    const setMarqueeIds = vi.fn();
-    const setMobileSheet = vi.fn();
-    const setSelectedId = vi.fn();
-    render(
-      <StudioMobileEditingDock
-        {...createProps({
-          isMobile: true,
-          selected: { id: "image-1", type: "image" } as StudioMobileEditingDockProps["selected"],
-          setMarqueeIds, setMobileSheet, setSelectedId, stableHandlers,
-        })}
-      />,
-    );
-
-    const toolbar = screen.getByRole("toolbar", { name: "선택 항목 빠른 작업" });
-    within(toolbar).getByRole("button", { name: "속성" }).click();
-    expect(within(toolbar).queryByRole("button", { name: "복제" })).toBeNull();
-    fireEvent.click(within(toolbar).getByRole("button", { name: "더보기" }));
-    within(toolbar).getByRole("button", { name: "복제" }).click();
-    within(toolbar).getByRole("button", { name: "맨 앞으로" }).click();
-    within(toolbar).getByRole("button", { name: "맨 뒤로" }).click();
-    within(toolbar).getByRole("button", { name: "삭제" }).click();
-    within(toolbar).getByRole("button", { name: "선택 해제" }).click();
-
+  it("그리던 획을 마친 뒤에만 선택 도구로 바꾸고 선택 속성을 연다", () => {
+    let drawing = true;
+    const props = createProps({
+      isMobile: true, tool: "draw",
+      selected: { id: "image-1", type: "image" } as StudioMobileEditingDockProps["selected"],
+      stableHandlers: { ...createHandlers(), hasActiveDrawingPointerSession: () => drawing },
+    });
+    const { stableHandlers, setMobileSheet, setSelectedId, setMarqueeIds } = props;
+    render(<StudioMobileEditingDock {...props} />);
+    const actions = within(screen.getByRole("toolbar", { name: "선택 항목 빠른 작업" }));
+    const details = actions.getByRole("button", { name: "속성" });
+    fireEvent.click(details);
+    expect(stableHandlers.activateCanvasTool).not.toHaveBeenCalled();
+    expect(stableHandlers.openInspectorRoute).not.toHaveBeenCalled();
+    expect(setMobileSheet).not.toHaveBeenCalled();
+    drawing = false;
+    fireEvent.click(details);
+    expect(stableHandlers.activateCanvasTool).toHaveBeenCalledWith("select");
+    expect(stableHandlers.activateCanvasTool).toHaveBeenCalledBefore(vi.mocked(stableHandlers.openInspectorRoute));
     expect(stableHandlers.openInspectorRoute).toHaveBeenCalledWith({ primary: "properties" }, "props");
     expect(setMobileSheet).toHaveBeenCalledWith("props");
+    expect(actions.queryByRole("button", { name: "복제" })).toBeNull();
+    for (const name of ["더보기", "복제", "맨 앞으로", "맨 뒤로", "삭제", "선택 해제"]) {
+      fireEvent.click(actions.getByRole("button", { name }));
+    }
     expect(stableHandlers.duplicateSelected).toHaveBeenCalledOnce();
     expect(stableHandlers.reorder).toHaveBeenNthCalledWith(1, "front");
     expect(stableHandlers.reorder).toHaveBeenNthCalledWith(2, "back");
     expect(stableHandlers.removeSelected).toHaveBeenCalledOnce();
     expect(setSelectedId).toHaveBeenCalledWith(null);
     expect(setMarqueeIds).toHaveBeenCalledWith([]);
+  });
+
+  it("대표 요소가 없는 다중 선택도 획·잠금·읽기 제한이 없을 때만 함께 앞뒤로 옮긴다", () => {
+    let drawing = true;
+    const props = createProps({
+      isMobile: true, tool: "select", selected: null, marqueeIds: ["ink", "text"],
+      stableHandlers: { ...createHandlers(), hasActiveDrawingPointerSession: () => drawing },
+    });
+    const { rerender } = render(<StudioMobileEditingDock {...props} />);
+    const actions = within(screen.getByRole("toolbar", { name: "선택 항목 빠른 작업" }));
+    fireEvent.click(actions.getByRole("button", { name: "더보기" }));
+    const front = actions.getByRole("button", { name: "맨 앞으로" });
+    const back = actions.getByRole("button", { name: "맨 뒤로" });
+    fireEvent.click(front);
+    fireEvent.click(back);
+    drawing = false;
+    for (const lock of [
+      { selectionReorderLocked: true }, { selectionLocked: true },
+      { activeSurfaceReviewLocked: true }, { collaborationDocumentLocked: true },
+    ]) {
+      rerender(<StudioMobileEditingDock {...props} {...lock} />);
+      expect(front.hasAttribute("disabled")).toBe(true);
+      expect(back.hasAttribute("disabled")).toBe(true);
+      fireEvent.click(front);
+      fireEvent.click(back);
+    }
+    expect(props.stableHandlers.reorder).not.toHaveBeenCalled();
+    rerender(<StudioMobileEditingDock {...props} />);
+    fireEvent.click(front);
+    fireEvent.click(back);
+    expect(vi.mocked(props.stableHandlers.reorder).mock.calls).toEqual([["front"], ["back"]]);
+    fireEvent.click(actions.getByRole("button", { name: "속성" }));
+    expect(props.stableHandlers.activateCanvasTool).not.toHaveBeenCalled();
+    expect(props.stableHandlers.openInspectorRoute).toHaveBeenCalledWith({ primary: "properties" }, "props");
   });
 
   it("채우기를 켜면 선택 항목 줄 자리에 켜진 상태와 끄기만 두고, 시트가 열리면 비켜난다", () => {
@@ -1542,43 +1574,19 @@ describe("StudioMobileEditingDock", () => {
     expect(screen.getByRole("toolbar", { name: "선택 항목 빠른 작업" })).toBeTruthy();
   });
 
-  /**
-   * 모바일에는 상단 선택 레인이 없다. 레인에만 있던 잠금이 여기서도 빠지면 모바일에서는
-   * 요소를 고정할 방법이 사라진다 — 그래서 이 바가 유일한 빠른 경로다.
-   */
-  it("carries the lock command the removed top lane used to own", () => {
-    const stableHandlers = createHandlers();
-    const { rerender } = render(
-      <StudioMobileEditingDock
-        {...createProps({
-          isMobile: true,
-          selected: { id: "image-1", type: "image" } as StudioMobileEditingDockProps["selected"],
-          selectionLocked: false,
-          stableHandlers,
-        })}
-      />,
-    );
-
-    const toolbar = screen.getByRole("toolbar", { name: "선택 항목 빠른 작업" });
-    fireEvent.click(within(toolbar).getByRole("button", { name: "더보기" }));
-    const lock = within(toolbar).getByRole("button", { name: "잠금" });
-    lock.click();
-    expect(stableHandlers.toggleSelectionLock).toHaveBeenCalledOnce();
-
-    // 잠긴 뒤에는 라벨이 실제로 일어날 일을 가리켜야 한다.
-    rerender(
-      <StudioMobileEditingDock
-        {...createProps({
-          isMobile: true,
-          selected: { id: "image-1", type: "image" } as StudioMobileEditingDockProps["selected"],
-          selectionLocked: true,
-          stableHandlers,
-        })}
-      />,
-    );
-    const relocked = screen.getByRole("toolbar", { name: "선택 항목 빠른 작업" });
-    expect(within(relocked).getByRole("button", { name: "잠금 해제" })).toBeTruthy();
-    expect(within(relocked).queryByRole("button", { name: "잠금" })).toBeNull();
+  it("선택을 잠그면 빠른 작업의 잠금 버튼이 잠금 해제로 바뀐다", () => {
+    const props = createProps({
+      isMobile: true,
+      selected: { id: "image-1", type: "image" } as StudioMobileEditingDockProps["selected"],
+    });
+    const { rerender } = render(<StudioMobileEditingDock {...props} />);
+    const actions = within(screen.getByRole("toolbar", { name: "선택 항목 빠른 작업" }));
+    fireEvent.click(actions.getByRole("button", { name: "더보기" }));
+    fireEvent.click(actions.getByRole("button", { name: "잠금" }));
+    expect(props.stableHandlers.toggleSelectionLock).toHaveBeenCalledOnce();
+    rerender(<StudioMobileEditingDock {...props} selectionLocked />);
+    expect(actions.getByRole("button", { name: "잠금 해제" })).toBeTruthy();
+    expect(actions.queryByRole("button", { name: "잠금" })).toBeNull();
   });
 
   /**
@@ -2139,46 +2147,34 @@ describe("모바일 브러시 메뉴 재준비 회귀", () => {
   });
   it("색상 도구가 펼쳐지면 선택 빠른 작업바를 숨겨 캔버스 가림을 방지하고 Escape로 시트 닫기 및 포커스를 복원한다", () => {
     const setMobileSheet = vi.fn();
-    const { container, rerender } = render(
-      <StudioMobileEditingDock
-        {...createProps({
-          isMobile: true,
-          marqueeIds: ["el-1"],
-          mobileSheet: null,
-          setMobileSheet,
-        })}
-      />,
-    );
+    const props = createProps({ isMobile: true, setMobileSheet });
+    const { container, rerender } = render(<StudioMobileEditingDock {...props} marqueeIds={["el-1"]} mobileKeyboardInset={52} />);
     expect(container.querySelector('[data-studio-mobile-selection-actions="true"]')).not.toBeNull();
     const colorToggle = screen.getByRole("button", { name: "브러시 색상" });
     fireEvent.click(colorToggle);
+    const colors = screen.getByRole("region", { name: "브러시 색상" });
+    expect(colors.classList.contains("overflow-y-auto")).toBe(true);
+    expect(colors.classList.contains("overscroll-contain")).toBe(true);
+    expect(colors.style.maxHeight).toBe("var(--studio-color-sheet-height)");
+    const availableHeight = colors.style.getPropertyValue("--studio-color-sheet-height");
+    expect(availableHeight).toContain("100dvh - 100% - 52px");
+    expect(availableHeight).toContain("env(safe-area-inset-top)");
+    expect(document.activeElement).toBe(colors.querySelector("[data-studio-mobile-sheet-close]"));
     expect(container.querySelector('[data-studio-mobile-selection-actions="true"]')).toBeNull();
     fireEvent.click(colorToggle);
     expect(container.querySelector('[data-studio-mobile-selection-actions="true"]')).not.toBeNull();
-    rerender(
-      <StudioMobileEditingDock
-        {...createProps({
-          isMobile: true,
-          mobileSheet: "draw",
-          setMobileSheet,
-        })}
-      />,
-    );
+    fireEvent.click(colorToggle);
+    fireEvent.keyDown(colors, { key: "Escape" });
+    expect(colors.hidden).toBe(true);
+    expect(document.activeElement).toBe(colorToggle);
+    rerender(<StudioMobileEditingDock {...props} mobileSheet="draw" />);
     const drawSheet = container.querySelector<HTMLElement>("#studio-mobile-draw-settings")!;
     const penButton = within(screen.getByRole("toolbar", { name: "드로잉 도구" })).getByRole("button", { name: "펜" });
     fireEvent.keyDown(drawSheet, { key: "Escape" });
     expect(setMobileSheet).toHaveBeenCalledWith(null);
     expect(document.activeElement).toBe(penButton);
     setMobileSheet.mockClear();
-    rerender(
-      <StudioMobileEditingDock
-        {...createProps({
-          isMobile: true,
-          mobileSheet: "color-vision",
-          setMobileSheet,
-        })}
-      />,
-    );
+    rerender(<StudioMobileEditingDock {...props} mobileSheet="color-vision" />);
     const colorVisionSheet = container.querySelector<HTMLElement>('section[aria-label="색각 검수"]')!;
     const workspaceToggle = container.querySelector<HTMLButtonElement>('[data-studio-mobile-workspace-toggle="true"]')!;
     fireEvent.keyDown(colorVisionSheet, { key: "Escape" });

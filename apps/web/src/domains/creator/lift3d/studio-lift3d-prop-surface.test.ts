@@ -137,6 +137,34 @@ describe("소품의 실루엣과 뒷면", () => {
     expect(metrics.closed).toBe(true);
   });
 
+  it("비대칭 손잡이와 원화는 함께 반전하고 법선과 앞면을 장면 조명에 맞게 유지한다", () => {
+    const image = frame(4);
+    for (let y = 6; y < 11; y++) for (let x = 4; x < 9; x++) image.pixels[(y * 32 + x) * 4 + 3] = 0;
+    function build(mirrorX: boolean) {
+      const result = liftStudioImageTo3dGlb(image, { subject: "prop", resolution: 32 }, {
+        name: "손잡이", unlit: false, mirrorX, texture: { mimeType: "image/png", bytes: encodeTestPng(image) },
+      });
+      if (!result.ok) throw new Error(result.detail);
+      return result.value;
+    }
+    const { buffers: a } = build(false);
+    const reflected = build(true);
+    const b = reflected.buffers;
+    const { min, max } = reflected.lift.geometry.bounds;
+    expect(a.uvs).toEqual(b.uvs);
+    expect(a.vertexCount).toBe(b.vertexCount);
+    expect(a.triangleCount).toBe(b.triangleCount);
+    const flip = (index: number) => index % 3 === 0 ? index : index % 3 === 1 ? index + 1 : index - 1;
+    expect(b.indices.every((x, i) => x === a.indices[flip(i)])).toBe(true);
+    expect(b.positions.every((x, i) => i % 3 !== 0
+      ? x === a.positions[i] : Math.abs(x + a.positions[i] - min.x - max.x) < 1e-6)).toBe(true);
+    expect(b.normals.every((x, i) => x === (i % 3 === 0 ? -a.normals[i] : a.normals[i]))).toBe(true);
+    const { binary, json } = readStudioVrmExportGlb(reflected.glb.bytes);
+    expect(Array.from(new Float32Array(binary.buffer, binary.byteOffset, b.positions.length))).toEqual(Array.from(b.positions));
+    expect(json.materials).toEqual([expect.not.objectContaining({ extensions: expect.anything() })]);
+    expect(build(false).buffers.positions).toEqual(a.positions);
+  });
+
   it("반투명 선을 자르는 기준과 정점 수를 GLB에도 반영하고 출력이 반복 가능하다", () => {
     const image = discImage(32, 0.4, { r: 12, g: 20, b: 40, a: 100 });
     const build = () => liftStudioImageTo3dGlb(image, { subject: "prop" }, {

@@ -1,6 +1,7 @@
 "use no memo";
 import { createRef } from "react";
 import { excludeStudioBg3dBatch } from "./studio-bg3d-three-instancing";
+import { stageActorArtworkViews } from "./studio-stage-actor-artwork";
 import { stageConeStandWorldMatrix } from "./studio-stage-cone-stand";
 import type { Group } from "three";
 import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
@@ -105,6 +106,7 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
   const draggingEntityIdsRef = getDraggingEntityIdsRef(primitiveObjectsRef);
   const cancelAndRestoreSelectedRef = sceneObjectPreviewRestoreRef(primitiveObjectsRef);
   const findParent = (id: string) => primitiveById.get(id) ?? customModelById.get(id);
+  const { heldProps, heldIds } = stageActorArtworkViews(h);
   const renderSceneEntity = (id: string): React.ReactNode => {
     if (batchedNodeIds.has(id)) return null;
     const children = (sceneHierarchy.childrenByParent.get(id) ?? []).map(renderSceneEntity);
@@ -141,7 +143,7 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
     return (
       <BgCustomModelMesh
         key={id}
-        instance={instance}
+        instance={heldIds.has(id) ? { ...instance, visible: false } : instance}
         cachedRoot={entry?.root}
         contentHash={entry?.record.contentHash}
         coneStandWorld={instance.parentId ? stageConeStandWorldMatrix(entry?.record.contentHash, instance, findParent) : null}
@@ -149,7 +151,7 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
         animations={entry?.animations ?? EMPTY_THREE_ANIMATION_CLIPS}
         selected={editingPlacement && selectedIds.has(id)}
         hideSelectionOutline={Boolean(h.actorDetailPreview)}
-        ignorePointer={Boolean(!effectiveIsQuadView && instance.handGrip && h.actorDetailPreview?.portrait?.propIds.includes(id))}
+        ignorePointer={heldIds.has(id) || Boolean(!effectiveIsQuadView && instance.handGrip && h.actorDetailPreview?.portrait?.propIds.includes(id))}
         capturing={isCapturing}
         lineArt={lineArtPreview}
         targetFps={deviceQuality.targetFps}
@@ -200,6 +202,8 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
     <StudioBg3dSharedCharacterSceneContent
       key={h.castLeadGeneration}
       characters={sharedCharacters}
+      heldProps={heldProps}
+      capturing={isCapturing}
       includeInCapture={includeSharedCharactersInCapture}
       contactShadows={!showContacts ? "off" : stageFloor ? "all" : "background"}
       groundingResults={sharedCharacterGroundings}
@@ -357,7 +361,7 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
       {outlineSet && <StudioBg3dSetSelection primitives={primitives} objects={primitiveObjectsRef}
         pool={primitiveGeometryPool} moving={h.isTransforming} />}
       {showContacts && customModels.length > 0 && (
-        <StudioStageModelContacts models={customModels} objects={primitiveObjectsRef} stagePlane={stageFloor !== null}
+        <StudioStageModelContacts models={heldIds.size ? customModels.filter(model => !heldIds.has(model.id)) : customModels} objects={primitiveObjectsRef} stagePlane={stageFloor !== null}
           attachments={h.attachmentByStorageModelIdRef} visibleIds={effectivelyVisibleLayerIds}
           classes={h.genericModelClassifications} softOnly={!deviceQuality.shadows || deviceQuality.profile === "mobile"} />
       )}

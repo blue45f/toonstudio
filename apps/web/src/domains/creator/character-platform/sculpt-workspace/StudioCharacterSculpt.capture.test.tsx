@@ -15,6 +15,7 @@ import { CHARACTER_SHAPER_EMPTY_SNAPSHOT } from "./character-binding-defaults";
 import { createEmptyCharacterRecipe } from "./character-sculpt-recipe";
 import { EMPTY_CHARACTER_CAPABILITY_PROFILE } from "./character-sculpt-capability";
 import { StudioCharacterShaper } from "./StudioCharacterSculpt";
+import type { CharacterOutputHost } from "./character-sculpt-ui-contract";
 import type { StudioVrmPoserProps } from "../../vrm/StudioVrmPoserTypes";
 
 const fixture = (() => {
@@ -85,9 +86,12 @@ vi.mock("../../workspace/local-database-runtime", () => ({
   }) }),
 }));
 vi.mock("./StudioCharacterSculptDialog", () => ({
-  StudioCharacterShaperDialog: ({ assets, h }: { assets: CharacterAssetLibraryActions; h: { onClose: () => void } }) =>
+  StudioCharacterShaperDialog: ({ assets, h }: {
+    assets: CharacterAssetLibraryActions; h: Pick<CharacterOutputHost, "onClose" | "stageEditFocus" | "returningToStage">;
+  }) =>
     <><CharacterAssetLibraryControls assets={assets} disabled={false} query="" />
-      <button type="button" onClick={h.onClose}>작업실 닫기</button></>,
+      <button type="button" data-stage-focus={h.returningToStage ? h.stageEditFocus : undefined}
+        onClick={h.onClose}>작업실 닫기</button></>,
 }));
 
 afterEach(() => {
@@ -416,7 +420,7 @@ it("원래 장면에서 허용하지 않는 캡처는 캐릭터 문서 저장 �
   expect(place).not.toHaveBeenCalled();
 });
 
-it("장면 편집 도중 자동저장과 다른 자산 열기를 막고 미저장 작업은 확인 후 닫는다", async () => {
+it.each(["기본", "손"])("장면의 %s 편집 도중 자동저장과 다른 자산 열기를 막고 미저장 작업은 확인 후 닫는다", async mode => {
   const [first, second] = fixture.assets;
   if (!first || !second) throw new Error("원본과 교체 후보가 필요합니다.");
   const scene = {
@@ -428,8 +432,10 @@ it("장면 편집 도중 자동저장과 다른 자산 열기를 막고 미저�
   const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
   fixture.host.canUndo = true;
   fixture.saveNow.mockClear();
-  render(<StudioCharacterShaper open initialScene={scene} stageReturn={{ check: () => null }} onInsert={() => true} onClose={close} />);
+  const focus = mode === "손" ? "hand-pose" : undefined;
+  render(<StudioCharacterShaper open initialScene={scene} stageReturn={{ check: () => null, focus }} onInsert={() => true} onClose={close} />);
   const other = await screen.findByRole("button", { name: second.name });
+  expect(screen.getByText("작업실 닫기").getAttribute("data-stage-focus")).toBe(focus ?? null);
   expect(fixture.workbench).toHaveBeenLastCalledWith(expect.objectContaining({ documentId: first.documentId, readOnlyCapture: true }));
   fireEvent.click(other);
   expect(fixture.host.setError).toHaveBeenCalledWith(expect.stringContaining("선택한 원본"));

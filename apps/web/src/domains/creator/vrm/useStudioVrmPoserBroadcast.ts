@@ -9,7 +9,9 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
+  useState,
 } from "react";
+import { readStudioPoseAccount } from "../workspace/studio-private-pose-row";
 
 import {
   isStudioHumanoidBoneName,
@@ -67,6 +69,7 @@ import type { StudioVrmPoserAfterRuntimeB } from "./StudioVrmPoserHost";
 import { isImeKeyboardEvent } from "@/shared/lib/palette-ime-guard";
 
 export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB, onClose = h.onClose) {
+  const [poseMaterialAccount] = useState(readStudioPoseAccount);
   const {
     open,
     dialogRef,
@@ -376,7 +379,7 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB, onClo
     options: StudioVrmPoseMaterialCaptureOptions,
   ): StudioPoseMaterial | null {
     const currentVrm = vrmRef.current;
-    if (!currentVrm || poseMaterialRuntimeDisabled) return null;
+    if (!currentVrm || poseMaterialRuntimeDisabled || !poseMaterialAccount.isCurrent()) return null;
     return captureStudioVrmPoseMaterial(currentVrm, options);
   }
 
@@ -386,7 +389,7 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB, onClo
     strength?: number,
   ): StudioVrmPoseMaterialApplyResult | null {
     const currentVrm = vrmRef.current;
-    if (!currentVrm || poseMaterialRuntimeDisabled) return null;
+    if (!currentVrm || poseMaterialRuntimeDisabled || !poseMaterialAccount.isCurrent()) return null;
 
     const before = captureFullState();
     const result = applyStudioVrmPoseMaterial(currentVrm, material, {
@@ -650,6 +653,7 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB, onClo
     updateBroadcastFramebufferAdmission,
     portableLockedPoseBones,
     commitFingerCommand,
+    poseMaterialAccount,
     handleCapturePoseMaterial,
     handleApplyPoseMaterial,
     handlePoseMaterialProvenanceInvalidated,

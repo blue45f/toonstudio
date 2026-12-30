@@ -199,8 +199,14 @@ export function useAuthoringHistorySlice({
       setError(translateBilingualPair("studio.cutTool", "컷 나누기를 불러오지 못했어요. 연결을 확인하고 다시 눌러 주세요.", "Couldn't load the split tool. Check your connection and try again."));
       return false;
     }
+    const selection = request.fromSelection;
+    const stillSelected = () => !selection || (
+      !masterEditModeRef.current && currentPageIdRef.current === selection.pageId
+      && selectedIdRef.current === request.cutId
+      && (marqueeIdsRef.current.length === 0 || (marqueeIdsRef.current.length === 1 && marqueeIdsRef.current[0] === request.cutId))
+    );
     return command.runStudioCutSplit(request, {
-      isCurrent: () => canApplyStudioMutation(ticket), select: setSelectedId, reportError: setError,
+      isCurrent: () => canApplyStudioMutation(ticket) && stillSelected(), select: setSelectedId, reportError: setError,
       // 모든 페이지에 함께 나오는 요소를 고치는 동안에는 페이지가 아니라 그 목록에 넣는다.
       applyPageMove: !masterEditMode ? applyPageMove : (plan) => {
         const move = plan({ ...activePage, elements, groups: [] });

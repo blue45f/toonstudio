@@ -2,6 +2,7 @@
 import { useState } from "react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
+import { isStageArtworkGripId } from "./studio-stage-artwork-grip";
 import { STAGE_GRIP_CATALOG } from "./studio-stage-grip-catalog";
 import { isStagePoseTarget, readStageGripTarget } from "./studio-stage-grip-occupancy";
 import type { StageHandPropRequest } from "./studio-stage-hand-prop";
@@ -24,7 +25,7 @@ interface Props {
   readonly onPassed: (message: string, receiver: Receiver) => void;
 }
 
-/** 목록을 그릴 때는 본이나 메시를 읽지 않는다. 실제 접촉과 손의 크기는 명령이 다시 확인한다. */
+/** 장면에서 확인한 소품과 빈손을 보여 준다. 실제 접촉과 손의 크기는 명령이 다시 확인한다. */
 function readPass({ h, actorId, propId, assetId, side }: Props) {
   const { actor, models, poseReady } = readStageGripTarget(h, actorId);
   const prop = models.find(model => model.id === propId);
@@ -33,8 +34,9 @@ function readPass({ h, actorId, propId, assetId, side }: Props) {
   const resolve = createStageModelResolver(h);
   const sender = resolve(actor), item = resolve(prop);
   const senderHash = sender.contentHash;
+  const artwork = item.kind === "prop" && !!item.contentHash && isStageArtworkGripId(item.propAssetId, item.contentHash);
   if (sender.kind !== "character" || !senderHash || !supportsStageHandGrip(senderHash) || item.propAssetId !== assetId
-    || !STAGE_GRIP_CATALOG.some(entry => entry.id === assetId && entry.hash === item.contentHash)) return null;
+    || (!artwork && !STAGE_GRIP_CATALOG.some(entry => entry.id === assetId && entry.hash === item.contentHash))) return null;
   const check = createStageSelectionCheck([...models, ...(h.primitives ?? [])], h.effectivelyVisibleLayerIds);
   const disabled = !poseReady || sender.locked || item.locked || !!check(actorId) || !!check(propId);
   const occupied = new Map<string, Set<Side>>();

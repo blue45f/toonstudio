@@ -25,11 +25,10 @@ import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 import { readStorySceneCues } from "../scene-3d/story-scene-cues";
 import { StudioWebtoonStageLibrary } from "./StudioWebtoonStageLibrary";
 import { StudioStageTabletopTools } from "./StudioStageTabletopTools";
-import { isStageWearableProp } from "./studio-stage-tabletop";
 import { StudioUnifiedStageBuildSection } from "./StudioUnifiedStageBuildSection";
 import { StudioUnifiedStageInkSection, StudioUnifiedStageShotSection } from "./StudioUnifiedStageCameraAndInkSections";
 import { useStageDialoguePair } from "./useStageDialoguePair";
-import { StudioUnifiedStageCastSection } from "./StudioUnifiedStageCastSection";
+import { isStageCastProp, StudioUnifiedStageCastSection } from "./StudioUnifiedStageCastSection";
 import { StudioUnifiedStageRigAndCroquisSection } from "./StudioUnifiedStageRigAndCroquisSection";
 import { STAGE_NAV_ITEMS, type StudioUnifiedStageInspectorProps } from "./studio-unified-stage-inspector-types";
 import { isStudioStageCastModel, type StudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
@@ -113,7 +112,7 @@ export function StudioUnifiedStageInspector({
   const sceneGraphTree = buildUnifiedSceneGraphTree(h, socketBindings);
   const socketProps = sceneGraphTree.propIds.flatMap(id => {
     const prop = sceneGraphTree.nodes[id];
-    return prop?.propAssetId && isStageWearableProp(prop.propAssetId) && !prop.locked && prop.visible !== false ? [prop] : [];
+    return prop && isStageCastProp(prop) ? [prop] : [];
   });
   // 소품이 숨겨지거나 잠겨도 배역과의 연결은 유지된다.
   const attachedActorIds = sceneGraphTree.propIds.flatMap(id => {

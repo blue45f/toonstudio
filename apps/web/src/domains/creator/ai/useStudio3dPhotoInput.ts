@@ -46,7 +46,7 @@ export function useStudio3dPhotoInput() {
     // 연달아 교체한 사진이나 이미 지운 사진의 늦은 검사 결과는 반영하지 않는다.
     setPhotos(current => current[side] === photo ? { ...current, [side]: { ...photo, state } } : current);
   }
-  function choose(side: Direction, files: FileList | null) {
+  function choose(side: Direction, files: ArrayLike<File> | null) {
     const file = files?.[0];
     if (!file || !files) return;
     const photo: Photo = { file, state: files.length === 1 ? "checking" : "multiple" };

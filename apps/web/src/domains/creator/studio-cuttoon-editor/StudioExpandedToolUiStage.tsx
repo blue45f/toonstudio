@@ -15,7 +15,7 @@ import type { StudioBg3dWallCutawayToggleProps } from "../bg3d/StudioBg3dWallCut
 import type { Studio3dHeadMixerPanelProps } from "../character-platform/sculpt-workspace/Studio3dHeadMixerPanel";
 import type { StudioBodyRatioMatrixPadProps } from "../character-platform/sculpt-workspace/StudioBodyRatioMatrixPad";
 import type { StudioCharacterInlineQuickBarProps } from "../comic/StudioCharacterInlineQuickBar";
-import type { StudioPanelKnifeControlSectionProps } from "../comic/StudioPanelKnifeControlSection";
+import { StudioExpandedKnife } from "./StudioExpandedKnife";
 import type { StudioFreshIdeasV2WorkbenchCardProps } from "../editorial-remix/EditorialRemixWorkbenchCard";
 import type { FreshIdeasThreeCutStoryboardPacket } from "../editorial-remix/storyboard/cut-seed-packet";
 import type { StudioAdjustmentLayerInspectorProps } from "../layer/StudioAdjustmentLayerInspector";
@@ -70,7 +70,6 @@ import {
   createSampleCornerQuad,
   createSampleHandFingerLocks,
   createSampleHeadMixerState,
-  createSampleKnifeFrame,
   createSampleLightBallState,
   createSampleLightTableState,
   createSampleMeshLattice,
@@ -126,7 +125,6 @@ export function StudioExpandedToolUiStage({
   const [latestFreshIdeasPacket, setLatestFreshIdeasPacket] = useState<FreshIdeasThreeCutStoryboardPacket | null>(null);
 
   const [lightBall, setLightBall] = useState(createSampleLightBallState);
-  const [knifeFrame, setKnifeFrame] = useState(createSampleKnifeFrame);
   const [headMixer, setHeadMixer] = useState(createSampleHeadMixerState);
   const [bodyHair, setBodyHair] = useState(createSampleBodyAndHairState);
   const [handSide, setHandSide] = useState<"left" | "right">("right");
@@ -230,11 +228,11 @@ export function StudioExpandedToolUiStage({
         onChange: (patch) => { setLightBall((prev) => ({ ...prev, ...patch })); onActivity("광원 볼 각도와 림라이트 강도를 조정했어요."); },
       });
     case "panel-knife-section":
-      return renderModuleComponent<StudioPanelKnifeControlSectionProps>(loadedModule, primaryExportName, {
-        frame: knifeFrame, panelGutter: 32, panelSplitRatio: 50,
-        onReplaceSplitFrames: ([first]) => { setKnifeFrame(first); onActivity("컷 프레임을 사선으로 분할했어요."); },
-        onCommitKnifeSplit: (result) => { setKnifeFrame(result.frames[0]); onActivity(`컷 분할을 확정했어요 (결과 ${result.frames.length}컷).`); },
-      });
+      return <StudioExpandedKnife
+        key={JSON.stringify([liveCanvas?.projectId, liveCanvas?.currentPageId])}
+        target={liveCanvas?.knife}
+        onCloseDrawer={onCloseDrawer}
+      />;
     case "parametric-emotion-bubble-panel":
       return renderModuleComponent<StudioParametricEmotionBubblePanelProps>(loadedModule, primaryExportName, {
         onInsertBalloon: liveCanvas?.addShapedBubble && ((balloon) => {

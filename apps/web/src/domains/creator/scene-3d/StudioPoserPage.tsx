@@ -76,6 +76,7 @@ import {
 
 import { REF_POSE_LIMITATION_NOTICE_KO, REF_POSE_QUERY } from "../reverse-kit/user-pose-preset-store";
 import { usePoserExtractedPoseHandoff } from "../reverse-kit/use-poser-extracted-pose-handoff";
+import { useStudioPoseAccount } from "../workspace/studio-private-pose-row";
 
 const LazySceneToolsPanel = lazyRetry(
   () => import("./decal-lens-pose/StudioScene3dExpansionPanel").then((module) => ({ default: module.StudioScene3dExpansionPanel })),
@@ -155,6 +156,11 @@ function ShotFramingMiniSilhouette({ shotId }: { readonly shotId: string }) {
 }
 
 export function StudioPoserPage(): ReactElement {
+  const account = useStudioPoseAccount();
+  return <PoserAccountPage key={account.generation} />;
+}
+
+function PoserAccountPage(): ReactElement {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { data: session, ready: authReady } = useSession();

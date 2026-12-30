@@ -1,9 +1,10 @@
 import {
   formatI18nTemplate,
   translateCurrentStaticSourceText,
+  useBilingual,
 } from "@/shared/lib/i18n-bilingual-copy";
 import { Box, Image, Images, Palette, ShieldCheck, Type } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import {
   STUDIO_3D_INLINE_INPUT_MAX_BYTES,
@@ -23,8 +24,12 @@ import {
   studio3dSupportsMode,
   type Studio3dQualityPreset,
 } from "./studio-3d-provider-options";
+import { captureStudio3dHandoffAccount } from "./studio-3d-handoff-account";
+import { useStudioGeneratedPreview } from "./studio-generated-model-preview";
 import { StudioAi3dModelPlacement, type GeneratedModelPlacement } from "./StudioAi3dModelPlacement";
-import { StudioAi3dPhotoInputs, StudioAi3dPhotoService } from "./StudioAi3dPhotoInputs";
+import { StudioAi3dArtworkPreview } from "./StudioAi3dArtworkPreview";
+import { useStudioAi3dArtworkReview } from "./useStudioAi3dArtworkReview";
+import { StudioAi3dPhotoInputs, StudioAi3dPhotoService, StudioAi3dReferenceFiles } from "./StudioAi3dPhotoInputs";
 import { useStudio3dPhotoInput } from "./useStudio3dPhotoInput";
 import { StudioAiConnectionBadge } from "./StudioAiConnectionBadge";
 import { aiStatusText } from "./studio-ai-status-i18n";
@@ -213,8 +218,11 @@ export interface StudioAi3dGenerationPanelProps {
   readonly availableProviders?: readonly Studio3dGenerationProviderId[];
   readonly seedFile?: File | null;
   readonly seedRequestId?: string | null;
+  readonly selectionCurrent?: (() => boolean) | undefined;
+  readonly onRemoveArtwork?: () => void;
+  readonly onReplaceArtwork?: () => void;
   readonly onInsertArtifact?: (job: Studio3dGenerationJob, blob: Blob, placement: GeneratedModelPlacement) => Promise<void> | void;
-  readonly onSaveArtifact?: (job: Studio3dGenerationJob, blob: Blob) => Promise<void> | void;
+  readonly onSaveArtifact?: (job: Studio3dGenerationJob, blob: Blob, signal: AbortSignal) => Promise<void> | void;
   readonly onOpenTextureEditor?: (job: Studio3dGenerationJob, blob: Blob) => Promise<void> | void;
   readonly className?: string;
 }
@@ -228,37 +236,21 @@ function providerLabel(value: string): string {
   return provider ? STUDIO_3D_PROVIDER_LABELS[provider] : value;
 }
 
-function createSingleFileList(file: File): FileList {
-  if (typeof DataTransfer !== "undefined") {
-    try {
-      const transfer = new DataTransfer();
-      transfer.items.add(file);
-      if (transfer.files.length === 1) return transfer.files;
-    } catch (error) {
-      void error;
-    }
-  }
-  return {
-    0: file,
-    length: 1,
-    item: (index: number) => (index === 0 ? file : null),
-    [Symbol.iterator]: function* iterateFiles() {
-      yield file;
-    },
-  } as unknown as FileList;
-}
-
 export function StudioAi3dGenerationPanel({
   client,
   availableProviders = STUDIO_3D_PROVIDERS,
   seedFile = null,
   seedRequestId = null,
+  selectionCurrent,
+  onRemoveArtwork,
+  onReplaceArtwork,
   onInsertArtifact,
   onSaveArtifact,
   onOpenTextureEditor,
   className = "",
 }: StudioAi3dGenerationPanelProps) {
   const groupId = useId();
+  const t = useBilingual("StudioAi3dGenerationPanel");
   const providerTitle = aiStatusText("studio.aiStatus.gen3d.provider", "처리 경로");
   const [requestedMode, setMode] = useState<Studio3dGenerationMode>(seedFile ? "image-to-3d" : "text-to-3d");
   const [draftPrompt, setPrompt] = useState("");
@@ -273,18 +265,35 @@ export function StudioAi3dGenerationPanel({
   const photosRef = useRef(photos);
   photosRef.current = photos;
   const appliedSeedRef = useRef<{ readonly file: File; readonly requestId: string | null } | null>(null);
+  const artworkJob = useRef<string | null>(null);
+  const destination = !usingPhotos ? providerLabel(provider)
+    : photos.surface === "studio" ? "VARCO Studio" : photos.surface === "nc-openapi" ? "NC OpenAPI" : "";
+  const review = useStudioAi3dArtworkReview(seedFile, seedRequestId, destination);
+  const submissionRef = useRef<{ readonly fingerprint: string; readonly key: string } | null>(null);
+  const cost = useRef<HTMLDivElement>(null);
+  const replaceArtwork = seedFile ? onReplaceArtwork : undefined;
 
-  useEffect(() => {
-    if (!seedFile) return;
+  useLayoutEffect(() => {
     const prev = appliedSeedRef.current;
-    if (prev && (seedRequestId !== null ? prev.requestId === seedRequestId : prev.file === seedFile)) return;
+    if (!seedFile) {
+      if (!prev) return;
+      // 다른 서비스로 돌아와도 취소한 원화와 재시도용 인코딩을 복원하지 않는다.
+      appliedSeedRef.current = null;
+      submissionRef.current = null;
+      setFiles(items => items.includes(prev.file) ? [] : items);
+      if (photosRef.current.photos.single?.file === prev.file) photosRef.current.remove("single");
+      return;
+    }
+    if (prev?.file === seedFile && prev.requestId === seedRequestId) return;
+    artworkJob.current = null;
+    submissionRef.current = null;
     appliedSeedRef.current = { file: seedFile, requestId: seedRequestId };
     setMode("image-to-3d");
     setFiles([seedFile]);
     setModelFile(null);
     setError(null);
     photosRef.current.setMode("image-to-3d");
-    photosRef.current.choose("single", createSingleFileList(seedFile));
+    photosRef.current.choose("single", [seedFile]);
   }, [seedFile, seedRequestId]);
   const supportsMode = (item: Studio3dGenerationMode) => studio3dSupportsMode(provider, item, photos.surface);
   const mode = usingPhotos ? photos.multi ? "multiview-to-3d" : "image-to-3d"
@@ -310,7 +319,6 @@ export function StudioAi3dGenerationPanel({
   const pollAbortRef = useRef<AbortController | null>(null);
   const operationRef = useRef(0);
   const mountedRef = useRef(false);
-  const submissionRef = useRef<{ readonly fingerprint: string; readonly key: string } | null>(null);
   const activeJobId = job && !TERMINAL.has(job.state)
     && availableProviders.some(item => item === job.request.provider) ? job.id : null;
   const inputLocked = busy || Boolean(activeJobId);
@@ -318,6 +326,7 @@ export function StudioAi3dGenerationPanel({
   const [savedId, setSavedId] = useState<string>();
   const showingSaved = Boolean(activeJobId && pollPaused);
   const artifactJob = showingSaved ? history.find(item => item.id === savedId && item.state === "ready") : job;
+  const preview = useStudioGeneratedPreview(client, artifactJob?.artifactRevision);
   const options = usingPhotos ? photos.plan.options : studio3dProviderOptions(provider, preset, seed, advanced ? targetFaceCount : undefined);
   const maxImages = studio3dMaxReferenceImages(provider);
   const maxPromptLength = provider === "meshy-3d" ? 800 : 1_024;
@@ -332,6 +341,7 @@ export function StudioAi3dGenerationPanel({
   const inputBytes = files.reduce((total, file) => total + file.size, modelFile?.size ?? 0);
   const inputWithinBudget = inputBytes <= STUDIO_3D_INLINE_INPUT_MAX_BYTES;
   const inputValid =
+    (!seedFile || (review.confirmed && mode === "image-to-3d" && files.length === 1 && files[0] === seedFile)) &&
     !historyOnly && (!usingPhotos || photos.ready) && inputWithinBudget && prompt.trim().length <= maxPromptLength && meshStyleValid &&
     (mode !== "text-to-3d" || prompt.trim().length > 0) &&
     (mode === "text-to-3d" || files.length >= expectedFileCount) &&
@@ -340,12 +350,13 @@ export function StudioAi3dGenerationPanel({
 
   function switchMode(item: Studio3dGenerationMode) {
     if (inputLocked || item === mode || !supportsMode(item)) return;
+    replaceArtwork?.();
     if (usingPhotos) photos.setMode(item);
     else { setMode(item); setFiles([]); setModelFile(null); }
     setError(null);
   }
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     mountedRef.current = true;
     let alive = true;
     const operation = operationRef.current;
@@ -403,15 +414,33 @@ export function StudioAi3dGenerationPanel({
     };
   }, [activeJobId, client, pollResume]);
 
-  const create = async () => {
-    if (!inputValid || !options || inputLocked || abortRef.current) return;
-    setBusy(true);
-    setError(null);
-    setStatusMessage(aiStatusText("studio.aiStatus.gen3d.preparing", "입력 검증 및 제출 중"));
+  const startOperation = () => {
+    const account = captureStudio3dHandoffAccount();
+    if (!account.isCurrent() || abortRef.current || !mountedRef.current) return null;
     const controller = new AbortController();
     abortRef.current = controller;
     const operation = ++operationRef.current;
-    const current = () => mountedRef.current && !controller.signal.aborted && operationRef.current === operation;
+    const unsubscribe = account.onChange(() => controller.abort());
+    controller.signal.addEventListener("abort", unsubscribe, { once: true });
+    const current = () => mountedRef.current && !controller.signal.aborted && operationRef.current === operation && account.isCurrent();
+    const finish = () => {
+      controller.signal.removeEventListener("abort", unsubscribe);
+      unsubscribe();
+      if (abortRef.current !== controller) return;
+      abortRef.current = null;
+      if (mountedRef.current) setBusy(false);
+    };
+    setBusy(true);
+    return { controller, current, finish };
+  };
+
+  const create = async () => {
+    if (!inputValid || !options || inputLocked || !review.canSubmit() || selectionCurrent?.() === false) return;
+    const pending = startOperation();
+    if (!pending) return;
+    const { controller, current } = pending;
+    setError(null);
+    setStatusMessage(aiStatusText("studio.aiStatus.gen3d.preparing", "입력 검증 및 제출 중"));
     try {
       const encodedImages = await Promise.all(
         files.map((file, index) => {
@@ -422,7 +451,7 @@ export function StudioAi3dGenerationPanel({
       const encodedModel = modelFile
         ? await studioFileToGenerationInput(modelFile, STUDIO_3D_INLINE_INPUT_MAX_BYTES, undefined, controller.signal)
         : undefined;
-      if (!current()) return;
+      if (!current() || !review.canSubmit() || selectionCurrent?.() === false) return;
       const input: Studio3dGenerationCreateInput = {
           mode,
           ...(prompt.trim() ? { prompt: prompt.trim() } : {}),
@@ -435,6 +464,7 @@ export function StudioAi3dGenerationPanel({
       if (submissionRef.current?.fingerprint !== fingerprint) submissionRef.current = { fingerprint, key: uniqueRequestKey() };
       const next = await client.create(input, submissionRef.current.key, controller.signal);
       if (!current()) return;
+      if (seedFile && appliedSeedRef.current?.file === seedFile) artworkJob.current = next.id;
       submissionRef.current = null;
       setJob(next);
       setPollPaused(false);
@@ -443,22 +473,21 @@ export function StudioAi3dGenerationPanel({
     } catch (caught) {
       if (current()) { setError(caught instanceof Error ? caught.message : String(caught)); setStatusMessage(""); }
     } finally {
-      if (current()) setBusy(false);
-      if (abortRef.current === controller) abortRef.current = null;
+      pending.finish();
     }
   };
 
   const cancel = async () => {
-    if (!job || TERMINAL.has(job.state) || busy || abortRef.current) return;
+    if (!job || TERMINAL.has(job.state) || busy) return;
+    const pending = startOperation();
+    if (!pending) return;
+    const { controller, current } = pending;
     pollAbortRef.current?.abort();
-    const controller = new AbortController();
-    abortRef.current = controller;
-    const operation = ++operationRef.current;
-    const current = () => mountedRef.current && !controller.signal.aborted && operationRef.current === operation;
-    setBusy(true);
     try {
       const next = await client.cancel(job.id, controller.signal);
       if (!current()) return;
+      // 이전에 시작한 작업을 취소하더라도 방금 선택한 다른 원화는 남긴다.
+      if (next.state === "cancelled" && artworkJob.current === next.id) replaceArtwork?.();
       setJob(next);
       setPollPaused(false);
       setHistory((current) => [next, ...current.filter((item) => item.id !== next.id)]);
@@ -466,30 +495,26 @@ export function StudioAi3dGenerationPanel({
     } catch (caught) {
       if (current()) { setError(caught instanceof Error ? caught.message : String(caught)); setPollPaused(true); }
     } finally {
-      if (current()) setBusy(false);
-      if (abortRef.current === controller) abortRef.current = null;
+      pending.finish();
     }
   };
 
   const withArtifact = async (
-    action: ((job: Studio3dGenerationJob, blob: Blob) => Promise<void> | void) | undefined,
+    action: StudioAi3dGenerationPanelProps["onSaveArtifact"],
   ) => {
-    if (!artifactJob?.artifactRevision || !action || busy || abortRef.current) return;
-    const controller = new AbortController();
-    abortRef.current = controller;
-    const operation = ++operationRef.current;
-    const current = () => mountedRef.current && !controller.signal.aborted && operationRef.current === operation;
-    setBusy(true);
+    if (!artifactJob?.artifactRevision || !action || busy) return;
+    const pending = startOperation();
+    if (!pending) return;
+    const { controller, current } = pending;
     setError(null);
     try {
-      const blob = await client.downloadArtifact(artifactJob.artifactRevision.id, controller.signal);
+      const blob = preview?.take() ?? await client.downloadArtifact(artifactJob.artifactRevision.id, controller.signal);
       if (!current()) return;
-      await action(artifactJob, blob);
+      await action(artifactJob, blob, controller.signal);
     } catch (caught) {
       if (current()) setError(caught instanceof Error ? caught.message : String(caught));
     } finally {
-      if (current()) setBusy(false);
-      if (abortRef.current === controller) abortRef.current = null;
+      pending.finish();
     }
   };
 
@@ -501,6 +526,12 @@ export function StudioAi3dGenerationPanel({
       data-studio-ai-3d-generation-panel="true"
     >
       {!historyOnly ? <>
+      {seedFile && <StudioAi3dArtworkPreview key={seedRequestId ?? seedFile.name}
+        file={seedFile} busy={busy} onRemove={onRemoveArtwork} onLoad={review.onLoad} onError={review.onError}
+        onReview={!inputLocked ? () => {
+          cost.current?.focus({ preventScroll: true });
+          cost.current?.scrollIntoView?.({ block: "center" });
+        } : undefined} />}
       <header>
         <h3 className="text-sm font-bold">{aiStatusText("studio.aiStatus.gen3d.panelTitle", "AI 3D 생성")}</h3>
         <StudioAiConnectionBadge kind="provider-ready" detail={aiStatusText("studio.aiStatus.gen3d.selectedProvider", { provider: STUDIO_3D_PROVIDER_LABELS[provider] }, "{provider} 개인 키로 생성해요.")} className="mt-1" />
@@ -551,8 +582,8 @@ export function StudioAi3dGenerationPanel({
         })}
       </div>
       <div role="tabpanel" aria-labelledby={groupId + mode} id={groupId + "inputs"} className="grid min-w-0 gap-3">
-      {usingPhotos ? <StudioAi3dPhotoInputs input={photos} disabled={inputLocked} /> : <>
-      <Ai3dWorkflowDiagram activeMode={mode} />
+      {usingPhotos ? <StudioAi3dPhotoInputs input={photos} disabled={inputLocked} onReplaceArtwork={replaceArtwork} /> : <>
+      {!seedFile && <Ai3dWorkflowDiagram activeMode={mode} />}
 
       {mode === "text-to-3d" || mode === "texture-only" ? (
         <label className="grid gap-1 text-xs font-semibold">
@@ -570,33 +601,12 @@ export function StudioAi3dGenerationPanel({
         </label>
       ) : null}
 
-      {mode !== "text-to-3d" ? (
-        <label key={mode} className="grid min-w-0 gap-1 text-xs font-semibold">
-          {mode === "multiview-to-3d" ? aiStatusText("studio.aiStatus.gen3d.referenceCount", { max: maxImages }, "참조 이미지 2–{max}장") : translateCurrentStaticSourceText("domains.creator.ai.StudioAi3dGenerationPanel", "ko", "참조 이미지 1장")}
-          <input
-            type="file"
-            accept="image/*"
-            multiple={mode === "multiview-to-3d"}
-            disabled={inputLocked}
-            onChange={event => { setFiles(Array.from(event.currentTarget.files ?? [])); event.currentTarget.value = ""; }}
-            className="min-h-11 rounded-lg border border-line bg-panel p-2"
-          />
-        </label>
-      ) : null}
-      {files.length > 0 || modelFile ? <div className="flex min-w-0 items-center gap-1 text-xs">
-        <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{[...files.map(file => file.name), modelFile?.name].filter(Boolean).join(", ")}</span>
-        <button type="button" disabled={inputLocked} onClick={() => { setFiles([]); setModelFile(null); }}
-          className="min-h-11 min-w-11 shrink-0 rounded-lg border border-line px-2">{aiStatusText("studio.aiStatus.gen3d.clearFiles", "파일 비우기")}</button>
-      </div> : null}
-      {mode === "multiview-to-3d" && files.length > maxImages ? <p role="alert" className="text-xs text-bad">
-        {aiStatusText("studio.aiStatus.gen3d.tooManyImages", { max: maxImages }, "이 공급자는 참조 이미지를 최대 {max}장까지 받아요. 이미지를 다시 선택해 주세요.")}
-      </p> : null}
-      {mode === "multiview-to-3d" && provider === "tripo-3d" ? <p className="text-xs text-fg-3">
-        {aiStatusText("studio.aiStatus.gen3d.tripoViewOrder", "정면 → 왼쪽 → 뒷면 → 오른쪽 순서로 2–4장을 선택하세요.")}
-      </p> : null}
-      {mode === "texture-only" && provider === "meshy-3d" ? <p className="text-xs text-fg-3">
-        {aiStatusText("studio.aiStatus.gen3d.textureStyle", "재질 설명이나 참조 이미지 중 한 가지만 입력하세요.")}
-      </p> : null}
+      <StudioAi3dReferenceFiles mode={mode} provider={provider} files={files} modelFile={modelFile}
+        maxImages={maxImages} disabled={inputLocked} onChange={chosen => {
+          replaceArtwork?.();
+          setFiles(chosen);
+          if (!chosen.length) setModelFile(null);
+        }} />
       {!textureSupported ? <p className="text-xs text-fg-3">
         {aiStatusText("studio.aiStatus.gen3d.tripoTextureNotice", "Tripo의 기존 모델 재질 편집은 Tripo Studio에서 진행하세요.")}
       </p> : null}
@@ -642,15 +652,25 @@ export function StudioAi3dGenerationPanel({
 
       </>}
       </div>
+      <div ref={cost} tabIndex={-1} className="rounded-lg focus-visible:outline-2 focus-visible:outline-accent">
       {usingPhotos ? <p className="rounded-lg border border-warn/30 bg-warn/10 p-2 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
         {aiStatusText("studio.aiStatus.gen3d.photoCost", "시작하면 ToonStudio 서버를 통해 선택한 서비스에 사진을 보내요. 앱 작업 예산과 별도로 해당 서비스의 크레딧이 차감될 수 있어요.")}
       </p> :
       <div className="rounded-lg border border-warn/30 bg-warn/10 p-2 text-xs leading-relaxed text-fg-2">
         <strong>{translateCurrentStaticSourceText("domains.creator.ai.StudioAi3dGenerationPanel", "ko", "실행 전 확인")}</strong> {translateCurrentStaticSourceText("domains.creator.ai.StudioAi3dGenerationPanel", "ko", "· 외부 전송 있음 · 예상 비용 ")}{preset === "quality" ? translateCurrentStaticSourceText("domains.creator.ai.StudioAi3dGenerationPanel", "ko", "높음") : preset === "blockout" ? translateCurrentStaticSourceText("domains.creator.ai.StudioAi3dGenerationPanel", "ko", "낮음") : translateCurrentStaticSourceText("domains.creator.ai.StudioAi3dGenerationPanel", "ko", "보통")} {translateCurrentStaticSourceText("domains.creator.ai.StudioAi3dGenerationPanel", "ko", "· 결과 URL은 장기 저장하지 않고 서버가 즉시 내부 자산 revision으로 수집해요.")}</div>}
 
+        {seedFile && destination && <label className="mt-1 flex min-h-11 cursor-pointer items-center gap-2 text-xs leading-5 text-fg [word-break:keep-all]">
+          <input type="checkbox" checked={review.confirmed} disabled={!review.loaded || inputLocked}
+            className="size-5 shrink-0 accent-accent" onChange={event => review.confirm(event.currentTarget.checked)} />
+          {t(`이 그림을 ${destination}에 보내 3D로 만들 권한이 있어요.`,
+            `I have permission to send this artwork to ${destination} for 3D generation.`)}
+        </label>}
+      </div>
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => void create()} disabled={!inputValid || inputLocked} className="min-h-11 flex-1 rounded-lg bg-accent px-4 text-xs font-bold text-on-accent disabled:opacity-50">
-          {busy ? aiStatusText("studio.aiStatus.gen3d.busy", "처리 중…") : aiStatusText("studio.aiStatus.gen3d.start", "3D 생성 시작")}
+          {busy ? aiStatusText("studio.aiStatus.gen3d.busy", "처리 중…")
+            : seedFile ? t("원화 보내고 3D 생성 시작", "Send artwork and start 3D generation")
+            : aiStatusText("studio.aiStatus.gen3d.start", "3D 생성 시작")}
         </button>
         {activeJobId ? (
           <button type="button" disabled={busy} onClick={() => void cancel()} className="min-h-11 rounded-lg border border-bad/40 px-4 text-xs font-bold text-bad disabled:opacity-50">{aiStatusText("studio.aiStatus.gen3d.cancel", "취소")}</button>
@@ -700,6 +720,7 @@ export function StudioAi3dGenerationPanel({
         <div className="grid gap-2 rounded-xl border border-good/35 bg-good/10 p-3">
           <strong className="text-xs text-good">{aiStatusText("studio.aiStatus.gen3d.readyModel", "GLB 모델 검증 완료")}</strong>
           {onInsertArtifact && <StudioAi3dModelPlacement key={artifactJob.artifactRevision.id} disabled={busy}
+            {...(preview && { localSource: preview })}
             label={aiStatusText("studio.aiStatus.gen3d.insert", "장면에 삽입")}
             onPlace={(placement) => void withArtifact((item, blob) => onInsertArtifact(item, blob, placement))} />}
           <details>

@@ -3,6 +3,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useI18n } from "@/shared/lib/i18n";
+import { useApp } from "@/shared/lib/store";
 
 import {
   Studio3dGenerationHttpClient,
@@ -40,9 +41,11 @@ const response = (payload: unknown): Response =>
   });
 
 const originalLanguage = useI18n.getState().lang;
+const initialGeneration = useApp.getState().authGeneration;
 afterEach(() => {
   cleanup();
   useI18n.setState({ lang: originalLanguage });
+  useApp.setState({ authGeneration: initialGeneration });
   vi.useRealTimers();
   vi.restoreAllMocks();
   vi.mocked(downloadCreatorBlob).mockClear();
@@ -510,6 +513,25 @@ describe("StudioAi3dGenerationPanel", () => {
     expect(downloadCreatorBlob).toHaveBeenCalledWith(blob, "job-1.glb");
   });
 
+  it.each(["소재로 저장", "장면에 삽입", "GLB 다운로드"])("%s 도중 같은 계정으로 재로그인하면 다운로드를 폐기한다", async action => {
+    const client = mockedClient([readyJob]);
+    const transfer = Promise.withResolvers<Blob>();
+    const download = vi.spyOn(client, "downloadArtifact").mockReturnValue(transfer.promise);
+    const save = vi.fn();
+    const insert = vi.fn();
+    render(<StudioAi3dGenerationPanel client={client} onSaveArtifact={save} onInsertArtifact={insert} />);
+    fireEvent.click(await screen.findByRole("button", { name: /텍스트 → 3D · 사용 준비 완료/u }));
+    fireEvent.click(screen.getByRole("button", { name: action }));
+    expect(download).toHaveBeenCalledOnce();
+    act(() => useApp.setState({ authGeneration: initialGeneration + 1 }));
+    expect(download.mock.calls[0]?.[1]?.aborted).toBe(true);
+    await act(async () => transfer.resolve(new Blob(["glb"])));
+    expect(save).not.toHaveBeenCalled();
+    expect(insert).not.toHaveBeenCalled();
+    expect(downloadCreatorBlob).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: action }).hasAttribute("disabled")).toBe(false);
+  });
+
   it("화면을 닫은 뒤 도착한 다운로드는 파일을 저장하지 않는다", async () => {
     const client = mockedClient([readyJob]);
     let resolveDownload: ((value: Blob) => void) | undefined;
@@ -536,19 +558,30 @@ describe("StudioAi3dGenerationPanel", () => {
     expect(issue.textContent).toContain("새 작업으로 시작해요");
   });
 
-  it("seedFile이 전달되면 image-to-3d 모드로 전환하고 참조 이미지를 자동 연결한다", async () => {
+  it("같은 이름의 원화로 교체해도 이전 미리보기와 전송 확인을 재사용하지 않는다", async () => {
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:artwork");
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
     const client = mockedClient();
     const seedFile = new File([new Uint8Array(128)], "cutout.png", { type: "image/png" });
-    render(
-      <StudioAi3dGenerationPanel
-        client={client}
-        seedFile={seedFile}
-        seedRequestId="seed-1"
-      />,
-    );
-
+    const panel = (file: File) => <StudioAi3dGenerationPanel client={client} seedFile={file} seedRequestId="same-selection" />;
+    const view = render(panel(seedFile));
+    const image = () => screen.getByRole("img", { name: "3D 생성에 사용할 원화" });
+    const confirm = () => screen.getByRole<HTMLInputElement>("checkbox", { name: /이 그림을/u });
+    const submit = () => screen.getByRole<HTMLButtonElement>("button", { name: "원화 보내고 3D 생성 시작" });
     expect(screen.getByRole("tab", { name: "이미지 → 3D" }).getAttribute("aria-selected")).toBe("true");
-    expect((screen.getByRole("button", { name: "3D 생성 시작" }) as HTMLButtonElement).disabled).toBe(false);
+    expect(confirm().disabled).toBe(true);
+    fireEvent.load(image());
+    fireEvent.click(confirm());
+    expect(submit().disabled).toBe(false);
+    const previous = image();
+    view.rerender(panel(photo("cutout.png")));
+    expect(image()).not.toBe(previous);
+    fireEvent.load(previous);
+    expect(confirm().disabled).toBe(true);
+    expect(confirm().checked).toBe(false);
+    fireEvent.load(image());
+    expect(confirm().disabled).toBe(false);
+    expect(submit().disabled).toBe(true);
     await act(async () => {});
   });
 });

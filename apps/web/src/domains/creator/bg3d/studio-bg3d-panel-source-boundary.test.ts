@@ -32,6 +32,9 @@ function moduleImports(fileName: string) {
     if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
       staticImports.push(node.moduleSpecifier.text);
     }
+    if (ts.isExportDeclaration(node) && node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier) && !node.isTypeOnly) {
+      staticImports.push(node.moduleSpecifier.text);
+    }
     if (
       ts.isCallExpression(node) &&
       node.expression.kind === ts.SyntaxKind.ImportKeyword &&
@@ -57,12 +60,29 @@ describe("Studio BG3D panel source boundary", () => {
     }
   });
 
-  it("keeps the panels inside the single static BG3D editor closure", () => {
-    const bindingsSource = moduleSource("./studio-bg3d-editor-runtime-bindings.ts");
-    expect(bindingsSource).toContain('from "./StudioBg3dImmersivePanel"');
-    expect(bindingsSource).toContain('from "./StudioBg3dShapesPanel"');
-    expect(bindingsSource).toContain('from "./StudioBg3dViewPanel"');
-    expect(bindingsSource).toContain('from "./StudioBg3dLtPanel"');
+  it("기본 편집은 정밀 도구를 요청할 때만 작업실과 전용 패널을 함께 불러온다", () => {
+    const modal = moduleImports("./StudioBg3dEditorModal.tsx");
+    const bindings = moduleImports("./studio-bg3d-editor-runtime-bindings.ts");
+    const request = moduleImports("./useStudioBg3dPrecisionTools.ts");
+    const entry = moduleImports("./studio-bg3d-precision-tools.ts");
+    const sidebar = moduleImports("./StudioBg3dEditorSidebar.tsx");
+    const extras = moduleImports("./StudioBg3dEditorSidebarExtras.tsx");
+    expect(modal.staticImports).toContain("./useStudioBg3dPrecisionTools");
+    expect(request.dynamicImports).toEqual(["./studio-bg3d-precision-tools"]);
+    const eager = [...modal.staticImports, ...bindings.staticImports, ...request.staticImports];
+    expect(eager).not.toContain("./studio-bg3d-precision-tools");
+    const workspaces = ["./StudioBg3dProfessionalWorkspace", "./StudioBg3dEditorSidebar", "./StudioBg3dSceneOutliner", "./StudioUnifiedStageInspector"];
+    const panels = ["./StudioBg3dImmersivePanel", "./StudioBg3dLtPanel", "./StudioBg3dMeasurementPanel"];
+    expect(entry.staticImports).toEqual(expect.arrayContaining(workspaces));
+    expect(sidebar.staticImports).toContain("./StudioBg3dShapesPanel");
+    expect(sidebar.staticImports).toContain("./StudioBg3dEditorSidebarExtras");
+    expect(extras.staticImports).toEqual(expect.arrayContaining(panels));
+    for (const dependency of [...workspaces, ...panels, "./StudioBg3dShapesPanel", "./StudioBg3dEnginePanel"]) {
+      expect(eager).not.toContain(dependency);
+    }
+    expect(bindings.staticImports).toContain("./StudioBg3dViewPanelLazy");
+    expect(moduleImports("./StudioBg3dViewPanelLazy.tsx").dynamicImports).toEqual(["./StudioBg3dViewPanel"]);
+    expect(moduleImports("./StudioBg3dEnginePanelFrameTime.tsx").staticImports).toContain("./StudioBg3dEnginePanel");
 
     const loaderImports = moduleImports("../workspace/background-3d-loader.ts");
     expect(loaderImports.staticImports).not.toContain("../bg3d/StudioBackground3D");

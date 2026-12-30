@@ -10,6 +10,7 @@ import {
   entryFromV1Document,
   exactRuntimeKey,
   hasExactHiddenRuntimeAuthority,
+  matchesStudioShared3dStageArtwork,
   migrateStudioShared3dStageCollectionDocument,
   parseStageEntry,
   parseVisibilityReceipt,
@@ -56,7 +57,16 @@ export function resolveStudioShared3dStageCollectionForBundle(
   const collection = migrateStudioShared3dStageCollectionDocument(value);
   if (!collection) return resolveStudioShared3dStageDocument({}, elements);
   const document = studioShared3dStageEntryAsDocument(collection, bundleId);
-  return resolveStudioShared3dStageDocument(document ?? undefined, elements);
+  const resolution = resolveStudioShared3dStageDocument(document ?? undefined, elements);
+  const entry = collection.stages.find(item => item.background.bundleId === bundleId);
+  if (entry && (resolution.phase === "ready" || resolution.phase === "live-update")
+    && !matchesStudioShared3dStageArtwork(entry, elements)) {
+    return Object.freeze({
+      ...resolution, phase: "invalid" as const,
+      message: "손에 든 원화 소품과 배경 모델이 일치하지 않아요. 원본 장면과 소품을 확인해 주세요.",
+    });
+  }
+  return resolution;
 }
 
 export function studioShared3dStageOwnedCharacterElementIds(
@@ -202,10 +212,11 @@ export function remapStudioShared3dStageCollectionElementIds(
       ? remapStudioShared3dStageDocumentElementIds(legacy, elementIdMap)
       : null;
     const baseEntry = remapped ? entryFromV1Document(remapped, entry.id) : null;
-    const placementByRemappedId = new Map(entry.characters.flatMap((character) => {
+    const instanceByRemappedId = new Map(entry.characters.flatMap((character) => {
       const remappedElementId = elementIdMap.get(character.elementId);
       return remappedElementId && character.placement
-        ? [[remappedElementId, character.placement] as const]
+        ? [[remappedElementId, { placement: character.placement,
+            ...(character.heldArtwork ? { heldArtwork: character.heldArtwork } : {}) }] as const]
         : [];
     }));
     const nextEntry = baseEntry
@@ -213,9 +224,8 @@ export function remapStudioShared3dStageCollectionElementIds(
           ...baseEntry,
           characters: baseEntry.characters.map((character) => ({
             ...character,
-            ...(placementByRemappedId.has(character.elementId)
-              ? { placement: placementByRemappedId.get(character.elementId) }
-              : {}),
+            // 원고 레이어 ID만 바꾼다. 장면 노드 ID는 복제한 배경 안에서 유효하다.
+            ...instanceByRemappedId.get(character.elementId),
           })),
         })
       : null;

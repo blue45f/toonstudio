@@ -3,6 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExter
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { toggleStudioObjectLasso, useStudioObjectSelectShape } from "../selection/studio-object-select-shape";
+import { setStudioWorkspaceDeviceOverride, updateStudioWorkspaceLiveLayout, updateStudioWorkspacePreferences } from "../studio-workspaces";
 import { StudioEditorReturnButton } from "../workspace/StudioEditorReturnButton";
 import { returnFromStudioEditorInBrowser } from "../workspace/editor-return-navigation";
 import { StudioDocumentChromeSlot } from "../studio-shell/StudioDocumentChromeSlot";
@@ -34,14 +35,14 @@ import "./StudioDrawingMobileZoomPill.css";
 export type StudioDrawingClarityMobileSession = Omit<StudioDrawingDocumentPopoverSession, "studioMenubarContentHandlers"> & Pick<StudioCuttoonEditorViewSession,
   "title" | "studioMenubarActivePageLabel" | "studioMainMenuGroups" | "setMobileSheet" | "setMenu" | "location" | "activePageIndex"
   | "mobileSheet" | "setHistoryPanelOpen" | "setExportMenuOpen" | "setTeamPanelOpen" | "setTutorialHubOpen" | "appSettings" | "saveSyncStore"
-  | "mobileImmersive" | "mobileQuickActionsButton" | "workspaceControlSide">
+  | "mobileImmersive" | "mobileQuickActionsButton" | "workspaceControlSide" | "workspaceState" | "currentStudioWorkspaceDeviceKind">
   & Partial<Pick<StudioCuttoonEditorViewSession, "activeSurfaceReviewLocked" | "pageEditLocked" | "tool" | "activatePrimaryCanvasTool" | "advancedFillActive" | "studioLeftToolRailHandlers" | "zoom" | "effScale" | "zoomLocked" | "viewTransformSuppressed">>
   & Omit<StudioMobileOptionCommandSession, "studioOptionsBarsHandlers">
   & {
     readonly studioOptionsBarsHandlers?: StudioMobileOptionCommandSession["studioOptionsBarsHandlers"];
     readonly studioMobileEditingDockHandlers: Pick<StudioCuttoonEditorViewSession["studioMobileEditingDockHandlers"], "openInspectorRoute">;
     readonly studioMenubarContentHandlers: StudioDrawingDocumentPopoverSession["studioMenubarContentHandlers"]
-      & Pick<StudioCuttoonEditorViewSession["studioMenubarContentHandlers"], "changeMobileImmersiveMode">
+      & Pick<StudioCuttoonEditorViewSession["studioMenubarContentHandlers"], "changeMobileImmersiveMode" | "persistStudioWorkspaceState">
       & Partial<Pick<StudioCuttoonEditorViewSession["studioMenubarContentHandlers"],
         "openScrollPreview" | "openReaderPreview" | "openStoryboardGrid" | "openContinuityCheck" | "openTimelapse" | "toggleAnimationTimeline" | "zoomToFit">>;
   };
@@ -77,8 +78,19 @@ export function StudioDrawingClarityMobileBar({
     };
     return () => { mobileProSearch.current = null; };
   }, [mobileProSearch, onOpenExpandedTools]);
-  const persistedSide = s.appSettings.general.workspaceControlSide;
-  const leftHanded = (persistedSide ?? s.workspaceControlSide) === "left";
+  const leftHanded = s.workspaceControlSide === "left";
+  const toggleHandedness = () => {
+    const side = leftHanded ? "right" : "left";
+    const device = s.currentStudioWorkspaceDeviceKind();
+    const next = updateStudioWorkspacePreferences(s.workspaceState, { mobileControlSide: side });
+    // 도크는 기본값을, 엄지 메뉴는 기기별 손 위치를 우선한다. 이미 따로 정한 기기만 함께 바꾼다.
+    const layout = next.liveLayout;
+    s.studioMenubarContentHandlers.persistStudioWorkspaceState(
+      device && layout.deviceOverrides[device]?.controlSide
+        ? updateStudioWorkspaceLiveLayout(next, setStudioWorkspaceDeviceOverride(layout, device, { controlSide: side }))
+        : next,
+    );
+  };
   const route = parseStudioWorkspaceRoute(s.location), guideSurface = route.valid ? route.surface : null;
   const [helpOpen, setHelpOpen] = useState(false);
   const poseCommand = s.studioMainMenuGroups.find((group) => group.id === "3d")?.items.find((item) => item.commandId === "insert.character-3d");
@@ -134,10 +146,7 @@ export function StudioDrawingClarityMobileBar({
     { id: "object-lasso", icon: Lasso, pressed: s.tool === "select" && lassoing, label: bt("올가미로 고르기", "Lasso select"), dataAttributes: { "data-studio-object-lasso": "true" },
       run: () => toggleStudioObjectLasso(s.tool === "select", () => s.activatePrimaryCanvasTool?.("select")) },
     { id: "handedness", icon: ArrowLeftRight, pressed: leftHanded, label: bt("왼손 배치", "Left-handed"), dataAttributes: { "data-studio-mobile-handedness": "true" },
-      run: () => s.studioLeftToolRailHandlers?.commitAppSettings?.({
-        ...s.appSettings,
-        general: { ...s.appSettings.general, workspaceControlSide: leftHanded ? "right" : "left" },
-      }) },
+      run: toggleHandedness },
   ];
   if (!clarity) return null;
   // 손가락 확대는 손을 뗀 뒤 한 번만 zoom에 반영되므로 확대 중이나 획을 긋는 동안에는 이 줄이 다시 그려지지 않는다.

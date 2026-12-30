@@ -6,8 +6,10 @@
  */
 
 import { Box, FolderPlus, Loader2, Shapes } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { useApp } from "@/shared/lib/store";
 
 import {
   PANEL_IMPORT_RIGHTS_STATEMENT_KO,
@@ -17,6 +19,9 @@ import {
   type PanelImportRights,
 } from "../panel-detect/panel-import-rights";
 import { publishStudioAi3dSeedRequest } from "../ai/studio-ai-3d-seed-handoff";
+import { StudioGeneratedModelContext } from "../ai/studio-generated-3d-product-bridge";
+import { captureStudioArtworkValidity } from "../cuttoon-editor/studio-selected-artwork";
+import { StudioArtworkSelectionContext } from "../cuttoon-editor/studio-artwork-selection";
 import { useStudioArtworkPropAction } from "../cuttoon-editor/useStudioArtworkPropAction";
 import {
   registerStudioLift3dImageHandoff,
@@ -89,21 +94,23 @@ function parseTags(raw: string): string[] {
 async function readImageFileFromSrc(
   src: string,
   baseName: string,
+  signal?: AbortSignal,
 ): Promise<{
   readonly file: File;
   readonly buffer: ArrayBuffer;
   readonly mimeType: "image/png" | "image/jpeg" | "image/webp";
   readonly width: number;
   readonly height: number;
-  readonly dataUrl: string;
 }> {
-  const response = await fetch(src);
+  const response = await (signal ? fetch(src, { signal }) : fetch(src));
   if (!response.ok) {
     throw new Error("원본 이미지를 읽지 못했어요. 다시 시도해 주세요.");
   }
   const blob = await response.blob();
+  signal?.throwIfAborted();
   const mimeType = resolveSupportedMime(blob.type, src);
   const buffer = await blob.arrayBuffer();
+  signal?.throwIfAborted();
   const safeName = baseName.trim().replace(/[\\/]/gu, "_") || "역자산화_소재";
   const ext = MIME_TO_EXT[mimeType] ?? "png";
   const fileName = safeName.toLowerCase().endsWith(`.${ext}`) ? safeName : `${safeName}.${ext}`;
@@ -126,20 +133,18 @@ async function readImageFileFromSrc(
     }
   }
 
-  let dataUrl = src;
-  if (!src.startsWith("data:")) {
-    dataUrl = await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === "string") resolve(reader.result);
-        else reject(new Error("이미지를 저장 형식으로 바꾸지 못했어요."));
-      };
-      reader.onerror = () => reject(new Error("이미지를 저장 형식으로 바꾸지 못했어요."));
-      reader.readAsDataURL(new Blob([buffer], { type: mimeType }));
-    });
-  }
+  return { file, buffer, mimeType, width, height };
+}
 
-  return { file, buffer, mimeType, width, height, dataUrl };
+// 소재 보관함을 선택했을 때만 파일을 문자열로 한 번 더 복제한다.
+function assetDataUrl(file: File) {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    const fail = () => reject(new Error("이미지를 저장 형식으로 바꾸지 못했어요."));
+    reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : fail();
+    reader.onerror = fail;
+    reader.readAsDataURL(file);
+  });
 }
 
 interface PendingSerialAssetSave {
@@ -156,6 +161,14 @@ export function StudioReverseAssetSaveBar({
   onOpenByok3d,
 }: StudioReverseAssetSaveBarProps) {
   const navigate = useNavigate();
+  const t = useBilingual("StudioReverseAssetSaveBar");
+  const inbox = useContext(StudioGeneratedModelContext)?.artwork;
+  const selection = useContext(StudioArtworkSelectionContext);
+  const latestSelection = useRef(selection);
+  useLayoutEffect(() => { latestSelection.current = selection; }, [selection]);
+  const userId = useApp(state => state.userId);
+  const generation = useApp(state => state.authGeneration);
+  const reading = useRef<AbortController | null>(null);
   const id = useId();
   const roleGroupId = `${id}-role`;
   const [role, setRole] = useState<SerialReverseAssetRole>("serial-fg");
@@ -177,6 +190,14 @@ export function StudioReverseAssetSaveBar({
   );
   const rightsReady = verifiedPropRights !== null || selfConfirmed;
   const assetName = episode.trim() ? `${episode.trim()} ${defaultName}` : defaultName;
+
+  useLayoutEffect(() => {
+    setBusyAction(action => action === "byok3d" ? null : action);
+    return () => {
+      reading.current?.abort();
+      reading.current = null;
+    };
+  }, [src, inbox, userId, generation]);
 
   useEffect(() => {
     let active = true;
@@ -225,7 +246,7 @@ export function StudioReverseAssetSaveBar({
         const { saveAsset } = await import("./asset-library");
         const saved = await saveAsset({
           name: assetName,
-          dataUrl: imageInfo.dataUrl,
+          dataUrl: src.startsWith("data:") ? src : await assetDataUrl(imageInfo.file),
           width: imageInfo.width,
           height: imageInfo.height,
           kind: role,
@@ -290,23 +311,69 @@ export function StudioReverseAssetSaveBar({
   };
 
   const handleSendToByok3d = async () => {
-    if (busyAction !== null) return;
+    if (reading.current) {
+      reading.current.abort();
+      reading.current = null;
+      setBusyAction(null);
+      return;
+    }
+    if (busyAction !== null || !onOpenByok3d) return;
+    const controller = new AbortController();
+    reading.current = controller;
     setBusyAction("byok3d");
     setError(null);
     setNotice(null);
     try {
-      const imageInfo = await readImageFileFromSrc(src, assetName);
-      const rights = rightsReady ? await resolveRights(imageInfo) : undefined;
+      const current = selection && captureStudioArtworkValidity(selection, inbox?.readSelection ?? (() => latestSelection.current));
+      let source = src;
+      let name = assetName;
+      if (selection && current) {
+        const { renderStudioArtworkProp } = await import("../cuttoon-editor/studio-artwork-prop-source");
+        controller.signal.throwIfAborted();
+        const result = await renderStudioArtworkProp(selection, controller.signal, current);
+        if (!result.ok) {
+          const reason = {
+            locked: t("잠금이나 다른 작업이 끝나면 다시 선택해 주세요.", "Finish the current edit or unlock the selection."),
+            changed: t("선택이 바뀌었어요. 그림을 다시 선택해 주세요.", "Select the artwork again. The selection has changed."),
+            empty: t("선택한 곳에 보이는 그림이 없어요.", "The selection has no visible artwork."),
+            unsupported: t("효과나 마스크가 없는 그림을 골라 주세요. 픽셀 선택은 이미지 한 장에서 쓸 수 있어요.", "Select plain layers or a pixel area on one image."),
+            rights: t("외부 서비스에 보낼 수 있는 원화를 선택해 주세요.", "Choose artwork you can send to an external service."),
+            budget: t("원화가 너무 커요. 범위를 줄여 주세요.", "Choose a smaller part of the artwork."),
+            render: t("선택한 그림을 읽지 못했어요. 다시 선택해 주세요.", "Could not read the selection. Try again."),
+          };
+          throw new Error(reason[result.reason]);
+        }
+        controller.signal.throwIfAborted();
+        if (!current()) throw new Error(t("원고가 바뀌었어요. 이미지를 다시 선택해 주세요.", "The page changed. Select the artwork again."));
+        source = result.dataUrl;
+        name = selection.pixels
+          ? t("선택한 픽셀 영역", "Selected pixels")
+          : t("원고 선택 영역", "Selected artwork");
+      }
+      const imageInfo = await readImageFileFromSrc(source, name, controller.signal);
+      if (controller.signal.aborted) return;
+      // 잘라내거나 합성한 그림은 원본 파일과 다른 자료다. 원본의 확인 기록을 옮기지 않는다.
+      const rights = !selection && rightsReady ? await resolveRights(imageInfo) : undefined;
+      if (controller.signal.aborted) return;
+      const auth = useApp.getState();
+      if (userId !== auth.userId || generation !== auth.authGeneration || (current && !current())) {
+        setError(t("원고가 바뀌었어요. 이미지를 다시 선택해 주세요.", "The page changed. Select the artwork again."));
+        return;
+      }
       publishStudioAi3dSeedRequest({
         file: imageInfo.file,
+        ...(current ? { selectionCurrent: current } : {}),
         ...(rights ? { sourceRights: rights } : {}),
-      });
-      onOpenByok3d?.();
-      setNotice("이미지를 BYOK 3D 대기열에 담았어요. AI 도구 → 고급 공동 창작·3D에서 바로 이어서 실행하세요.");
+      }, inbox);
+      onOpenByok3d();
+      setNotice(t("AI 3D에서 원화를 확인하고 생성을 시작하세요.", "Review your artwork in AI 3D before creating a model."));
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "BYOK 3D로 이미지를 보내지 못했어요.");
+      if (!controller.signal.aborted) setError(caught instanceof Error ? caught.message : t("원화를 준비하지 못했어요.", "Could not prepare the artwork."));
     } finally {
-      setBusyAction(null);
+      if (reading.current === controller) {
+        reading.current = null;
+        setBusyAction(null);
+      }
     }
   };
 
@@ -436,13 +503,21 @@ export function StudioReverseAssetSaveBar({
         <button
           type="button"
           onClick={() => void handleSendToByok3d()}
-          disabled={busyAction !== null}
+          disabled={!onOpenByok3d || (busyAction !== null && busyAction !== "byok3d")}
+          aria-label={busyAction === "byok3d" ? undefined : t("AI 3D 원화 확인 · BYOK 3D로 보내기 전 미리보기", "Review artwork in AI 3D before sending with a personal key")}
           className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-line bg-panel px-3 font-semibold text-fg transition-colors hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-45"
         >
           {busyAction === "byok3d" ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Shapes size={14} aria-hidden />}
-          BYOK 3D로 보내기 (외부 API 전송 · 개인 키 비용)
+          {busyAction === "byok3d" ? t("원화 준비 취소", "Cancel preparation") : t("AI 3D 원화 확인", "Review artwork in AI 3D")}
         </button>
       </div>
+      {onOpenByok3d && <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+        {selection && <strong className="block text-fg">{selection.pixels
+          ? t("픽셀로 선택한 부분만 미리 봅니다.", "Preview only the selected pixels.")
+          : t("선택한 레이어의 보이는 그림만 미리 봅니다.", "Preview visible artwork on the selected layers.")}</strong>}
+        {t("다음 화면에서 원화와 비용을 확인하세요. ‘원화 보내고 3D 생성 시작’을 눌러야 개인 키로 전송해요.",
+          "Review the artwork and cost first. Only Send artwork and start 3D generation sends the image with your personal key.")}
+      </p>}
 
       {pendingSave ? (
         <p className="rounded-lg border border-warn/30 bg-warn/10 p-2.5 leading-relaxed text-fg">

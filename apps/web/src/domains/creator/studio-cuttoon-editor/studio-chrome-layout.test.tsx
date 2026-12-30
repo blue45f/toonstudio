@@ -542,7 +542,10 @@ describe("Mobile Single Dock & Stylus Palm/Hover Guard (UX-05)", () => {
 
     // Mobile eraser state & dock mutual exclusion
     const commitAppSettings = vi.fn();
+    const persistStudioWorkspaceState = vi.fn();
     const mobileSession = { ...fullSession, isMobile: true, appSettings: persisted, uiDensityMode: "simple" as const,
+      currentStudioWorkspaceDeviceKind: () => "mobile" as const,
+      studioMenubarContentHandlers: { ...fullSession.studioMenubarContentHandlers, persistStudioWorkspaceState },
       studioLeftToolRailHandlers: createLeftToolRailHandlers({ commitAppSettings }) };
     render(
       <div data-studio-editor="true">
@@ -559,9 +562,8 @@ describe("Mobile Single Dock & Stylus Palm/Hover Guard (UX-05)", () => {
     const handedness = await screen.findByRole("button", { name: "왼손 배치" });
     expect(handedness.getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(handedness);
-    expect(commitAppSettings).toHaveBeenCalledWith(expect.objectContaining({
-      general: expect.objectContaining({ workspaceControlSide: "right" }),
-    }));
+    expect(persistStudioWorkspaceState).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ mobileControlSide: "right" }));
+    expect(commitAppSettings).not.toHaveBeenCalled();
 
     // Offscreen raster layer acquires client once and handles resize + stroke events without re-mounting.
     const onReady = vi.fn();

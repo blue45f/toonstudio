@@ -9,15 +9,16 @@
 
 import { acquireStudioLocalDatabase } from "../workspace/local-database-runtime";
 import { createStudioOpfsAssetStore } from "../storage/opfs-asset-store";
-import { createStudioOpfsNativeFileSystem } from "../studio-opfs-filesystem";
+import { createStudioOpfsNativeFileSystem, StudioOpfsError } from "../studio-opfs-filesystem";
+import { captureStudioBg3dLibraryAccount } from "./studio-bg3d-library-account";
 
 import type { StudioLocalDatabase } from "../workspace/local-database";
+import type { StudioLocalDatabaseReadyGeneration } from "../workspace/local-database-readiness";
 import type {
   StudioOpfsAssetRef,
   StudioOpfsAssetStore,
   StudioOpfsContentHash,
 } from "../storage/opfs-asset-store";
-import type { StudioOpfsStorageManagerLike } from "../studio-opfs-filesystem";
 
 export const STUDIO_BG3D_LIBRARIES_SQLITE_NAMESPACE =
   "studio-bg3d-libraries-v12";
@@ -36,6 +37,28 @@ export const STUDIO_BG3D_LIBRARY_MANIFEST_KEYS = Object.freeze({
 } as const);
 
 export type StudioBg3dLibraryManifestSlot = keyof typeof STUDIO_BG3D_LIBRARY_MANIFEST_KEYS;
+
+const previousLibraries = new WeakMap<StudioLocalDatabaseReadyGeneration, Promise<boolean>>();
+
+/** 계정 구분 전의 원장은 읽기만 한다. 모델 이름·개수·원본은 계정 보관함에 전달하지 않는다. */
+export function hasUnassignedStudioBg3dAssets(generation: StudioLocalDatabaseReadyGeneration): Promise<boolean> {
+  const pending = previousLibraries.get(generation);
+  if (pending) return pending;
+  const lookup = async () => {
+    for (const slot of ["models", "templates", "propTemplates", "materials", "backplates"] as const) {
+      if (!generation.isCurrent()) return false;
+      const raw = await generation.database.kvGet(STUDIO_BG3D_LIBRARIES_SQLITE_NAMESPACE, STUDIO_BG3D_LIBRARY_MANIFEST_KEYS[slot]);
+      if (raw && /"(?:records|entries|assets)":\[\{/u.test(raw)) return generation.isCurrent();
+    }
+    return false;
+  };
+  const result = lookup().catch(() => {
+    previousLibraries.delete(generation);
+    return false;
+  });
+  previousLibraries.set(generation, result);
+  return result;
+}
 
 export type StudioBg3dLibrariesAuthorityErrorCode =
   | "aborted"
@@ -72,6 +95,13 @@ export interface StudioBg3dLibrariesAuthorityOptions {
   readonly allowNonDurableAssetStoreForTests?: boolean;
 }
 
+/** 색인과 영수증은 일치하지만 개별 파일을 복원할 수 없는 경우만 구분한다. */
+export class StudioBg3dLibraryPayloadError extends StudioBg3dLibrariesAuthorityError {
+  constructor(cause?: unknown) {
+    super("corrupt", "보관함에 있는 파일을 찾지 못했거나 내용이 달라졌어요.", { cause });
+  }
+}
+
 export interface StudioBg3dLibraryBlobReceipt {
   readonly hash: StudioOpfsContentHash;
   readonly bytes: number;
@@ -102,6 +132,9 @@ export interface StudioBg3dLibraryMutationResult<T> {
 }
 
 export interface StudioBg3dLibrariesAuthority {
+  /** 계정별 저장소에는 소유자가 확인되지 않은 이전 자료를 자동으로 가져오지 않는다. */
+  readonly accountScoped?: boolean;
+  readonly hasReadLock?: boolean;
   readManifest(slot: StudioBg3dLibraryManifestSlot): Promise<string | null>;
   readBlob(receipt: StudioBg3dLibraryBlobReceipt): Promise<Uint8Array>;
   /** callback이 끝날 때까지 동일 origin의 V12 writer를 대기시킨다. 구형 권위에는 없을 수 있다. */
@@ -163,10 +196,6 @@ function normalizeRefs(values: readonly string[]): StudioOpfsContentHash[] {
   return [...refs].sort();
 }
 
-function ownerFor(slot: StudioBg3dLibraryManifestSlot): string {
-  return `${STUDIO_BG3D_LIBRARIES_SQLITE_NAMESPACE}:${slot}`;
-}
-
 function createInRealmSequencer(): StudioBg3dLibrariesRunExclusive {
   let tail: Promise<unknown> = Promise.resolve();
   return <T>(task: () => Promise<T>): Promise<T> => {
@@ -188,26 +217,26 @@ function browserRunExclusive(): StudioBg3dLibrariesRunExclusive | null {
   );
 }
 
-let productAssetStore: Promise<StudioOpfsAssetStore> | null = null;
-
-function acquireProductAssetStore(): Promise<StudioOpfsAssetStore> {
-  productAssetStore ??= Promise.resolve().then(() => {
-    const storage = typeof navigator === "undefined" ? null : navigator.storage;
-    if (!storage || typeof storage.getDirectory !== "function") {
-      throw authorityError(
-        "storage-unavailable",
-        "OPFS를 사용할 수 없어 BG3D 모델과 썸네일을 영구 저장할 수 없어요.",
-      );
-    }
-    return createStudioOpfsAssetStore({
-      fs: createStudioOpfsNativeFileSystem(
-        storage as unknown as StudioOpfsStorageManagerLike,
-        STUDIO_BG3D_LIBRARIES_OPFS_ROOT,
-      ),
-      estimator: storage,
-    });
+async function openAccountAssetStore(namespace: string): Promise<StudioOpfsAssetStore> {
+  const storage = typeof navigator === "undefined" ? null : navigator.storage;
+  if (!storage || typeof storage.getDirectory !== "function") {
+    throw authorityError("storage-unavailable", "OPFS를 사용할 수 없어 BG3D 모델과 썸네일을 영구 저장할 수 없어요.");
+  }
+  // 영수증이 있더라도 다른 계정의 파일을 읽을 수 없도록 색인과 blob 모두 하위 폴더로 나눈다.
+  // 기존 루트에 있던 색인·소유자 참조에는 새 계정의 sweep이 닿지 않는다.
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(namespace));
+  const folder = "account-" + Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, "0")).join("");
+  const fs = createStudioOpfsNativeFileSystem({
+    async getDirectory() {
+      const root = await storage.getDirectory();
+      return root.getDirectoryHandle(STUDIO_BG3D_LIBRARIES_OPFS_ROOT, { create: true });
+    },
+  }, folder);
+  return createStudioOpfsAssetStore({
+    fs,
+    freshReads: true,
+    estimator: storage,
   });
-  return productAssetStore;
 }
 
 function assertReceipt(
@@ -228,8 +257,20 @@ function assertReceipt(
 export function createStudioBg3dLibrariesAuthority(
   options: StudioBg3dLibrariesAuthorityOptions = {},
 ): StudioBg3dLibrariesAuthority {
+  // 양쪽 저장소를 직접 주입한 독립 테스트에서만 자체 저장 범위를 사용한다.
+  const accountScoped = !(options.allowNonDurableAssetStoreForTests && options.acquireDatabase && options.acquireAssetStore);
+  const account = captureStudioBg3dLibraryAccount();
+  const namespace = accountScoped
+    ? `${STUDIO_BG3D_LIBRARIES_SQLITE_NAMESPACE}/${JSON.stringify(account.userId)}`
+    : STUDIO_BG3D_LIBRARIES_SQLITE_NAMESPACE;
+  function check(signal?: AbortSignal) {
+    throwIfAborted(signal);
+    if (!account.isCurrent()) throw authorityError("aborted", "계정이 바뀌어 3D 보관함 작업을 중단했어요.");
+  }
   const acquireDatabase = options.acquireDatabase ?? acquireStudioLocalDatabase;
-  const acquireAssetStore = options.acquireAssetStore ?? acquireProductAssetStore;
+  let assetStore: Promise<StudioOpfsAssetStore> | null = null;
+  const acquireAssetStore = options.acquireAssetStore ?? (() => assetStore ??= openAccountAssetStore(namespace)
+    .catch(cause => { assetStore = null; throw cause; }));
   const crossRealmExclusive = options.runExclusive === undefined
     ? browserRunExclusive()
     : options.runExclusive;
@@ -249,8 +290,10 @@ export function createStudioBg3dLibrariesAuthority(
     readonly database: StudioLocalDatabase;
     readonly assets: StudioOpfsAssetStore;
   }> {
+    check();
     try {
       const [database, assets] = await Promise.all([acquireDatabase(), acquireAssetStore()]);
+      check();
       if (
         !options.allowNonDurableAssetStoreForTests &&
         (assets.kind === "memory" || assets.kind === "local-storage")
@@ -272,9 +315,10 @@ export function createStudioBg3dLibrariesAuthority(
   }
 
   async function verifiedBlob(
-    assets: StudioOpfsAssetStore,
+    assets: Pick<StudioOpfsAssetStore, "get" | "stat">,
     receipt: StudioBg3dLibraryBlobReceipt,
   ): Promise<Uint8Array> {
+    check();
     if (
       !/^sha256:[0-9a-f]{64}$/u.test(receipt.hash) ||
       !Number.isSafeInteger(receipt.bytes) ||
@@ -285,33 +329,41 @@ export function createStudioBg3dLibrariesAuthority(
     ) {
       throw authorityError("corrupt", "BG3D manifest의 CAS 영수증이 손상됐어요.");
     }
-    let bytes: Uint8Array | null;
+    let bytes: Uint8Array | null = null;
+    let integrityError: StudioOpfsError | undefined;
     try {
       bytes = await assets.get(receipt.hash, { verify: true });
     } catch (cause) {
-      throw authorityError("corrupt", "BG3D CAS 바이트의 SHA-256 검증에 실패했어요.", cause);
+      check();
+      if (!(cause instanceof StudioOpfsError) || cause.code !== "INTEGRITY_FAILED") {
+        throw authorityError("corrupt", "BG3D CAS 바이트의 SHA-256 검증에 실패했어요.", cause);
+      }
+      integrityError = cause;
     }
-    if (!bytes || bytes.byteLength !== receipt.bytes) {
-      throw authorityError("corrupt", "BG3D manifest가 참조하는 CAS 바이트가 없거나 잘렸어요.");
-    }
+    check();
     const stat = await assets.stat(receipt.hash);
+    check();
     if (!stat || stat.bytes !== receipt.bytes || stat.mime !== receipt.mime) {
       throw authorityError("corrupt", "BG3D CAS 크기 또는 MIME 원장이 manifest와 달라요.");
     }
+    if (!bytes || bytes.byteLength !== receipt.bytes) throw new StudioBg3dLibraryPayloadError(integrityError);
     return bytes;
   }
 
   const authority: StudioBg3dLibrariesAuthority = {
+    accountScoped,
+    hasReadLock: Boolean(crossRealmExclusive),
     async readManifest(slot: StudioBg3dLibraryManifestSlot) {
       const { database } = await resources();
+      check();
+      let raw: string | null;
       try {
-        return await database.kvGet(
-          STUDIO_BG3D_LIBRARIES_SQLITE_NAMESPACE,
-          STUDIO_BG3D_LIBRARY_MANIFEST_KEYS[slot],
-        );
+        raw = await database.kvGet(namespace, STUDIO_BG3D_LIBRARY_MANIFEST_KEYS[slot]);
       } catch (cause) {
         throw authorityError("transaction-failed", "BG3D SQLite manifest를 읽지 못했어요.", cause);
       }
+      check();
+      return raw;
     },
 
     async readBlob(receipt: StudioBg3dLibraryBlobReceipt) {
@@ -323,19 +375,34 @@ export function createStudioBg3dLibrariesAuthority(
       read: (context: StudioBg3dLibraryReadSnapshotContext) => Promise<T>, signal?: AbortSignal) {
       if (!crossRealmExclusive) return Promise.reject(authorityError("storage-unavailable", "Web Locks가 없어 모델 원본 읽기를 보호할 수 없어요."));
       return inRealmExclusive(() => crossRealmExclusive(async () => {
-        throwIfAborted(signal);
+        check(signal);
         const { database, assets } = await resources();
-        throwIfAborted(signal);
-        const currentRaw = await database.kvGet(STUDIO_BG3D_LIBRARIES_SQLITE_NAMESPACE, STUDIO_BG3D_LIBRARY_MANIFEST_KEYS[slot]);
-        throwIfAborted(signal);
-        const value = await read(Object.freeze({ currentRaw, async getBlob(receipt: StudioBg3dLibraryBlobReceipt) {
-          throwIfAborted(signal);
-          const bytes = await verifiedBlob(assets, receipt);
-          throwIfAborted(signal);
-          return bytes;
-        } }));
-        throwIfAborted(signal);
-        return value;
+        check(signal);
+        const currentRaw = await database.kvGet(namespace, STUDIO_BG3D_LIBRARY_MANIFEST_KEYS[slot]);
+        check(signal);
+        // 이 읽기 잠금이 끝나면 색인과 조회 함수는 모두 만료된다.
+        // 주입된 저장소의 검증·취소 경로를 유지한다. 기본 OPFS만 잠금 범위의 색인을 만든다.
+        const reader = options.acquireAssetStore ? assets : assets.createIndexReader?.() ?? assets;
+        let active = true;
+        function ensureActive() {
+          check(signal);
+          if (!active) throw authorityError("aborted", "보관함 읽기가 끝났어요.");
+        }
+        try {
+          const value = await read(Object.freeze({
+            currentRaw,
+            async getBlob(receipt: StudioBg3dLibraryBlobReceipt) {
+              ensureActive();
+              const bytes = await verifiedBlob(reader, receipt);
+              ensureActive();
+              return bytes;
+            },
+          }));
+          ensureActive();
+          return value;
+        } finally {
+          active = false;
+        }
       }));
     },
 
@@ -354,44 +421,44 @@ export function createStudioBg3dLibrariesAuthority(
         ));
       }
       return inRealmExclusive(() => crossRealmExclusive(async () => {
-        throwIfAborted(signal);
+        check(signal);
         const { database, assets } = await resources();
+        check(signal);
         let currentRaw: string | null;
         try {
-          currentRaw = await database.kvGet(
-            STUDIO_BG3D_LIBRARIES_SQLITE_NAMESPACE,
-            STUDIO_BG3D_LIBRARY_MANIFEST_KEYS[slot],
-          );
+          currentRaw = await database.kvGet(namespace, STUDIO_BG3D_LIBRARY_MANIFEST_KEYS[slot]);
         } catch (cause) {
           throw authorityError("transaction-failed", "BG3D SQLite manifest를 읽지 못했어요.", cause);
         }
-        throwIfAborted(signal);
+        check(signal);
         const oldRefs = normalizeRefs(currentRefs(currentRaw));
         const context: StudioBg3dLibraryMutationContext = Object.freeze({
           now: safeNow(now),
           currentRaw,
           async putBlob(bytes: Uint8Array, mime: string) {
-            throwIfAborted(signal);
+            check(signal);
             if (!(bytes instanceof Uint8Array) || bytes.byteLength === 0 ||
               typeof mime !== "string" || mime.trim() !== mime || mime.length === 0) {
               throw authorityError("corrupt", "BG3D CAS 저장 요청이 올바르지 않아요.");
             }
             const stored = await assets.put(Uint8Array.from(bytes), { mime, codec: "identity" });
+            check(signal);
             const receipt = assertReceipt(stored.ref, bytes.byteLength, mime);
             await verifiedBlob(assets, receipt);
+            check(signal);
             return receipt;
           },
           getBlob: (receipt: StudioBg3dLibraryBlobReceipt) => verifiedBlob(assets, receipt),
         });
         const mutation = await operation(context);
-        throwIfAborted(signal);
+        check(signal);
         mutation.assertCurrent?.();
         if (typeof mutation.nextRaw !== "string" || mutation.nextRaw.length === 0) {
           throw authorityError("corrupt", "BG3D 다음 manifest가 비어 있어요.");
         }
         const nextRefs = normalizeRefs(mutation.nextRefs);
         const unionRefs = normalizeRefs([...oldRefs, ...nextRefs]);
-        const owner = ownerFor(slot);
+        const owner = `${namespace}:${slot}`;
         const manifestKey = STUDIO_BG3D_LIBRARY_MANIFEST_KEYS[slot];
         const publicationFailure = (cause: unknown) => authorityError(
           "transaction-failed",
@@ -422,7 +489,7 @@ export function createStudioBg3dLibrariesAuthority(
           let durableRaw: string | null;
           try {
             durableRaw = await database.kvGet(
-              STUDIO_BG3D_LIBRARIES_SQLITE_NAMESPACE,
+              namespace,
               manifestKey,
             );
           } catch (reconciliationCause) {
@@ -457,9 +524,9 @@ export function createStudioBg3dLibrariesAuthority(
         }
 
         try {
-          throwIfAborted(signal);
           // owner 보호 뒤 다시 검사하고 await 없이 바로 아래 kvSet 요청으로 인계한다.
           mutation.assertCurrent?.();
+          check(signal);
         } catch (cause) {
           await setReconciledOwnerRefs(
             oldRefs,
@@ -471,7 +538,7 @@ export function createStudioBg3dLibrariesAuthority(
 
         try {
           await database.kvSet(
-            STUDIO_BG3D_LIBRARIES_SQLITE_NAMESPACE,
+            namespace,
             manifestKey,
             mutation.nextRaw,
           );
@@ -517,6 +584,9 @@ export function createStudioBg3dLibrariesAuthority(
         } catch {
           // Manifest durability wins. An orphan is recoverable; deleting a live blob is not.
         }
+        // 요청이 DB에 넘어간 뒤 계정이 바뀌어도 위 정합성 복원은 원래 계정에서 마친다.
+        // 새 세션에 이전 세션의 결과나 파일은 돌려주지 않는다.
+        check();
         return mutation.result;
       }));
     },
@@ -524,9 +594,17 @@ export function createStudioBg3dLibrariesAuthority(
   return Object.freeze(authority);
 }
 
-let sharedProductAuthority: StudioBg3dLibrariesAuthority | null = null;
+let sharedProductAuthority: {
+  readonly account: ReturnType<typeof captureStudioBg3dLibraryAccount>;
+  readonly authority: StudioBg3dLibrariesAuthority;
+} | null = null;
 
 export function getStudioBg3dLibrariesAuthority(): StudioBg3dLibrariesAuthority {
-  sharedProductAuthority ??= createStudioBg3dLibrariesAuthority();
-  return sharedProductAuthority;
+  if (!sharedProductAuthority?.account.isCurrent()) {
+    sharedProductAuthority = {
+      account: captureStudioBg3dLibraryAccount(),
+      authority: createStudioBg3dLibrariesAuthority(),
+    };
+  }
+  return sharedProductAuthority.authority;
 }

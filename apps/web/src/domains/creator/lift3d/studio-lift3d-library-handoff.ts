@@ -20,6 +20,7 @@ import {
 import { STUDIO_BG3D_GLB_MIME } from "../contracts/studio-bg3d-scene-document";
 
 import type { StudioLift3dGlbFile } from "./studio-lift3d-glb";
+import { canExportStudioArtwork } from "./studio-lift3d-prop-file";
 
 /**
  * 등록 시 선언할 수 있는 이용 권리.
@@ -54,7 +55,7 @@ export interface StudioLift3dRightsDeclaration {
 function normalizeDeclaration(
   rights: StudioLift3dRightsDeclaration,
 ): { readonly status: StudioLift3dLibraryRights; readonly commercialUse: boolean } {
-  const status = rights.status === "owned" || rights.status === "public-domain" ? rights.status : "unknown";
+  const status = canExportStudioArtwork(rights.status) ? rights.status : "unknown";
   return { status, commercialUse: status !== "unknown" && rights.commercialUse === true };
 }
 
@@ -115,7 +116,7 @@ export function createStudioLift3dImportItem(
     file: createStudioLift3dUploadSource(glb),
     rights: declaration,
     // 생성 경로만으로 원화 반출 권리를 얻지는 않는다. 원본 파일과 상업 이용 선언은 별개다.
-    ingress: { kind: "studio-generated", modelFileExport: declaration.status === "unknown" ? "unknown" : "allowed" },
+    ingress: { kind: "studio-generated", modelFileExport: canExportStudioArtwork(declaration.status) ? "allowed" : "unknown" },
   };
 }
 

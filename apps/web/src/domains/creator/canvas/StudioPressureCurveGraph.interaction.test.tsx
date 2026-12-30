@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { getStudioStylusPressureProfileSnapshot, resetStudioStylusPressureProfile } from "../brush/studio-stylus-pressure-profile-store";
+import { studioPressureCurvePreset } from "../brush/studio-pressure-curve-editor";
+import { getStudioStylusPressureProfileSnapshot, resetStudioStylusPressureProfile, setStudioStylusPressureProfile } from "../brush/studio-stylus-pressure-profile-store";
 import { StudioPressureCurveGraph } from "../workspace/StudioPressureCurveGraph";
 
 function renderPressureCurve(onPressureCurveChange = vi.fn<(value: number) => void>()) {
@@ -15,6 +17,11 @@ function renderPressureCurve(onPressureCurveChange = vi.fn<(value: number) => vo
     />
   );
   return { onPressureCurveChange, view };
+}
+
+function TouchPressureCurve() {
+  const [curve, setCurve] = useState(1);
+  return <StudioPressureCurveGraph density="touch" pressureCurve={curve} onPressureCurveChange={setCurve} />;
 }
 
 function stubCurveGeometry(svg: SVGSVGElement): void {
@@ -130,6 +137,104 @@ describe("StudioPressureCurveGraph interaction", () => {
     // 베지어 프리셋(단단한 G펜) 적용 시 스칼라 감마도 연동된다
     fireEvent.click(screen.getByRole("button", { name: "단단한 G펜" }));
     expect(onPressureCurveChange).toHaveBeenCalled();
+  });
+
+  it("가로로 긴 그래프의 양옆 여백을 빼고 두 번 누르거나 드래그한 위치를 적용한다", () => {
+    const { container } = render(<TouchPressureCurve />);
+    const chart = container.querySelector<SVGSVGElement>("[data-studio-pressure-curve-chart]");
+    if (!chart) throw new Error("필압 그래프가 없습니다.");
+    chart.getBoundingClientRect = () => new DOMRect(10, 12, 320, 88);
+    fireEvent.doubleClick(chart, { clientX: 130, clientY: 34 });
+    const point = screen.getByRole("slider", { name: "스플라인 제어점 1" });
+    const current = () => getStudioStylusPressureProfileSnapshot().points[1];
+    expect(current()).toMatchObject({ input: 0.25, output: 0.75 });
+    const start = { pointerType: "pen", pointerId: 8, button: 0, clientX: 130, clientY: 34 };
+    const end = { ...start, clientX: 210, clientY: 56 };
+    fireEvent.pointerDown(point, start);
+    fireEvent.pointerMove(point, end);
+    fireEvent.pointerUp(point, end);
+    expect(current()).toMatchObject({ input: 0.75, output: 0.5 });
+  });
+
+  it("각진 점을 다시 탭하고 끌거나 화살표로 움직여도 꺾임을 유지한다", () => {
+    const { container } = render(<TouchPressureCurve />);
+    const chart = container.querySelector<SVGSVGElement>("[data-studio-pressure-curve-chart]");
+    if (!chart) throw new Error("필압 그래프가 없습니다.");
+    stubCurveGeometry(chart);
+    fireEvent.click(screen.getByRole("button", { name: "스플라인 제어점 추가" }));
+    const corner = screen.getByRole("button", { name: "선택한 점을 각지게" });
+    fireEvent.click(corner);
+    const point = screen.getByRole("slider", { name: "스플라인 제어점 1" });
+    const tap = { pointerType: "touch", pointerId: 12, button: 0, clientX: 84, clientY: 45 };
+    fireEvent.pointerDown(point, tap);
+    fireEvent.pointerUp(point, tap);
+    const current = () => getStudioStylusPressureProfileSnapshot().points[1];
+    expect(current()).toEqual({ input: 0.5, output: 0.5, corner: true });
+    expect(corner.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.pointerDown(point, tap);
+    const drag = { ...tap, clientX: 96, clientY: 22 };
+    fireEvent.pointerMove(point, drag);
+    fireEvent.pointerUp(point, drag);
+    expect(current()).toEqual({ input: 0.6, output: 0.75, corner: true });
+    fireEvent.keyDown(point, { key: "ArrowDown" });
+    expect(current()?.output).toBeCloseTo(0.73);
+    expect(current()?.corner).toBe(true);
+    expect(corner.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(corner);
+    expect(current()?.corner).toBeUndefined();
+  });
+
+  it("G펜에서 잉킹과 기본으로 바꿀 때 현재 곡선에만 선택 표시와 안내선을 남긴다", () => {
+    setStudioStylusPressureProfile({ deadZone: 0.08, saturation: 0.92 }, { persist: false });
+    const { container } = render(<TouchPressureCurve />);
+    const extra = within(screen.getByRole("group", { name: "스플라인 및 웹툰 필압 프리셋" }));
+    const basic = within(screen.getByRole("group", { name: "필압 프리셋" }));
+    const guide = () => container.querySelector("[data-studio-pressure-bezier-guide]");
+    const gPen = extra.getByRole("button", { name: "단단한 G펜" });
+    const ink = extra.getByRole("button", { name: "웹툰 잉킹" });
+    fireEvent.click(gPen);
+    expect(extra.getByRole("button", { pressed: true })).toBe(gPen);
+    expect(guide()).toBeTruthy();
+    const drawnCurve = getStudioStylusPressureProfileSnapshot().points;
+    fireEvent.change(screen.getByRole("slider", { name: "필압 반응 강도" }), { target: { value: "1.15" } });
+    expect(extra.queryByRole("button", { pressed: true })).toBeNull();
+    expect(guide()).toBeNull();
+    expect(getStudioStylusPressureProfileSnapshot().points).toEqual(drawnCurve);
+    fireEvent.click(gPen);
+    fireEvent.click(ink);
+    expect(guide()).toBeNull();
+    expect(extra.getByRole("button", { pressed: true })).toBe(ink);
+    expect(basic.queryByRole("button", { pressed: true })).toBeNull();
+    expect(getStudioStylusPressureProfileSnapshot().points).toEqual(studioPressureCurvePreset("inking"));
+    const corner = screen.getByRole("button", { name: "선택한 점을 각지게" });
+    const remove = screen.getByRole("button", { name: "선택한 스플라인 제어점 삭제" });
+    fireEvent.focus(screen.getByRole("slider", { name: "스플라인 제어점 2" }));
+    expect(remove.hasAttribute("disabled")).toBe(false);
+    fireEvent.click(basic.getByRole("button", { name: "기본" }));
+    expect(getStudioStylusPressureProfileSnapshot()).toMatchObject({
+      deadZone: 0.08, saturation: 0.92, points: studioPressureCurvePreset("linear"),
+    });
+    expect(extra.queryByRole("button", { pressed: true })).toBeNull();
+    expect(remove.hasAttribute("disabled")).toBe(true);
+    expect(corner.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(extra.getByRole("button", { name: "선형" }));
+    expect(extra.getByRole("button", { pressed: true }).textContent).toBe("선형");
+    expect(basic.queryByRole("button", { pressed: true })).toBeNull();
+    expect(guide()).toBeNull();
+  });
+
+  it("점 편집이나 다른 필압 패널에서 바꾼 곡선에 예전 안내선과 점 선택이 남지 않는다", () => {
+    const { container } = render(<TouchPressureCurve />);
+    const preset = screen.getByRole("button", { name: "강약 붓" });
+    fireEvent.click(preset);
+    const point = screen.getByRole("slider", { name: "스플라인 제어점 1" });
+    fireEvent.keyDown(point, { key: "ArrowUp" });
+    expect(preset.getAttribute("aria-pressed")).toBe("false");
+    expect(container.querySelector("[data-studio-pressure-bezier-guide]")).toBeNull();
+    const remove = screen.getByRole("button", { name: "선택한 스플라인 제어점 삭제" });
+    expect(remove.hasAttribute("disabled")).toBe(false);
+    act(() => { setStudioStylusPressureProfile({ points: studioPressureCurvePreset("s-curve") }, { persist: false }); });
+    expect(remove.hasAttribute("disabled")).toBe(true);
   });
 
   it("시험선이 고르면 건강도를 좋게 보고, 건너뛰면 간격을 재어 점검을 권한다", () => {

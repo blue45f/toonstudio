@@ -6,6 +6,7 @@ import {
   type EvidenceBasis,
   type ReverseWorldviewReport,
 } from "./reverse-analysis-types";
+import { foreshadowPosition } from "./reverse-foreshadows";
 import { ReverseRelationGraphSvg } from "./ReverseRelationGraphSvg";
 import { StudioReverseContinuityGuardPanel } from "./StudioReverseContinuityGuardPanel";
 
@@ -118,11 +119,15 @@ export function ReverseWorldviewReportTabs({
                       {" · "}열림 [{item.openEpisodes.join(", ") || "-"}] / 회수 [{item.payoffEpisodes.join(", ") || "-"}]
                     </span>
                   </div>
-                  {item.evidence[0] ? (
-                    <p className="mt-1 text-xs text-[var(--color-fg-2)]">
-                      근거 {item.evidence[0].episodeNumber}화: “{item.evidence[0].quote}”
-                    </p>
-                  ) : null}
+                  {item.evidence.length > 0 && (
+                    <ol aria-label={`${item.keyword} 근거`} className="mt-1 space-y-1 text-sm leading-6 [overflow-wrap:anywhere]">
+                      {item.evidence.map((hit, index) => (
+                        <li key={`${hit.episodeNumber}-${index}`}>
+                          <strong>{foreshadowPosition(hit)}</strong>{" "}“{hit.quote}”
+                        </li>
+                      ))}
+                    </ol>
+                  )}
                 </li>
               ))}
             </ul>

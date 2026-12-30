@@ -46,6 +46,9 @@ export interface ExtractedPoseMetadata {
   readonly pelvisOffset?: readonly [number, number, number];
   readonly bones?: Readonly<Record<string, readonly [number, number, number]>>;
   readonly expressionId: QuickExpressionPresetId;
+  readonly expressionDetected: boolean;
+  /** 요약용 파지와 달리 실제로 감지한 쪽만 포저에 적용한다. */
+  readonly handGrips: Readonly<Partial<Record<StudioVrmPhotoHandSide, HandGripQuickPresetId>>>;
   readonly handGripId: HandGripQuickPresetId;
   readonly appliedJointCount: number;
 }
@@ -220,14 +223,22 @@ export function inferHandGripPresetFromFingerEdits(
   fingerEdits: Readonly<Record<string, readonly [number, number, number]>>,
   detectedSides: readonly StudioVrmPhotoHandSide[],
 ): HandGripQuickPresetId {
-  if (detectedSides.length === 0) return "open-hand";
+  return readDetectedHandGrip(fingerEdits, detectedSides) ?? "open-hand";
+}
+
+function readDetectedHandGrip(
+  fingerEdits: Readonly<BoneEulerMap>,
+  detectedSides: readonly StudioVrmPhotoHandSide[],
+): HandGripQuickPresetId | undefined {
+  if (!detectedSides.length) return undefined;
   let curlSum = 0;
   let curlCount = 0;
   let thumbCurlSum = 0;
   let thumbCount = 0;
   for (const [boneName, rot] of Object.entries(fingerEdits)) {
-    const curl = Math.abs(rot[2] ?? 0);
-    if (!Number.isFinite(curl)) continue;
+    if (!detectedSides.some(side => boneName.startsWith(side))) continue;
+    if (!rot.every(Number.isFinite)) continue;
+    const curl = Math.abs(rot[2]);
     if (/Thumb/iu.test(boneName)) {
       thumbCurlSum += Math.max(curl, Math.abs(rot[1] ?? 0));
       thumbCount += 1;
@@ -236,7 +247,7 @@ export function inferHandGripPresetFromFingerEdits(
       curlCount += 1;
     }
   }
-  if (curlCount === 0) return "open-hand";
+  if (!curlCount) return undefined;
   const avgFingerCurl = curlSum / curlCount;
   const avgThumbCurl = thumbCount > 0 ? thumbCurlSum / thumbCount : 0;
   if (avgFingerCurl >= 1.05) return "fist";
@@ -307,6 +318,13 @@ export function toExtractedPoseMetadata(
     if (!value) continue;
     mannequinJoints[key as StudioMannequinJointId] = roundVec3(value);
   }
+  // 정규화 과정에서 생략된 0도도 실제로 읽은 관절이면 기존 굽힘을 펴야 한다.
+  for (const joint of result.appliedJoints) mannequinJoints[joint] ??= [0, 0, 0];
+  const handGrips: Partial<Record<StudioVrmPhotoHandSide, HandGripQuickPresetId>> = {};
+  for (const side of result.handDetectedSides) {
+    const grip = readDetectedHandGrip(result.bones, [side]);
+    if (grip) handGrips[side] = grip;
+  }
   const bones: Record<string, readonly [number, number, number]> = {};
   for (const [key, value] of Object.entries(result.bones)) {
     bones[key] = roundVec3(value);
@@ -320,6 +338,8 @@ export function toExtractedPoseMetadata(
     pelvisOffset: roundVec3(result.pelvisOffset),
     ...(Object.keys(bones).length > 0 ? { bones: Object.freeze(bones) } : {}),
     expressionId: result.expressionId,
+    expressionDetected: result.expressionDetected,
+    handGrips: Object.freeze(handGrips),
     handGripId: result.handGripId,
     appliedJointCount: result.appliedJoints.length,
   });

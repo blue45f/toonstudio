@@ -54,6 +54,7 @@ import type { StudioEditableRasterCopyPlan } from "../../render/studio-raster-ed
 import type { DrawMode, DrawShapeKind } from "../../workspace/editor-tool-model";
 import type { El, ImageEl } from "../../studio-element-model";
 import { rememberedOperationForDrawMode } from "../../workspace/cuttoon-editor-host-helpers";
+import { applyStudioDrawModeWithOperation } from "../../cuttoon-edit/studio-host-draw-options-helpers";
 import type {
   StudioPendingPixelSelectionRasterGesture
 } from "../../cuttoon-edit/studio-host-liquify-and-selection-pointer-helpers";
@@ -423,9 +424,7 @@ export function useFilterBrushStateSlice({
   );
   const [drawMode, setDrawModeState] = useState<DrawMode>("pen");
   useStudioTransparentColorToolSync(tool, drawMode);
-  // Pixel pencil is intentionally fixed to one device-independent document pixel, but that
-  // temporary constraint must never overwrite the artist's last raster/vector brush size.
-  // Synchronous refs make rapid keyboard/menu transitions deterministic inside one React batch.
+  // 픽셀 펜의 정수 굵기와 직전 일반 굵기를 구분한다. 한 렌더 사이에 도구를 바꿔도 참조값은 즉시 갱신한다.
   const strokeWidthRef = useRef(strokeWidth);
   const drawModeRef = useRef<DrawMode>(drawMode);
   const lastNonPixelStrokeWidthRef = useRef(strokeWidth);
@@ -452,9 +451,15 @@ export function useFilterBrushStateSlice({
     setStrokeWidthState(plan.strokeWidth);
   };
   const restoreDrawMode = (next: DrawMode) => {
-    const snapshot = resolveRestoredToolOperationSnapshot({ currentOperation: rememberedOperationForDrawMode(drawModeRef.current), nextOperation: rememberedOperationForDrawMode(next), currentSnapshot: currentBrushSnapshotRef.current, memory: toolOperationMemoryRef.current });
-    if (snapshot) { currentBrushSnapshotRef.current = snapshot; applyToolOperationSnapshotRef.current(snapshot); }
-    setDrawMode(next);
+    const currentOperation = rememberedOperationForDrawMode(drawModeRef.current);
+    applyStudioDrawModeWithOperation(next, setDrawMode, (nextOperation) => {
+      const snapshot = resolveRestoredToolOperationSnapshot({
+        currentOperation, nextOperation, currentSnapshot: currentBrushSnapshotRef.current, memory: toolOperationMemoryRef.current,
+      });
+      if (!snapshot) return;
+      currentBrushSnapshotRef.current = snapshot;
+      applyToolOperationSnapshotRef.current(snapshot);
+    });
   };
   const [brushOpacity, setBrushOpacity] = useState(
     initialToolOperationMemory.paint.brushOpacity,

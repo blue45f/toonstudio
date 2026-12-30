@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { readStorySceneCues } from "../scene-3d/story-scene-cues";
 import {
   BG3D_REF_CAMERA_QUERY,
+  BG3D_REF_CAMERA_TTL_MS,
   consumeBg3dCameraHandoff,
-  describePerspectiveEstimateKo,
   type Bg3dCameraHandoffPayload,
 } from "../reverse-kit/reverse-perspective-estimator";
-import { computeStageCameraMatrixTransform } from "./studio-bg3d-camera-matrix";
+import { computeStageCameraMatrixTransform, STAGE_ARTWORK_SHIFT_LIMIT } from "./studio-bg3d-camera-matrix";
 import {
   StudioBg3dProSuiteRuntimeContext,
   type StudioBg3dProSuiteRuntimeValue,
@@ -64,6 +64,7 @@ function normalizeSelectedPasses(
  * recovery and archive-integrity paths.
  */
 export type StudioBg3dViewPanelBridgeProps = StudioBg3dViewPanelProps & {
+  readonly artworkCamera?: { readonly scope: string; readonly locked: boolean };
   readonly outputPreview?: StudioBg3dProSuiteRuntimeValue["outputPreview"];
   readonly onSetSixPassLt?: StudioBg3dProSuiteRuntimeValue["onSetSixPassLt"];
   readonly sixPassLtUnavailableReason?: string | null;
@@ -77,38 +78,15 @@ export function StudioBg3dViewPanel(props: StudioBg3dViewPanelBridgeProps) {
   const bt = useBilingual("Bg3dSixPass");
   const { context } = props;
   const [storyCuts] = useState(readStorySceneCues);
-  const [appliedRefCamera, setAppliedRefCamera] = useState<Bg3dCameraHandoffPayload | null>(null);
-  const consumedRefCameraIdRef = useRef<string | null>(null);
+  const owner = useApp(s => s.userId);
+  const generation = useApp(s => s.authGeneration);
+  const refCameraId = currentReferenceCameraId();
   const disabled =
     context.isCapturing ||
     context.isBatchRenderingShots ||
     context.isRestoringScene ||
     context.physicsInteractionLocked || Boolean(props.dollyZoom?.active);
 
-  useEffect(() => {
-    if (disabled || typeof window === "undefined") return;
-    const refCameraId = new URLSearchParams(window.location.search).get(BG3D_REF_CAMERA_QUERY)?.trim() || null;
-    if (!refCameraId || consumedRefCameraIdRef.current === refCameraId) return;
-    consumedRefCameraIdRef.current = refCameraId;
-    const handoff = consumeBg3dCameraHandoff(window.sessionStorage, refCameraId);
-    if (!handoff) return;
-    const transform = computeStageCameraMatrixTransform({
-      shotId: handoff.shotId,
-      angleId: handoff.estimate.angleId,
-      orbitId: handoff.orbitId,
-      lensId: handoff.estimate.lensId,
-    });
-    const applied = context.updateCameraLens((liveCamera) => ({
-      ...liveCamera,
-      projection: "perspective",
-      position: transform.position,
-      target: transform.target,
-      fovDegrees: handoff.estimate.fovDegrees,
-    }));
-    if (applied) {
-      setAppliedRefCamera(handoff);
-    }
-  }, [context, disabled]);
   const sceneSummary = summarizeStudioBg3dProductionScene({
     document: context.sceneBaseDocument,
     selectedNodeCount: context.selectedIds.size,
@@ -229,25 +207,10 @@ export function StudioBg3dViewPanel(props: StudioBg3dViewPanelBridgeProps) {
 
   return (
     <StudioBg3dProSuiteRuntimeContext.Provider value={runtime}>
-      {!props.hidden && appliedRefCamera ? (
-        <div
-          role="status"
-          aria-live="polite"
-          data-testid="bg3d-ref-camera-applied-notice"
-          className="mb-2 flex items-center justify-between gap-2 rounded-lg border border-accent/40 bg-accent-soft/60 px-2.5 py-2 text-xs text-fg [word-break:keep-all]"
-        >
-          <span>
-            <strong>{appliedRefCamera.labelKo}</strong> · {describePerspectiveEstimateKo(appliedRefCamera.estimate)} 카메라를 적용했어요.
-          </span>
-          <button
-            type="button"
-            onClick={() => setAppliedRefCamera(null)}
-            className="min-h-11 shrink-0 rounded-md border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 hover:bg-raised"
-          >
-            닫기
-          </button>
-        </div>
-      ) : null}
+      {refCameraId && <ReferenceCameraReview
+        key={JSON.stringify([owner, generation, props.artworkCamera?.scope, context.recoveryScope, context.sceneBaseDocument.activeShotId, refCameraId])}
+        id={refCameraId} context={context} disabled={disabled || Boolean(props.artworkCamera?.locked)} hidden={props.hidden}
+      />}
       {storyCuts ? <div hidden={props.hidden}>
         <StudioBg3dStoryCutsPanel
           cuts={storyCuts}
@@ -293,6 +256,108 @@ export function StudioBg3dViewPanel(props: StudioBg3dViewPanelBridgeProps) {
         atmospherePorts={props.atmospherePorts}
       />
     </StudioBg3dProSuiteRuntimeContext.Provider>
+  );
+}
+
+function currentReferenceCameraId() {
+  return typeof window === "undefined" ? null
+    : new URLSearchParams(window.location.search).get(BG3D_REF_CAMERA_QUERY)?.trim() || null;
+}
+
+/** 카메라 제스처 미리보기는 이력에 기록되므로 확인 전에는 원고의 구도만 그린다. */
+function ReferenceCameraReview({ id, context, disabled, hidden }: {
+  readonly id: string;
+  readonly context: StudioBg3dViewPanelProps["context"];
+  readonly disabled: boolean;
+  readonly hidden?: boolean;
+}) {
+  const bt = useBilingual("StudioArtworkCamera");
+  const [handoff, setHandoff] = useState<Bg3dCameraHandoffPayload | null>(null);
+  const [status, setStatus] = useState<"preview" | "applied" | "expired" | "blocked" | "unavailable">("preview");
+
+  useEffect(() => {
+    try {
+      const item = consumeBg3dCameraHandoff(window.sessionStorage, id);
+      if (item && item.id === id && item.createdAt <= Date.now()
+        && item.expiresAt - item.createdAt === BG3D_REF_CAMERA_TTL_MS) setHandoff(item);
+    } catch {
+      setStatus("unavailable");
+    }
+  }, [id]);
+
+  if (hidden) return null;
+  if (status === "unavailable") return <p role="alert" className="mb-2 text-xs text-fg [word-break:keep-all]">
+    {bt("이 브라우저에서 원고 구도를 읽을 수 없어요. 탭 저장소 설정을 확인해 주세요.", "Could not read the framing. Check the browser’s session storage settings.")}
+  </p>;
+  if (!handoff) return null;
+
+  const { estimate, labelKo } = handoff;
+  const complete = status === "applied" || status === "expired";
+  const dismiss = () => setHandoff(null);
+  const selection = {
+    shotId: handoff.shotId, orbitId: handoff.orbitId,
+    angleId: estimate.angleId, lensId: estimate.lensId, measured: estimate,
+  };
+  const apply = () => {
+    if (disabled || complete) return;
+    if (id !== currentReferenceCameraId() || handoff.expiresAt <= Date.now()) {
+      setStatus("expired");
+      return;
+    }
+    const applied = context.updateCameraLens((live) => ({
+      ...live,
+      ...computeStageCameraMatrixTransform({
+        ...selection, subjectCenter: [live.target[0], 0, live.target[2]],
+      }),
+      projection: "perspective", zoom: 1, twoPointLocked: false, up: [0, 1, 0],
+    }));
+    setStatus(applied ? "applied" : "blocked");
+  };
+  const horizon = estimate.horizonYRatio * 90;
+  const shift = computeStageCameraMatrixTransform(selection).lensShift;
+  const limited = Math.abs(shift?.[1] ?? 0) >= STAGE_ARTWORK_SHIFT_LIMIT;
+  const ortho = context.isMainOrtho || context.sceneBaseDocument.camera.projection === "orthographic";
+  return (
+    <section data-testid="bg3d-ref-camera-review" className="mb-2 space-y-2 rounded-lg border border-accent/40 bg-card p-2.5 text-xs leading-5 text-fg [word-break:keep-all]">
+      {complete ? (
+        <p role="status" data-testid={status === "applied" ? "bg3d-ref-camera-applied-notice" : undefined}>
+          {status === "applied"
+            ? bt("이 컷에 원고 구도를 적용했어요. 실행 취소로 되돌릴 수 있어요.", "Framing applied to this shot. Use Undo to restore the previous view.")
+            : bt("구도 제안이 만료됐어요. 원고에서 다시 보내 주세요.", "This suggestion expired. Send the framing from the artwork again.")}
+        </p>
+      ) : <>
+        <p className="[overflow-wrap:anywhere]"><strong>{bt("원고 구도 미리보기", "Framing preview")}</strong> · {labelKo}</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <svg viewBox="0 0 160 90" aria-hidden className="w-28 max-w-full rounded-md border border-line bg-panel">
+            <path d={`M0 ${horizon} H160 V90 H0Z`} className="fill-accent-soft" />
+            {[0, 40, 80, 120, 160].map(x => <line key={x} x1={80} x2={x} y1={horizon} y2={90} className="stroke-fg-3" />)}
+            <line x1={0} x2={160} y1={horizon} y2={horizon} strokeWidth={2} className="stroke-accent" />
+          </svg>
+          <p className="min-w-0 flex-1 basis-24 tabular-nums">
+            {bt("수평선", "Horizon")} {Math.round(estimate.horizonYRatio * 100)}%<br />
+            {bt("화각", "Field of view")} {estimate.fovDegrees}°<br />
+            {estimate.pitchDeg === 0 ? bt("눈높이", "Eye level")
+              : estimate.pitchDeg > 0 ? bt("내려다보기", "Looking down") : bt("올려다보기", "Looking up")} {Math.abs(estimate.pitchDeg)}°
+          </p>
+        </div>
+        <p>{bt("원고에서 추정한 구도예요. 인물과 소품은 그대로 두고 카메라만 바꿔요.", "Estimated from the artwork. Only the camera changes. Actors and props stay in place.")}</p>
+        {limited && <p>{bt("화면 중심을 지키기 위해 수평선 위치가 원고와 조금 달라질 수 있어요.", "The horizon may differ to keep the subject in the frame.")}</p>}
+        {estimate.confidence < 0.4 && <p>{bt("원근을 알 수 있는 선이 적어 실제 구도와 다를 수 있어요.", "Few lines were detected, so the estimate may be inaccurate.")}</p>}
+        {ortho && <p>{bt("적용하면 평행 투영에서 원근 투영으로 바뀌어요.", "Applying switches from orthographic to perspective.")}</p>}
+        {context.twoPointPerspectiveActive && <p>{bt("적용하면 2점 투시 고정이 풀려요.", "Applying releases the two-point perspective lock.")}</p>}
+        {(disabled || status === "blocked") && <p role="alert">{bt("카메라가 잠겨 있어요. 잠금을 풀거나 진행 중인 작업을 마친 뒤 다시 시도해 주세요.", "Unlock the camera or finish the current operation and try again.")}</p>}
+      </>}
+      <div className="flex flex-wrap gap-2">
+        {!complete && <button type="button" data-testid="bg3d-ref-camera-apply" onClick={apply} disabled={disabled}
+          className="min-h-11 min-w-11 flex-1 rounded-md bg-accent px-2 font-semibold text-on-accent disabled:opacity-50">
+          {bt("이 컷에 적용", "Apply to this shot")}
+        </button>}
+        <button type="button" data-testid="bg3d-ref-camera-dismiss" onClick={dismiss}
+          className="min-h-11 min-w-11 rounded-md border border-line px-3 font-semibold hover:bg-raised">
+          {complete ? bt("닫기", "Close") : bt("취소", "Cancel")}
+        </button>
+      </div>
+    </section>
   );
 }
 

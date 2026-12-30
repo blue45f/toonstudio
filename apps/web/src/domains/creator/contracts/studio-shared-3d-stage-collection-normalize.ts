@@ -1,6 +1,10 @@
 import {
   resolveExactStudioShared3dCharacterIdentity,
 } from "../runtime-leaves/studio-shared-3d-character-identity";
+import { normalizedId } from "./studio-bg3d-scene-document-primitives";
+import { STUDIO_BG3D_GLB_MIME } from "./studio-bg3d-scene-document-constants";
+import { parseStudioGeneric3dWorkflowMetadata } from "../workspace/generic-3d-workflow-metadata";
+import type { StudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 import {
   parseStudioShared3dCharacterStageTransform,
 } from "../workspace/shared-3d-scene-runtime";
@@ -10,6 +14,7 @@ import type {
 import {
   STUDIO_SHARED_3D_STAGE_DOCUMENT_KIND,
   STUDIO_SHARED_3D_STAGE_DOCUMENT_VERSION,
+  hashStudioShared3dStageBackground,
   parseStudioShared3dStageDocument,
   type StudioShared3dStageCapturePolicy,
   type StudioShared3dStageCharacterLink,
@@ -38,10 +43,18 @@ const MODEL_RUNTIME_KEY_PATTERN =
 const FORBIDDEN_IDS = new Set(["__proto__", "constructor", "prototype"]);
 const TEXT_ENCODER = new TextEncoder();
 
+/** 이 장면에서만 손에 쥔 원화 소품. 파일과 이용 조건은 배경의 기존 모델 첨부가 소유한다. */
+export interface StudioShared3dHeldArtwork {
+  readonly propNodeId: string;
+  readonly hash: `sha256:${string}`;
+  readonly side: "left" | "right";
+}
+
 export interface StudioShared3dStageCharacterInstanceLink extends
 Omit<StudioShared3dStageCharacterLink, "hiddenByStage"> {
   /** Absolute root placement for this background only; pose/wardrobe/model stay source-owned. */
   readonly placement?: StudioShared3dCharacterStageTransform;
+  readonly heldArtwork?: StudioShared3dHeldArtwork;
 }
 
 export interface StudioShared3dStageEntry {
@@ -120,6 +133,55 @@ function hasOnlyKeys(value: Record<string, unknown>, keys: readonly string[]): b
   return Object.keys(value).every((key) => allowed.has(key));
 }
 
+function isArtworkHash(hash: unknown): hash is StudioShared3dHeldArtwork["hash"] {
+  return typeof hash === "string" && /^sha256:[0-9a-f]{64}$/u.test(hash);
+}
+
+export function parseStudioShared3dHeldArtwork(value: unknown): StudioShared3dHeldArtwork | null {
+  try {
+    if (!isRecord(value) || !hasOnlyKeys(value, ["propNodeId", "hash", "side"])) return null;
+    const propNodeId = normalizedId(value.propNodeId);
+    const { hash, side } = value;
+    if (!propNodeId || !isArtworkHash(hash) || (side !== "left" && side !== "right")) return null;
+    return Object.freeze({ propNodeId, hash, side });
+  } catch {
+    return null;
+  }
+}
+
+/** 정본의 참조만 대조한다. 원본 출처와 실제 메시의 쥐기 가능 여부는 3D 런타임이 다시 검사한다. */
+export function matchesStudioShared3dHeldArtwork(held: StudioShared3dHeldArtwork, scene: StudioBg3dSceneDocument): boolean {
+  if (scene.pinnedVersionedCut || scene.output.sixPassLt) return false;
+  const nodes = scene.nodes.filter(node => node.id === held.propNodeId);
+  const node = nodes[0];
+  if (nodes.length !== 1 || node?.kind !== "model" || node.locked || !node.visible
+    || node.parentId != null || node.handGrip || node.linkedSourceId || node.animation
+    || (node.constraints?.enabled && (node.constraints.aims.length || node.constraints.twoBoneIks.length))
+    || scene.nodes.some(other => other.parentId === node.id)) return false;
+  const { scale } = node.transform;
+  if (scale.length !== 3 || !scale.every(axis => axis > 0 && Math.abs(axis - scale[0]) < 1e-8)) return false;
+  const attachments = scene.attachments.filter(file => file.id === node.attachmentId || file.hash === held.hash);
+  const file = attachments[0];
+  if (attachments.length !== 1 || file?.id !== node.attachmentId || file.hash !== held.hash
+    || file.mime !== STUDIO_BG3D_GLB_MIME || file.source !== "local-library" || file.metricPolicy !== "authored-metres") return false;
+  const workflow = parseStudioGeneric3dWorkflowMetadata(file);
+  if ((file.generic3dWorkflow && !workflow) || (workflow?.classification ?? "prop") !== "prop"
+    || (workflow?.sourceFormat ?? "glb") !== "glb") return false;
+  return file.rights.status === "owned" || file.rights.status === "public-domain"
+    || (file.rights.status === "unknown" && file.rights.commercialUse === false);
+}
+
+export function matchesStudioShared3dStageArtwork(
+  entry: StudioShared3dStageEntry,
+  elements: readonly StudioShared3dStageElementSource[],
+): boolean {
+  if (!entry.characters.some(actor => actor.heldArtwork)) return true;
+  const anchors = elements.filter(el => el.type === "image" && el.bg3dLtBundleId === entry.background.bundleId && el.bg3dScene);
+  const scene = anchors[0]?.bg3dScene;
+  return anchors.length === 1 && !!scene && hashStudioShared3dStageBackground(scene) === entry.background.sourceHash
+    && entry.characters.every(actor => !actor.heldArtwork || matchesStudioShared3dHeldArtwork(actor.heldArtwork, scene));
+}
+
 function hasControlCharacter(value: string): boolean {
   for (const character of value) {
     const point = character.codePointAt(0) ?? 0;
@@ -176,7 +238,7 @@ export function stageEntryAsV1Document(
     authority: "page-background-with-linked-character-sources",
     capturePolicy: entry.capturePolicy,
     background: entry.background,
-    characters: entry.characters.map(({ placement: _placement, ...character }) => ({
+    characters: entry.characters.map(({ placement: _placement, heldArtwork: _heldArtwork, ...character }) => ({
       ...character,
       ...(receiptAuthorities.has(
         `${character.elementId}\u0000${character.modelRuntimeKey}`,
@@ -207,18 +269,28 @@ export function parseStageEntry(value: unknown): StudioShared3dStageEntry | null
       readonly sourceHash: unknown;
     }> = [];
     const placements: Array<StudioShared3dCharacterStageTransform | undefined> = [];
+    const heldByActor = new Map<string, StudioShared3dHeldArtwork>();
+    const occupied = new Set<string>();
     for (const candidate of characters) {
       if (!isRecord(candidate) || !hasOnlyKeys(candidate, [
         "elementId",
         "modelRuntimeKey",
         "sourceHash",
         "placement",
+        "heldArtwork",
       ])) return null;
       const placementValue = candidate.placement;
       const placement = placementValue === undefined
         ? undefined
         : parseStudioShared3dCharacterStageTransform(placementValue) ?? null;
       if (placement === null) return null;
+      const rawHeld = candidate.heldArtwork;
+      if (rawHeld !== undefined) {
+        const held = parseStudioShared3dHeldArtwork(rawHeld);
+        if (!held || !placement || typeof candidate.elementId !== "string" || occupied.has(held.propNodeId)) return null;
+        occupied.add(held.propNodeId);
+        heldByActor.set(candidate.elementId, held);
+      }
       legacyCharacters.push({
         elementId: candidate.elementId,
         modelRuntimeKey: candidate.modelRuntimeKey,
@@ -247,6 +319,7 @@ export function parseStageEntry(value: unknown): StudioShared3dStageEntry | null
         modelRuntimeKey: character.modelRuntimeKey,
         sourceHash: character.sourceHash,
         ...(placements[index] ? { placement: placements[index] } : {}),
+        ...(heldByActor.has(character.elementId) ? { heldArtwork: heldByActor.get(character.elementId) } : {}),
       }))),
       ...(legacy.dccSource ? { dccSource: legacy.dccSource } : {}),
     });

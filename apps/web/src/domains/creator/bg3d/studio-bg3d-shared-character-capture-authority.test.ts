@@ -56,6 +56,30 @@ function acquire(input = readyAuthority()) {
 }
 
 describe("Shared Character capture authority lease", () => {
+  it("손·노드·첨부·해제 중 하나라도 바뀌면 같은 원본과 배치의 촬영도 중단한다", () => {
+    const held = { propNodeId: "phone", hash: hash("f"), side: "left" as const };
+    const lease = acquire(readyAuthority({ expectedCharacters: [{ ...HERO, heldArtwork: held }, GUIDE] }));
+    expect(Object.isFrozen(lease.snapshot.expectedCharacters[0]?.heldArtwork)).toBe(true);
+    for (const checkpoint of ["raster", "receipt"] as const) {
+      for (const heldArtwork of [null, { ...held, propNodeId: "other" }, { ...held, hash: hash("0") },
+        { ...held, side: "right" as const }]) {
+        const current = readyAuthority({ expectedCharacters: [{ ...HERO, heldArtwork }, GUIDE] });
+        expect(verifyStudioBg3dSharedCharacterCaptureAuthorityLease(lease, current, checkpoint).ok).toBe(false);
+      }
+      const empty = acquire(readyAuthority({ expectedCharacters: [{ ...HERO, heldArtwork: null }, GUIDE] }));
+      expect(verifyStudioBg3dSharedCharacterCaptureAuthorityLease(empty, readyAuthority(), checkpoint).ok).toBe(false);
+    }
+    const duplicate = readyAuthority({ expectedCharacters: [
+      { ...HERO, heldArtwork: held }, { ...GUIDE, heldArtwork: { ...held, side: "right" } },
+    ] });
+    expect(acquireStudioBg3dSharedCharacterCaptureAuthorityLease(duplicate).ok).toBe(false);
+    for (const heldArtwork of [undefined, { ...held, side: "both" }, { ...held, hash: "x" }, { ...held, bytes: "file" }]) {
+      expect(snapshotStudioBg3dSharedCharacterCaptureAuthority({
+        ...readyAuthority(), expectedCharacters: [{ ...HERO, heldArtwork }, GUIDE],
+      }).ok).toBe(false);
+    }
+  });
+
   it("snapshots exact identities and emits a deeply frozen full-fidelity lease", () => {
     const result = acquireStudioBg3dSharedCharacterCaptureAuthorityLease(readyAuthority({
       capturableElementIds: ["guide", "hero"],

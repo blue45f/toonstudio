@@ -8,6 +8,7 @@ import { createContext, useContext } from "react";
 import type { StudioShapedBalloon } from "../lettering/studio-shaped-balloon";
 import type { StudioExpandedImportTargets } from "./StudioExpandedImportOptions";
 import type { PageState } from "../project/page-state";
+import type { StudioExpandedKnifeTarget } from "./StudioExpandedKnife";
 
 export interface StudioLiveCanvasBridgeValue {
   readonly projectId: string;
@@ -26,6 +27,7 @@ export interface StudioLiveCanvasBridgeValue {
   readonly setCurrentPageId?: (pageId: string) => void;
   /** 모양을 다듬은 말풍선을 보고 있는 자리에 넣고 대사를 바로 쓰게 한다. 넣지 못했으면 false다. */
   readonly addShapedBubble?: (balloon: StudioShapedBalloon) => boolean;
+  readonly knife?: StudioExpandedKnifeTarget | undefined;
 }
 
 export const StudioLiveCanvasBridgeContext = createContext<StudioLiveCanvasBridgeValue | null>(

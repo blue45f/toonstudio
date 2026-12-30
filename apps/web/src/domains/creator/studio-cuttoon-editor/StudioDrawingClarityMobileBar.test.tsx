@@ -6,7 +6,10 @@ import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { defaultStudioAppSettings } from "../studio-app-settings";
-import { createStudioWorkspaceDefaultState } from "../studio-workspaces";
+import {
+  createStudioWorkspaceDefaultState, resolveStudioWorkspaceControlSide, setStudioWorkspaceDeviceOverride,
+  updateStudioWorkspaceLiveLayout, type StudioWorkspaceState,
+} from "../studio-workspaces";
 import { registerStudioCommandSearchHost, subscribeStudioCommandSearchRequests } from "../studio-help-center-channel";
 import { subscribeStudioAllTools } from "../inspector/toolbar-channel";
 import { getStudioCommandExecutionBindings } from "../hardware/command-execution-registry";
@@ -44,7 +47,8 @@ function session(): MobileFixture {
     title: "나의 첫 웹툰", activePageIndex: 0, studioMenubarActivePageLabel: "1페이지", studioMainMenuGroups: [],
     saveSyncStore: createStudioSaveSyncSignalStore(),
     saving: false, collaborationDocumentLocked: false, sharedDocument: null, collaborationLockMessage: () => "편집 잠김",
-    studioMenubarContentHandlers: { setStudioUiDensity: vi.fn(), changeMobileImmersiveMode: vi.fn(), handleSave: vi.fn<StudioDrawingClarityMobileSession["studioMenubarContentHandlers"]["handleSave"]>().mockResolvedValue(undefined) },
+    studioMenubarContentHandlers: { setStudioUiDensity: vi.fn(), changeMobileImmersiveMode: vi.fn(), persistStudioWorkspaceState: vi.fn(), handleSave: vi.fn<StudioDrawingClarityMobileSession["studioMenubarContentHandlers"]["handleSave"]>().mockResolvedValue(undefined) },
+    currentStudioWorkspaceDeviceKind: () => "mobile",
     workspaceControlSide: "right", mobileQuickActionsButton: <button type="button" aria-haspopup="menu" aria-expanded={false}>엄지 메뉴 · 오른쪽</button>,
     studioMobileEditingDockHandlers: { openInspectorRoute: vi.fn() },
     studioInspectorAsideHandlers: { setTitle: vi.fn() },
@@ -415,6 +419,66 @@ describe("웹 모바일 기본 상단", () => {
     expect(changed).toHaveBeenNthCalledWith(2, true);
     expect(changed).toHaveBeenCalledTimes(2);
     expect(within(openMore().row).getByRole("button", { name: "전체 화면 끄기" }).getAttribute("aria-pressed")).toBe("true");
+  });
+  it("왼손 배치는 앱의 예전 값 대신 도크와 엄지 메뉴가 읽는 작업공간 설정을 한 번씩 바꾼다", () => {
+    const value = session();
+    const saved = vi.fn<(state: StudioWorkspaceState) => void>();
+    function Workspace() {
+      const [state, setState] = useState(value.workspaceState);
+      const side = resolveStudioWorkspaceControlSide(state, state.liveLayout, "mobile");
+      const live: MobileFixture = {
+        ...value, workspaceState: state, workspaceControlSide: side,
+        appSettings: { ...value.appSettings, general: { ...value.appSettings.general, workspaceControlSide: "left" } },
+        mobileQuickActionsButton: <button type="button">{side === "left" ? "엄지 메뉴 · 왼쪽" : "엄지 메뉴 · 오른쪽"}</button>,
+        studioMenubarContentHandlers: {
+          ...value.studioMenubarContentHandlers,
+          persistStudioWorkspaceState(next) {
+            saved(next);
+            setState(next);
+            return { state: next, ownerScope: "guest", status: "session-only", failure: null };
+          },
+        },
+      };
+      return <StudioDrawingClarityProvider session={live}><Surface value={live} /></StudioDrawingClarityProvider>;
+    }
+    render(<Workspace />);
+    for (const [before, pressed, after] of [["오른쪽", "false", "left"], ["왼쪽", "true", "right"]] as const) {
+      const row = within(openMore().row);
+      const toggle = row.getByRole("button", { name: "왼손 배치" });
+      expect(toggle.getAttribute("aria-pressed")).toBe(pressed);
+      expect(row.getByRole("button", { name: "엄지 메뉴 · " + before })).toBeTruthy();
+      fireEvent.click(toggle);
+      expect(saved).toHaveBeenLastCalledWith(expect.objectContaining({
+        mobileControlSide: after, liveLayout: value.workspaceState.liveLayout,
+      }));
+    }
+    expect(saved).toHaveBeenCalledTimes(2);
+  });
+  it("이 기기의 손 위치가 따로 정해져 있으면 한 번에 바꾸되 다른 기기와 패널 배치는 보존한다", () => {
+    const value = session();
+    const penLayout = setStudioWorkspaceDeviceOverride(value.workspaceState.liveLayout, "pen-display", { controlSide: "left" });
+    const layout = setStudioWorkspaceDeviceOverride(penLayout, "mobile", {
+      controlSide: "left", desktop: { ...penLayout.desktop, leftPanelOpen: !penLayout.desktop.leftPanelOpen },
+    });
+    const state = updateStudioWorkspaceLiveLayout(value.workspaceState, layout);
+    const save = vi.fn<MobileFixture["studioMenubarContentHandlers"]["persistStudioWorkspaceState"]>();
+    show({ ...value, workspaceState: state, workspaceControlSide: resolveStudioWorkspaceControlSide(state, layout, "mobile"),
+      studioMenubarContentHandlers: { ...value.studioMenubarContentHandlers, persistStudioWorkspaceState: save } });
+    const toggle = within(openMore().row).getByRole("button", { name: "왼손 배치" });
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(toggle);
+    expect(save).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      mobileControlSide: "right", liveLayout: setStudioWorkspaceDeviceOverride(layout, "mobile", { controlSide: "right" }),
+    }));
+  });
+  it("기기별 패널만 따로 지정한 경우 손 위치는 계속 기본 설정을 따른다", () => {
+    const value = session();
+    const layout = setStudioWorkspaceDeviceOverride(value.workspaceState.liveLayout, "mobile", { controlSide: null });
+    show({ ...value, workspaceState: updateStudioWorkspaceLiveLayout(value.workspaceState, layout) });
+    fireEvent.click(within(openMore().row).getByRole("button", { name: "왼손 배치" }));
+    expect(value.studioMenubarContentHandlers.persistStudioWorkspaceState).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ mobileControlSide: "left", liveLayout: layout }),
+    );
   });
   it("그리기 도구 다음에 미리보기·공유·전체 화면·올가미·왼손 배치와 기존 엄지 메뉴를 두고, 엄지 메뉴는 자기 동작을 실행한 뒤 시트를 닫는다", async () => {
     const open = vi.fn();

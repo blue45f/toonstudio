@@ -29,8 +29,10 @@ export function studioBg3dCaptureCharacterAuthorityDraft(
   return {
     includeCharactersInCapture,
     readinessPhase: readiness.phase,
-    expectedCharacters: characters.map(({ elementId, runtimeKey, modelRuntimeKey, placementHash, sourceHash }) =>
-      ({ elementId, runtimeKey, modelRuntimeKey, placementHash, sourceHash })),
+    expectedCharacters: characters.map(({ elementId, runtimeKey, modelRuntimeKey, placementHash, sourceHash, heldArtwork }) => ({
+      elementId, runtimeKey, modelRuntimeKey, placementHash, sourceHash,
+      ...(heldArtwork !== undefined ? { heldArtwork } : {}),
+    })),
     capturableElementIds: readiness.capturableElementIds,
     previewOnlyElementIds: readiness.previewOnlyElementIds,
     pendingElementIds: characters.filter(c => !statuses[c.runtimeKey] || statuses[c.runtimeKey] === "loading").map(c => c.elementId),

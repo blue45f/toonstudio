@@ -6,7 +6,6 @@ import type {
   EpisodeSource,
   EvidenceBasis,
   ExtractedCharacter,
-  ForeshadowCandidate,
   NamedFrequencyEntry,
   ParsedEpisodeLine,
   ReverseWorldviewCoreResult,
@@ -19,6 +18,7 @@ import {
   pushEvidence,
   stableSlug,
 } from "./reverse-episode-parser";
+import { extractForeshadows } from "./reverse-foreshadows";
 
 const CO_OCCURRENCE_LINE_WINDOW = 4;
 const CHARACTER_STOPWORDS = new Set([
@@ -46,13 +46,6 @@ const LOCATION_SUFFIX_PATTERN =
   /(?<![가-힣A-Za-z0-9])([가-힣]{1,6}(?:학교|교실|옥상|카페|골목|정류장|공항|공원|병원|연구실|지하철|지하실|마을|광장|사무실|도서관|창고|항구|식당|복도|현관|서재|성당|궁전|주점|강당|체육관)|옥상|교실|카페|골목|공원|병원|연구실|지하|도서관|창고|항구|식당|복도|서재)(?=(?:에서|으로|로|에|의|을|를|은|는|이|가|\s|$|[.,!?\])]))/gu;
 const FACTION_PATTERN =
   /(?<![가-힣A-Za-z0-9])([가-힣A-Za-z0-9]{2,8}(?:기사단|위원회|길드|연합|연맹|본부|가문|재단|학원|부대|조직|상단|협회|교단|제국|왕국|사단)|[가-힣]{2,4}단)(?=(?:에서|으로|로|에|의|을|를|은|는|이|가|\s|$|[.,!?\])]))/gu;
-const FORESHADOW_OPEN_KEYWORDS: readonly string[] = [
-  "비밀", "숨긴", "숨겨", "정체", "복선", "약속", "예언", "징조", "의문의", "수상한",
-  "사라진", "잃어버린", "단서", "봉인", "열쇠", "표식", "기억나지", "편지", "반지", "일기",
-];
-const FORESHADOW_PAYOFF_KEYWORDS: readonly string[] = [
-  "밝혀", "드러나", "드러났", "회수", "해결", "진실", "정체는", "알고 보니", "기억해", "열렸", "돌려받",
-];
 const DEATH_STATUS_PATTERN = /(?:사망했|죽었|숨졌|목숨을\s*잃|세상을\s*떠났)/u;
 const AGE_MENTION_PATTERN = /([가-힣]{2,4}?)(?:은|는|이|가)?\s+(?:(?:올해|당시|이제)\s+)?(\d{1,3})\s*(?:살|세)/gu;
 
@@ -121,43 +114,6 @@ function toFrequencyList(map: Map<string, MutableFrequency>, minCount = 1): read
       basis: entry.basis,
       evidence: entry.evidence,
     }));
-}
-
-function extractForeshadows(parsedLines: readonly ParsedEpisodeLine[]): readonly ForeshadowCandidate[] {
-  const result: ForeshadowCandidate[] = [];
-  for (const keyword of FORESHADOW_OPEN_KEYWORDS) {
-    const openHits: AnalysisEvidence[] = [];
-    const payoffHits: AnalysisEvidence[] = [];
-    const openEps = new Set<number>();
-    const payoffEps = new Set<number>();
-    for (const line of parsedLines) {
-      if (line.kind === "blank" || !line.rawText.includes(keyword)) continue;
-      const ev: AnalysisEvidence = { episodeNumber: line.episodeNumber, episodeTitle: line.episodeTitle, quote: clipQuote(line.rawText), basis: "inferred" };
-      if (FORESHADOW_PAYOFF_KEYWORDS.some((cue) => line.rawText.includes(cue))) {
-        payoffEps.add(line.episodeNumber);
-        pushEvidence(payoffHits, ev);
-      } else {
-        openEps.add(line.episodeNumber);
-        pushEvidence(openHits, ev);
-      }
-    }
-    if (openEps.size === 0 && payoffEps.size === 0) continue;
-    const openSorted = [...openEps].sort((a, b) => a - b);
-    const payoffSorted = [...payoffEps].sort((a, b) => a - b);
-    const status: ForeshadowCandidate["status"] = payoffSorted.length === 0
-      ? "open"
-      : (openSorted.length > 0 && payoffSorted[0]! < openSorted[0]! ? "check-needed" : "paid");
-    result.push({
-      id: stableSlug("foreshadow", keyword),
-      keyword,
-      status,
-      openEpisodes: openSorted,
-      payoffEpisodes: payoffSorted,
-      basis: "inferred",
-      evidence: [...openHits, ...payoffHits].slice(0, 3),
-    });
-  }
-  return result.sort((a, b) => (a.status === "open" ? -1 : 1) - (b.status === "open" ? -1 : 1) || a.keyword.localeCompare(b.keyword, "ko"));
 }
 
 export function extractReverseWorldviewCore(

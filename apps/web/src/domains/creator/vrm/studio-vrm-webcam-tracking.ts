@@ -393,26 +393,28 @@ export type PhotoPoseLandmarkerFactory = (
 
 async function createPhotoPoseLandmarker(
   delegate: StudioMediaPipeVisionDelegate = "GPU",
+  options: { numPoses: 1 | 4; signal?: AbortSignal } = { numPoses: 1 },
 ): Promise<PoseLandmarker> {
   const selection = await resolveStudioMediaPipeVisionWasmFileset();
+  options.signal?.throwIfAborted();
   const { PoseLandmarker: PLM } = await loadStudioMediaPipeVisionModule(selection.variant);
-  const vision = selection.fileset;
   const modelAssetPath =
     "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task";
-  const options = {
-    runningMode: "IMAGE",
-    outputSegmentationMasks: false,
-    numPoses: 1,
-    minPoseDetectionConfidence: 0.5,
-    minPosePresenceConfidence: 0.5,
-  } as const;
   return runStudioMediaPipeVisionTaskCreation({
-    owner: "vrm-photo-pose",
-    create: () => PLM.createFromOptions(vision, {
+    owner: "vrm-photo-pose", signal: options.signal,
+    create: () => PLM.createFromOptions(selection.fileset, {
       baseOptions: { modelAssetPath, delegate },
-      ...options,
+      runningMode: "IMAGE", outputSegmentationMasks: false, numPoses: options.numPoses,
+      minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5,
     }),
   });
+}
+
+/** 원고용 인식기는 단인 사진 캐시에 넣지 않는다. 취소 뒤 초기화가 끝나도 여기서 해제한다. */
+export async function withStagePicturePoseDetector<T>(signal: AbortSignal, read: (detector: Pick<PoseLandmarker, "detect">) => T) {
+  const detector = await createPhotoPoseLandmarker("GPU", { numPoses: 4, signal });
+  try { signal.throwIfAborted(); return await read(detector); }
+  finally { safelyCloseLiveLandmarker(detector); }
 }
 
 function photoPoseLandmarkerDisposedError(): Error {
@@ -421,11 +423,7 @@ function photoPoseLandmarkerDisposedError(): Error {
   return error;
 }
 
-/**
- * A separate IMAGE-mode task for still-photo scans. The live VIDEO singleton cannot safely switch
- * running modes while a webcam frame loop owns it, so the two workloads deliberately keep
- * independent MediaPipe task instances.
- */
+/** 일반 단인 사진은 IMAGE 인식기를 재사용한다. 웹캠이 사용 중인 VIDEO 인식기의 모드는 바꾸지 않는다. */
 export function initPhotoPoseLandmarker(
   options?: StudioVrmMediaPipeLandmarkerInitOptions,
 ): Promise<PoseLandmarker>;

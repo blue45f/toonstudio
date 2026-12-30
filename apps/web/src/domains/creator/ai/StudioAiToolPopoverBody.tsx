@@ -726,11 +726,13 @@ export function StudioAiToolPopoverBody({
                       setBg3dOpen(true);
                       setMenu(null);
                     } : undefined}
-                    onSaveGenerated3d={async (blob, revisionId) => {
+                    onSaveGenerated3d={async (blob, revisionId, signal) => {
                       try {
-                        await saveGenerated3dModelToBg3dLibrary(blob, revisionId);
+                        await saveGenerated3dModelToBg3dLibrary(blob, revisionId, session?.user.id, signal);
+                        if (signal.aborted) return;
                         announceDrawingShortcut("생성된 3D 모델을 배경 3D 라이브러리에 저장했어요.");
-                      } catch {
+                      } catch (error) {
+                        if (signal.aborted || (error instanceof DOMException && error.name === "AbortError")) return;
                         announceDrawingShortcut("3D 모델을 라이브러리에 저장하지 못했어요. GLB 다운로드로 보관해 주세요.");
                       }
                     }}

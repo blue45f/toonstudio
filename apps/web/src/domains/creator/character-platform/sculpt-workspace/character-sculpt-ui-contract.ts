@@ -289,6 +289,7 @@ export type CharacterOutputHost = StudioVrmPoserHost & {
     readonly update: (state: CharacterShaperDuoSceneState) => void;
   };
   readonly returningToStage?: boolean;
+  readonly stageEditFocus?: import("../../runtime-leaves/studio-character-stage-edit").CharacterStageReturn["focus"];
   readonly stageDestinations?: readonly { readonly id: string; readonly label: string }[];
   readonly handlePlaceInBackground?: (destination?: string) => boolean | void | Promise<boolean | void>;
 };

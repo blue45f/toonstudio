@@ -106,7 +106,10 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
   const touchLandscape = useMediaQuery(CHARACTER_SHAPER_TOUCH_LANDSCAPE_QUERY);
   const touchLayout = useMediaQuery(`${CHARACTER_SHAPER_TOUCH_LANDSCAPE_QUERY}, ${CHARACTER_SHAPER_TOUCH_PORTRAIT_QUERY}`);
   const layout: CharacterShaperLayout = touchLayout ? "mobile" : isDesktop ? "desktop" : isTablet ? "tablet" : "mobile";
-  const [ui, dispatch] = useReducer(reduceCharacterShaperUiState, undefined, () => createCharacterShaperUiState({ mobileSheet: layout === "mobile" ? "collapsed" : "half", inspectorOpen: layout !== "desktop" }));
+  const editHands = h.returningToStage && h.stageEditFocus === "hand-pose";
+  const [ui, dispatch] = useReducer(reduceCharacterShaperUiState, undefined, () => createCharacterShaperUiState(editHands
+    ? { activeSlot: "hand-pose", inspectorOpen: true, mobileSheet: "half" }
+    : { mobileSheet: layout === "mobile" ? "collapsed" : "half", inspectorOpen: layout !== "desktop" }));
   const { framing: outputFraming, setFraming: setOutputFraming } = useCharacterShaperOutputSettings();
   const backplate = useCharacterBackplate(backplateHostView(h));
   const sessionSettings = useCharacterShaperSessionSettings();
@@ -115,7 +118,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
   const setGazeOffset = sessionSettings?.setGazeOffset;
   const lastAppliedGazePoseIdRef = useRef<string | null>(null);
   const previousSheetRef = useRef<"half" | "full">("half");
-  const [mobileTab, setMobileTab] = useState<MobileSheetTab>("shelf");
+  const [mobileTab, setMobileTab] = useState<MobileSheetTab>(editHands ? "inspector" : "shelf");
   const [stageActionRoot, setStageActionRoot] = useState<HTMLDivElement | null>(null);
   const [compactLibraryOpen, setCompactLibraryOpen] = useState(false);
   const beforeLibrary = useRef({ sheet: ui.mobileSheet, tab: mobileTab });
@@ -128,9 +131,8 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
     ...(touchLandscape ? [{ id: "view" as const, label: t("studio.character.workspace.view", "보기") }] : []),
   ];
   const [commitNotice, setCommitNotice] = useState<{ ok: boolean; text: string } | null>(null);
-  // 터치 배치의 첫 사용 조작 안내. 데스크톱은 툴팁과 뷰포트 힌트가 같은 역할을 한다.
-  // 짧은 가로 화면은 뷰포트가 낮아 자동으로 띄우지 않고, 보기 탭의 안내 버튼으로 연다.
-  const gestureGuide = useCharacterShaperGestureGuide(layout === "mobile" && !touchLandscape);
+  // 손 도구로 바로 들어오거나 가로 화면이 짧으면 조작 안내는 사용자가 직접 연다.
+  const gestureGuide = useCharacterShaperGestureGuide(layout === "mobile" && !touchLandscape && !editHands);
   const fallbackTitleId = useId();
   const fallbackDescriptionId = useId();
   const inspectorId = useId();
@@ -534,11 +536,9 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
     {commitNoticeNode}<div data-character-preset-content="" className="min-h-0 flex-1">{presetShelf}</div>
   </>);
 
-  const inspector = (
-    <CharacterShaperInspector h={h} binding={binding} slot={ui.activeSlot} hoveredEntryId={ui.hoveredEntryId}
-      onApplied={text => setCommitNotice({ ok: true, text })} onOpenCast={castEditor?.open}
-      onClose={layout === "mobile" ? () => changeMobileSheet("collapsed") : undefined} />
-  );
+  const inspector = <CharacterShaperInspector h={h} binding={binding} slot={ui.activeSlot} hoveredEntryId={ui.hoveredEntryId}
+    onApplied={text => setCommitNotice({ ok: true, text })} onOpenCast={castEditor?.open}
+    onClose={layout === "mobile" ? () => changeMobileSheet("collapsed") : undefined} />;
 
   const drawer = ui.drawer !== null ? (
     <div

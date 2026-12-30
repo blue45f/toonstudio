@@ -147,7 +147,7 @@ export function useStudioCharacterStageEntry(input: StageInput) {
   useLayoutEffect(() => () => { accepted.current = null; }, [owner]);
 
   const isCurrent = () => shaperOpen && current.current?.owner === owner;
-  const editOriginal: EditStageCharacter = actor => {
+  const editOriginal: EditStageCharacter = (actor, focus) => {
     const live = current.current;
     if (!backgroundOpen || operation !== "update" || liveBackground.current !== background
       || !live || live.owner !== owner || !live.page) return "source";
@@ -155,11 +155,13 @@ export function useStudioCharacterStageEntry(input: StageInput) {
     if (typeof request === "string") return request;
     if (!selectedCharacterStage(live.page, request.backgroundId)) return "source";
     setEntry(null);
-    setEdit(request);
+    setEdit(focus === "hand-pose" ? { ...request, focus } : request);
     input.editSource(request.source.elementId, request.src);
     return null;
   };
+  const activeEdit = edit && edit.scope === scope && edit.source.elementId === editedId ? edit : undefined;
   const returning: CharacterStageReturn | undefined = edit ? {
+    ...(activeEdit?.focus ? { focus: activeEdit.focus } : {}),
     check: (scene, documentId) => {
       const live = current.current;
       const reason = isCurrent() && live && editedId === edit.source.elementId
@@ -167,8 +169,8 @@ export function useStudioCharacterStageEntry(input: StageInput) {
       if (!reason) return null;
       // 원본 저장 전후에 같은 검사를 하므로 여기서는 컷에 반영할 수 없는 이유만 안내한다.
       if (reason === "unsupported") return bt(
-        "이 장면에서 쓸 수 없는 소품·의상·물리 또는 IK 설정을 확인해 주세요.",
-        "Check the props, clothing, physics or IK settings that this scene cannot display.");
+        "다른 컷에서 같은 손에 든 소품이나 이 장면에서 지원하지 않는 의상·물리·IK 설정을 확인해 주세요.",
+        "Check for props in the same hand in another panel, or unsupported clothing, physics or IK settings.");
       if (reason === "locked") return bt("원고와 레이어의 잠금 상태와 편집 권한을 확인해 주세요.",
         "Check your editing permissions and whether the page or layer is locked.");
       return bt("원래 캐릭터나 장면이 달라졌어요. 편집할 컷을 다시 열어 주세요.",
@@ -307,7 +309,7 @@ export function useStudioCharacterStageEntry(input: StageInput) {
   return {
     editOriginal, returning, finishEdit,
     // 원고가 다른 곳에서 갱신돼도 열어 둔 작업실의 편집 대상이나 저장 키는 바꾸지 않는다.
-    editingScene: edit && edit.scope === scope && edit.source.elementId === editedId ? edit.source.scene : undefined,
+    editingScene: activeEdit?.source.scene,
     destinations, isCurrent, onInsert, onOpenBackground, enteringElementId,
     cast: enteringElementId ? entry?.cast : undefined,
     floorScene: enteringElementId ? entry?.floorScene : undefined,

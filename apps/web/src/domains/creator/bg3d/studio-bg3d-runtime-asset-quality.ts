@@ -1,5 +1,7 @@
 import * as THREE from "three";
 
+import { readStudioBg3dArtworkPropMesh } from "./studio-bg3d-artwork-prop";
+import type { StudioBg3dGlbMetrics } from "./studio-bg3d-glb-validation";
 import { repairStagePatisserieSurface } from "./studio-stage-patisserie-surface";
 
 const STUDIO_BG3D_RUNTIME_MAX_ANISOTROPY = 16;
@@ -13,7 +15,11 @@ const DAMAGED_HERO_ATLAS_HASHES = new Map([
 ]);
 
 export interface StudioBg3dRuntimeAssetQualityInput {
-  readonly verifiedModel?: { readonly id: string; readonly contentHash: string };
+  readonly verifiedModel?: {
+    readonly id: string;
+    readonly contentHash: string;
+    readonly validatorMetrics?: Pick<StudioBg3dGlbMetrics, "nodes" | "meshes" | "meshPrimitives" | "materials" | "animations" | "skins">;
+  };
   castShadow: boolean;
   receiveShadow: boolean;
   /**
@@ -79,6 +85,16 @@ export function applyStudioBg3dRuntimeAssetQuality(
   quality: StudioBg3dRuntimeAssetQualityInput
 ): void {
   repairStagePatisserieSurface(root, quality.verifiedModel?.contentHash);
+  // GLTFLoader는 KHR_materials_unlit도 기본 노출 보정을 켜 둔다. 원화 소품의 단일 무조명 표면만 미리보기와 맞춘다.
+  const metrics = quality.verifiedModel?.validatorMetrics;
+  if (metrics?.nodes === 1 && metrics.meshes === 1 && metrics.meshPrimitives === 1
+    && metrics.materials === 1 && metrics.animations === 0 && metrics.skins === 0) {
+    const material = readStudioBg3dArtworkPropMesh(root, "source")?.material;
+    if (material instanceof THREE.MeshBasicMaterial && material.map && material.alphaTest > 0 && material.toneMapped) {
+      material.toneMapped = false;
+      material.needsUpdate = true;
+    }
+  }
   const repairAtlases = quality.verifiedModel !== undefined
     && DAMAGED_HERO_ATLAS_HASHES.get(quality.verifiedModel.id) === quality.verifiedModel.contentHash;
   const visitedTextures = new Set<THREE.Texture>();

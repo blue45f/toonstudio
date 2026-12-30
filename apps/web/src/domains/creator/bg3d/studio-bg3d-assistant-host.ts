@@ -233,6 +233,7 @@ export function readAssistantHostSnapshot(h: StudioBg3dSceneAssistantHost): stri
     h.effectiveSelectedSharedCharacterElementId ?? "",
     h.isTransforming ? 1 : 0,
     (h.sharedCharacters ?? []).map(actor => [actor.runtimeKey, actor.placementHash, actor.label, actor.locked,
+      actor.heldArtwork?.propNodeId, actor.heldArtwork?.side, actor.heldArtwork?.hash,
       h.sharedCharacterStatuses?.[actor.runtimeKey]].join(":")).join(","),
     h.selectedIds?.size ?? 0,
     [...(h.selectedIds ?? [])].sort().join(","),

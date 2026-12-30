@@ -71,6 +71,16 @@ export function fitPhoneToHand(
   hand: PropHandBone, metrics: VrmPropRigMetrics, anchor: PropAnchorDef, scale: number,
   palmLength: number, offset: Vector3, x: Vector3, y: Vector3, z: Vector3,
 ) {
+  // 장착점은 휴대폰 중앙보다 20mm 아래, 뒷면보다 1.3mm 바깥이다.
+  return fitVrmPlateToHand(hand, metrics, (anchor.position[1] + 0.014) * scale,
+    (0.0047 + anchor.position[2]) * scale, palmLength, offset, x, y, z);
+}
+
+/** 손의 실측 축에 맞춘 판형 소품의 방향과 손목 기준 접점. 두 오프셋은 월드 미터 단위다. */
+export function fitVrmPlateToHand(
+  hand: PropHandBone, metrics: VrmPropRigMetrics, along: number, fromBack: number,
+  palmLength: number, offset: Vector3, x: Vector3, y: Vector3, z: Vector3,
+) {
   const side = hand === "leftHand" ? "left" : "right";
   const bones = metrics.boneWorldPositions;
   const wrist = bones[hand];
@@ -93,10 +103,9 @@ export function fitPhoneToHand(
   const unitsPerMeter = palmLength / length;
   const depth = metrics.handSockets[hand].palmDepth;
   const pad = depth === undefined ? width * 0.24 : Math.max(0.14, depth + 0.01) * length;
-  // 장착점은 휴대폰 중앙보다 20mm 아래, 뒷면보다 1.3mm 바깥이다.
   offset.set(0, 0, palmLength * 0.76)
-    .addScaledVector(y, (anchor.position[1] + 0.014) * scale * unitsPerMeter)
-    .addScaledVector(z, (pad + (0.0047 + anchor.position[2]) * scale) * unitsPerMeter);
+    .addScaledVector(y, along * unitsPerMeter)
+    .addScaledVector(z, (pad + fromBack) * unitsPerMeter);
   return true;
 }
 

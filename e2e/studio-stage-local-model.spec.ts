@@ -4,9 +4,10 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { selectStudioLayerThroughNavigator } from "../scripts/lib/studio-shell-interactions";
 
+import { ARTWORK_PHONE_NAME, expectHeldPhone, inspectPhone, paintedPhone } from "./helpers/studio-artwork-grip";
 import { waitForStudioPageRestored } from "./helpers/studio-editor-restore-readiness";
 import {
-  changedArea, checkStageAssistantLayout, createStudioStageJourney, frameSample, openStageFilters, PREPARE,
+  changedArea, checkStageAssistantLayout, createStudioStageJourney, frameSample, openStageFilters, openStageGoals, PREPARE,
   renderedStageSample, settledStageFrame, waitForStageAssistant, waitForStageInsertion,
 } from "./helpers/studio-stage-journey";
 import { readStage } from "./helpers/studio-webtoon-scene";
@@ -521,6 +522,190 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           throw error;
         } finally {
           await info.attach("vase-diagnostics", { body: JSON.stringify(diagnostics, null, 2), contentType: "application/json" });
+          if (current !== page) await current.close();
+        }
+      });
+
+    test("투명 PNG에서 만든 14cm 휴대폰을 오른손에 쥐고 실행 취소·다시 실행한 뒤 원고를 다시 연다",
+      async ({ page, context, baseURL }, info) => {
+        test.setTimeout(600_000);
+        const { prepare, openTool, activate, saveDraft, diagnostics, assertClean } = createStudioStageJourney(baseURL, mobile);
+        let current = page;
+        const external: string[] = [];
+        context.on("request", request => {
+          if (new URL(request.url()).pathname.includes("/studio-ai/3d/")) external.push(request.method());
+        });
+        const open = async (target: Page) => {
+          await openTool(target, "bg3d");
+          const dialog = target.getByTestId("studio-bg3d-dialog").filter({ visible: true });
+          return { dialog, editor: await waitForStageAssistant(dialog, activate) };
+        };
+        const viewport = (editor: Locator) => editor.getByTestId("studio-bg3d-viewport").locator("canvas:visible").first();
+        const objects = async (editor: Locator, count: number) => {
+          await expect(editor).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
+          if (await editor.getAttribute("data-sheet-state") === "peek") {
+            await activate(editor.getByRole("button", { name: "도구 패널 펼치기", exact: true }));
+          }
+          const picker = editor.getByRole("combobox", { name: "장면에서 편집할 물체" });
+          const items = picker.locator("option:enabled");
+          await expect(items).toHaveCount(count, { timeout: PREPARE });
+          const ids = await items.evaluateAll(options => options.map(option => option.getAttribute("value")));
+          return { picker, items, ids };
+        };
+        const selectHand = async (editor: Locator, actorId: string) => {
+          const { picker, ids } = await objects(editor, 3);
+          if (await picker.inputValue() !== actorId) await picker.selectOption(actorId);
+          await expect(picker).toHaveValue(actorId);
+          const panel = editor.getByTestId("stage-grip-tools");
+          await expect(panel).toBeVisible({ timeout: PREPARE });
+          await activate(editor.getByRole("group", { name: "선택 인물 바로 가기" })
+            .getByRole("button", { name: "소품 바로 가기", exact: true }));
+          const right = panel.getByRole("group", { name: "소품을 들 손" }).getByRole("button", { name: /^오른손/u });
+          if (await right.getAttribute("aria-pressed") !== "true") await activate(right);
+          await expect(right).toHaveAttribute("aria-pressed", "true");
+          const hold = panel.getByRole("group", { name: "원화로 만든 소품" }).getByRole("button", { name: /오른손에 들기$/u });
+          const detach = panel.getByRole("button", { name: "손에서 분리", exact: true });
+          return { picker, ids, right, hold, detach, error: panel.getByRole("alert") };
+        };
+        try {
+          await prepare(page, "/studio/draft/painted-phone-" + randomUUID() + "?workspace=draw");
+          const url = page.url();
+          const { dialog, editor } = await open(page);
+          const library = editor.getByTestId("webtoon-stage-library");
+          await openStageFilters(library, activate);
+          await library.getByRole("searchbox", { name: "장면 검색" }).fill("아침 창가");
+          await activate(library.getByTestId("webtoon-stage-add-window-call"));
+          const initial = await objects(editor, 2);
+          const actorId = await initial.items.filter({ hasText: "시안" }).getAttribute("value");
+          if (!actorId) throw new Error("창가 장면에서 시안을 찾을 수 없습니다.");
+          await activate(editor.getByRole("button", { name: "이전", exact: true }));
+          await openStageGoals(editor, activate);
+          await activate(editor.locator('[data-scene-goal="props"]'));
+          await activate(editor.getByRole("button", { name: "원고에서 추출", exact: true }));
+          const panel = editor.getByTestId("studio-reverse-asset-kit-panel");
+          const model = await test.step("내 원화를 얇게 입체화하고 실제 GLB의 높이와 권리를 확인한다", async () => {
+            await panel.getByTestId("reverse-kit-source-file-input").setInputFiles(await paintedPhone(page));
+            await panel.getByRole("textbox", { name: "소품 이름", exact: true }).fill(ARTWORK_PHONE_NAME);
+            const consent = panel.getByRole("checkbox", { name: /이용 허락을 받은/u });
+            await expect(consent).not.toBeChecked();
+            await activate(consent);
+            await activate(panel.getByRole("button", { name: "투명 PNG로 바로 입체화", exact: true }));
+            await activate(panel.getByRole("button", { name: "얇게", exact: true }));
+            await expect(panel.getByLabel(/^두께/u)).toHaveValue("9");
+            const heightCm = panel.getByLabel(/^높이/u);
+            await heightCm.fill("14");
+            await heightCm.blur();
+            await expect(heightCm).toHaveValue("14");
+            const preview = panel.getByRole("img", { name: /방향키/u });
+            await expect(preview).toBeVisible({ timeout: PREPARE });
+            const rights = panel.getByRole("combobox", { name: /원화 이용 권리/u });
+            const commercial = panel.getByRole("checkbox", { name: /상업적 이용 가능/u });
+            const download = panel.getByRole("button", { name: "GLB 파일 받기", exact: true });
+            await expect(rights).toHaveValue("unknown");
+            await expect(commercial).toBeDisabled();
+            await expect(download).toBeDisabled();
+            await rights.selectOption("owned");
+            await expect(commercial).toBeEnabled();
+            await expect(commercial).not.toBeChecked();
+            await expect(download).toBeEnabled({ timeout: PREPARE });
+            await preview.scrollIntoViewIfNeeded();
+            await renderedStageSample(preview);
+            await checkStageAssistantLayout(page, info, "phone-preview");
+            await page.screenshot({ path: info.outputPath("phone-preview.png") });
+            return inspectPhone(page, download, activate);
+          });
+          await activate(panel.getByRole("button", { name: "장면에 놓기", exact: true }));
+          const { picker, ids, right, hold, detach, error } = await selectHand(editor, actorId);
+          expect(ids).toEqual(expect.arrayContaining(initial.ids));
+          const propId = ids.find(id => id && !initial.ids.includes(id));
+          if (!propId) throw new Error("배치한 휴대폰을 찾을 수 없습니다.");
+          await expect(hold).toBeEnabled({ timeout: PREPARE });
+          await expect(hold).toContainText(ARTWORK_PHONE_NAME);
+          await expect(hold).toBeInViewport({ ratio: 0.98 });
+          await checkStageAssistantLayout(page, info, "phone-choice");
+          await page.screenshot({ path: info.outputPath("phone-choice.png") });
+          await test.step("같은 휴대폰과 손동작을 한 번에 되돌리고 다시 쥔다", async () => {
+            const canvas = viewport(editor);
+            const before = await settledStageFrame(canvas, { timeout: PREPARE });
+            await activate(hold);
+            await expect(detach.or(error)).toBeVisible({ timeout: PREPARE });
+            await expect(error).toHaveCount(0);
+            await expect(detach).toBeEnabled();
+            await expect(right).toContainText(ARTWORK_PHONE_NAME);
+            await expect(hold).toHaveCount(0);
+            await expect(picker).toHaveValue(actorId);
+            const held = await settledStageFrame(canvas, {
+              timeout: PREPARE, matchesCenter: frame => changedArea(before.center, frame) > 0.003,
+            });
+            const tolerance = changedArea(before.center, held.center) / 3;
+            await checkStageAssistantLayout(page, info, "phone-held");
+            await page.screenshot({ path: info.outputPath("phone-held.png") });
+            const redo = editor.getByRole("button", { name: "장면 다시 실행" });
+            await activate(editor.getByRole("button", { name: "장면 실행 취소" }));
+            await expect(redo).toBeEnabled();
+            expect((await selectHand(editor, actorId)).ids).toEqual(expect.arrayContaining(ids));
+            await expect(hold).toBeEnabled();
+            await expect(hold).toContainText(ARTWORK_PHONE_NAME);
+            await expect(detach).toHaveCount(0);
+            await expect(right).not.toContainText(ARTWORK_PHONE_NAME);
+            await settledStageFrame(canvas, { matchesCenter: frame => changedArea(before.center, frame) < tolerance });
+            await activate(redo);
+            await expect(redo).toBeDisabled();
+            expect((await selectHand(editor, actorId)).ids).toEqual(expect.arrayContaining(ids));
+            await expect(right).toContainText(ARTWORK_PHONE_NAME);
+            await expect(detach).toBeEnabled();
+            await settledStageFrame(canvas, { matchesCenter: frame => changedArea(held.center, frame) < tolerance });
+          });
+          const next = editor.locator(".scene-assistant__primary");
+          await activate(next);
+          await expect(editor).toHaveAttribute("data-step", "frame");
+          await activate(next);
+          await expect(editor).toHaveAttribute("data-step", "finish");
+          await activate(next);
+          await waitForStageInsertion(dialog, editor, info);
+          const saved = await readStage(page, info, "phone-applied");
+          expect(saved.scene.nodes.map(node => node.id)).toEqual(expect.arrayContaining(ids));
+          expectHeldPhone(saved.scene, actorId, propId, model);
+          await saveDraft(page);
+          await page.close();
+          current = await context.newPage();
+          await test.step("새 탭에서 장면을 복원하고 손에 든 휴대폰을 확대해 분리한다", async () => {
+            await prepare(current, url);
+            await waitForStudioPageRestored(current, saved.sheet);
+            await selectStudioLayerThroughNavigator(current, saved.layerId);
+            const sheet = current.locator('#studio-inspector[data-studio-mobile-sheet="true"]');
+            if (await sheet.isVisible()) await activate(sheet.locator('[data-inspector-control-id="panel.chrome.close"]'));
+            await expect(sheet).toBeHidden();
+            expect((await readStage(current, info, "phone-restored")).scene).toEqual(saved.scene);
+            const reopened = (await open(current)).editor;
+            const restored = await selectHand(reopened, actorId);
+            expect(restored.ids).toEqual(expect.arrayContaining(ids));
+            await expect(restored.right).toContainText(ARTWORK_PHONE_NAME, { timeout: PREPARE });
+            await expect(restored.detach).toBeEnabled();
+            const closeUp = reopened.getByRole("group", { name: "선택 인물 확대" }).getByRole("button", { name: "오른손 크게 보기" });
+            await activate(closeUp);
+            await expect(reopened.getByTestId("studio-bg3d-viewport")).toHaveAttribute("data-stage-actor-detail", "rightHand");
+            await renderedStageSample(viewport(reopened), undefined, PREPARE);
+            await checkStageAssistantLayout(current, info, "phone-restored");
+            await current.screenshot({ path: info.outputPath("phone-restored.png") });
+            await activate(reopened.getByRole("button", { name: "확대 전 구도로 돌아가기" }));
+            await activate(restored.detach);
+            await expect(restored.hold).toBeEnabled();
+            await expect(restored.hold).toContainText(ARTWORK_PHONE_NAME);
+            await expect(restored.right).not.toContainText(ARTWORK_PHONE_NAME);
+            expect((await objects(reopened, 3)).ids).toEqual(expect.arrayContaining(ids));
+          });
+          expect(external).toEqual([]);
+          assertClean();
+        } catch (error) {
+          if (!current.isClosed()) {
+            await current.screenshot({ path: info.outputPath("phone-failure.png") });
+            await info.attach("phone-messages", { contentType: "text/plain",
+              body: (await current.locator('[role="alert"]:visible, [data-testid="studio-reverse-asset-kit-panel"]:visible').allInnerTexts()).join("\n") });
+          }
+          throw error;
+        } finally {
+          await info.attach("phone-diagnostics", { body: JSON.stringify(diagnostics, null, 2), contentType: "application/json" });
           if (current !== page) await current.close();
         }
       });

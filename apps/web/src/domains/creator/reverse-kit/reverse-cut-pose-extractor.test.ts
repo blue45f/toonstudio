@@ -168,7 +168,33 @@ describe("reverse-cut-pose-extractor", () => {
     const metadata = toExtractedPoseMetadata(result);
     expect(metadata.status).toBe("extracted");
     expect(metadata.expressionId).toBe("smile");
+    expect(metadata.expressionDetected).toBe(true);
+    expect(Object.keys(metadata.handGrips)).toEqual(result.handDetectedSides);
+    expect(Object.values(metadata.handGrips)).toEqual([result.handGripId]);
     expect(metadata.appliedJointCount).toBe(result.appliedJoints.length);
+  });
+
+  it("얼굴 미감지와 감지한 무표정을 구분하고 한 장의 양손 모양을 각각 전달한다", async () => {
+    const result = await extract3dPoseFromCutImage(
+      { sourceDataUrl: VALID_PNG, sourceRights: confirmedRights() },
+      {
+        decodeImage: async () => ({ width: 512, height: 512 }),
+        detectPose: async () => makePoseLandmarks(false),
+        detectHands: async () => ({ landmarks: [], worldLandmarks: [], handedness: [] }),
+        detectFace: async () => null,
+      },
+    );
+    expect(toExtractedPoseMetadata(result)).toMatchObject({ status: "extracted", expressionDetected: false, handGrips: {} });
+    expect(toExtractedPoseMetadata({
+      ...result, handDetectedSides: ["right"], bones: { rightHand: [0, 0, 0], leftIndexProximal: [0, 0, -1.25] },
+    }).handGrips).toEqual({});
+    const metadata = toExtractedPoseMetadata({
+      ...result, expressionId: "calm", expressionDetected: true,
+      mannequinJoints: {}, appliedJoints: ["leftUpperArm"], handDetectedSides: ["right", "left"],
+      bones: { leftIndexProximal: [0, 0, -1.25], rightIndexProximal: [0, 0, 0] },
+    });
+    expect(metadata).toMatchObject({ expressionId: "calm", expressionDetected: true,
+      handGrips: { left: "fist", right: "open-hand" }, mannequinJoints: { leftUpperArm: [0, 0, 0] } });
   });
 
   it("가려진 다리 관절은 lowConfidenceGroups 에 표시해 수동 보정 지점을 안내한다", async () => {
