@@ -1,4 +1,4 @@
-import { useEffect, useState, type FocusEvent } from "react";
+import { useEffect, useRef, useState, type FocusEvent } from "react";
 
 import type { UseEmblaCarouselType } from "embla-carousel-react";
 
@@ -21,6 +21,8 @@ export function useCarouselAutoplay(
   enabled: boolean,
   delayMs: number = AD_AUTOPLAY_DELAY_MS,
 ): CarouselAutoplayController {
+  const dragging = useRef(false);
+  const [timerRevision, setTimerRevision] = useState(0);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(() =>
@@ -47,48 +49,41 @@ export function useCarouselAutoplay(
     return () => media.removeEventListener?.("change", onChange);
   }, []);
 
+  // Track pointer lifetime regardless of hover/focus/visibility pause.
+  // Subscribing only while the timer runs loses pointerDown when another pause is active.
   useEffect(() => {
-    if (!emblaApi || !enabled || delayMs <= 0 || reduceMotion || hovered || focused || hidden) return undefined;
-    let dragging = false;
-    let timer: number | undefined;
-    const stop = () => {
-      if (timer !== undefined) {
-        window.clearInterval(timer);
-        timer = undefined;
-      }
-    };
-    const start = () => {
-      stop();
-      if (dragging) return;
-      timer = window.setInterval(() => {
-        emblaApi.scrollNext();
-      }, delayMs);
-    };
+    if (!emblaApi || !enabled) return undefined;
+    const resetDelay = () => setTimerRevision((revision) => revision + 1);
     const onPointerDown = () => {
-      dragging = true;
-      stop();
+      dragging.current = true;
+      resetDelay();
     };
     const onRelease = () => {
-      dragging = false;
-      start();
+      dragging.current = false;
+      resetDelay();
     };
-    const onSelect = () => start();
-
-    start();
-    emblaApi.on("select", onSelect);
+    emblaApi.on("select", resetDelay);
     emblaApi.on("pointerDown", onPointerDown);
     emblaApi.on("pointerUp", onRelease);
     emblaApi.on("settle", onRelease);
     emblaApi.on("reInit", onRelease);
     return () => {
-      stop();
-      emblaApi.off("select", onSelect);
+      dragging.current = false;
+      emblaApi.off("select", resetDelay);
       emblaApi.off("pointerDown", onPointerDown);
       emblaApi.off("pointerUp", onRelease);
       emblaApi.off("settle", onRelease);
       emblaApi.off("reInit", onRelease);
     };
-  }, [delayMs, emblaApi, enabled, focused, hidden, hovered, reduceMotion]);
+  }, [emblaApi, enabled]);
+
+  useEffect(() => {
+    if (!emblaApi || !enabled || delayMs <= 0 || reduceMotion || hovered || focused || hidden || dragging.current) return undefined;
+    const timer = window.setInterval(() => {
+      if (!dragging.current) emblaApi.scrollNext();
+    }, delayMs);
+    return () => window.clearInterval(timer);
+  }, [delayMs, emblaApi, enabled, focused, hidden, hovered, reduceMotion, timerRevision]);
 
   return {
     onMouseEnter: () => setHovered(true),
