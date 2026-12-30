@@ -46,6 +46,7 @@ const crop = (value: string) => fireEvent.change(aspect(), { target: { value } }
 const refit = () => screen.queryByRole("button", { name: "이 비율에 다시 맞추기" });
 const apply = () => fireEvent.click(screen.getByRole("button", { name: "이 비율에 다시 맞추기" }));
 const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+const checkFaces = () => click("얼굴 가림·잘림 확인");
 const anchorButton = (name: string) => within(screen.getByRole("group", { name: "구도 속 인물 위치" })).getByRole("button", { name });
 
 function setup(pair = false, targetCut?: StudioBg3dSceneAssistantHost["targetCut"]) {
@@ -164,6 +165,121 @@ describe("인물 구도와 작화의 공용 삽입 비율", () => {
       for (const joint of actor.bones.values()) expect(visible(joint)).toBe(true);
     }
     expect(screen.getByText("지금 보이는 인물을 전신으로 담았어요.")).toBeTruthy();
+  });
+
+  it("전신 맞춤은 기둥에 가려진 배역만 알리고 카메라를 돌리거나 배역을 옮기지 않는다", () => {
+    const { lead, partner, objects, commit, view, host, refresh } = setup(true);
+    const pillar = new Group().add(new Mesh(new BoxGeometry(0.7, 4, 0.08)));
+    pillar.position.set(0.85, 1, 0.65);
+    objects.set("pillar", pillar);
+    const positions = [lead.root.position.clone(), partner.root.position.clone()];
+    crop("4-5");
+    const before = view();
+    click("인물 전신 맞추기");
+    expect(commit).toHaveBeenCalledOnce();
+    const warning = screen.getByText(/얼굴이 가려져요/);
+    expect(warning.textContent).toContain("정우");
+    expect(warning.textContent).not.toContain("민아");
+    expect(screen.queryByText("지금 보이는 인물을 전신으로 담았어요.")).toBeNull();
+    expect(view().position[0]).toBeCloseTo(view().target[0]);
+    expect(view().position[1]).toBeCloseTo(view().target[1]);
+    expect([lead.root.position, partner.root.position]).toEqual(positions);
+    expect(host.handleInsert).not.toHaveBeenCalled();
+    checkFaces();
+    expect(commit).toHaveBeenCalledOnce();
+    click("장면 실행 취소");
+    refresh();
+    expect(view()).toEqual(before);
+    expect(screen.queryByText(/얼굴이 가려져요/)).toBeNull();
+  });
+
+  it("구도가 고정된 화면에서 앞사람에 가려진 뒷사람을 찾고 숨긴 레이어는 빼고 다시 확인한다", () => {
+    const { host, lead, partner, refresh, commit, view } = setup(true);
+    Object.assign(host, { cameraFrameLocked: true });
+    lead.root.position.z = 0.7;
+    partner.root.position.x = lead.root.position.x;
+    refresh();
+    const before = view();
+    checkFaces();
+    expect(screen.getByText(/얼굴이 가려져요/).textContent).toContain("정우");
+    Object.assign(host, { effectivelyVisibleLayerIds: new Set([partner.model.id]) });
+    refresh();
+    expect(screen.queryByText(/얼굴이 가려져요/)).toBeNull();
+    checkFaces();
+    expect(screen.getByText(/얼굴을 가리는 물체를 찾지 못했어요/)).toBeTruthy();
+    expect(view()).toBe(before);
+    expect(commit).not.toHaveBeenCalled();
+    expect(host.canUndo).toBe(false);
+  });
+
+  it("점선 안에 들어온 얼굴도 실제 컷에 넣을 때 잘리는지 확인하고 고른 컷에 맞춘 뒤 다시 검사한다", () => {
+    const { view, move, partner, visible, commit, refresh } = setup(true, { x: 0, y: 200, width: 600, height: 1000 });
+    crop("16-9");
+    expect(move({ ...view(), position: [-1, 1, 6], target: [-1, 1, 0], fovDegrees: 36 })).toBe(true);
+    partner.root.updateMatrixWorld(true);
+    expect(visible(partner.head)).toBe(true);
+    step("4. 작화 적용");
+    checkFaces();
+    expect(screen.getByText(/고른 컷에 넣으면 얼굴이 잘릴 수 있어요/).textContent).toContain("정우");
+    expect(commit).not.toHaveBeenCalled();
+    crop("cut");
+    refresh();
+    expect(screen.queryByText(/고른 컷에 넣으면/)).toBeNull();
+    checkFaces();
+    expect(screen.getByText(/얼굴이 컷 밖으로 나가요/).textContent).toContain("정우");
+    click("인물 전신 맞추기");
+    expect(commit).toHaveBeenCalledOnce();
+    expect(screen.getByText("지금 보이는 인물을 전신으로 담았어요.")).toBeTruthy();
+    expect(screen.queryByText(/얼굴이 컷 밖으로 나가요/)).toBeNull();
+  });
+
+  it("한 명도 렌즈 이동을 반영해 확인하고 이전 시점이나 확인할 수 없는 얼굴을 성공으로 표시하지 않는다", () => {
+    const { lead, move, view, commit, refresh } = setup();
+    const original = view();
+    expect(move({ ...original, lensShift: [0.55, 0] })).toBe(true);
+    checkFaces();
+    expect(screen.getByText(/얼굴이 컷 밖으로 나가요/).textContent).toContain("민아");
+    expect(move(original)).toBe(true);
+    refresh();
+    expect(screen.queryByText(/얼굴이 컷 밖으로 나가요/)).toBeNull();
+    expect(commit).not.toHaveBeenCalled();
+    lead.bones.delete("head");
+    crop("1-1");
+    click("인물 전신 맞추기");
+    expect(commit).toHaveBeenCalledOnce();
+    expect(screen.getByText(/얼굴을 판별하기 어려워요/).textContent).toContain("민아");
+    expect(screen.queryByText("지금 보이는 인물을 전신으로 담았어요.")).toBeNull();
+  });
+
+  it("직교 투영은 카메라 중심이 아니라 배역 앞의 평행 시선으로 가림을 확인한다", () => {
+    const { host, objects, view, commit } = setup(true);
+    const viewport = host.viewportApiRef?.current;
+    if (!viewport) throw new Error("시점이 없습니다.");
+    vi.spyOn(viewport, "readFramingState").mockReturnValue({
+      view: { ...view(), projection: "orthographic", orthographicHeight: 4, zoom: 1 },
+      viewportAspect: 1, orthographicFrustumAtZoomOne: { width: 4, height: 4 },
+    });
+    const post = new Group().add(new Mesh(new BoxGeometry(0.35, 3, 0.05)));
+    post.position.set(1, 1, 4);
+    objects.set("post", post);
+    checkFaces();
+    expect(screen.getByText(/얼굴이 가려져요/).textContent).toContain("정우");
+    expect(commit).not.toHaveBeenCalled();
+  });
+
+  it("한 명을 가리는 장소는 전신 맞춤에서 돌리지 않고 기존 재배치 동작을 제안한다", () => {
+    const { host, objects, view, commit } = setup();
+    const move = vi.fn(async () => true);
+    Object.assign(host, { readLocationAlignment: () => ({ key: "온실", move }) });
+    const post = new Group().add(new Mesh(new BoxGeometry(0.6, 3, 0.05)));
+    post.position.set(0, 1, 1);
+    objects.set("post", post);
+    crop("4-5");
+    click("인물 전신 맞추기");
+    expect(screen.getByRole("button", { name: "발밑에 장소 다시 맞추기" })).toBeTruthy();
+    expect(view().position[0]).toBeCloseTo(view().target[0]);
+    expect(move).not.toHaveBeenCalled();
+    expect(commit).toHaveBeenCalledOnce();
   });
 
   it("대화축을 지키면서 세로 구도 세 컷을 한 번에 저장하고 현재 시점은 옮기지 않는다", () => {

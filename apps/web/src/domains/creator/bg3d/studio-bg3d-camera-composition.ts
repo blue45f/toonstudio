@@ -320,14 +320,20 @@ export function resolveStageCameraShot(
   return shot(fitAboveFloor(fit, view, subject, subject.bounds, padding));
 }
 
-/** 배경 상자나 대화 상대 선택에 관계없이 화면에 표시한 출연진만 담는다. */
-export function fitStageCast(h: Host, actors: readonly Subject[]) {
-  const setup = readStageCameraComposition(h);
+/** 배경이나 대화 상대 선택과 관계없이 현재 방향으로 출연진을 담는다. 가림 확인에도 같은 측정값을 쓴다. */
+export function fitStageCast(h: Host, actors: readonly Subject[], anchor?: FitStudioBg3dCameraToBoundsInput["subjectAnchor"]) {
+  const setup = readStageCameraComposition(h, actors.length === 1 ? anchor : undefined);
   if (!setup?.framing || !actors.length || actors.some(actor => actor.status !== "ready")) return null;
-  const bounds = readStudioBg3dSelectionBounds(actors, actor => measureSubject(h, actor)?.bounds ?? null);
+  const faces = actors.map(actor => measureSubject(h, actor, true, false, true));
+  const bounds = readStudioBg3dSelectionBounds(faces, face => face?.bounds ?? null);
   if (!bounds) return null;
   const subject = { base: bounds.min, height: bounds.max[1] - bounds.min[1] };
-  return fitAboveFloor(setup.fit, setup.framing.view, subject, bounds, 1.125);
+  const view = fitAboveFloor(setup.fit, setup.framing.view, subject, bounds, actors.length === 1 ? 1.12 : 1.125);
+  if (!view) return null;
+  // 한 인물의 기존 장소 재배치 안내는 유지하되 전신 맞춤은 다른 카메라 방향을 탐색하지 않는다.
+  const portraitVisibility = actors.length === 1 && faces[0]
+    ? stagePortraitVisibility(h, actors[0], faces[0], view, () => null, "figure").status : undefined;
+  return { frame: { ...setup.framing, view }, faces, portraitVisibility };
 }
 
 function fitAboveFloor(

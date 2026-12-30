@@ -345,6 +345,7 @@ apps/web/src/domains/creator/bg3d/StudioBg3dAssetLibraryPanel.rights.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dAssetLibraryPanel.skp.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dAssetLibraryPanel.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dAssetLibraryPanelWithPresets.blender.test.tsx
+apps/web/src/domains/creator/bg3d/StudioBg3dAssistantCrop.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dAttachedTransformControls.lifecycle.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dBundleThemePackPanel.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dCameraNavigationBridge.test.tsx
@@ -511,6 +512,7 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-capture-submission.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-contact-shadow-integration-boundary.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-cut-aspect-link.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-cut-placement.test.ts
+apps/web/src/domains/creator/bg3d/studio-bg3d-dialogue-visibility.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-distance-style-contract.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-dolly-zoom-controller.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-dolly-zoom-input.test.ts
