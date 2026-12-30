@@ -182,27 +182,12 @@ const StudioPaletteLibraryPanel = lazyRetry(
 function preloadStudioPaletteLibraryPanel(): void {
   studioPaletteLibraryPanelLoader.preload();
 }
-const StudioBubbleStylePresetPanel = lazyRetry(
-  () => import("./lettering/StudioBubbleStylePresetPanel").then((mod) => ({ default: mod.StudioBubbleStylePresetPanel })),
-  "StudioBubbleStylePresetPanel"
-);
+const StudioBubbleStylePresetPanel = lazyRetry(() => import("./lettering/StudioBubbleStylePresetPanel").then((mod) => ({ default: mod.StudioBubbleStylePresetPanel })), "StudioBubbleStylePresetPanel");
 // The bubble disclosure mounts these leaves on demand, keeping the body root-free.
-const StudioBubblePresetEditorPanel = lazyRetry(
-  () => import("./lettering/StudioBubblePresetEditorPanel").then((mod) => ({ default: mod.StudioBubblePresetEditorPanel })),
-  "StudioBubblePresetEditorPanel"
-);
-const StudioSmartBubbleCharacterPanel = lazyRetry(
-  () => import("./lettering/StudioSmartBubbleCharacterPanel").then((mod) => ({ default: mod.StudioSmartBubbleCharacterPanel })),
-  "StudioSmartBubbleCharacterPanel"
-);
-const StudioBubbleAutoShrinkPanel = lazyRetry(
-  () => import("./lettering/StudioBubbleAutoShrinkPanel").then((mod) => ({ default: mod.StudioBubbleAutoShrinkPanel })),
-  "StudioBubbleAutoShrinkPanel"
-);
-const StudioDialogueBatchPanel = lazyRetry(
-  () => import("./StudioDialogueBatchPanel").then((mod) => ({ default: mod.StudioDialogueBatchPanel })),
-  "StudioDialogueBatchPanel"
-);
+const StudioBubblePresetEditorPanel = lazyRetry(() => import("./lettering/StudioBubblePresetEditorPanel").then((mod) => ({ default: mod.StudioBubblePresetEditorPanel })), "StudioBubblePresetEditorPanel");
+const StudioSmartBubbleCharacterPanel = lazyRetry(() => import("./lettering/StudioSmartBubbleCharacterPanel").then((mod) => ({ default: mod.StudioSmartBubbleCharacterPanel })), "StudioSmartBubbleCharacterPanel");
+const StudioBubbleAutoShrinkPanel = lazyRetry(() => import("./lettering/StudioBubbleAutoShrinkPanel").then((mod) => ({ default: mod.StudioBubbleAutoShrinkPanel })), "StudioBubbleAutoShrinkPanel");
+const StudioDialogueBatchPanel = lazyRetry(() => import("./StudioDialogueBatchPanel").then((mod) => ({ default: mod.StudioDialogueBatchPanel })), "StudioDialogueBatchPanel");
 const studioTextEditOverlayLoader = createStudioIntentLazyLoader(
   () => import("./lettering/StudioTextEditOverlay")
 );
