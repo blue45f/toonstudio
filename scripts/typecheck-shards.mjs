@@ -28,6 +28,7 @@ import {
   resolveTsgoExecutable, resolveTsgoRuntimeBudget, runTsgoTypecheck, SUPPORTED_TYPECHECK_ENGINES,
   validateTypecheckEngine, withTsgoHostLock,
 } from "./lib/typecheck-tsgo-engine.mjs";
+import { runTsgoBucketedTypecheck, shouldUseBucketedTsgoFull } from "./lib/typecheck-tsgo-buckets.mjs";
 import { createPersistentWorkerPool, createWorkerRunner, spawnPersistentWorkerClient } from "./typecheck-shards-worker.mjs";
 import { partitionFiles, repartitionFailedTypecheckShard } from "./lib/typecheck-shard-partition.mjs";
 
@@ -53,6 +54,7 @@ function readEnvFromRuntimeConfig(runtimeOrEnv) {
 function extractEngineAndFilterArgs(args) {
   const filteredArgs = [];
   let explicitEngine;
+  let explicitBucketed;
   for (let index = 0; index < args.length; index += 1) {
     const arg = args[index];
     if (arg.startsWith("--engine=")) {
@@ -63,11 +65,15 @@ function extractEngineAndFilterArgs(args) {
       const value = args[++index];
       if (!value || value.startsWith("--")) throw new Error("--engine 값을 지정하세요.");
       explicitEngine = validateTypecheckEngine(value, "--engine");
+    } else if (arg === "--bucketed") {
+      explicitBucketed = true;
+    } else if (arg === "--no-bucketed") {
+      explicitBucketed = false;
     } else {
       filteredArgs.push(arg);
     }
   }
-  return { filteredArgs, explicitEngine };
+  return { filteredArgs, explicitEngine, explicitBucketed };
 }
 
 export function parseArguments(args, runtimeOrEnv) {
@@ -76,12 +82,13 @@ export function parseArguments(args, runtimeOrEnv) {
   const envEngine = envEngineRaw !== undefined
     ? validateTypecheckEngine(envEngineRaw, "TOONSTUDIO_TYPECHECK_ENGINE")
     : undefined;
-  const { filteredArgs, explicitEngine } = extractEngineAndFilterArgs(args);
+  const { filteredArgs, explicitEngine, explicitBucketed } = extractEngineAndFilterArgs(args);
   const parsed = parseBaseArguments(filteredArgs, runtimeOrEnv);
   return {
     ...parsed,
     hasExplicitEngine: Boolean(explicitEngine ?? envEngine),
     engine: explicitEngine ?? envEngine ?? resolveDefaultTypecheckEngine(parsed),
+    ...(explicitBucketed !== undefined ? { explicitBucketed } : {}),
   };
 }
 
@@ -484,7 +491,11 @@ function printVerificationSummary(report, reportPath, passed, label) {
 
 function printTsgoSummary(report, reportPath, passed) {
   printDiagnosticsToStderr(report.diagnostics);
-  const scopeLabel = report.scope === "changed-only" ? "변경 범위 tsgo 타입 검사" : "전체 tsgo 타입 검사";
+  const scopeLabel = report.scope === "changed-only"
+    ? "변경 범위 tsgo 타입 검사"
+    : report.mode === "bucketed-full"
+      ? `전체 버킷 tsgo 타입 검사(${report.buckets?.length ?? 0}버킷)`
+      : "전체 tsgo 타입 검사";
   const budgetNote = report.budget
     ? ` · GOMEMLIMIT=${report.budget.gomemlimit}, ${report.budget.singleThreaded ? "--singleThreaded" : `checkers=${report.budget.checkers}`}, GOMAXPROCS=${report.budget.gomaxprocs}`
     : "";
@@ -588,10 +599,26 @@ export async function main(args = process.argv.slice(2)) {
       }
     }
     if (options.engine === "tsgo") {
-      const tsgoReport = runTsgoTypecheck(
-        { project: effectiveProject, scope },
-        { ...resolveFullWebNativeCommand({ scope, project: effectiveProject }), cwd: dirname(options.project) },
-      );
+      const repoRoot = dirname(options.project);
+      const nativeCommand = resolveFullWebNativeCommand({ scope, project: effectiveProject });
+      const tsgoReport = shouldUseBucketedTsgoFull({
+        scope,
+        project: effectiveProject,
+        repositoryRoot: repoRoot,
+        explicitBucketed: options.explicitBucketed,
+      })
+        ? runTsgoBucketedTypecheck(
+          {
+            repositoryRoot: repoRoot,
+            scope,
+            onProgress: (message) => process.stdout.write(`${message}\n`),
+          },
+          nativeCommand,
+        )
+        : runTsgoTypecheck(
+          { project: effectiveProject, scope },
+          { ...nativeCommand, cwd: repoRoot },
+        );
       writeJsonAtomic(options.report, tsgoReport);
       const passed = tsgoReport.complete === true && tsgoReport.diagnostics.length === 0;
       printTsgoSummary(tsgoReport, options.report, passed);
