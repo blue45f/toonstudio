@@ -807,6 +807,10 @@ apps/web/src/domains/creator/branching-cuttoon/model/branching-cuttoon-validate.
 apps/web/src/domains/creator/branching-cuttoon/model/branching-cuttoon-version.test.ts
 apps/web/src/domains/creator/browser-translate/studio-no-auto-translate.test.tsx
 apps/web/src/domains/creator/brush/StudioBrushEngineProgramControls.test.tsx
+apps/web/src/domains/creator/brush/StudioBrushImportFeedback.test.tsx
+apps/web/src/domains/creator/brush/StudioBrushLibraryPanel.abr-import.test.tsx
+apps/web/src/domains/creator/brush/StudioBrushLibraryPanel.pagination.test.tsx
+apps/web/src/domains/creator/brush/StudioBrushLibraryPanel.test.tsx
 apps/web/src/domains/creator/brush/StudioBrushLibrarySheet.test.tsx
 apps/web/src/domains/creator/brush/StudioBrushOriginalSourceActions.lifecycle.test.tsx
 apps/web/src/domains/creator/brush/StudioBrushOriginalSourceActions.test.tsx
@@ -878,6 +882,7 @@ apps/web/src/domains/creator/brush/studio-brush-composition-runtime.test.ts
 apps/web/src/domains/creator/brush/studio-brush-grain-tile-composition.test.ts
 apps/web/src/domains/creator/brush/studio-brush-grain-tile-fields.test.ts
 apps/web/src/domains/creator/brush/studio-brush-guided-entry-search.test.ts
+apps/web/src/domains/creator/brush/studio-brush-import-feedback.test.ts
 apps/web/src/domains/creator/brush/studio-brush-library-integration.test.ts
 apps/web/src/domains/creator/brush/studio-brush-library-sqlite-repository.test.ts
 apps/web/src/domains/creator/brush/studio-brush-library.test.ts
@@ -1176,6 +1181,7 @@ apps/web/src/domains/creator/cut-production/serial-asset-drawer-store.test.ts
 apps/web/src/domains/creator/cut-production/serial-worldview-wiki-engine.test.ts
 apps/web/src/domains/creator/cuttoon-edit/studio-dialogue-shape-insertion.test.ts
 apps/web/src/domains/creator/cuttoon-edit/studio-gap-drag-undo.test.ts
+apps/web/src/domains/creator/cuttoon-edit/studio-host-brush-import-feedback.test.ts
 apps/web/src/domains/creator/cuttoon-edit/studio-host-draw-mode-restore.test.ts
 apps/web/src/domains/creator/cuttoon-edit/studio-host-helpers-edit.test.ts
 apps/web/src/domains/creator/cuttoon-edit/studio-host-publish-continuity-helpers.test.ts
