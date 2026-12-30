@@ -1,7 +1,12 @@
+// @vitest-environment jsdom
 import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { useState } from "react";
+import { canRestoreClearedPixelSelectionHistory, canUndoPixelSelectionHistory, commitPixelSelectionHistory, createPixelSelectionHistory, undoPixelSelectionHistory } from "./workspace/pixel-selection-session-history";
 
 import { emptyPixelSelection } from "./studio-selection-tools";
 import { StudioSelectionToolsPanel } from "./StudioSelectionToolsPanel";
@@ -37,7 +42,7 @@ vi.mock("./inspector/StudioToolHint", () => ({
 }));
 
 const componentSource = readFileSync(
-  new URL("./StudioSelectionToolsPanel.tsx", import.meta.url),
+  resolve(process.cwd(), "apps/web/src/domains/creator/StudioSelectionToolsPanel.tsx"),
   "utf8"
 );
 
@@ -53,8 +58,8 @@ const selection = {
   }],
 };
 
-function renderPanel(overrides: Partial<Parameters<typeof StudioSelectionToolsPanel>[0]> = {}) {
-  return renderToStaticMarkup(
+function panel(overrides: Partial<Parameters<typeof StudioSelectionToolsPanel>[0]> = {}) {
+  return (
     <StudioSelectionToolsPanel
       selection={selection}
       activeTool="lasso"
@@ -86,6 +91,12 @@ function renderPanel(overrides: Partial<Parameters<typeof StudioSelectionToolsPa
     />
   );
 }
+
+function renderPanel(overrides: Partial<Parameters<typeof StudioSelectionToolsPanel>[0]> = {}) {
+  return renderToStaticMarkup(panel(overrides));
+}
+
+afterEach(cleanup);
 
 function openingButtonForAriaLabel(html: string, ariaLabel: string): string {
   const labelIndex = html.indexOf(`aria-label="${ariaLabel}"`);
@@ -151,6 +162,38 @@ describe("StudioSelectionToolsPanel", () => {
     // 의도적 변경(2026-07-29): 임시 modifier와 같은 "새 선택" 작업을 명시해 4상태 UI로 통일(38 → 39).
     expect(buttonCount).toBe(39);
     expect(richHintTargetCount).toBe(buttonCount);
+  });
+
+  it("clears and restores the same image selection from the header without adding a second action", () => {
+    function Harness() {
+      const [history, setHistory] = useState(() => createPixelSelectionHistory("image-a", selection));
+      const current = history.present?.selection ?? null;
+      return panel({ selection: current,
+        canUndoSelection: canUndoPixelSelectionHistory(history, "image-a"),
+        canRestoreClearedSelection: canRestoreClearedPixelSelectionHistory(history, "image-a"),
+        onClearSelection: () => setHistory((previous) => commitPixelSelectionHistory(previous, "image-a", null, { operation: "clear" }).history),
+        onUndoSelection: () => setHistory((previous) => undoPixelSelectionHistory(previous, "image-a").history),
+      });
+    }
+    render(<Harness />);
+    fireEvent.click(screen.getByRole("button", { name: "선택 해제" }));
+    fireEvent.click(screen.getByRole("button", { name: "직전 선택 복구" }));
+    expect(screen.getByRole("button", { name: "선택 해제" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "직전 선택 복구" })).toBeNull();
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "선택 작업 실행 취소" }).disabled).toBe(true);
+  });
+
+  it("presents the header reselect action only after a restorable clear", () => {
+    const html = renderPanel({ selection: null, canRestoreClearedSelection: true });
+    expect(openingButtonForAriaLabel(html, "직전 선택 복구")).not.toContain('disabled=""');
+    expect(html).toContain("다시 선택");
+    expect(html).not.toContain('aria-label="선택 해제"');
+    const busy = renderPanel({ selection: null, canRestoreClearedSelection: true, busy: true });
+    expect(openingButtonForAriaLabel(busy, "직전 선택 복구")).toContain('disabled=""');
+    const noHistory = renderPanel({ selection: null, canRestoreClearedSelection: true, canUndoSelection: false });
+    expect(noHistory).not.toContain('aria-label="직전 선택 복구"');
+    expect(openingButtonForAriaLabel(noHistory, "선택 해제")).toContain('disabled=""');
+    expect(renderPanel({ canRestoreClearedSelection: true })).not.toContain('aria-label="직전 선택 복구"');
   });
 
   it("removes native title duplication and explains unavailable action states", () => {

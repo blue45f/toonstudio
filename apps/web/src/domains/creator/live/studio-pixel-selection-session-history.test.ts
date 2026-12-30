@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   bindPixelSelectionHistory,
   canRedoPixelSelectionHistory,
+  canRestoreClearedPixelSelectionHistory,
   canUndoPixelSelectionHistory,
   commitPixelSelectionHistory,
   createPixelSelectionHistory,
@@ -46,6 +47,23 @@ describe("trusted pixel-selection session history", () => {
       history.present?.selection,
     );
     expect(bindPixelSelectionHistory(history, "image-b").past).toEqual([]);
+  });
+
+  it("only offers restoring an actual cleared selection for the current image", () => {
+    const initial = createPixelSelectionHistory("image-a", box());
+    expect(canRestoreClearedPixelSelectionHistory(initial, "image-a")).toBe(false);
+    const cleared = commitPixelSelectionHistory(initial, "image-a", null, { operation: "clear" }).history;
+    expect(canRestoreClearedPixelSelectionHistory(cleared, "image-a")).toBe(true);
+    expect(canRestoreClearedPixelSelectionHistory(cleared, "image-b")).toBe(false);
+    const restored = undoPixelSelectionHistory(cleared, "image-a");
+    expect(restored.selection).toEqual(initial.present?.selection);
+    expect(canRestoreClearedPixelSelectionHistory(restored.history, "image-a")).toBe(false);
+    expect(canRestoreClearedPixelSelectionHistory(redoPixelSelectionHistory(restored.history, "image-a").history, "image-a")).toBe(true);
+    expect(canRestoreClearedPixelSelectionHistory(bindPixelSelectionHistory(cleared, "image-b"), "image-b")).toBe(false);
+    const otherEdit = commitPixelSelectionHistory(initial, "image-a", null, { operation: "other" }).history;
+    expect(canRestoreClearedPixelSelectionHistory(otherEdit, "image-a")).toBe(false);
+    const empty = createPixelSelectionHistory("image-a", { subpaths: [], invert: false, featherPx: 0 });
+    expect(canRestoreClearedPixelSelectionHistory(commitPixelSelectionHistory(empty, "image-a", null, { operation: "clear" }).history, "image-a")).toBe(false);
   });
 
   it("coalesces slider input and retains the configured entry bound", () => {

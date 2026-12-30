@@ -17,7 +17,7 @@ import { StudioMobileEditingDock } from "../hardware/mobile-editing-dock-loader"
 import { resolveStudioPathBooleanReasonCode } from "../status-i18n/studio-producer-error-i18n-path-boolean";
 import { studioPathBooleanUnavailableReason } from "../studio-path-boolean";
 import { resolveExtendedBlendUnavailableReason } from "../studio-blend-preview";
-import { canRedoPixelSelectionHistory, canUndoPixelSelectionHistory } from "../workspace/pixel-selection-session-history";
+import { canRedoPixelSelectionHistory, canRestoreClearedPixelSelectionHistory, canUndoPixelSelectionHistory } from "../workspace/pixel-selection-session-history";
 import { StudioPanelResizeHandle } from "../canvas/StudioPanelResizeHandle";
 import { useStudioAutoColorInspectorLifetime } from "../fill/useStudioAutoColorInspectorLifetime";
 import { useStudioInspectorDockResize } from "./use-studio-inspector-dock-resize";
@@ -603,10 +603,8 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
             pixelSelectionHistory,
             selected?.type === "image" ? selected.id : null
           )}
-          pixelSelectionCanUndo={canUndoPixelSelectionHistory(
-            pixelSelectionHistory,
-            selected?.type === "image" ? selected.id : null
-          )}
+          pixelSelectionCanUndo={canUndoPixelSelectionHistory(pixelSelectionHistory, selected?.type === "image" ? selected.id : null)}
+          pixelSelectionCanRestore={canRestoreClearedPixelSelectionHistory(pixelSelectionHistory, selected?.type === "image" ? selected.id : null)}
           pixelTool={pixelTool}
           polyLassoSession={polyLassoSession}
           postCorrection={postCorrection}

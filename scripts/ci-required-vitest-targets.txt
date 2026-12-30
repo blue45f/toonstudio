@@ -251,6 +251,7 @@ apps/web/src/domains/creator/StudioInspectorOrderAlignSection.test.tsx
 apps/web/src/domains/creator/StudioInterchangeLossPreviewDialog.test.tsx
 apps/web/src/domains/creator/StudioKonvaImageNode.test.tsx
 apps/web/src/domains/creator/StudioMobileEditingDock.test.tsx
+apps/web/src/domains/creator/StudioSelectionToolsPanel.test.tsx
 apps/web/src/domains/creator/StudioSelectionWorkbenchPanel.test.tsx
 apps/web/src/domains/creator/StudioWorkspaceMenu.test.tsx
 apps/web/src/domains/creator/a11y/use-studio-window-keyboard-focus.test.tsx
@@ -1501,6 +1502,7 @@ apps/web/src/domains/creator/live/studio-pages-history-command-journal.test.ts
 apps/web/src/domains/creator/live/studio-pages-history-durable-runtime.test.ts
 apps/web/src/domains/creator/live/studio-pages-history-journal-long-session.test.ts
 apps/web/src/domains/creator/live/studio-pending-stroke-admission.test.ts
+apps/web/src/domains/creator/live/studio-pixel-selection-session-history.test.ts
 apps/web/src/domains/creator/live/studio-project-library-sync.test.ts
 apps/web/src/domains/creator/live/studio-rejected-stroke-recovery-persistence.test.ts
 apps/web/src/domains/creator/live/studio-restore-scene-conflict.test.ts

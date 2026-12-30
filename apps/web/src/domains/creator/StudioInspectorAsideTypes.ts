@@ -397,7 +397,7 @@ export interface StudioInspectorAsideProps {
   pixelMagneticLasso: boolean;
   onTogglePixelMagneticLasso: () => void;
   pixelSel: PixelSelection | null;
-  pixelSelectionCanRedo: boolean; pixelSelectionCanUndo: boolean;
+  pixelSelectionCanRedo: boolean; pixelSelectionCanUndo: boolean; pixelSelectionCanRestore?: boolean;
   pixelTool: SelectionToolKind | "wand" | "quick-select" | null;
   polyLassoSession: PolyLassoSession | null;
   postCorrection: number;

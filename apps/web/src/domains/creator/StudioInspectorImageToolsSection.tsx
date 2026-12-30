@@ -85,7 +85,7 @@ export function StudioInspectorSelectedImageTools({
     onAutoColorPlanImageSize, onCancelColorize, onColorizeSelected, onQuickMaskTintColorChange, onQuickMaskTintOpacityChange,
     onTogglePixelMagneticLasso, openFeatureTutorial, openStudioFilter, openStudioLayerLift, patchEl,
     pixelBrushRadius, pixelBusy, pixelCombine, pixelMagneticLasso, pixelSel, pixelSelectionCanRedo,
-    pixelSelectionCanUndo, pixelTool, polyLassoSession, puppetWarpActive, puppetWarpBusy, puppetWarpPins,
+    pixelSelectionCanUndo, pixelSelectionCanRestore, pixelTool, polyLassoSession, puppetWarpActive, puppetWarpBusy, puppetWarpPins,
     quickMaskActive, quickMaskBrushMode, quickMaskHardness, quickMaskOpacity, quickMaskRadius,
     quickMaskTintColor, quickMaskTintOpacity, quickSelectTolerance, rasterAvailability,
     redoPixelSelectionState, resetPixelSelectionState, runColorRangeApply, selected,
@@ -405,7 +405,7 @@ export function StudioInspectorSelectedImageTools({
                           onToggleInvert={() => commitPixelSelectionState((selection) => toggleSelectionInvert(selection ?? emptyPixelSelection()), "invert")}
                           magneticLasso={pixelMagneticLasso}
                           onToggleMagnetic={onTogglePixelMagneticLasso}
-                          canUndoSelection={pixelSelectionCanUndo}
+                          canUndoSelection={pixelSelectionCanUndo} canRestoreClearedSelection={pixelSelectionCanRestore ?? false}
                           canRedoSelection={pixelSelectionCanRedo}
                           onUndoSelection={undoPixelSelectionState}
                           onRedoSelection={redoPixelSelectionState}
