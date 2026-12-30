@@ -15,6 +15,7 @@ import { useCharacterShaperMaterialSettings } from "../sculpt-workspace/characte
 import { CHARACTER_GENRE_STARTERS } from "../sculpt-workspace/character-sculpt-custom-quality";
 import { EXPRESSION_PRESETS } from "../../studio-pose-presets";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createCharacterAuthoringDatabase } from "../runtime/__fixtures__/character-authoring-database";
 
 import { useCharacterShaperBinding } from "../sculpt-workspace/useCharacterSculptBinding";
 import { listCharacterSlotEntries } from "../sculpt-workspace/character-sculpt-catalog";
@@ -32,11 +33,7 @@ const availableExpressionActions = [
   { id: "angry", label: "분노", name: "angry", tone: "화남" },
 ];
 vi.mock("../../workspace/local-database-runtime", () => ({
-  acquireStudioLocalDatabase: async () => ({ asAsyncKeyValueStore: (namespace: string) => ({
-    get: async (key: string) => database.rows.get(`${namespace}/${key}`) ?? null,
-    set: async (key: string, value: string) => { database.rows.set(`${namespace}/${key}`, value); },
-    delete: async (key: string) => { database.rows.delete(`${namespace}/${key}`); },
-  }) }),
+  acquireStudioLocalDatabase: async () => createCharacterAuthoringDatabase(database.rows),
 }));
 
 function useFixture({ modelId = "unified-authoring", withExpressions = false, withIris = false } = {}) {

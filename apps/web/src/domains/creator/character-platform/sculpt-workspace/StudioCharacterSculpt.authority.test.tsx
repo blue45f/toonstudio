@@ -3,6 +3,7 @@ import { useMemo, useRef, useState } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Group } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { createCharacterAuthoringDatabase } from "../runtime/__fixtures__/character-authoring-database";
 
 import { createAvatarForgeState } from "../../vrm/studio-vrm-avatar-forge";
 import { createDefaultStudioVrmSceneDocument, normalizeStudioVrmSceneDocument } from "../../contracts/studio-vrm-scene-document";
@@ -52,11 +53,11 @@ vi.mock("./character-sculpt-entry", async (importOriginal) => ({
   probeCharacterShaperWebGl: vi.fn(() => "supported"),
 }));
 
-vi.mock("../../workspace/local-database-runtime", () => ({ acquireStudioLocalDatabase: async () => ({ asAsyncKeyValueStore: (namespace: string) => ({
-  get: async (key: string) => { if (key === "character-shaper:mounted-authority") observed.documentLoads++; return observed.rows.get(`${namespace}/${key}`) ?? null; },
-  set: async (key: string, value: string) => { observed.rows.set(`${namespace}/${key}`, value); },
-  delete: async (key: string) => { observed.rows.delete(`${namespace}/${key}`); },
-}) }) }));
+vi.mock("../../workspace/local-database-runtime", () => ({
+  acquireStudioLocalDatabase: async () => createCharacterAuthoringDatabase(observed.rows, key => {
+    if (key === "character-shaper:mounted-authority") observed.documentLoads++;
+  }),
+}));
 vi.mock("../../vrm/useStudioVrmPoserController", () => ({ useStudioVrmPoserController: () => {
   const [customColors, setCustomColors] = useState<Record<string, string>>({});
   const [avatarForgeState, handleAvatarForgeChange] = useState(createAvatarForgeState);

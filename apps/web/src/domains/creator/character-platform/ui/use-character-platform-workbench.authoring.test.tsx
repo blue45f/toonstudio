@@ -3,6 +3,8 @@ import { useMemo, useRef, useState } from "react";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { Group, Quaternion } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useApp } from "@/shared/lib/store";
+import { createCharacterAuthoringDatabase } from "../runtime/__fixtures__/character-authoring-database";
 
 import { createAuthoringPoseVrm } from "../runtime/__fixtures__/character-authoring-vrm";
 import { projectCharacterFingerAuthoringEdits, projectCharacterHostFingerBones } from "../runtime/character-finger-authoring-projection";
@@ -17,16 +19,13 @@ import { useCharacterAuthoringInputs } from "./use-character-authoring-inputs";
 import { vrmPoserHostFixture } from "../runtime/__fixtures__/vrm-poser-host.test-fixture";
 import { useCharacterShaperBinding } from "../sculpt-workspace/useCharacterSculptBinding";
 import { createAvatarForgeState } from "../../vrm/studio-vrm-avatar-forge";
-import { serializeCharacterDocumentV3 } from "../document/character-document-document";
+import { parseCharacterDocumentV3, serializeCharacterDocumentV3 } from "../document/character-document-document";
+import { CHARACTER_DOCUMENT_V3_SQLITE_NAMESPACE } from "../document/character-document-repository";
 import { useCharacterPlatformWorkbench } from "./use-character-platform-workbench";
 
 const database = vi.hoisted(() => ({ rows: new Map<string, string>() }));
 vi.mock("../../workspace/local-database-runtime", () => ({
-  acquireStudioLocalDatabase: async () => ({ asAsyncKeyValueStore: (namespace: string) => ({
-    get: async (key: string) => database.rows.get(`${namespace}/${key}`) ?? null,
-    set: async (key: string, value: string) => { database.rows.set(`${namespace}/${key}`, value); },
-    delete: async (key: string) => { database.rows.delete(`${namespace}/${key}`); },
-  }) }),
+  acquireStudioLocalDatabase: async () => createCharacterAuthoringDatabase(database.rows),
 }));
 
 function useFixture() {
@@ -327,9 +326,9 @@ describe("V3 authority와 실제 호스트 상태의 왕복", () => {
     await waitFor(() => expect(first.result.current.workbench.authoring.hydrated).toBe(true));
     const initial = first.result.current.workbench.authoring.snapshot.document;
     await act(async () => {
-      await first.result.current.workbench.authoring.importJson(serializeCharacterDocumentV3({
+      expect(await first.result.current.workbench.authoring.importJson(serializeCharacterDocumentV3({
         ...initial, look: { ...initial.look, colors: { ...initial.look.colors, skin: "#345678" } },
-      }));
+      }))).toBe(true);
     });
     await waitFor(() => expect(first.result.current.customColors.body).toBe("#345678"));
     first.unmount();
@@ -337,6 +336,31 @@ describe("V3 authority와 실제 호스트 상태의 왕복", () => {
     await waitFor(() => expect(reopened.result.current.customColors.body).toBe("#345678"));
     expect(reopened.result.current.workbench.authoring.snapshot.document.look.colors.skin).toBe("#345678");
     expect(reopened.result.current.workbench.authoring.snapshot.canUndo).toBe(false);
+  });
+
+  it("다른 작업실이 같은 수정 번호로 바꾼 원본을 지우거나 덮지 않고 이 화면의 편집도 보존한다", async () => {
+    const editor = renderHook(useFixture);
+    const owner = () => editor.result.current.workbench.authoring;
+    await waitFor(() => expect(owner().hydrated).toBe(true));
+    await act(async () => { expect(await owner().saveNow()).toBe(true); });
+
+    const namespace = `${CHARACTER_DOCUMENT_V3_SQLITE_NAMESPACE}/${JSON.stringify(useApp.getState().userId)}`;
+    const id = owner().snapshot.document.documentId;
+    const other = createCharacterAuthoringDatabase(database.rows);
+    const store = other.asAsyncKeyValueStore(namespace);
+    const saved = await store.get(id);
+    if (saved === null) throw new Error("현재 계정에 저장된 캐릭터 원본이 없습니다.");
+    const initial = parseCharacterDocumentV3(JSON.parse(saved));
+    const repaint = (skin: string) => serializeCharacterDocumentV3({
+      ...initial, look: { ...initial.look, colors: { ...initial.look.colors, skin } },
+    });
+    const peer = repaint("#abcdef");
+    expect(await other.kvCompareAndSet(namespace, id, saved, peer)).toBe(true);
+    expect(await other.kvCompareAndSet(namespace, id, saved, null)).toBe(false);
+    await act(async () => { expect(await owner().importJson(repaint("#345678"))).toBe(false); });
+    expect(owner().persistenceStatus).toBe("error");
+    expect(owner().snapshot.document.look.colors.skin).toBe("#345678");
+    expect(await store.get(id)).toBe(peer);
   });
 
   it("V3 출력 변경은 기존 렌더 배경 상태와 undo를 함께 갱신한다", async () => {

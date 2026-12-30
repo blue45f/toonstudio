@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 
-import { act, cleanup, renderHook } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook } from "@testing-library/react";
 import { Euler, Quaternion } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -17,6 +17,7 @@ import { CharacterDocumentV3Repository } from "../document/character-document-re
 import { attachCharacterDrawing } from "../document/character-drawing-snapshot";
 import { addCharacterGroomGroup } from "../groom/character-groom-edit";
 import { createCharacterPlacementSession } from "../document/character-placement-session";
+import { CharacterSaveConflict } from "./CharacterSaveConflict";
 import { useCharacterAuthoringAuthority } from "./use-character-authoring-authority";
 
 import type { CharacterDocumentV3 } from "../document/character-document-document";
@@ -630,5 +631,133 @@ describe("캐릭터 저작 문서 저장 수명주기", () => {
     hook.rerender({ projection: { ...source, look: { ...source.look, colors: { ...source.look.colors, skin: "#123456" } } }, fingerprint: "fp:b" });
     expect(hook.result.current.snapshot.document).toBe(before);
     expect(hook.result.current.snapshot.canUndo).toBe(false);
+  });
+});
+
+function editIris(authoring: ReturnType<typeof useCharacterAuthoringAuthority>, color = "#882233") {
+  const current = authoring.snapshot.document;
+  act(() => {
+    const result = authoring.dispatch({
+      commandId: "test/iris-" + current.revision, label: "눈 색 변경", source: "user",
+      expectedDocumentId: current.documentId, expectedRevision: current.revision,
+      operations: [{ kind: "set-color", target: "iris", color }],
+    });
+    expect(result.status).toBe("applied");
+  });
+}
+
+describe("현재 편집을 잃지 않는 캐릭터 저장", () => {
+  it("수동으로 저장하는 동안 예약된 자동저장이 도착해도 컷 적용 요청까지 한 결과를 받는다", async () => {
+    const { repository } = fixture();
+    const base = document();
+    await repository.save(base);
+    const wait = deferred<void>();
+    const write = repository.save.bind(repository);
+    const saving = vi.spyOn(repository, "save").mockImplementation(async (...args) => {
+      await wait.promise;
+      return write(...args);
+    });
+    const hook = renderHook(() => useCharacterAuthoringAuthority(base, "fp:edit", { repository }));
+    await flush();
+    editIris(hook.result.current);
+    let placed = Promise.resolve(false);
+    act(() => { placed = hook.result.current.saveNow(); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(500); });
+    expect(saving).toHaveBeenCalledOnce();
+    await act(async () => {
+      wait.resolve();
+      expect(await placed).toBe(true);
+      await vi.advanceTimersByTimeAsync(500);
+    });
+    expect(saving).toHaveBeenCalledOnce();
+    expect(hook.result.current.persistenceStatus).toBe("saved");
+    expect((await repository.load(base.documentId))?.look.colors.iris).toBe("#882233");
+  });
+
+  it("실패한 자동저장을 반복하지 않고 명시적 재시도에서 가장 최근 편집만 확정한다", async () => {
+    const { repository } = fixture();
+    const saved = vi.spyOn(repository, "save").mockRejectedValueOnce(new Error("저장소 응답 없음"));
+    const reopen = vi.spyOn(repository, "retryStorage").mockResolvedValue(true);
+    const base = document();
+    const hook = renderHook(() => useCharacterAuthoringAuthority(base, "fp:edit", { repository }));
+    await flush();
+    await act(async () => { await vi.advanceTimersByTimeAsync(160); });
+    expect(hook.result.current.persistenceStatus).toBe("error");
+    expect(hook.result.current.restoreRequired).toBe(false);
+    editIris(hook.result.current);
+    await act(async () => { await vi.advanceTimersByTimeAsync(200); });
+    expect(saved).toHaveBeenCalledOnce();
+    expect(reopen).not.toHaveBeenCalled();
+    await act(async () => { expect(await hook.result.current.saveNow()).toBe(true); });
+    expect(reopen).toHaveBeenCalledOnce();
+    expect(saved).toHaveBeenCalledTimes(2);
+    expect((await repository.load(base.documentId))?.look.colors.iris).toBe("#882233");
+  });
+
+  it("임시 편집이 남아 있으면 원본 복원 재시도로 덮어쓰지 않는다", async () => {
+    const { repository } = fixture();
+    const read = vi.spyOn(repository, "load").mockRejectedValueOnce(new Error("원본 열기 실패"));
+    const source = document();
+    const hook = renderHook(() => useCharacterAuthoringAuthority(source, "fp:a", { repository }));
+    await flush();
+    expect(hook.result.current.restoreRequired).toBe(true);
+    editIris(hook.result.current);
+    act(() => hook.result.current.retryRestore());
+    await flush();
+    expect(read).toHaveBeenCalledOnce();
+    expect(hook.result.current.snapshot.document.look.colors.iris).toBe("#882233");
+    expect(hook.result.current.persistenceError).toContain("임시 편집");
+  });
+
+  it("두 컷이 충돌해도 편집 파일을 보관하고 확인한 원본만 다시 열 수 있다", async () => {
+    const { repository } = fixture();
+    const base = document();
+    await repository.save(base);
+    const open = () => renderHook(() => useCharacterAuthoringAuthority(base, "fp:edit", { repository, autosave: false }));
+    const first = open();
+    const other = open();
+    await flush();
+    editIris(first.result.current);
+    editIris(other.result.current, "#557733");
+    await act(async () => {
+      expect(await first.result.current.saveNow()).toBe(true);
+      expect(await other.result.current.saveNow()).toBe(false);
+    });
+    expect(other.result.current.openLatest).toBeTypeOf("function");
+    expect(other.result.current.snapshot.document.look.colors.iris).toBe("#557733");
+    expect((await repository.load(base.documentId))?.look.colors.iris).toBe("#882233");
+    const download = vi.fn(() => true).mockReturnValueOnce(false);
+    const ui = render(<CharacterSaveConflict authoring={other.result.current} download={download} />);
+    fireEvent.click(ui.getByRole("button", { name: "내 편집 파일 받기" }));
+    expect(download).toHaveBeenCalledWith(other.result.current.exportJson());
+    expect(ui.getByText(/다운로드 설정을 확인/)).toBeTruthy();
+    expect(ui.queryByText(/새 이름으로 저장/)).toBeNull();
+    expect(ui.queryByRole("status")).toBeNull();
+    fireEvent.click(ui.getByRole("button", { name: "내 편집 파일 받기" }));
+    expect(ui.queryByText(/다운로드 설정을 확인/)).toBeNull();
+    fireEvent.click(ui.getByRole("button", { name: "최신 원본 열기" }));
+    fireEvent.click(ui.getByRole("button", { name: "계속 편집" }));
+    const expected = other.result.current.snapshot.document;
+    const pending = deferred<CharacterDocumentV3 | null>();
+    vi.spyOn(repository, "load").mockReturnValueOnce(pending.promise);
+    const openLatest = other.result.current.openLatest;
+    if (!openLatest) throw new Error("충돌한 원본을 열 수 없어요.");
+    let read = Promise.resolve(true);
+    act(() => { read = openLatest(expected); });
+    editIris(other.result.current, "#223344");
+    await act(async () => {
+      pending.resolve(first.result.current.snapshot.document);
+      expect(await read).toBe(false);
+    });
+    expect(other.result.current.snapshot.document.look.colors.iris).toBe("#223344");
+    ui.rerender(<CharacterSaveConflict authoring={other.result.current} download={download} />);
+    fireEvent.click(ui.getByRole("button", { name: "최신 원본 열기" }));
+    fireEvent.click(ui.getByRole("button", { name: "최신 원본으로 교체" }));
+    await flush();
+    expect(other.result.current.openLatest).toBeUndefined();
+    expect(other.result.current.snapshot.document.look.colors.iris).toBe("#882233");
+    editIris(other.result.current, "#badada");
+    await act(async () => { expect(await other.result.current.saveNow()).toBe(true); });
+    expect((await repository.load(base.documentId))?.look.colors.iris).toBe("#badada");
   });
 });

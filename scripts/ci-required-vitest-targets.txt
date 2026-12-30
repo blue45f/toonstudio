@@ -981,6 +981,8 @@ apps/web/src/domains/creator/catalog/studio-bundle-project-archive.test.ts
 apps/web/src/domains/creator/catalog/studio-bundle-source-credit.test.ts
 apps/web/src/domains/creator/catalog/studio-illustration-pack.test.ts
 apps/web/src/domains/creator/catalog/studio-illustration-template-insertion.test.ts
+apps/web/src/domains/creator/character-platform/document/character-document-repository.test.ts
+apps/web/src/domains/creator/character-platform/document/character-drawing-snapshot.test.ts
 apps/web/src/domains/creator/character-platform/groom/use-character-groom-runtime.test.tsx
 apps/web/src/domains/creator/character-platform/pose-document/character-pose-host-state.test.ts
 apps/web/src/domains/creator/character-platform/presets/character-part-preset-ink.test.ts
@@ -992,6 +994,7 @@ apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterDetail
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterFaceMatchManualPoints.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptArtStyleSection.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptGarmentSection.test.tsx
+apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptInspector.girth.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptOrbitControls.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptOutputDock.progress.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptOutputDock.test.tsx
@@ -1000,8 +1003,10 @@ apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculpt
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptShelf.discovery.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptSummaryBar.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSlotCard.accessibility.test.tsx
+apps/web/src/domains/creator/character-platform/sculpt-workspace/StudioCharacterSculpt.authority.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/StudioCharacterSculptDialog.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-camera-contacts.test.ts
+apps/web/src/domains/creator/character-platform/sculpt-workspace/character-eye-highlight-binding.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-hair-combinations.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-portrait-library.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-psd-eye-highlight.test.ts
@@ -1023,13 +1028,19 @@ apps/web/src/domains/creator/character-platform/surface-ink
 apps/web/src/domains/creator/character-platform/surface-ink/use-character-surface-ink-runtime.tools.test.tsx
 apps/web/src/domains/creator/character-platform/thumbnail/character-runtime-thumbnail-store.test.tsx
 apps/web/src/domains/creator/character-platform/ui/CharacterPlatformWorkbench.drawing.test.tsx
+apps/web/src/domains/creator/character-platform/ui/character-accessory-binding.integration.test.tsx
 apps/web/src/domains/creator/character-platform/ui/character-document-binding.integration.test.tsx
 apps/web/src/domains/creator/character-platform/ui/character-expression-replay.integration.test.tsx
 apps/web/src/domains/creator/character-platform/ui/character-hair-choices.test.tsx
+apps/web/src/domains/creator/character-platform/ui/character-head-mix.integration.test.tsx
 apps/web/src/domains/creator/character-platform/ui/character-pose-intensity.test.tsx
 apps/web/src/domains/creator/character-platform/ui/character-preset-ink-actions.test.ts
 apps/web/src/domains/creator/character-platform/ui/character-role-looks.integration.test.tsx
+apps/web/src/domains/creator/character-platform/ui/use-character-authoring-authority.persistence.test.tsx
+apps/web/src/domains/creator/character-platform/ui/use-character-authoring-authority.test.tsx
 apps/web/src/domains/creator/character-platform/ui/use-character-authoring-inputs.test.tsx
+apps/web/src/domains/creator/character-platform/ui/use-character-platform-workbench.authoring.test.tsx
+apps/web/src/domains/creator/character-platform/ui/use-character-platform-workbench.grounding.test.tsx
 apps/web/src/domains/creator/charm/StudioCharmBar.i18n.test.tsx
 apps/web/src/domains/creator/charm/StudioCharmBar.menu.test.tsx
 apps/web/src/domains/creator/charm/StudioCharmBar.picker.test.tsx

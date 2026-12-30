@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@t
 import { useMemo, useState } from "react";
 import { Group, Mesh } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { createCharacterAuthoringDatabase } from "../runtime/__fixtures__/character-authoring-database";
 
 import { createAvatarForgeState } from "../../vrm/studio-vrm-avatar-forge";
 import { vrmPoserHostFixture } from "../runtime/__fixtures__/vrm-poser-host.test-fixture";
@@ -12,11 +13,7 @@ import { useCharacterPlatformWorkbench } from "./use-character-platform-workbenc
 
 const rows = vi.hoisted(() => new Map<string, string>());
 vi.mock("../../workspace/local-database-runtime", () => ({
-  acquireStudioLocalDatabase: async () => ({ asAsyncKeyValueStore: (namespace: string) => ({
-    get: async (key: string) => rows.get(`${namespace}/${key}`) ?? null,
-    set: async (key: string, value: string) => { rows.set(`${namespace}/${key}`, value); },
-    delete: async (key: string) => { rows.delete(`${namespace}/${key}`); },
-  }) }),
+  acquireStudioLocalDatabase: async () => createCharacterAuthoringDatabase(rows),
 }));
 
 function useHeadWorkspace() {

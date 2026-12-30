@@ -7,6 +7,8 @@ import {
   useSyncExternalStore,
 } from "react";
 
+import { useApp } from "@/shared/lib/store";
+import { createCharacterDocumentSave } from "../document/character-document-save";
 import {
   CharacterAuthoringAuthority,
   type CharacterAuthoringCommand,
@@ -22,7 +24,10 @@ import {
   serializeCharacterDocumentV3,
   type CharacterDocumentV3,
 } from "../document/character-document-document";
-import { createCharacterPlacementSession, readCharacterPlacementContext, type CharacterPlacementScene, type ProjectPlacementFingers } from "../document/character-placement-session";
+import {
+  createCharacterPlacementSession, readCharacterPlacementContext, recallCharacterAppearance,
+  type CharacterPlacementScene, type ProjectPlacementFingers,
+} from "../document/character-placement-session";
 import {
   isStudioLocalDatabaseOwnershipBusyError,
   STUDIO_LOCAL_DATABASE_OWNERSHIP_BUSY_SESSION_HINT,
@@ -40,6 +45,7 @@ export interface UseCharacterAuthoringAuthorityOptions {
   readonly repository?: CharacterDocumentV3Repository;
   readonly autosave?: boolean;
   readonly placementScene?: CharacterPlacementScene;
+  readonly captureHairOnly?: boolean;
   readonly projectPlacementFingers?: ProjectPlacementFingers;
   readonly modelBaseYaw?: number;
   readonly enabled?: boolean;
@@ -64,6 +70,9 @@ export interface CharacterAuthoringAuthorityHookResult {
   readonly importJson: (raw: string, sessionEdit?: CharacterAuthoringSessionEdit) => Promise<boolean>;
   readonly saveNow: () => Promise<boolean>;
   readonly retryRestore: () => void;
+  readonly restoreRequired?: boolean;
+  /** 다른 컷과 저장이 충돌할 때에만 사용자가 최신 원본을 다시 열 수 있다. */
+  readonly openLatest?: (expected: CharacterDocumentV3) => Promise<boolean>;
   readonly setRuntimeSyncPending: (owner: string, pending: boolean) => void;
 }
 
@@ -122,28 +131,35 @@ export function useCharacterAuthoringAuthority(
 ): CharacterAuthoringAuthorityHookResult {
   const repository = options.repository ?? getCharacterDocumentV3Repository();
   const autosave = options.autosave !== false;
+  const user = useApp(state => state.userId);
+  const authGeneration = useApp(state => state.authGeneration);
   const linkedCut = options.placementScene?.characterDocumentId === projection.documentId;
+  const hairOnly = options.captureHairOnly === true;
   // 같은 원본에서 복제한 컷도 그림이나 손의 출처가 다르면 편집 세션을 분리한다.
   const placement = linkedCut ? options.placementScene : undefined;
-  const placementKey = useMemo(() => placement && JSON.stringify([
+  const placementKey = useMemo(() => hairOnly ? JSON.stringify(["hair", placement]) : placement && JSON.stringify([
     placement.characterDrawing, placement.presetHands, placement.pose?.fingerOverrides,
-  ]), [placement]);
+  ]), [placement, hairOnly]);
   const placed = useRef(options);
   placed.current = options;
   const enabled = options.enabled !== false;
   const initializeRef = useRef(options.initializeDocument);
   initializeRef.current = options.initializeDocument;
   const holder = useRef<{
+    readonly user: typeof user;
+    readonly authGeneration: typeof authGeneration;
     readonly documentId: string;
     readonly authority: CharacterAuthoringAuthority;
     readonly modelId: string;
     readonly linkedCut: boolean;
     readonly placementKey: string | undefined;
   } | null>(null);
-  if (!holder.current || holder.current.documentId !== projection.documentId
+  if (!holder.current || holder.current.user !== user || holder.current.authGeneration !== authGeneration
+    || holder.current.documentId !== projection.documentId
     || holder.current.modelId !== projection.model.assetId || holder.current.linkedCut !== linkedCut
     || holder.current.placementKey !== placementKey) {
     holder.current = {
+      user, authGeneration,
       documentId: projection.documentId,
       modelId: projection.model.assetId,
       linkedCut,
@@ -161,6 +177,9 @@ export function useCharacterAuthoringAuthority(
     readonly repository: CharacterDocumentV3Repository;
     readonly placement: ReturnType<typeof createCharacterPlacementSession> | null;
     readonly sessionOnly?: boolean;
+    readonly provisional?: CharacterDocumentV3;
+    readonly writer?: ReturnType<typeof createCharacterDocumentSave>;
+    readonly reconnect?: (seed: CharacterDocumentV3, stored: CharacterDocumentV3 | null) => void;
   } | null>(null);
   const hydrationRef = useRef<typeof hydrationOwner>(null);
   const hydrated = enabled && hydrationOwner?.authority === authority && hydrationOwner.repository === repository;
@@ -175,6 +194,14 @@ export function useCharacterAuthoringAuthority(
   const generationRef = useRef(0);
   const syncSequenceRef = useRef(1);
   const saveGenerationRef = useRef(0);
+  const retrySaveRef = useRef(false);
+  const pendingSave = useRef<{
+    owner: NonNullable<typeof hydrationOwner>;
+    document: CharacterDocumentV3;
+    result: Promise<boolean>;
+  } | null>(null);
+  const conflictingOwnerRef = useRef<typeof hydrationOwner>(null);
+  const [conflictingOwner, setConflictingOwner] = useState<typeof hydrationOwner>(null);
 
   const snapshot = useSyncExternalStore(
     authority.subscribe,
@@ -190,6 +217,10 @@ export function useCharacterAuthoringAuthority(
     let provisionalHydration: Promise<void> | null = null;
     let provisionalDocument: CharacterDocumentV3 | null = null;
     ++saveGenerationRef.current;
+    retrySaveRef.current = false;
+    pendingSave.current = null;
+    conflictingOwnerRef.current = null;
+    setConflictingOwner(null);
     hydrationRef.current = null;
     persistedDocumentRef.current = null;
     synchronizedFingerprintRef.current = null;
@@ -208,11 +239,12 @@ export function useCharacterAuthoringAuthority(
       }
     };
 
+    const current = () => active && generation === generationRef.current && holder.current?.authority === authority;
     const openPlacement = (seed: CharacterDocumentV3, stored: boolean) => {
       const { placementScene: scene, modelBaseYaw = 0, projectPlacementFingers } = placed.current;
       return linkedCut && scene
         ? createCharacterPlacementSession(seed, readCharacterPlacementContext(projectionRef.current, scene, modelBaseYaw, projectPlacementFingers),
-          repository, stored, scene.characterDrawing)
+          repository, stored, scene.characterDrawing, current)
         : null;
     };
 
@@ -245,13 +277,13 @@ export function useCharacterAuthoringAuthority(
       provisionalDocument = authority.getSnapshot().document;
       // 저장소 덮어쓰기를 막은 채(hydrationRef=null) 현재 세션에서 표정·얼굴·포즈 편집을 즉시 허용한다.
       hydrationRef.current = null;
-      setHydrationOwner({ authority, repository, placement, sessionOnly: true });
+      setHydrationOwner({ authority, repository, placement, provisional: provisionalDocument, sessionOnly: true });
       setPersistenceStatus(status);
       setPersistenceError(errorMessage);
     };
 
     // 연결된 컷은 원본 캐릭터에 다시 저장하므로 저장소의 복원 결과를 기다린다.
-    const fallbackTimer = !linkedCut && typeof window !== "undefined"
+    const fallbackTimer = !linkedCut && !hairOnly && typeof window !== "undefined"
       ? window.setTimeout(() => {
         if (!active || settled || generation !== generationRef.current) return;
         provisionalHydration = hydrateSessionOnly("ready", STUDIO_LOCAL_DATABASE_OWNERSHIP_BUSY_SESSION_HINT);
@@ -264,20 +296,14 @@ export function useCharacterAuthoringAuthority(
       }
     };
 
-    void repository.load(projection.documentId).then(async (stored) => {
-      if (!active || settled || generation !== generationRef.current) return;
-      const seed = stored ?? (await resolveSeedDocument(projectionRef.current));
-      if (provisionalHydration) {
-        await provisionalHydration;
-        // 임시 세션에서 확정했거나 미리 보는 편집을 늦게 도착한 저장본으로 덮지 않는다.
-        const current = authority.getSnapshot();
-        if (current.document !== provisionalDocument || current.previewDocument) return;
-      }
-      if (!active || settled || generation !== generationRef.current) return;
-      clearFallbackTimer();
+    const reconnect = (seed: CharacterDocumentV3, stored: CharacterDocumentV3 | null) => {
       openingCut = linkedCut;
-      const placement = openPlacement(seed, stored !== null);
-      const initial = placement?.document ?? seed;
+      // 머리 갱신은 컷의 옷·표정·펜선을 먼저 복원한 뒤 저장한 머리만 입힌다.
+      // 원본 수정 번호는 캡처 승인에만 쓰고 이 임시 합성본에는 저장 권한을 주지 않는다.
+      const placement = openPlacement(hairOnly ? projectionRef.current : seed, !hairOnly && stored !== null);
+      const initial = hairOnly && placement
+        ? recallCharacterAppearance({ ...placement.document, revision: seed.revision }, seed, "hair")
+        : placement?.document ?? seed;
       const fingerprint = fingerprintRef.current;
       authority.replaceDocument(!stored && lastCompatibilityFingerprint(initial) !== fingerprint
         ? { ...initial, sourceReceipts: [
@@ -287,20 +313,39 @@ export function useCharacterAuthoringAuthority(
         : initial);
       synchronizedFingerprintRef.current = fingerprint;
       synchronizedProjectionRef.current = projectionRef.current;
-      persistedDocumentRef.current = stored ? authority.getSnapshot().document : null;
-      const owner = { authority, repository, placement };
+      persistedDocumentRef.current = stored && !hairOnly ? authority.getSnapshot().document : null;
+      const writer = placement ?? createCharacterDocumentSave(repository, stored, initial, undefined, current);
+      const owner = { authority, repository, placement, writer, sessionOnly: hairOnly, reconnect };
+      retrySaveRef.current = false;
+      conflictingOwnerRef.current = null;
+      setConflictingOwner(null);
       settled = true;
-      hydrationRef.current = owner;
+      hydrationRef.current = hairOnly ? null : owner;
       setHydrationOwner(owner);
       // 저장 요청을 예약한 것과 실제로 저장된 것을 구분한다.
       setPersistenceStatus("ready");
       setPersistenceError(null);
+    };
+
+    void repository.load(projection.documentId).then(async (stored) => {
+      if (!active || settled || generation !== generationRef.current) return;
+      if (hairOnly && (!stored || !linkedCut)) throw new Error("머리를 불러올 캐릭터 원본과 컷의 연결을 확인해 주세요.");
+      const seed = stored ?? (await resolveSeedDocument(projectionRef.current));
+      if (provisionalHydration) {
+        await provisionalHydration;
+        // 임시 세션에서 확정했거나 미리 보는 편집을 늦게 도착한 저장본으로 덮지 않는다.
+        const current = authority.getSnapshot();
+        if (current.document !== provisionalDocument || current.previewDocument) return;
+      }
+      if (!active || settled || generation !== generationRef.current) return;
+      clearFallbackTimer();
+      reconnect(seed, stored);
     }).catch(async (error: unknown) => {
       if (!active || settled || generation !== generationRef.current) return;
       settled = true;
       clearFallbackTimer();
       if (provisionalHydration) return;
-      if (openingCut) {
+      if (openingCut || hairOnly) {
         // 저장된 원본과 맞지 않는 컷을 임시 모델로 대체하면 복구할 그림이 유실된다.
         setPersistenceStatus("error");
         setPersistenceError(error instanceof Error ? error.message : "이 컷의 헤어와 펜선을 복원하지 못했어요.");
@@ -323,10 +368,10 @@ export function useCharacterAuthoringAuthority(
       // 소유권을 해제하면 이전 저장 결과가 현재 화면에 반영되지 않는다.
       hydrationRef.current = null;
     };
-  }, [authority, enabled, linkedCut, projection.documentId, repository, restoreAttempt]);
+  }, [authority, enabled, linkedCut, hairOnly, projection.documentId, repository, restoreAttempt]);
 
   useEffect(() => {
-    if (options.synchronizeProjection === false || !hydrated || snapshot.previewCommandId !== null || runtimeSyncOwners.current.size > 0) return;
+    if (hairOnly || options.synchronizeProjection === false || !hydrated || snapshot.previewCommandId !== null || runtimeSyncOwners.current.size > 0) return;
     const fingerprint = fingerprintRef.current;
     if (synchronizedFingerprintRef.current === fingerprint) return;
     const current = authority.getSnapshot().document;
@@ -339,18 +384,23 @@ export function useCharacterAuthoringAuthority(
       synchronizedFingerprintRef.current = fingerprint;
       synchronizedProjectionRef.current = projectionRef.current;
     }
-  }, [authority, hydrated, sourceFingerprint, projection, snapshot.previewCommandId, options.synchronizeProjection, options.lockedPoseBones]);
+  }, [authority, hydrated, hairOnly, sourceFingerprint, projection, snapshot.previewCommandId, options.synchronizeProjection, options.lockedPoseBones]);
 
-  const persist = useCallback(async (): Promise<boolean> => {
-    const owner = hydrationRef.current;
-    if (owner?.authority !== authority || owner.repository !== repository) return false;
-    const document = authority.getSnapshot().document;
+  const saveDocument = useCallback(async (
+    owner: NonNullable<typeof hydrationOwner>,
+    document: CharacterDocumentV3,
+  ): Promise<boolean> => {
+    if (!owner.writer) return false;
     const generation = ++saveGenerationRef.current;
     setPersistenceStatus("saving");
     try {
-      if (owner.placement) await owner.placement.save(document);
-      else await repository.save(document);
+      if (retrySaveRef.current) {
+        await repository.retryStorage?.();
+        if (generation !== saveGenerationRef.current || hydrationRef.current !== owner) return false;
+      }
+      await owner.writer.save(document);
       if (generation !== saveGenerationRef.current || hydrationRef.current !== owner) return false;
+      retrySaveRef.current = false;
       persistedDocumentRef.current = document;
       const currentSaved = authority.getSnapshot().document === document;
       setPersistenceStatus(currentSaved ? "saved" : "ready");
@@ -358,6 +408,11 @@ export function useCharacterAuthoringAuthority(
       return currentSaved;
     } catch (error) {
       if (generation !== saveGenerationRef.current || hydrationRef.current !== owner) return false;
+      retrySaveRef.current = true;
+      if (error instanceof Error && "code" in error && error.code === "revision-conflict") {
+        conflictingOwnerRef.current = owner;
+        setConflictingOwner(owner);
+      }
       const busyHint = studioLocalDatabaseOwnershipBusyUserMessage(error);
       setPersistenceStatus("error");
       setPersistenceError(
@@ -367,11 +422,62 @@ export function useCharacterAuthoringAuthority(
     }
   }, [authority, repository]);
 
+  const persist = useCallback((manual = false): Promise<boolean> => {
+    const owner = hydrationRef.current;
+    if (owner?.authority !== authority || owner.repository !== repository || !owner.writer
+      || owner === conflictingOwnerRef.current || (!manual && retrySaveRef.current)) return Promise.resolve(false);
+    const document = authority.getSnapshot().document;
+    const pending = pendingSave.current;
+    if (pending?.owner === owner && pending.document === document) return pending.result;
+    if (!manual && !pending && persistedDocumentRef.current === document) return Promise.resolve(true);
+    // 컷 적용과 예약된 자동저장이 겹쳐도 먼저 요청한 쪽이 실패로 처리되지 않게 한다.
+    const result = saveDocument(owner, document).finally(() => {
+      if (pendingSave.current?.result === result) pendingSave.current = null;
+    });
+    pendingSave.current = { owner, document, result };
+    return result;
+  }, [authority, repository, saveDocument]);
+
   useEffect(() => {
     if (!hydrated || hydrationOwner?.sessionOnly || !autosave || persistedDocumentRef.current === snapshot.document) return;
-    const timeout = window.setTimeout(() => { void persist(); }, 120);
+    const timeout = window.setTimeout(() => {
+      if (authority.getSnapshot().document === snapshot.document) void persist();
+    }, 120);
     return () => window.clearTimeout(timeout);
-  }, [autosave, hydrated, hydrationOwner?.sessionOnly, persist, snapshot.document]);
+  }, [authority, autosave, hydrated, hydrationOwner?.sessionOnly, persist, snapshot.document]);
+
+  const openLatest = useCallback(async (expected: CharacterDocumentV3) => {
+    const owner = hydrationRef.current;
+    if (!owner?.reconnect || owner.authority !== authority || owner.repository !== repository
+      || owner !== conflictingOwnerRef.current || !conflictingOwner || owner !== conflictingOwner) return false;
+    const generation = ++saveGenerationRef.current;
+    const current = () => hydrationRef.current === owner && holder.current?.authority === authority
+      && generation === saveGenerationRef.current;
+    const checkEdits = () => {
+      const state = authority.getSnapshot();
+      if (state.document !== expected || state.previewDocument) {
+        throw new Error("그사이 편집 내용이 바뀌어 원본을 열지 않았어요. 현재 편집을 먼저 확인해 주세요.");
+      }
+    };
+    try {
+      checkEdits();
+      setPersistenceStatus("loading");
+      const latest = await repository.load(expected.documentId);
+      if (!current()) return false;
+      checkEdits();
+      if (!latest || latest.documentId !== expected.documentId || latest.model.assetId !== expected.model.assetId) {
+        throw new Error("같은 캐릭터의 최신 원본을 찾지 못했어요. 현재 편집은 남겨 두었어요.");
+      }
+      owner.reconnect(latest, latest);
+      return true;
+    } catch (cause) {
+      if (current()) {
+        setPersistenceStatus("error");
+        setPersistenceError(cause instanceof Error ? cause.message : "현재 편집을 유지했어요. 원본을 다시 확인해 주세요.");
+      }
+      return false;
+    }
+  }, [authority, repository, conflictingOwner]);
 
   const importJson = useCallback(async (raw: string, sessionEdit?: CharacterAuthoringSessionEdit): Promise<boolean> => {
     const owner = hydrationRef.current;
@@ -393,7 +499,7 @@ export function useCharacterAuthoringAuthority(
       if (result.status !== "applied" && result.status !== "noop") {
         throw new Error(result.reason ?? "캐릭터 백업을 복원하지 못했어요.");
       }
-      return await persist();
+      return await persist(true);
     } catch (error) {
       if (hydrationRef.current !== owner) return false;
       setPersistenceStatus("error");
@@ -404,7 +510,36 @@ export function useCharacterAuthoringAuthority(
     }
   }, [authority, persist, repository]);
 
-  const retryRestore = useCallback(() => setRestoreAttempt((attempt) => attempt + 1), []);
+  const saveNow = useCallback(() => persist(true), [persist]);
+  const retryRestore = useCallback(() => {
+    if (hairOnly && hydrated) return;
+    // 저장 실패 후에는 원본 다시 읽기로 방금 한 편집을 버리지 않는다.
+    if (hydrationRef.current?.authority === authority) {
+      void saveNow();
+      return;
+    }
+    const generation = generationRef.current;
+    const current = () => holder.current?.authority === authority && generationRef.current === generation;
+    const protectChanges = () => {
+      const state = authority.getSnapshot();
+      if (!hydrated || !hydrationOwner?.provisional
+        || (state.document === hydrationOwner.provisional && !state.previewDocument)) return false;
+      setPersistenceStatus("error");
+      setPersistenceError("임시 편집이 남아 있어 원본을 다시 열지 않았어요. 편집 파일을 내보내 보관해 주세요.");
+      return true;
+    };
+    if (!current() || protectChanges()) return;
+    const retry = () => {
+      if (current() && !protectChanges()) setRestoreAttempt(attempt => attempt + 1);
+    };
+    const recovery = repository.retryStorage?.();
+    if (!recovery) retry();
+    else void recovery.then(retry, (cause: unknown) => {
+      if (!current()) return;
+      setPersistenceStatus("error");
+      setPersistenceError(cause instanceof Error ? cause.message : "캐릭터 저장소를 다시 열지 못했어요.");
+    });
+  }, [authority, hairOnly, hydrated, hydrationOwner, repository, saveNow]);
   const setRuntimeSyncPending = useCallback((owner: string, pending: boolean) => {
     if (pending) runtimeSyncOwners.current.add(owner);
     else {
@@ -431,14 +566,19 @@ export function useCharacterAuthoringAuthority(
     redo: () => authority.redo(),
     exportJson: () => serializeCharacterDocumentV3(authority.getSnapshot().document),
     importJson,
-    saveNow: persist,
+    saveNow,
+    openLatest: hydrated && conflictingOwner === hydrationOwner ? openLatest : undefined,
+    restoreRequired: !hydrated || hydrationOwner?.sessionOnly === true,
     retryRestore,
     setRuntimeSyncPending,
   }), [
     authority,
     hydrated,
     importJson,
-    persist,
+    saveNow,
+    openLatest,
+    conflictingOwner,
+    hydrationOwner,
     persistenceError,
     visiblePersistenceStatus,
     retryRestore,

@@ -8,6 +8,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { useEffect, useMemo, useState } from "react";
 import { Group, Object3D } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createCharacterAuthoringDatabase } from "../runtime/__fixtures__/character-authoring-database";
 
 import { serializeCharacterDocumentV3 } from "../document/character-document-document";
 import { useCharacterPlatformWorkbench } from "../ui/use-character-platform-workbench";
@@ -22,17 +23,7 @@ import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 
 const database = vi.hoisted(() => ({ rows: new Map<string, string>() }));
 vi.mock("../../workspace/local-database-runtime", () => ({
-  acquireStudioLocalDatabase: async () => ({
-    asAsyncKeyValueStore: (namespace: string) => ({
-      get: async (key: string) => database.rows.get(`${namespace}/${key}`) ?? null,
-      set: async (key: string, value: string) => {
-        database.rows.set(`${namespace}/${key}`, value);
-      },
-      delete: async (key: string) => {
-        database.rows.delete(`${namespace}/${key}`);
-      },
-    }),
-  }),
+  acquireStudioLocalDatabase: async () => createCharacterAuthoringDatabase(database.rows),
 }));
 vi.mock("./character-sculpt-preview", () => ({
   CharacterSlotPreview: ({ title }: { title?: string }) => <svg data-testid="preview" aria-label={title} role="img" />,
