@@ -92,6 +92,41 @@ describe("bounded manuscript GET recovery", () => {
     expect(caller.signal.aborted).toBe(false);
   });
 
+  it.each([
+    { missing: ["any"] }, { missing: ["timeout"] }, { missing: ["any", "timeout"] },
+  ] as const)(
+    "원고 읽기에서 누락된 AbortSignal 헬퍼 $missing 없이도 취소와 총 시간이 유지된다", ({ missing }) => {
+      vi.useFakeTimers();
+      const descriptors = missing.map((name) => [name, Object.getOwnPropertyDescriptor(AbortSignal, name)] as const);
+      try {
+        for (const name of missing) Object.defineProperty(AbortSignal, name, { configurable: true, value: undefined });
+        const caller = new AbortController();
+        const reason = new DOMException("Route changed", "AbortError");
+        const route = creatorWorkReadOptions(caller.signal).signal;
+        caller.abort(reason);
+        expect(route?.aborted).toBe(true);
+        expect(route?.reason).toBe(reason);
+        expect(vi.getTimerCount()).toBe(0);
+        expect(creatorWorkReadOptions(caller.signal).signal?.reason).toBe(reason);
+
+        const next = new AbortController();
+        const bounded = creatorWorkReadOptions(next.signal).signal;
+        vi.advanceTimersByTime(44_999);
+        expect(bounded?.aborted).toBe(false);
+        vi.advanceTimersByTime(1);
+        expect(bounded?.reason.name).toBe("TimeoutError");
+        expect(next.signal.aborted).toBe(false);
+        expect(vi.getTimerCount()).toBe(0);
+      } finally {
+        for (const [name, descriptor] of descriptors) {
+          if (descriptor) Object.defineProperty(AbortSignal, name, descriptor);
+          else Reflect.deleteProperty(AbortSignal, name);
+        }
+        vi.useRealTimers();
+      }
+    },
+  );
+
   it("does not reinterpret malformed JSON as an empty manuscript or retry it", async () => {
     const fetch = vi.fn(async () => new Response("not JSON"));
     await expect(ky.get(url, { ...readOptions(), fetch }).json()).rejects.toBeInstanceOf(SyntaxError);
