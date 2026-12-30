@@ -713,6 +713,26 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         }).toBe(true);
         const face = await frameSample(canvas);
         await page.screenshot({ path: info.outputPath("face.png") });
+        const angles = editor.getByRole("group", { name: "얼굴과 헤어 각도 비교" });
+        const bearing = angles.getByRole("combobox", { name: "인물 기준 보기 각도" });
+        await expect(bearing).toHaveValue("0");
+        for (const degree of [30, 45, 60, 90, 135, 180]) {
+          await bearing.selectOption(String(degree));
+          await expect(bearing).toHaveValue(String(degree));
+          await expect.poll(async () => changedArea(face, await frameSample(canvas)), { timeout: PREPARE }).toBeGreaterThan(0.04);
+          await expect(faceAngle).toHaveAttribute("aria-pressed", "false");
+          await page.screenshot({ path: info.outputPath("face-left-" + degree + ".png") });
+          if (degree === 180) break;
+          const side = await frameSample(canvas);
+          await activate(angles.getByRole("button", { name: "반대편 보기 · 오른쪽 " + degree + "°" }));
+          await expect(bearing).toHaveValue(String(-degree));
+          await expect.poll(async () => changedArea(side, await frameSample(canvas)), { timeout: PREPARE }).toBeGreaterThan(0.05);
+          await page.screenshot({ path: info.outputPath("face-right-" + degree + ".png") });
+        }
+        await checkStageAssistantLayout(page, info, "face-angles");
+        await activate(faceAngle);
+        await expect(bearing).toHaveValue("0");
+        await expect.poll(async () => changedArea(face, await frameSample(canvas)), { timeout: PREPARE }).toBeLessThan(0.045);
         await activate(faceAngle);
         await expect(faceAngle).toHaveAttribute("aria-pressed", "false");
         await expect(faceAngle).not.toHaveAccessibleDescription(/표정을 볼 때만/u);

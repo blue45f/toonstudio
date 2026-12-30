@@ -22,6 +22,7 @@ interface Bookmark {
   readonly angle?: StageDetailAngle;
   readonly handAligned?: boolean;
   readonly faceAligned?: boolean;
+  readonly faceYaw?: number;
 }
 
 type Slots = ReturnType<typeof resolveStageHumanoidJointMap> | undefined;
@@ -125,13 +126,20 @@ export function useStageActorDetailView(h: Host, busy: boolean, onApplied: () =>
   const blocked = () => busy || !h.updateCameraLens || Boolean(h.frozenCut || h.cameraFrameLocked || h.isTransforming);
   const disabled = !scope || blocked();
   const canApply = () => !blocked() && scope === detailScope(h);
-  const focus = (shot: StageActorDetailShot, align = true): StageDetailFailure | null => {
+  const focus = (shot: StageActorDetailShot, align = true, faceYaw = 0): StageDetailFailure | null => {
     if (!scope || !canApply()) return "unavailable";
     if (target !== detailSelection(h, preview?.shot, slots)) return "selection";
     const previous = bookmark?.angle;
     const face = shot === "headshot";
-    const result = resolveStageActorDetail(h, shot, { handView: align, ...(face && { faceView: align }), previous });
+    const result = resolveStageActorDetail(h, shot, {
+      handView: align,
+      ...(face && { faceView: align }),
+      ...(face && align && faceYaw !== 0 && { faceYaw }),
+      previous,
+    });
     if (!result.ok) return result.reason;
+    // 수평 잠금 등으로 선택한 방향을 못 잡으면 직전 화면과 각도를 함께 유지한다.
+    if (face && faceYaw && !result.angleApplied) return "framing";
     if (!apply(h, result.camera)) return "framing";
     const hand = shot === "leftHand" || shot === "rightHand";
     const angled = (shot === "sideView" || align && (hand || face)) && result.angleApplied !== false;
@@ -145,6 +153,7 @@ export function useStageActorDetailView(h: Host, busy: boolean, onApplied: () =>
       view: first?.scope === scope && first.owner === owner ? first.view : result.original,
       handAligned: hand ? align : first?.handAligned,
       faceAligned: face ? align : first?.faceAligned,
+      faceYaw: face && align && angled ? faceYaw : undefined,
       ...(angled ? { angle: { before: result.original, after: result.camera } } : {}),
     }));
     onApplied();
@@ -161,12 +170,14 @@ export function useStageActorDetailView(h: Host, busy: boolean, onApplied: () =>
   return { disabled, focus, clear, restore: bookmark ? restore : null, activeShot,
     activeHandAligned: bookmark?.handAligned,
     activeFaceAligned: bookmark?.faceAligned,
+    activeFaceYaw: activeShot === "headshot" ? bookmark?.faceYaw : undefined,
     facePropsHidden: Boolean(active && preview.portrait),
     faceAngleKept: activeShot === "headshot" && bookmark?.faceAligned === true && !bookmark.angle,
     handAngleKept: (activeShot === "leftHand" || activeShot === "rightHand") && bookmark?.handAligned === true && !bookmark.angle };
 }
 
-export type StageActorDetailView = Omit<ReturnType<typeof useStageActorDetailView>, "activeShot" | "activeHandAligned" | "handAngleKept" | "activeFaceAligned" | "faceAngleKept" | "facePropsHidden"> & {
+export type StageActorDetailView = Omit<ReturnType<typeof useStageActorDetailView>, "activeShot" | "activeHandAligned" | "handAngleKept" | "activeFaceAligned" | "faceAngleKept" | "facePropsHidden" | "activeFaceYaw"> & {
+  readonly activeFaceYaw?: number;
   readonly facePropsHidden?: boolean;
   readonly activeShot?: StageActorDetailShot | null;
   readonly activeFaceAligned?: boolean;

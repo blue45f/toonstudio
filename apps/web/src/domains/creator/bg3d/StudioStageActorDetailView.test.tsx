@@ -356,6 +356,44 @@ describe("장면에서 인물의 세부 구도를 살펴보기", () => {
     expect(screen.queryByRole("status")).toBeNull();
   });
 
+  it("표정의 양쪽 사선과 뒷머리를 비교하고 실패한 각도에서는 직전 선택과 복귀 구도를 보존한다", () => {
+    useI18n.setState({ lang: "ko" });
+    const { h, resolve, current, applied, updateCameraLens } = setup();
+    resolve.mockReturnValue({ ok: true, original, camera: face, angleApplied: true });
+    function Compare() {
+      const detail = useStageActorDetailView(h, false, applied);
+      return <>
+        <StageActorDetailTools detail={detail} locked={false} />
+        <StageReturnToView detail={detail} />
+      </>;
+    }
+    render(<Compare />);
+    const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+    expect(screen.queryByRole("combobox")).toBeNull();
+    press("얼굴 크게 보기");
+    const angle = screen.getByRole("combobox", { name: "인물 기준 보기 각도" });
+    expect(screen.getAllByRole("option")).toHaveLength(12);
+    press("인물의 왼쪽 30° 보기");
+    fireEvent.change(angle, { target: { value: "45" } });
+    expect(resolve).toHaveBeenLastCalledWith(h, "headshot", expect.objectContaining({ faceView: true, faceYaw: 45 }));
+    expect(screen.getByRole("button", { name: "얼굴 정면" }).getAttribute("aria-pressed")).toBe("false");
+    press("반대편 보기 · 오른쪽 45°");
+    expect(angle.getAttribute("aria-label")).toBe("인물 기준 보기 각도");
+    expect(resolve).toHaveBeenLastCalledWith(h, "headshot", expect.objectContaining({ faceYaw: -45 }));
+    resolve.mockReturnValueOnce({ ok: true, original, camera: face, angleApplied: false });
+    press("인물의 오른쪽 60° 보기");
+    expect(screen.getByRole("status").textContent).toContain("화면이 준비되면");
+    expect(screen.getByRole("option", { selected: true }).textContent).toBe("오른쪽 45°");
+    expect(updateCameraLens).toHaveBeenCalledTimes(4);
+    press("얼굴 정면");
+    press("반대편 보기 · 뒷모습");
+    expect(screen.getByRole("option", { selected: true }).textContent).toBe("뒷모습");
+    press("인물의 오른쪽 135° 보기");
+    press("확대 전 구도로 돌아가기");
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(current()).toStrictEqual({ ...original, orthographicHeight: undefined });
+  });
+
   it("얼굴과 손을 연달아 확대해도 첫 구도의 렌즈와 이동 상태만 되돌린다", () => {
     const { h, resolve, current, applied, updateCameraLens } = setup();
     resolve.mockReturnValueOnce({ ok: true, original, camera: face })
