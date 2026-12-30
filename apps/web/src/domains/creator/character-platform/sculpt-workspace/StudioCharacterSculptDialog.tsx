@@ -54,6 +54,7 @@ import { useCharacterDetailView } from "./useCharacterDetailView";
 import { CharacterShaperCameraControls } from "./CharacterSculptCameraControls";
 import { useCharacterFrontLight } from "./useCharacterFrontLight";
 import { CharacterShaperGestureGuide } from "./CharacterSculptGestureGuide";
+import { useCharacterSculptDrawer } from "./useCharacterSculptDrawer";
 import { useCharacterShaperGestureGuide } from "./useCharacterSculptGestureGuide";
 import { CharacterCastSheet } from "./CharacterCastSheet";
 import { useCharacterCastEditor } from "./use-character-cast-editor";
@@ -70,7 +71,7 @@ import { CharacterShaperSummaryBar } from "./CharacterSculptSummaryBar";
 import { CharacterShaperViewportHud } from "./CharacterSculptViewportHud";
 
 import type { CharacterPresetModifiers, CharacterSlotEntry, CharacterSlotKind } from "./character-sculpt-contract";
-import type { CharacterShaperDrawerMode, StudioCharacterShaperDialogProps } from "./character-sculpt-ui-contract";
+import type { StudioCharacterShaperDialogProps } from "./character-sculpt-ui-contract";
 import type { CharacterShaperLayout } from "./character-sculpt-ui-model";
 import type { LoadStatus } from "../../vrm/StudioVrmPoserTypes";
 import type { ChangeEvent, ReactNode, RefObject } from "react";
@@ -136,10 +137,8 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
   const presetScrollRef = useRef<HTMLDivElement>(null);
   const sheetTabsId = useId();
   const compactLibraryId = useId();
-  const drawerRef = useRef<HTMLDivElement>(null);
+  const { drawerRef, openDrawer, closeDrawer, returnToViewport } = useCharacterSculptDrawer(ui.drawer, dispatch, binding);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const drawerReturnFocusRef = useRef<HTMLElement | null>(null);
-  const restoreDrawerFocusRef = useRef(false);
   const paintReturnFocusRef = useRef<HTMLElement | null>(null);
   const restorePaintFocusRef = useRef(false);
   const previousPanelRef = useRef<{ readonly tab: typeof h.activePanelTab; readonly section: typeof h.activeCharacterSection } | null>(null);
@@ -222,30 +221,6 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
     if (target?.isConnected) target.focus({ preventScroll: true });
   }, [paintActive, h.dialogRef]);
 
-  const openDrawer = (mode: Exclude<CharacterShaperDrawerMode, null>) => {
-    binding.cancelPreview?.();
-    if (ui.drawer === null) {
-      drawerReturnFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    }
-    dispatch({ type: "open-drawer", mode });
-  };
-
-  const closeDrawer = () => {
-    restoreDrawerFocusRef.current = true;
-    dispatch({ type: "close-drawer" });
-  };
-
-  useEffect(() => {
-    if (ui.drawer !== null) {
-      drawerRef.current?.focus({ preventScroll: true });
-      return;
-    }
-    if (!restoreDrawerFocusRef.current) return;
-    restoreDrawerFocusRef.current = false;
-    const target = drawerReturnFocusRef.current;
-    drawerReturnFocusRef.current = null;
-    if (target?.isConnected) target.focus({ preventScroll: true });
-  }, [ui.drawer]);
   const requestClose = () => {
     if (h.isCapturing) return;
     binding.cancelPreview?.();
@@ -426,7 +401,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
     if (layout === "mobile") {
       setCompactLibraryOpen(false);
       changeMobileSheet("collapsed");
-      drawerReturnFocusRef.current = h.dialogRef.current?.querySelector<HTMLElement>("[data-character-viewport-focus]") ?? null;
+      returnToViewport();
     }
     closeDrawer();
   };
