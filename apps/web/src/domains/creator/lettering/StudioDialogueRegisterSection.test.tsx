@@ -86,7 +86,7 @@ describe("StudioDialogueRegisterSection", () => {
         currentPageId="page-1"
         selectedId={null}
         onSelectElement={onSelectElement}
-        onPatchText={vi.fn()}
+        onApplyReplace={vi.fn()}
       />,
     );
     open("말투 점검 (존댓말·반말)");

@@ -1349,10 +1349,14 @@ apps/web/src/domains/creator/lettering/StudioBubbleLibraryPanel.test.tsx
 apps/web/src/domains/creator/lettering/StudioBubbleToolPopoverBody.structure.test.tsx
 apps/web/src/domains/creator/lettering/StudioBubbleToolPopoverBody.test.tsx
 apps/web/src/domains/creator/lettering/StudioBubbleVariantGlyph.test.tsx
+apps/web/src/domains/creator/lettering/StudioDialogueBatchPanel.drafts.test.tsx
+apps/web/src/domains/creator/lettering/StudioDialogueBatchPanel.test.tsx
 apps/web/src/domains/creator/lettering/StudioDialogueImportReview.test.tsx
+apps/web/src/domains/creator/lettering/StudioDialogueRegisterSection.test.tsx
 apps/web/src/domains/creator/lettering/StudioDictationMicButton.test.tsx
 apps/web/src/domains/creator/lettering/StudioParametricEmotionBubblePanel.test.tsx
 apps/web/src/domains/creator/lettering/StudioSfxPicker.test.tsx
+apps/web/src/domains/creator/lettering/StudioStoryEditorSurface.test.tsx
 apps/web/src/domains/creator/lettering/StudioStrokeToBalloonCard.test.tsx
 apps/web/src/domains/creator/lettering/StudioTextEditOverlay.test.tsx
 apps/web/src/domains/creator/lettering/StudioTranslationCharacterCardSection.test.tsx
@@ -1372,6 +1376,7 @@ apps/web/src/domains/creator/lettering/studio-drawn-balloon-bulk-tools.test.ts
 apps/web/src/domains/creator/lettering/studio-localization-qa-character.test.ts
 apps/web/src/domains/creator/lettering/studio-parametric-balloon.test.ts
 apps/web/src/domains/creator/lettering/studio-shaped-balloon-insert.test.ts
+apps/web/src/domains/creator/lettering/studio-story-editor.test.ts
 apps/web/src/domains/creator/lettering/studio-stroke-balloon-swap.test.ts
 apps/web/src/domains/creator/lettering/studio-stroke-balloon.test.ts
 apps/web/src/domains/creator/lettering/studio-translation-card-context.test.ts

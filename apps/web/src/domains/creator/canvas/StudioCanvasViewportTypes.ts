@@ -158,7 +158,7 @@ export interface StudioCanvasViewportHandlers {
   flipSelected: (axis: "horizontal" | "vertical") => void;
   applyAdvancedFillPreview: () => void;
   applyBuiltInBrushPreset: (preset: BrushPreset) => void;
-  applyDialogueReplacePlan: (plan: DialogueReplacePlan) => void;
+  applyDialogueReplacePlan: (plan: DialogueReplacePlan) => boolean | void;
   importDialogueInterchange: (
     document: StudioDialogueInterchangeDocument,
     mode: StudioDialogueImportMatchMode
@@ -229,7 +229,7 @@ export interface StudioCanvasViewportHandlers {
   openFeatureTutorial: (tutorialId?: string | null) => void;
   openQuickComicWizard: () => void;
   openQuickStartMenu: (nextMenu: Extract<StudioMenu, "template" | "char" | "bubble">) => void;
-  patchDialogueText: (pageId: string, elId: string, text: string) => void;
+  patchDialogueText: (pageId: string, elId: string, text: string) => boolean | void;
   patchEl: (id: string, patch: Partial<El>) => void;
   patchElCoalesced: (id: string, patch: Partial<El>, key: string) => void;
   patchTranslateDraft: (id: string, text: string) => void;

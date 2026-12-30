@@ -3,7 +3,7 @@
 // 순수 계산은 studio-dialogue-batch, 상태 커밋(히스토리)은 StudioPage(메인 루프)가 담당한다.
 // 자체완결 플로팅 패널: 캔버스 컨테이너(relative) 안에서 우측에 떠 있고 Esc 로 닫힌다.
 import {
-  ArrowRight, ChevronDown, Combine, Copy, Download, FileText, MessageCircle,
+  ArrowRight, Combine, Copy, Download, MessageCircle,
   MoreHorizontal, Pause, Play, Replace, Search, Scissors, Square, Type as TypeIcon, Upload, Volume2, X,
 } from "lucide-react";
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
@@ -55,6 +55,9 @@ import type { StudioStoryBibleNarrative } from "./planning/studio-character-prof
 import type { StudioStoryBible } from "./planning/story-bible";
 
 import { cx } from "@/shared/lib/cx"; import { resolveJosa } from "@/shared/lib/resolve-josa";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { StudioDialoguePanelMenu, type DialoguePanelMode } from "./lettering/StudioDialoguePanelMenu";
+import { useDialogueDrafts } from "./lettering/use-dialogue-drafts";
 import { frozenStatus2Text } from "./status-i18n/studio-collaboration-publish-status-i18n";
 import { resolveStudioDialogueInterchangeError, resolveStudioDialogueInterchangeWarning } from "./status-i18n/studio-producer-error-i18n-dialogue";
 
@@ -73,10 +76,10 @@ export type StudioDialogueBatchPanelProps = {
   onClose: () => void;
   /** 목록 행 클릭 → 해당 요소 선택(다른 페이지면 페이지 전환 포함). */
   onSelectElement: (pageId: string, elId: string) => void;
-  /** 인라인 수정 확정(포커스 아웃/⌘Enter) — 텍스트가 실제로 바뀐 경우에만 호출된다. */
-  onPatchText: (pageId: string, elId: string, text: string) => void;
+  /** 바뀐 대사를 확정할 때 false를 받으면 초안을 남기고 다음 행으로 이동하지 않는다. */
+  onPatchText: (pageId: string, elId: string, text: string) => boolean | void;
   /** 찾아바꾸기 일괄 적용 — 메인 루프가 applyReplacePlanToPages 로 단일 커밋한다. */
-  onApplyReplace: (plan: DialogueReplacePlan) => void;
+  onApplyReplace: (plan: DialogueReplacePlan) => boolean | void;
   /** 현재 커서 위치에서 한 대사를 두 블록으로 나눈다. */
   onSplitText?: (pageId: string, elId: string, text: string, offset: number) => void;
   /** 현재 대사와 같은 페이지의 다음 대사를 한 블록으로 합친다. */
@@ -247,7 +250,9 @@ export function StudioDialogueBatchPanel({
       ? citationCharacterId
       : (characterSheets?.bible.characters[0]?.id ?? null);
   // 인라인 수정 임시본 — 포커스 아웃/⌘Enter 에만 확정해 히스토리를 키 입력마다 만들지 않는다.
-  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const items = collectDialogueItems(pages);
+  const { drafts, setDrafts, setStoryPending, pending, clearDraft, commitDraft, requestClose, notice } =
+    useDialogueDrafts(items, onPatchText, onClose);
   // 구조 작업은 한 행만 펼쳐 목록 밀도를 유지한다.
   const [structureMenuId, setStructureMenuId] = useState<string | null>(null);
   const [transferTargetByItem, setTransferTargetByItem] = useState<Record<string, string>>({});
@@ -257,7 +262,13 @@ export function StudioDialogueBatchPanel({
   const [selectionByItem, setSelectionByItem] = useState<
     Record<string, { start: number; end: number } | null>
   >({});
-  const [interchangeOpen, setInterchangeOpen] = useState(false);
+  const bt = useBilingual("StudioDialogueBatchPanel");
+  const [mode, setMode] = useState<DialoguePanelMode>("edit");
+  const [storyOpen, setStoryOpen] = useState(false);
+  const canFormat = Boolean(onApplyFormat || onConvertTextToBubble);
+  const activeMode = mode === "format" && !canFormat ? "edit" : mode;
+  const contentRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
   const [interchangeFormat, setInterchangeFormat] = useState<StudioDialogueInterchangeFormat>("csv");
   const [interchangeMatchMode, setInterchangeMatchMode] = useState<StudioDialogueImportMatchMode>("auto");
   const [interchangeStatus, setInterchangeStatus] = useState<{
@@ -310,9 +321,10 @@ export function StudioDialogueBatchPanel({
   const skipBlurCommitIdRef = useRef<string | null>(null);
   const initialFocusDoneRef = useRef(false);
   const readAloudHeadingId = useId();
-  const interchangePanelId = useId();
+  const contentId = useId();
+  const previousMode = useRef(activeMode);
 
-  // 캔버스에서 대사를 선택한 뒤 열면 바로 편집하고, 그 외에는 기존 찾아바꾸기 진입점을 유지한다.
+  // 선택한 대사는 바로 편집한다. 그 외에는 휴대폰 자판으로 목록을 가리지 않는다.
   useEffect(() => {
     if (initialFocusDoneRef.current) return;
     initialFocusDoneRef.current = true;
@@ -324,9 +336,16 @@ export function StudioDialogueBatchPanel({
       textarea.focus();
       textarea.select();
     } else {
-      findInputRef.current?.focus();
+      panelRef.current?.focus({ preventScroll: true });
     }
   }, [pages, selectedId]);
+
+  useEffect(() => {
+    if (previousMode.current === activeMode) return;
+    previousMode.current = activeMode;
+    if (contentRef.current) contentRef.current.scrollTop = 0;
+    if (activeMode === "replace") findInputRef.current?.focus({ preventScroll: true });
+  }, [activeMode]);
 
   // 시스템 음성 목록은 일부 브라우저에서 비동기로 준비된다.
   useEffect(() => {
@@ -376,13 +395,12 @@ export function StudioDialogueBatchPanel({
         return;
       }
       readAloudController.stop();
-      onClose();
+      requestClose();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [onClose, readAloudController]);
+  }, [requestClose, readAloudController]);
 
-  const items = collectDialogueItems(pages);
   const shown = filterDialogueItems(items, listQuery);
   // 서식 "선택만" 범위: 마퀴 다중 id 우선, 없으면 selectedId 단일 폴백.
   const formatSelectedIds =
@@ -470,23 +488,6 @@ export function StudioDialogueBatchPanel({
     currentPageId,
   });
 
-  const commitDraft = (item: DialogueBatchItem) => {
-    const draft = drafts[item.id];
-    if (draft == null) return;
-    setDrafts((prev) => {
-      const { [item.id]: _omit, ...rest } = prev;
-      return rest;
-    });
-    if (draft !== item.text) onPatchText(item.pageId, item.id, draft);
-  };
-
-  const revertDraft = (id: string) => {
-    setDrafts((prev) => {
-      const { [id]: _omit, ...rest } = prev;
-      return rest;
-    });
-  };
-
   const focusDialogueEditor = (item: DialogueBatchItem) => {
     if (item.locked) {
       onSelectElement(item.pageId, item.id);
@@ -505,8 +506,8 @@ export function StudioDialogueBatchPanel({
     item: DialogueBatchItem,
     direction: "next" | "previous"
   ) => {
+    if (!commitDraft(item)) return;
     const target = adjacentEditableDialogueItem(shown, item.id, direction);
-    commitDraft(item);
     if (!target) return;
     // focus()가 현재 textarea의 blur를 동기로 발생시키므로 이미 저장한 초안을 한 번 더 쓰지 않는다.
     skipBlurCommitIdRef.current = item.id;
@@ -514,10 +515,8 @@ export function StudioDialogueBatchPanel({
   };
 
   const applyReplace = () => {
-    if (plan.totalCount === 0) return;
-    // 확정 전 임시본은 치환 결과를 가리므로 함께 비운다(예측 가능성).
-    setDrafts({});
-    onApplyReplace(plan);
+    if (pending || plan.totalCount === 0) return;
+    if (onApplyReplace(plan) !== false) setDrafts({});
   };
 
   const playShownDialogue = () => {
@@ -542,13 +541,6 @@ export function StudioDialogueBatchPanel({
   const togglePause = () => {
     if (playback.status === "paused") readAloudController.resume();
     else readAloudController.pause();
-  };
-
-  const clearDraft = (id: string) => {
-    setDrafts((previous) => {
-      const { [id]: _omit, ...rest } = previous;
-      return rest;
-    });
   };
 
   const splitAtCaret = (item: DialogueBatchItem) => {
@@ -653,8 +645,8 @@ export function StudioDialogueBatchPanel({
     if (!onImportInterchange) {
       throw new Error(frozenStatus2Text("studio.frozenStatus2.dialogue.importUnavailable", "현재 문서에서는 대사 가져오기를 사용할 수 없어요."));
     }
+    if (pending) throw new Error("수정 중인 대사를 먼저 반영하거나 취소하세요.");
     const applied = await onImportInterchange(parsed.document, interchangeMatchMode);
-    setDrafts({});
     const details = [
       frozenStatus2Text("studio.frozenStatus2.dialogue.appliedCount", { count: applied.changed }, "{count}개 대사를 한 번에 반영했어요."),
       applied.locked > 0 ? frozenStatus2Text("studio.frozenStatus2.dialogue.appliedLocked", { count: applied.locked }, "잠긴 대사 {count}개 제외.") : "",
@@ -722,7 +714,7 @@ export function StudioDialogueBatchPanel({
   };
 
   const canPause = playback.status === "playing" || playback.status === "paused";
-  const isActive = playback.status === "playing" || playback.status === "paused";
+  const isActive = canPause;
   const statusText = selectedVoice ? playbackStatusText(playback, readAloudQueue.length) : voices.length === 0 ? frozenStatus2Text("studio.frozenStatus2.dialogue.voicesLoading", "사용 가능한 시스템 음성을 불러오는 중이에요.") : frozenStatus2Text("studio.frozenStatus2.dialogue.noLocalVoice", "확인된 기기 내 음성이 없어요. 온라인 음성을 사용하려면 아래에서 명시적으로 허용하세요.");
   const safeMobileKeyboardInset = Number.isFinite(mobileKeyboardInset)
     ? Math.max(0, Math.round(mobileKeyboardInset))
@@ -730,54 +722,45 @@ export function StudioDialogueBatchPanel({
 
   return (
     <section
-      aria-label="대사 일괄 편집"
+      ref={panelRef} tabIndex={-1}
+      aria-label={bt("대사 일괄 편집", "Edit dialogue")}
       data-studio-shortcut-boundary="true"
-      className="fixed inset-x-2 bottom-[calc(7rem+env(safe-area-inset-bottom)+var(--studio-mobile-keyboard-inset))] top-[calc(4.25rem+env(safe-area-inset-top))] z-[54] flex w-auto flex-col overflow-hidden rounded-xl border border-line bg-panel/95 shadow-xl lg:absolute lg:inset-x-auto lg:bottom-auto lg:right-3 lg:top-3 lg:z-40 lg:max-h-[calc(100%-5rem)] lg:w-[min(21rem,calc(100%-1.5rem))]"
+      className={cx(
+        "fixed inset-x-2 z-[54] focus:outline-none flex w-auto flex-col overflow-hidden rounded-xl border border-line bg-panel/95 shadow-xl lg:absolute lg:inset-x-auto lg:bottom-auto lg:right-3 lg:top-3 lg:z-40 lg:max-h-[calc(100%-5rem)] lg:w-[min(21rem,calc(100%-1.5rem))]",
+        safeMobileKeyboardInset > 0
+          ? "bottom-[calc(0.5rem+var(--studio-mobile-keyboard-inset))] top-[calc(0.5rem+env(safe-area-inset-top))]"
+          : "bottom-[calc(7rem+env(safe-area-inset-bottom))] top-[calc(4.25rem+env(safe-area-inset-top))]"
+      )}
       style={{
         "--studio-mobile-keyboard-inset": `${safeMobileKeyboardInset}px`,
       } as CSSProperties}
     >
-      <div className="flex items-center justify-between gap-2 border-b border-line/60 px-3 py-2">
+      <div className={cx("flex shrink-0 items-center justify-between gap-2 border-b border-line/60 px-3", safeMobileKeyboardInset > 0 ? "py-0" : "py-2")}>
         <p className="text-xs font-bold text-fg">
-          대사 일괄 편집
-          <span className="ml-1.5 font-medium">{items.length}개</span>
+          {bt("대사 일괄 편집", "Edit dialogue")}
+          <span className="ml-1.5 font-medium text-fg-2">{bt(`${items.length}개`, `${items.length}`)}</span>
         </p>
         <button
           type="button"
           onClick={() => {
             readAloudController.stop();
-            onClose();
+            requestClose();
           }}
-          aria-label="대사 일괄 편집 닫기"
+          aria-label={bt("대사 일괄 편집 닫기", "Close dialogue editor")}
           className="grid size-11 shrink-0 place-items-center rounded-lg border border-line text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
         >
           <X size={16} />
         </button>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-      <section className="border-b border-line/60 px-3 py-2.5" aria-label="대사 파일 입출력">
-        <button
-          type="button"
-          onClick={() => setInterchangeOpen((open) => !open)}
-          aria-expanded={interchangeOpen}
-          aria-controls={interchangePanelId}
-          className="flex min-h-11 w-full items-center gap-2 rounded-lg px-1 text-left text-xs font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-        >
-          <FileText size={14} aria-hidden />
-          번역·대본 파일
-          <span className="ml-auto text-xs font-medium">9종</span>
-          <ChevronDown
-            size={14}
-            aria-hidden
-            className={cx("transition-transform", interchangeOpen && "rotate-180")}
-          />
-        </button>
-        {interchangeOpen && (
-          <div
-            id={interchangePanelId}
-            className="mt-1.5 space-y-2 rounded-xl border border-line bg-card/55 p-2"
-          >
+      <StudioDialoguePanelMenu current={activeMode} onChange={setMode} canFormat={canFormat} contentId={contentId} />
+      {notice}
+      <div id={contentId} ref={contentRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        {activeMode === "file" && (
+          <section className="space-y-2 border-b border-line/60 px-3 py-2.5" aria-label="대사 파일 입출력">
+            <h3 className="flex justify-between text-xs font-semibold text-fg">
+              {bt("번역·대본 파일", "Translation and script files")} <span>{bt("9종", "9 formats")}</span>
+            </h3>
             <div className="grid grid-cols-2 gap-1.5">
               <label className="text-xs font-medium text-fg-3">
                 내보내기 형식
@@ -862,11 +845,10 @@ export function StudioDialogueBatchPanel({
                 {interchangeStatus.text}
               </p>
             )}
-          </div>
+          </section>
         )}
-      </section>
       {/* 찾아바꾸기 — 적용 전 매치 미리보기를 보여주고, 적용은 실행취소 1회로 복구된다. */}
-      <div className="space-y-1.5 border-b border-line/60 px-3 py-2.5">
+      <div hidden={activeMode !== "replace"} className="space-y-1.5 border-b border-line/60 px-3 py-2.5">
         <div className="grid grid-cols-2 gap-1.5">
           <input
             ref={findInputRef}
@@ -935,7 +917,7 @@ export function StudioDialogueBatchPanel({
         <button
           type="button"
           onClick={applyReplace}
-          disabled={plan.totalCount === 0}
+          disabled={pending || plan.totalCount === 0}
           className={cx(
             "flex min-h-11 w-full items-center justify-center gap-1 rounded-lg py-1.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
             plan.totalCount > 0
@@ -945,11 +927,14 @@ export function StudioDialogueBatchPanel({
         >
           <Replace size={12} /> 모두 바꾸기
         </button>
-        {onApplyFormat || onConvertTextToBubble ? (
+        {pending && <p className="text-xs text-fg-2">{bt("수정 중인 대사를 먼저 저장하거나 취소하세요.", "Save or discard pending dialogue edits first.")}</p>}
+      </div>
+      <div hidden={activeMode !== "format"}>
+        {canFormat ? (
           <div
             role="group"
             aria-label="목록 대사 일괄 서식"
-            className="space-y-1.5 border-t border-line/60 pt-2"
+            className="space-y-1.5 border-b border-line/60 px-3 py-2.5"
           >
             <div className="flex flex-wrap items-center gap-1">
               <span className="text-xs font-medium text-fg-3">서식 범위</span>
@@ -1073,25 +1058,27 @@ export function StudioDialogueBatchPanel({
                 {formatStatus.text}
               </p>
             ) : (
-              <p className="text-xs leading-snug">
-                서식과 말풍선 변환은 문서에 바로 저장되고, 실행 취소 한 번으로 되돌릴 수 있어요.
-              </p>
+              <p className="text-xs leading-snug">{bt("변경하면 바로 반영돼요. 실행 취소로 되돌릴 수 있어요.", "Changes apply immediately. Use Undo to restore the original.")}</p>
             )}
           </div>
         ) : null}
       </div>
 
       <StudioStoryEditorLauncherBar
+        section={activeMode === "review" || activeMode === "edit" ? activeMode : "hidden"}
+        pending={pending} onOpenChange={setStoryOpen}
         pages={pages}
         currentPageId={currentPageId}
         selectedId={selectedId}
         onSelectElement={onSelectElement}
-        onPatchText={onPatchText}
+        onApplyReplace={onApplyReplace}
+        onDraftChange={setStoryPending}
         onSplitText={onSplitText}
         onMergeWithNext={onMergeWithNext}
         onTransferElement={onTransferElement}
       />
 
+      <div hidden={activeMode !== "review"}>
       {/* 브라우저 내장 음성으로 페이지 순서의 대사를 들어보는 비파괴 검수 도구. */}
       <section
         aria-labelledby={readAloudHeadingId}
@@ -1257,16 +1244,17 @@ export function StudioDialogueBatchPanel({
           />
         </section>
       )}
+      </div>
       {/* 대사 목록 — 클릭=캔버스 선택, 텍스트는 그 자리에서 수정. */}
-      <div className="px-3 py-2.5">
+      <div hidden={activeMode === "edit" && storyOpen} className="px-3 py-2.5">
         <div className="relative mb-2">
           <Search className="absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2" aria-hidden />
           <input
             type="text"
             value={listQuery}
             onChange={(e) => setListQuery(e.target.value)}
-            placeholder="목록에서 검색..."
-            aria-label="대사 목록 검색"
+            placeholder={bt("대사 검색", "Search dialogue")}
+            aria-label={bt("대사 목록 검색", "Search dialogue")}
             className={cx(inputClass, "pl-6")}
           />
         </div>
@@ -1387,7 +1375,7 @@ export function StudioDialogueBatchPanel({
                             skipBlurCommitIdRef.current = null;
                             return;
                           }
-                          commitDraft(item);
+                          commitDraft(item, "blur");
                         }}
                         onCompositionStart={() => composingIdsRef.current.add(item.id)}
                         onCompositionEnd={() => composingIdsRef.current.delete(item.id)}
@@ -1402,7 +1390,7 @@ export function StudioDialogueBatchPanel({
                           if (e.key === "Escape") {
                             // 패널 닫힘(Esc)과 분리 — 임시본만 되돌린다.
                             e.stopPropagation();
-                            revertDraft(item.id);
+                            clearDraft(item.id);
                           } else if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
                             if (e.repeat) return;
                             e.preventDefault();
@@ -1574,8 +1562,8 @@ export function StudioDialogueBatchPanel({
       </div>
       </div>
 
-      <p className="border-t border-line/60 px-3 py-1.5 text-xs leading-snug">
-        ⌘/Ctrl+Enter 저장 후 다음 · Shift와 함께 누르면 이전 · ⋯에서 나누기·합치기·페이지 이동을 할 수 있어요.
+      <p className="hidden border-t border-line/60 px-3 py-1.5 text-xs leading-snug text-fg-2 lg:block">
+        {bt("⌘/Ctrl+Enter로 다음 대사 · Shift를 누르면 이전 대사", "⌘/Ctrl+Enter for next line · Add Shift for previous")}
       </p>
     </section>
   );

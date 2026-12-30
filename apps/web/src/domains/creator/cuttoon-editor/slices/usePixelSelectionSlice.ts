@@ -338,7 +338,7 @@ export function usePixelSelectionSlice({
   // 찾아바꾸기 일괄 적용 — 여러 페이지를 한 번에 바꿔도 히스토리 1개(실행취소 1회).
   function applyDialogueReplacePlan(plan: DialogueReplacePlan) {
     const next = applyReplacePlanToPages(pages, plan);
-    if (next !== pages) commitPages(next as PageState[]);
+    return next === pages || commitPages(next as PageState[]);
   }
   // CSV/JSON/Fountain/SRT/VTT 등 외부 대사를 기존 말풍선에만 연결한다. 코덱과 매칭 엔진은
   // 대사 패널을 실제로 열고 가져오기를 실행할 때만 동적 로드하며, 전체 반영은 히스토리 1회다.

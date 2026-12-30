@@ -28,6 +28,8 @@ import {
   isDialogueElement,
   type DialogueBatchItem,
   type DialoguePageLike,
+  type DialoguePagePatches,
+  type DialogueReplacePlan,
 } from "./studio-dialogue-batch";
 import {
   checkDialogueSpelling,
@@ -217,6 +219,18 @@ export type StoryEditorApplyResult = {
   /** 텍스트가 실제로 바뀐 페이지 id(문서 순서). */
   changedPageIds: string[];
 };
+
+/** 같은 원본에서 판정한 대사만 묶어 기존의 한 번짜리 대사 수정 경로에 전달한다. */
+export function buildStoryEditorReplacePlan(applied: readonly StoryEditorDraft[]): DialogueReplacePlan {
+  const pages = new Map<string, DialoguePagePatches>();
+  for (const { pageId, elementId, text, originalText } of applied) {
+    const page: DialoguePagePatches = pages.get(pageId) ?? { pageId, patches: [], count: 0 };
+    page.patches.push({ id: elementId, text, prevText: originalText, count: 1 });
+    page.count++;
+    pages.set(pageId, page);
+  }
+  return { pages: [...pages.values()], totalCount: applied.length, elementCount: applied.length, pageCount: pages.size, lockedSkipped: 0 };
+}
 
 const CONFLICT_MESSAGE: Record<StoryEditorConflictReason, string> = {
   stale: "이 대사는 표면을 연 뒤 캔버스에서 먼저 바뀌었어요. 덮어쓰지 않았으니 최신 내용을 확인해 주세요.",
