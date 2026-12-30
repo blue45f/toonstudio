@@ -51,6 +51,16 @@ describe("Scene3D output CI inputs", () => {
     expect(artworkSpec.match(/test\("투명 PNG에서 만든 14cm 휴대폰[^"]+"/gu)).toHaveLength(1);
     expect(artworkSpec).toContain('[[1440, 900], [375, 812]] as const');
     expect(artworkSpec).toContain("새 탭에서 장면을 복원하고 손에 든 휴대폰을 확대해 분리한다");
+    const linkedArtworkCommands = lanes.flatMap(lane => lane.commands.trim().split("\n")
+      .filter(line => line.includes("stage-linked-artwork-grip|"))
+      .map(line => ({ lane: lane.lane, browser: lane.browsers, line })));
+    expect(linkedArtworkCommands).toEqual([{ lane: "3d-runtime-a", browser: "chromium",
+      line: "stage-linked-artwork-grip|TOONSTUDIO_E2E_PREVIEW=1 PLAYWRIGHT_CHANNEL='' pnpm exec playwright test --config=config/playwright/playwright.stage-authoring.config.ts --project=chromium --workers=1 --retries=0 --trace=retain-on-failure --reporter=list --output=artifacts/main-full-qa/3d-runtime-a/evidence/stage-linked-artwork-grip e2e/studio-character-stage.spec.ts --grep '원고와 연결된 인물에게 휴대폰'" }]);
+    expect(config.files.filter(file => file === "../../e2e/studio-character-stage.spec.ts")).toHaveLength(1);
+    const linkedArtworkSpec = readFileSync(new URL("e2e/studio-character-stage.spec.ts", repoRoot), "utf8");
+    expect(linkedArtworkSpec.match(/test\("원고와 연결된 인물에게 휴대폰[^"]+"/gu)).toHaveLength(1);
+    expect(linkedArtworkSpec).toContain('[[1440, 900], [375, 812]] as const');
+    expect(linkedArtworkSpec).toContain('readStageSnapshot(current, info, "linked-phone-restored")');
     expect(job.needs).toBe("production-build");
     const gate = job.steps.find((step) => step.name === "Run every gate in this lane without hiding later failures");
     expect(gate.run).toContain("local status=${PIPESTATUS[0]}");
