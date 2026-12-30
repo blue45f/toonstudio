@@ -92,3 +92,37 @@ it("무릎 조절 슬라이더가 선택 배역의 실제 분절 길이로 계�
   if (!rotation) throw Error("왼쪽 무릎에 적용할 회전이 없습니다.");
   expect(2 * Math.atan2(Math.abs(rotation[0]), rotation[3])).toBeCloseTo(Math.acos(0.312), 4);
 });
+
+it("실측한 짧거나 긴 분절을 일반 길이 한계로 바꾸지 않는다", () => {
+  for (const ratio of [0.5, 1.5]) {
+    const { slots, actor, root, joints } = fixture(ratio);
+    const lengths = measureStageLegLengths(slots, root, actor);
+    if (!lengths) throw new Error("실측 분절 길이가 없습니다.");
+    const { thighLengthM: thigh, calfLengthM: calf } = lengths;
+    const drop = 0.1;
+    const reach = thigh + calf - drop;
+    const expected = Math.acos((reach * reach - thigh * thigh - calf * calf) / (2 * thigh * calf)) * 180 / Math.PI;
+    expect(solveFootPinnedPelvisIkPose(joints, {
+      ...lengths, pelvisDropMeters: drop, weightShiftXMeters: 0, torsoForwardLeanDeg: 0,
+    }).kneeBendLeftDeg).toBeCloseTo(expected, 3);
+  }
+});
+
+it("부모 변환이 없으면 추정 분절 길이로 포즈를 저장하지 않는다", () => {
+  const { actor, root, joints } = fixture();
+  const selected = { ...actor, parentId: "missing-parent" };
+  const update = vi.fn<NonNullable<StudioUnifiedStageHostLike["updateCustomModelPose"]>>();
+  const notice = vi.fn();
+  const host = {
+    selectedIds: new Set([selected.id]), selectedCustomModel: selected, customModels: [selected],
+    selectedModelCacheEntry: { root, record: { id: selected.modelId, byteSize: 1, contentHash: "sha256:" + "b".repeat(64) } },
+    selectedModelJoints: joints, genericModelClassifications: new Map([[selected.modelId, "character"]]),
+    updateCustomModelPose: update,
+  } satisfies StudioUnifiedStageHostLike;
+  render(<StudioUnifiedStageRigAndCroquisSection h={host} busy={false} onNotice={notice} />);
+  const slider = screen.getByRole("slider", { name: /골반 낮추기/ });
+  fireEvent.change(slider, { target: { value: "18" } });
+  expect(update).not.toHaveBeenCalled();
+  expect(notice).toHaveBeenCalledWith(expect.stringContaining("실제 다리 길이"));
+  expect((slider as HTMLInputElement).value).toBe("0");
+});

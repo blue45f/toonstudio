@@ -172,7 +172,7 @@ function solveTwoSegmentLegBendDeg(
   targetReachM: number,
 ): { readonly hipFlexDeg: number; readonly kneeFlexDeg: number; readonly ankleFlexDeg: number } {
   const maxReach = (thighM + calfM) * 0.998;
-  const minReach = Math.max(0.18, Math.abs(thighM - calfM) + 0.08);
+  const minReach = Math.min(maxReach, Math.max(0.18, Math.abs(thighM - calfM) + 0.08));
   const d = clamp(targetReachM, minReach, maxReach);
 
   const cosHip = clamp((thighM * thighM + d * d - calfM * calfM) / (2 * thighM * d), -1, 1);
@@ -197,8 +197,11 @@ export function solveFootPinnedPelvisIkPose(
   joints: readonly StageJointDescriptorLike[],
   input: FootPinnedIkInput,
 ): FootPinnedIkResult {
-  const thighM = clamp(input.thighLengthM ?? 0.43, 0.25, 0.65);
-  const calfM = clamp(input.calfLengthM ?? 0.43, 0.25, 0.65);
+  // The live editor measures a real normalized rig before calling this solver. Do not
+  // silently replace measured short or long segments with the former generic limits.
+  const length = (value: number | undefined) => value !== undefined && Number.isFinite(value) && value > 1e-6 ? value : 0.43;
+  const thighM = length(input.thighLengthM);
+  const calfM = length(input.calfLengthM);
   const restLegM = thighM + calfM;
 
   const dropM = clamp(input.pelvisDropMeters, 0, 0.55);
