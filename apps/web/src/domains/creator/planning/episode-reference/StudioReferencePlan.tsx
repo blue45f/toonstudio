@@ -11,12 +11,14 @@ import { referenceButton, referenceField } from "./reference-styles";
 import { referenceTurn } from "./reference-turn";
 import { StudioReferenceEvidence } from "./StudioReferenceEvidence";
 import { StudioScriptComparison } from "./StudioScriptComparison";
+import { readReferenceRhythm, rhythmChoices } from "./reference-rhythm";
+import { StudioReferenceRhythm } from "./StudioReferenceRhythm";
 
 export interface ReferenceDestination {
   readonly start: number;
   readonly count: number;
   readonly reserved: ReadonlySet<number>;
-  readonly manual: boolean;
+  readonly defaultPanels?: number;
   readonly problem: string;
   readonly settingsProblem: string;
   readonly written: readonly number[];
@@ -26,9 +28,10 @@ export interface ReferenceDestination {
   readonly onSuggest?: (idea: string) => void;
 }
 
-export function StudioReferencePlan({ episodes, start, count, reserved, manual, problem, settingsProblem, direction, written, ko, onPreview, onSuggest }:
+export function StudioReferencePlan({ episodes, start, count, reserved, defaultPanels, problem, settingsProblem, direction, written, ko, onPreview, onSuggest }:
   ReferenceDestination & { readonly episodes: readonly ReferenceEpisode[] }) {
   const t = useBilingual("StudioEpisodeSequence");
+  const manual = defaultPanels !== undefined;
   const [values, setValues] = useState(() => episodes.map(item => item.count ? String(item.count) : ""));
   const [confirmed, setConfirmed] = useState(false);
   const changeCount = (i: number, value: string) => {
@@ -51,6 +54,19 @@ export function StudioReferencePlan({ episodes, start, count, reserved, manual, 
   const valid = values.map(value => Number.isSafeInteger(Number(value)) && Number(value) > 0 && Number(value) <= MAX_STORY_PANELS);
   const validBudget = Number.isSafeInteger(Number(budget)) && Number(budget) >= free && Number(budget) <= max;
   const targets = referenceTargets(values.map(Number), count, reserved, method, Number(budget));
+  const profiles = useMemo(() => episodes.map(readReferenceRhythm), [episodes]);
+  const counts = manual ? Array.from({ length: count }, (_, i) => reserved.has(i) ? 0 : defaultPanels) : targets ?? [];
+  const choices = rhythmChoices(profiles, counts);
+  const signature = [start, ko, ...counts].join("/");
+  const [staging, setStaging] = useState<{
+    readonly signature: string; readonly profiles: typeof profiles; readonly marks: NonNullable<ReferenceSelection["rhythm"]>;
+  } | null>(null);
+  // 분량이나 원고가 바뀌면 전에 고른 지문을 다른 화에 옮기지 않는다.
+  const current = staging?.signature === signature && staging.profiles === profiles ? staging : null;
+  if (staging && !current) setStaging(null);
+  const rhythm = current?.marks;
+  const chooseRhythm = <StudioReferenceRhythm choices={choices} start={start} ko={ko} marks={rhythm ?? []}
+    onChange={marks => setStaging(marks.some(Boolean) ? { signature, profiles, marks } : null)} />;
   const sameCount = targets?.find(n => n > 0);
   const repeat = method === "cycle" ? values.map(Number) : method === "median" && sameCount ? [sameCount] : undefined;
   const last = episodes.at(-1);
@@ -98,9 +114,11 @@ export function StudioReferencePlan({ episodes, start, count, reserved, manual, 
     </div>}
     {manual ? <><p role="status">{t("직접 정한 한 화 기본 컷 수를 유지해요. 분석한 분량을 쓰려면 기본 컷 수를 비워 주세요.",
       "Keeping your default panel count. Clear it to use the reference counts.")}</p>
-      {selected && <button type="button" className={referenceButton} disabled={Boolean(blocked)}
-        onClick={() => onPreview({ motif: selected.word })}>
-        {t(`이 소재로 ${count}편 미리보기`, `Preview ${count} episodes with this motif`)}
+      {chooseRhythm}
+      {(selected || rhythm) && <button type="button" className={referenceButton} disabled={Boolean(blocked)}
+        onClick={() => onPreview({ motif: selected?.word, rhythm })}>
+        {selected ? t(`이 소재로 ${count}편 미리보기`, `Preview ${count} episodes with this motif`)
+          : t(`연출 지문으로 ${count}편 미리보기`, `Preview ${count} episodes with staging`)}
       </button>}
     </>
       : !count || !free ? <p>{count
@@ -133,10 +151,11 @@ export function StudioReferencePlan({ episodes, start, count, reserved, manual, 
                 : t(`${start + i}화 기획 유지`, `Ep. ${start + i} · Keep plan`)}</li>)}
             </ol>
           </div>}
+          {chooseRhythm}
           {blocked && <p>{blocked}</p>}
           <button type="button" className={buttonClass({ className: "min-h-11 h-auto whitespace-normal py-2" })}
             disabled={!targets || Boolean(blocked) || (needsCheck && !confirmed)}
-            onClick={() => { if (targets && !blocked && (!needsCheck || confirmed)) onPreview({ targets, repeat, motif: selected?.word }); }}>
+            onClick={() => { if (targets && !blocked && (!needsCheck || confirmed)) onPreview({ targets, repeat, motif: selected?.word, rhythm }); }}>
             {selected ? t(`이 소재와 분량으로 ${count}편 미리보기`, `Preview ${count} episodes with this motif and pace`)
               : t(`이 분량으로 ${count}편 미리보기`, `Preview ${count} episodes at this pace`)}
           </button>

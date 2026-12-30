@@ -82,6 +82,115 @@ afterEach(() => {
 });
 
 describe("분석한 회차에서 편집 가능한 대본으로", () => {
+  it("세 화에서 고른 지문은 그 화에만 남기고 다섯 화로 늘려 고정한 분량과 함께 저장한다", async () => {
+    await paste("1컷 민아: 일어났어?\n2컷 연우: 벌써 아침이야?\n3컷 햇빛이 비친다.");
+    await reportReady(1);
+    fill("1번째 원고 참고할 컷 수", "10");
+    fireEvent.click(screen.getByText(/원고 호흡을 연출 지문으로/u));
+    fill("9화 연출 지문", "exchange");
+    click("이 분량으로 3편 미리보기");
+    const line = "대답이 나오기 전에 살짝 움직이는 눈썹을 짧게 잡는다.";
+    const script = field("회차별 대본").value;
+    expect(script).toContain(line);
+    fill("11화 목표 컷 수", "14");
+    fireEvent.click(screen.getByText(/편수 조절/u));
+    fill("전체 편수", "5");
+    click("편수 적용");
+    click("총 컷 수로 나누기");
+    expect(field("11화 컷 수 고정").checked).toBe(true);
+    fill("5편 총 컷 수", "60");
+    fireEvent.click(field("지금 분량 비율 유지"));
+    click("바뀔 컷 수 확인");
+    click("목차에 반영");
+    expect(field("회차별 대본").value).toBe(script);
+    expect(create).not.toHaveBeenCalled();
+    click("대본 5편 추가");
+    const drafts = create.mock.calls[0]?.[0];
+    expect(drafts?.map(draft => draft.targetCutCount)).toEqual([12, 12, 14, 11, 11]);
+    expect(drafts?.filter(draft => draft.body.includes(line)).map(draft => draft.episodeNumber)).toEqual([9]);
+    expect(JSON.stringify(drafts)).not.toMatch(/벌써 아침이야|민아:|햇빛이 비친다/u);
+  });
+
+  it("작가가 고른 한 화의 지문만 추가하고 저장 실패 뒤에도 지문 수정과 앞뒤 화를 보존한다", async () => {
+    await paste("1컷 가로등이 켜진다.\n2컷 유리창에 비친다.\n3컷 빗물이 한 줄 흐른다.");
+    await reportReady(1);
+    fill("회차별 사건", "내가 쓴 첫 사건\n직접 적은 두 번째 사건");
+    fill("마지막 화의 끝 장면", "누군가 손을 든다.");
+    const summary = screen.getByText(/원고 호흡을 연출 지문으로/u);
+    fireEvent.click(summary);
+    expect(field("10화 연출 지문").value).toBe("");
+    click("3편에 추천 지문 선택");
+    expect(field("9화 연출 지문").value).toBe("silent");
+    click("지문 선택 해제");
+    fill("10화 연출 지문", "silent");
+    expect(summary.textContent).toContain("1편 선택");
+    const line = "손에 들어간 힘이 풀린다. 이 순간에는 글자를 넣지 않는다.";
+    expect(screen.getByText(line)).toBeTruthy();
+    click("이 분량으로 3편 미리보기");
+    click("10화 편집");
+    const body = field("회차별 대본").value;
+    expect(body).toContain(line);
+    expect(body).toContain("직접 적은 두 번째 사건");
+    fill("회차별 대본", body.replace(line, "내가 고쳐 쓴 표정."));
+    create.mockReturnValueOnce(false);
+    click("대본 3편 추가");
+    expect(field("회차별 대본").value).toContain("내가 고쳐 쓴 표정.");
+    click("대본 3편 추가");
+    const saved = create.mock.calls[1]?.[0];
+    expect(saved?.[0]?.body).toContain("내가 쓴 첫 사건");
+    expect(saved?.[1]?.body).toContain("내가 고쳐 쓴 표정.");
+    expect(saved?.[2]?.body.endsWith("누군가 손을 든다.")).toBe(true);
+    expect(saved?.map(item => item.targetCutCount)).toEqual([3, 3, 3]);
+    expect(JSON.stringify(saved)).not.toMatch(/가로등|유리창에|빗물이|말풍선 없이|내딛다|variation|rhythm/u);
+  });
+
+  it("기본 컷 수를 줄이거나 원고를 다시 읽으면 선택을 버리고 확인한 지문만 쓴다", async () => {
+    await paste("5컷 주연: 누구야?\n6컷 주연: 비켜!\n7컷 불이 꺼진다.");
+    await reportReady(1);
+    fill("한 화 기본 컷 수", "9");
+    const openRhythm = () => fireEvent.click(screen.getByText(/원고 호흡을 연출 지문으로/u));
+    openRhythm();
+    fill("9화 연출 지문", "exchange");
+    expect(button("연출 지문으로 3편 미리보기").disabled).toBe(false);
+    fill("한 화 기본 컷 수", "2");
+    expect(screen.queryByText(/원고 호흡을 연출 지문으로/u)).toBeNull();
+    fill("한 화 기본 컷 수", "9");
+    openRhythm();
+    expect(field("9화 연출 지문").value).toBe("");
+    fill("9화 연출 지문", "exchange");
+    fill("분석할 대본", "1컷 하늘\n2컷 바다\n3컷 숲");
+    click("원고 분석하기");
+    await reportReady(1);
+    openRhythm();
+    expect(field("9화 연출 지문").value).toBe("");
+    fill("9화 연출 지문", "silent");
+    click("연출 지문으로 3편 미리보기");
+    click("대본 3편 추가");
+    const saved = create.mock.calls[0]?.[0];
+    expect(saved?.[0]?.body).toContain("말풍선 없이 두 눈이 천천히 커지는 모습을 잡는다.");
+    expect(saved?.map(item => item.targetCutCount)).toEqual([9, 9, 9]);
+    expect(saved?.[0]?.body).not.toContain("주연: 누구야?");
+  });
+
+  it("세로 여백이 긴 곳을 따라 선택한 마지막 장면에만 지문을 제안한다", async () => {
+    const layout = page(3);
+    device.detect.mockResolvedValue({ ...layout, panels: layout.panels.map((panel, i) => ({ ...panel, y: [0, 105, 260][i] })) });
+    await open();
+    click("웹툰 이미지");
+    pick(first);
+    fireEvent.click(rights());
+    click("원고 분석하기");
+    await reportReady(1);
+    fireEvent.click(screen.getByText(/원고 호흡을 연출 지문으로/u));
+    expect(screen.getAllByText(/3컷 앞 여백 60px · 다른 여백 중앙값 10px/u)).toHaveLength(3);
+    fill("9화 연출 지문", "pause");
+    click("이 분량으로 3편 미리보기");
+    const body = field("회차별 대본").value;
+    expect(body).toMatch(/장면 3 — 마지막 순간\n시선이 멎은 자리에서 한 박자 더 비우고 다음 표정을 보여 준다\.\n.+/u);
+    expect(body).not.toMatch(/60px|2\.png/u);
+    expect(device.ocr).not.toHaveBeenCalled();
+  });
+
   it("반복 소재의 근거를 확인하고 빈 회차에만 제안한 사건을 반영한다", async () => {
     await paste("1화\n컷 5 비가 온다.\n컷 6 나침반이 놓여 있다.\n2화\n컷 1 민아: 나침반을 잘 봐.\n컷 2 물결이 일렁인다.");
     await reportReady(2);

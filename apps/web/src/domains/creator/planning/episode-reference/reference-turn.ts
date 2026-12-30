@@ -14,12 +14,12 @@ const turns: Record<CliffhangerKind, [string, string]> = {
 export function referenceTurn(episode: ReferenceEpisode) {
   const ending = episode.script?.ending;
   if (ending) return { cue: "ending", text: turns[ending] } as const;
-  if (!episode.pages?.length || !episode.count) return;
+  if (!episode.pages?.length || !episode.count || episode.check) return;
   const text = panelPeak(episode.panels, "characters");
   if (text) return {
     cue: "speech",
-    text: ["긴 설명을 다 듣고도 고개를 젓는다. 손가락으로 사진 한쪽을 짚는다.",
-      "After the long explanation, they shake their head and point to one corner of a photo."],
+    text: ["대답 대신 사진 한쪽을 손끝으로 짚는다. 접힌 모서리 아래에 숫자가 보인다.",
+      "Instead of answering, they point to the corner of a photo. A number peeks out from under the fold."],
   } as const;
   const gap = panelPeak(episode.panels, "gap");
   if (!gap) return;

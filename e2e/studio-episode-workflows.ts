@@ -129,12 +129,21 @@ export async function checkReferenceSequence(page: Page, info: TestInfo) {
   await expect(analysis.getByText("새 대본 합계 24컷")).toBeVisible();
   await preview.evaluate(el => el.scrollIntoView({ block: "center" }));
   await checkPage(page, info, "분석한 분량으로 세 화 배분", surface);
+  await analysis.locator("summary", { hasText: "원고 호흡을 연출 지문으로" }).click();
+  const staging = analysis.getByRole("list", { name: "회차별 연출 지문" });
+  await staging.getByRole("combobox", { name: "2화 연출 지문" }).selectOption("silent");
+  const line = "말풍선 없이 두 눈이 천천히 커지는 모습을 잡는다.";
+  await expect(staging.getByText(line)).toBeVisible();
+  await expect(staging.getByRole("combobox", { name: "4화 연출 지문" })).toHaveValue("");
+  await staging.evaluate(el => el.scrollIntoView({ block: "center" }));
+  await checkPage(page, info, "원고에서 연출 지문 고르기", surface);
   await preview.click();
   await expect(planner.getByText("3편 · 총 24컷")).toBeVisible();
   await planner.getByRole("button", { name: "초안 3개 모아 보기" }).click();
   const all = await planner.getByRole("textbox", { name: "모아 둔 초안" }).inputValue();
   expect(all).not.toMatch(/외부화자|그림자가 달린다|나침반에 빗방울이/u);
   for (const idea of ideas) expect(all).toContain(idea);
+  expect(all.split(line)).toHaveLength(2);
   expect(all).toContain("먼저 손을 든다.");
   await planner.getByRole("button", { name: "대본 3편 추가" }).click();
   await expect(editor.getByRole("button", { name: "3편 · 24컷을 계획에 추가" })).toBeVisible();
@@ -143,6 +152,7 @@ export async function checkReferenceSequence(page: Page, info: TestInfo) {
   await expect(script).toHaveValue(original);
   await editor.getByRole("button", { name: /^2화 · /u }).click();
   await expect(script).toHaveValue(/먼저 손을 든다/u);
+  expect(await script.inputValue()).toContain(line);
 }
 
 export async function checkScriptPicker(page: Page, info: TestInfo) {

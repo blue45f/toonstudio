@@ -9,7 +9,7 @@ const cut = /^(?:\[\s*)?(?:(?:컷|CUT|PANEL)\s*#?(\d{1,4})|(\d{1,4})\s*컷)(?=$|
 const scene = /^(?:\[\s*)?(?:장면|씬|S#|SCENE)\s*\d{1,4}(?=$|[\]\s:：.\-–—])/iu;
 
 function scriptMetrics(episode: EpisodeSource, onDialogue?: (panel: number, text: string) => void): ReferenceEpisode {
-  const panels: { number: number; dialogue: number; characters: number; cues: string[] }[] = [];
+  const panels: { number: number; dialogue: number; characters: number; cues: string[]; written: boolean }[] = [];
   const indexByLine: number[] = [];
   let numberingIssue = false;
   let scenes = 0;
@@ -20,7 +20,7 @@ function scriptMetrics(episode: EpisodeSource, onDialogue?: (panel: number, text
       const number = Number(marker[1] ?? marker[2]);
       const last = panels.at(-1);
       if (!number || (last && last.number + 1 !== number)) numberingIssue = true;
-      panels.push({ number, dialogue: 0, characters: 0, cues: [] });
+      panels.push({ number, dialogue: 0, characters: 0, cues: [], written: false });
     }
     indexByLine.push(panels.length - 1);
     if (scene.test(line)) {
@@ -36,6 +36,7 @@ function scriptMetrics(episode: EpisodeSource, onDialogue?: (panel: number, text
   for (const line of lines) {
     if (line.kind === "blank" || line.kind === "header") continue;
     const panel = panels[indexByLine[line.lineIndex] ?? -1];
+    if (panel && line.text.trim()) panel.written = true;
     for (const cue of readSubplotCues(line.text)) {
       if (!panel) unnumberedCues.add(cue);
       else if (!panel.cues.includes(cue)) panel.cues.push(cue);
