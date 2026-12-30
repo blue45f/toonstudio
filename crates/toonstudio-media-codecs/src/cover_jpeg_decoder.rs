@@ -3,7 +3,7 @@
 
 use std::collections::HashSet;
 
-use super::cover_png_codec::{RgbaImage, MAX_COVER_DIMENSION, MAX_COVER_PIXELS};
+use crate::cover_png_codec::{RgbaImage, MAX_COVER_DIMENSION, MAX_COVER_PIXELS};
 
 const MAX_JPEG_SEGMENTS: usize = 4_096;
 

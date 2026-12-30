@@ -15,6 +15,7 @@ COPY crates/toonstudio-core-api/Cargo.toml /build/crates/toonstudio-core-api/Car
 COPY crates/toonstudio-core-api/Cargo.lock /build/crates/toonstudio-core-api/Cargo.lock
 COPY crates/toonstudio-crypto-tls/Cargo.toml /build/crates/toonstudio-crypto-tls/Cargo.toml
 COPY crates/toonstudio-db-ops/Cargo.toml /build/crates/toonstudio-db-ops/Cargo.toml
+COPY crates/toonstudio-media-codecs/Cargo.toml /build/crates/toonstudio-media-codecs/Cargo.toml
 COPY crates/toonstudio-outbound-http/Cargo.toml /build/crates/toonstudio-outbound-http/Cargo.toml
 COPY crates/toonstudio-rust-db/Cargo.toml /build/crates/toonstudio-rust-db/Cargo.toml
 COPY crates/toonstudio-yjs-wire/Cargo.toml /build/crates/toonstudio-yjs-wire/Cargo.toml
@@ -31,6 +32,7 @@ RUN --mount=type=cache,id=core-api-cargo-reg,target=/usr/local/cargo/registry \
       toonstudio-core-api \
       toonstudio-crypto-tls \
       toonstudio-db-ops \
+      toonstudio-media-codecs \
       toonstudio-outbound-http \
       toonstudio-rust-db \
       toonstudio-yjs-wire \
@@ -60,6 +62,7 @@ RUN --mount=type=cache,id=core-api-cargo-reg,target=/usr/local/cargo/registry \
       /build/target/release/.fingerprint/toonstudio-core-api-* \
       /build/target/release/.fingerprint/toonstudio-crypto-tls-* \
       /build/target/release/.fingerprint/toonstudio-db-ops-* \
+      /build/target/release/.fingerprint/toonstudio-media-codecs-* \
       /build/target/release/.fingerprint/toonstudio-outbound-http-* \
       /build/target/release/.fingerprint/toonstudio-rust-db-* \
       /build/target/release/.fingerprint/toonstudio-yjs-wire-* \
@@ -72,6 +75,7 @@ RUN --mount=type=cache,id=core-api-cargo-reg,target=/usr/local/cargo/registry \
       /build/target/release/deps/*toonstudio_core_api* \
       /build/target/release/deps/*toonstudio_crypto_tls* \
       /build/target/release/deps/*toonstudio_db_ops* \
+      /build/target/release/deps/*toonstudio_media_codecs* \
       /build/target/release/deps/*toonstudio_outbound_http* \
       /build/target/release/deps/*toonstudio_rust_db* \
       /build/target/release/deps/*toonstudio_yjs_wire* \

@@ -1,11 +1,8 @@
 #![forbid(unsafe_code)]
 //! 순수 안전 Rust PNG 디코더(엄격 청크/CRC/APNG 차단)·이중선형 리사이저·8비트 RGBA PNG 인코더.
 
-use toonstudio_rust_db::checksum_crypto::crc32_ieee;
-
-use crate::gzip_inflate::inflate_gzip;
-
-use super::gzip_response::deflate_fixed_huffman;
+use crate::gzip_deflate::deflate_fixed_huffman;
+use crate::gzip_inflate::{crc32_ieee, inflate_gzip};
 
 pub const PNG_SIGNATURE: [u8; 8] = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 pub const MAX_COVER_DIMENSION: u32 = 4_096;

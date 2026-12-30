@@ -1,8 +1,7 @@
 #![forbid(unsafe_code)]
 //! `GET | HEAD /api/cover` SSRF-안전 표지 이미지 프록시 + 순수 Rust 네이티브 변환·최적화 핸들러.
 
-pub mod jpeg;
-pub mod transcode;
+pub use toonstudio_media_codecs::{catalog_jpeg as jpeg, catalog_transcode as transcode};
 
 use super::catalog_stateless::{split_https_allowlisted, text_res, COVER_ORIGINS};
 use crate::config::ServerConfig;
