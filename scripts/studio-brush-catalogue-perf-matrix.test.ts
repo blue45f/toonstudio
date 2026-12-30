@@ -195,12 +195,12 @@ describe("reduceStudioBrushCrayonFamilyGrowth", () => {
     expect(unpaired).toBeGreaterThan(STUDIO_BRUSH_CRAYON_FAMILY_MAX_GROWTH);
 
     const verdict = reduceStudioBrushCrayonFamilyGrowth(CI_PAIRS);
-    expect(verdict.growth).toBeCloseTo(107.8 / 24.4, 10);
+    expect(verdict.growth).toBeCloseTo(109.5 / 22.1, 10);
     expect(verdict.growth).toBeLessThanOrEqual(STUDIO_BRUSH_CRAYON_FAMILY_MAX_GROWTH);
     // The legs it reports are the two that actually produced the verdict, so the printed
     // diagnostic is one coherent observation rather than a pair assembled after the fact.
-    expect(verdict.shortElapsedMs).toBe(24.4);
-    expect(verdict.longElapsedMs).toBe(107.8);
+    expect(verdict.shortElapsedMs).toBe(22.1);
+    expect(verdict.longElapsedMs).toBe(109.5);
   });
 
   it("still convicts a genuinely superlinear plan, which fails on every pass", () => {
@@ -226,11 +226,23 @@ describe("reduceStudioBrushCrayonFamilyGrowth", () => {
     expect(reduceStudioBrushCrayonFamilyGrowth(contended).growth).toBeCloseTo(4.4, 10);
   });
 
+  it("rejects a stalled short leg's apparent pass when repeated paired passes exceed the growth bound", () => {
+    const pairs = [
+      ...Array.from({ length: 4 }, () => ({ shortElapsedMs: 20, longElapsedMs: 180 })),
+      { shortElapsedMs: 25, longElapsedMs: 180 },
+    ];
+    const verdict = reduceStudioBrushCrayonFamilyGrowth(pairs);
+    expect(verdict.growthPasses[0]).toBeCloseTo(7.2, 10);
+    expect(verdict.growth).toBe(9);
+    expect(verdict.growth).toBeGreaterThan(STUDIO_BRUSH_CRAYON_FAMILY_MAX_GROWTH);
+  });
+
   it("reports every pass's ratio cheapest-first so a row near the bound is visible", () => {
     const { growthPasses, growth } = reduceStudioBrushCrayonFamilyGrowth(CI_PAIRS);
     expect(growthPasses).toHaveLength(CI_PAIRS.length);
     expect([...growthPasses]).toEqual([...growthPasses].sort((a, b) => a - b));
-    expect(growthPasses[0]).toBeCloseTo(growth, 10);
+    expect(growthPasses).toContain(growth);
+    expect(growthPasses[0]).toBeLessThan(growth);
     // Pass 2's own ratio is the one that looks alarming, and it is printed rather than hidden
     // behind the winner: 112.0 / 13.2 is the reading a real regression would make permanent.
     expect(growthPasses[growthPasses.length - 1]).toBeCloseTo(112.0 / 13.2, 10);
