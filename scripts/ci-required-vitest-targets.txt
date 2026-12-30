@@ -1799,6 +1799,7 @@ apps/web/src/domains/creator/vrm/studio-vrm-chair-balance.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-character-library-language.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-character-quality-closure.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-document-round-trip.integration.test.tsx
+apps/web/src/domains/creator/vrm/studio-vrm-dress-trim.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-export-hair-rest.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-face-i18n.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-garment-detail-geometry.test.ts
@@ -1825,6 +1826,7 @@ apps/web/src/domains/creator/vrm/studio-vrm-notice-i18n.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-pencil.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-photo-pose-apply.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-pinned-pose.integration.test.tsx
+apps/web/src/domains/creator/vrm/studio-vrm-pleated-waist.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-png-worker-client.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-png.worker.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-pose-bake.test.ts

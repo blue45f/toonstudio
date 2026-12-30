@@ -10,6 +10,7 @@ import { repairStudioVrmBlazerSurface } from "./studio-vrm-blazer-surface";
 import { prepareStudioVrmShoulderSurface } from "./studio-vrm-shoulder-surface";
 import { prepareStudioVrmCoatHem } from "./studio-vrm-coat-hem";
 import { prepareStudioVrmDressTrim } from "./studio-vrm-dress-trim";
+import { prepareStudioVrmPleatedWaist } from "./studio-vrm-pleated-waist";
 import { prepareStudioVrmUnderSkirt } from "./studio-vrm-under-skirt";
 import { prepareStudioVrmGarmentSides } from "./studio-vrm-garment-sides";
 import { prepareStudioVrmBootContact } from "./studio-vrm-boot-contact";
@@ -126,6 +127,7 @@ export function prepareStudioVrmPortraitSurface(
   prepareStudioVrmWristSurface(root, source);
   prepareStudioVrmCoatHem(root, source);
   prepareStudioVrmDressTrim(root, source);
+  prepareStudioVrmPleatedWaist(root, source);
   prepareStudioVrmUnderSkirt(root, source);
   prepareStudioVrmGarmentSides(root, source);
   prepareStudioVrmBootContact(root, source);
