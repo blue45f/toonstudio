@@ -186,6 +186,15 @@ const StudioBubbleStylePresetPanel = lazyRetry(
   () => import("./lettering/StudioBubbleStylePresetPanel").then((mod) => ({ default: mod.StudioBubbleStylePresetPanel })),
   "StudioBubbleStylePresetPanel"
 );
+// The bubble disclosure mounts these leaves on demand, keeping the body root-free.
+const StudioBubblePresetEditorPanel = lazyRetry(
+  () => import("./lettering/StudioBubblePresetEditorPanel").then((mod) => ({ default: mod.StudioBubblePresetEditorPanel })),
+  "StudioBubblePresetEditorPanel"
+);
+const StudioSmartBubbleCharacterPanel = lazyRetry(
+  () => import("./lettering/StudioSmartBubbleCharacterPanel").then((mod) => ({ default: mod.StudioSmartBubbleCharacterPanel })),
+  "StudioSmartBubbleCharacterPanel"
+);
 const StudioBubbleAutoShrinkPanel = lazyRetry(
   () => import("./lettering/StudioBubbleAutoShrinkPanel").then((mod) => ({ default: mod.StudioBubbleAutoShrinkPanel })),
   "StudioBubbleAutoShrinkPanel"
@@ -830,6 +839,8 @@ export {
   StudioProceduralArtisticBrushController,
   StudioBubbleAnchorPanel,
   StudioBubbleAutoShrinkPanel,
+  StudioBubblePresetEditorPanel,
+  StudioSmartBubbleCharacterPanel,
   StudioBubbleShapeOverlay,
   StudioBubbleStylePresetPanel,
   StudioBubbleTailControls,
