@@ -1,4 +1,4 @@
-import { Raycaster, Vector2, type Camera, type Intersection, type Object3D, type Scene } from "three";
+import { OrthographicCamera, Raycaster, Vector2, type Camera, type Intersection, type Object3D, type Scene } from "three";
 
 import { STUDIO_BG3D_INFERENCE_RAYCAST_IGNORE_KEY } from "./studio-bg3d-inference-pointer";
 
@@ -46,6 +46,14 @@ export function pickStudioBg3dEntityInSharedScene(
   }
   scratchPointer.set(ndcX, ndcY);
   scratchRaycaster.setFromCamera(scratchPointer, camera);
+  scratchRaycaster.near = 0;
+  scratchRaycaster.far = Infinity;
+  if (camera instanceof OrthographicCamera) {
+    // Three places an orthographic ray origin on the camera plane, not the near plane.
+    // Quad cameras use a negative near clip, so move to the visible volume's front.
+    scratchRaycaster.ray.origin.addScaledVector(scratchRaycaster.ray.direction, camera.near);
+    scratchRaycaster.far = Math.max(0, camera.far - camera.near);
+  }
   const hits = scratchRaycaster.intersectObjects(scene.children, true);
   for (const hit of hits) {
     const id = resolveStudioBg3dPickedEntityId(hit, scene);
