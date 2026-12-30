@@ -463,7 +463,7 @@ jobs:
             apps/api/src/modules apps/api/package.json apps/api/src/platform/database/migrations \
             packages/contracts deploy/core-api deploy/trust/supabase-prod-ca-2021.crt \
             package.json pnpm-lock.yaml scripts/replay-api-contract-diff.mjs \
-            scripts/verify-core-api-integration-inventory.mjs scripts/ci-core-api-rust-gate.test.mjs \
+            scripts/verify-core-api-integration-inventory.mjs scripts/core-api-rust-test-packages.mjs scripts/ci-core-api-rust-gate.test.mjs \
             scripts/ci-core-gate.test.mjs .github/workflows/ci.yml > "$changed_file_path"
           if test -s "$changed_file_path"; then
             printf 'required=true\n' >> "$GITHUB_OUTPUT"
@@ -583,7 +583,14 @@ jobs:
           unset DATABASE_URL TOONSTUDIO_RUST_DB_PATH
           cargo +1.97.0 test --locked --manifest-path crates/Cargo.toml -p toonstudio-core-api --test integration -- --list | tee "$RUNNER_TEMP/core-api-integration-list.txt"
           node scripts/verify-core-api-integration-inventory.mjs "$RUNNER_TEMP/core-api-integration-list.txt"
-          cargo +1.97.0 test --locked --manifest-path crates/Cargo.toml -p toonstudio-core-api --lib --test integration
+          cargo +1.97.0 metadata --locked --manifest-path crates/Cargo.toml --no-deps --format-version 1 > "$RUNNER_TEMP/core-api-cargo-metadata.json"
+          node scripts/core-api-rust-test-packages.mjs "$RUNNER_TEMP/core-api-cargo-metadata.json" > "$RUNNER_TEMP/core-api-rust-test-packages.txt"
+          package_args=()
+          while IFS= read -r package; do
+            package_args+=(-p "$package")
+          done < "$RUNNER_TEMP/core-api-rust-test-packages.txt"
+          test "${#package_args[@]}" -gt 0
+          cargo +1.97.0 test --locked --manifest-path crates/Cargo.toml "${package_args[@]}" --lib --test integration
       - name: Save Core API Cargo cache on main
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.core-api-rust-changes.outputs.required == 'true' && steps.core-api-cargo-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
