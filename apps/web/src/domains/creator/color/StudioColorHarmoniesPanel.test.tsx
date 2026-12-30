@@ -149,6 +149,25 @@ describe("StudioColorHarmoniesPanel", () => {
     expect(swatches().filter((radio) => radio.tabIndex === 0)).toHaveLength(1);
   });
 
+  it("keeps the focused duplicate black swatch checked after keyboard and pointer selection", () => {
+    render(<ControlledHarmony initial="#000000" />);
+    fireEvent.click(screen.getByRole("button", { name: "배색 기준 고정" }));
+    fireEvent.click(screen.getByRole("tab", { name: "3색 조화 (Triadic)" }));
+    const radios = swatches();
+    expect(radios).toHaveLength(3);
+    expect(radios.filter((radio) => radio.getAttribute("aria-checked") === "true")).toEqual([radios[0]]);
+    act(() => radios[0]!.focus());
+    fireEvent.keyDown(radios[0]!, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(radios[1]);
+    expect(radios.filter((radio) => radio.getAttribute("aria-checked") === "true")).toEqual([radios[1]]);
+    fireEvent.keyDown(radios[1]!, { key: "End" });
+    expect(document.activeElement).toBe(radios[2]);
+    expect(radios.filter((radio) => radio.getAttribute("aria-checked") === "true")).toEqual([radios[2]]);
+    fireEvent.click(radios[0]!);
+    expect(radios.filter((radio) => radio.getAttribute("aria-checked") === "true")).toEqual([radios[0]]);
+    expect(screen.getByLabelText("현재 그리기 색").textContent).toBe("#000000");
+  });
+
   it("clears palette feedback on mode/base changes and releases the save timer on unmount", () => {
     vi.useFakeTimers();
     const { unmount } = render(<ControlledHarmony />);
