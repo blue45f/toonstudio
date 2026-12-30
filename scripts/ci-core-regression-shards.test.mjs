@@ -21,6 +21,7 @@ import {
 import { resolveRequiredTargets } from "./run-core-vitest.mjs";
 import {
   buildStudioFoundationCommands,
+  MAX_JSDOM_FILES_PER_BATCH,
   classifyStudioFoundationFile,
   partitionStudioFoundationFiles,
   splitIntoBalancedBatches,
@@ -876,8 +877,9 @@ test("studio-foundation 분할 실행기는 jsdom과 순수 Node 테스트를 �
   assert.ok(nodeThreads);
   assert.ok(nodeThreads.argv.includes("--pool=threads"));
   assert.ok(nodeThreads.argv.includes("--maxWorkers=4"));
-  assert.equal(jsdomCommands.length, 2);
+  assert.ok(jsdomCommands.length >= 2);
   for (const jsdomCommand of jsdomCommands) {
+    assert.ok(jsdomCommand.argv.filter(arg => /\.(?:test|spec)\./u.test(arg)).length <= MAX_JSDOM_FILES_PER_BATCH);
     assert.ok(jsdomCommand.argv.includes("--pool=forks"));
     assert.ok(jsdomCommand.argv.includes("--maxWorkers=4"));
   }
@@ -970,6 +972,7 @@ test("모든 5개 CI 샤드가 node-threads와 jsdom/forks 풀로 분리되며 �
     assert.ok(jsdomCommands.length >= 1, `${name}: jsdom 배치 누락`);
     for (const jsdomCommand of jsdomCommands) {
       assert.ok(jsdomCommand.argv.includes("--pool=forks"), `${name}: jsdom은 --pool=forks 필요`);
+      assert.ok(jsdomCommand.argv.filter(arg => /\.(?:test|spec)\./u.test(arg)).length <= MAX_JSDOM_FILES_PER_BATCH, `${name}: jsdom batch size`);
       assert.ok(jsdomCommand.argv.includes("--maxWorkers=4"), `${name}: --maxWorkers=4 필요`);
     }
 
