@@ -192,18 +192,18 @@ pub(super) fn handle_delete_post_reply(
             .iter()
             .position(|r| r.id == reply_id && r.post_id == post_id)
         else {
-            return Ok(json!({ "deleted": false, "soft": false }));
+            return Ok(crate::http_types::json_deleted_soft_false());
         };
         let reply_owner = data.post_replies[reply_idx].user_id.clone();
         let Some(post) = data.posts.iter().find(|p| p.id == post_id).cloned() else {
-            return Ok(json!({ "deleted": false, "soft": false }));
+            return Ok(crate::http_types::json_deleted_soft_false());
         };
         let (cafe_id_opt, viewer_role) = if post.scope == "cafe" {
             let cafe = find_visible_cafe_by_slug(data, &post.target_id);
             let role =
                 cafe.and_then(|c| effective_viewer_role(data, &c.id, Some(&user_id), now_ms));
             if cafe.is_none_or(|c| c.visibility != "public" && role.is_none()) {
-                return Ok(json!({ "deleted": false, "soft": false }));
+                return Ok(crate::http_types::json_deleted_soft_false());
             }
             (cafe.map(|c| c.id.clone()), role)
         } else {
@@ -254,7 +254,7 @@ pub(super) fn handle_delete_post_reply(
                 user_id: &reply_owner,
                 source_ref: reply_id,
                 reason: "댓글 삭제 또는 운영 조치에 따른 활동 포인트 회수",
-                metadata: json!({}),
+                metadata: crate::http_types::json_empty_object(),
             },
             now_ms,
         );

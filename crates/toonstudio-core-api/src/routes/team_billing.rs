@@ -431,10 +431,7 @@ fn map_pg_rw_error(err: crate::pg_rw::PgRwError) -> ApiError {
                 ApiError::new(409, body)
             }
         },
-        PgRwError::RateLimited(m) => ApiError::new(
-            429,
-            json!({ "statusCode": 429, "error": "Too Many Requests", "message": m }),
-        ),
+        PgRwError::RateLimited(m) => ApiError::too_many_requests(m),
         PgRwError::Unavailable(msg) => {
             log_pg_rw_error("unavailable", &msg);
             unavailable()

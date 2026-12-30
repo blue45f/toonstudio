@@ -102,7 +102,7 @@ fn map_pg_rw_error(err: PgRwError) -> ApiError {
     let mapped = match err {
         PgRwError::Unauthorized(m) => ApiError::unauthorized(None, &m),
         PgRwError::Forbidden(m) if m == ADMIN_REQUIRED_MSG => {
-            ApiError::new(403, json!({ "error": m }))
+            ApiError::error_message(403, m)
         }
         PgRwError::Forbidden(m) => ApiError::forbidden(&m),
         PgRwError::NotFound(m) => ApiError::not_found(&m),
@@ -130,10 +130,7 @@ fn map_pg_rw_error(err: PgRwError) -> ApiError {
                 ApiError::new(409, body)
             }
         },
-        PgRwError::RateLimited(m) => ApiError::new(
-            429,
-            json!({ "statusCode": 429, "error": "Too Many Requests", "message": m }),
-        ),
+        PgRwError::RateLimited(m) => ApiError::too_many_requests(m),
         PgRwError::Unavailable(_) => {
             log_pg_rw_error("unavailable");
             database_unavailable_503(DOMAIN)

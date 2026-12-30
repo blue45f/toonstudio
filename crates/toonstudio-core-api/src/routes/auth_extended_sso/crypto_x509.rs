@@ -56,14 +56,7 @@ pub fn resolve_encryption_key() -> Option<[u8; 32]> {
 
 pub fn require_encryption_key() -> Result<[u8; 32], ApiError> {
     resolve_encryption_key().ok_or_else(|| {
-        ApiError::new(
-            503,
-            json!({
-                "statusCode": 503,
-                "error": "Service Unavailable",
-                "message": "조직 SSO 암호화 키(ORGANIZATION_SSO_ENCRYPTION_KEY)가 설정되지 않았어요.",
-            }),
-        )
+        ApiError::service_unavailable_message("조직 SSO 암호화 키(ORGANIZATION_SSO_ENCRYPTION_KEY)가 설정되지 않았어요.")
     })
 }
 

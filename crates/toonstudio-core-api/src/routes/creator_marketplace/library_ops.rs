@@ -267,7 +267,7 @@ pub fn handle_acquire(
             let item = d
                 .library_items
                 .get_mut(&eid)
-                .ok_or_else(|| ApiError::new(500, json!({ "error": "library item vanished" })))?;
+                .ok_or_else(|| ApiError::error_message(500, "library item vanished"))?;
             if item.archived_at_ms.is_some() {
                 item.archived_at_ms = None;
                 item.updated_at_ms = now_ms.max(item.updated_at_ms.saturating_add(1));
@@ -413,7 +413,7 @@ pub fn handle_confirm_studio_install(
             let item = d
                 .library_items
                 .get_mut(&eid)
-                .ok_or_else(|| ApiError::new(500, json!({ "error": "library item vanished" })))?;
+                .ok_or_else(|| ApiError::error_message(500, "library item vanished"))?;
             if item
                 .last_confirmed_release_ordinal
                 .is_some_and(|prev| release.release_ordinal <= prev)

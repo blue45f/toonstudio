@@ -4,7 +4,7 @@
 use std::collections::HashSet;
 use std::sync::Mutex;
 
-use serde_json::{json, Map, Value};
+use serde_json::{Map, Value};
 use url::Url;
 
 use crate::crypto::{format_iso8601_utc, parse_iso8601_ms};
@@ -35,10 +35,7 @@ pub const APPLICATION_STATUS: &[&str] = &[
 ];
 
 pub fn too_many(msg: &str) -> ApiError {
-    ApiError::new(
-        429,
-        json!({ "statusCode": 429, "error": "Too Many Requests", "message": msg }),
-    )
+    ApiError::too_many_requests(msg)
 }
 
 pub fn require_active_actor(state: &CoreState, ctx: &RequestContext) -> Result<Actor, ApiError> {

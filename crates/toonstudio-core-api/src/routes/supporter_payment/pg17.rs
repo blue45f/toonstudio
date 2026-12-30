@@ -138,7 +138,7 @@ fn map_pg_rw_error(err: PgRwError, cache_control: &str) -> ApiError {
     let mapped = match err {
         PgRwError::Unauthorized(m) => ApiError::unauthorized(None, &m),
         PgRwError::Forbidden(m) if m == ADMIN_REQUIRED_MSG => {
-            ApiError::new(403, json!({ "error": m }))
+            ApiError::error_message(403, m)
         }
         PgRwError::Forbidden(m) => ApiError::forbidden(&m),
         PgRwError::NotFound(m) => ApiError::not_found(&m),
@@ -161,10 +161,7 @@ fn map_pg_rw_error(err: PgRwError, cache_control: &str) -> ApiError {
                 ApiError::new(409, body)
             }
         },
-        PgRwError::RateLimited(m) => ApiError::new(
-            429,
-            json!({ "statusCode": 429, "error": "Too Many Requests", "message": m }),
-        ),
+        PgRwError::RateLimited(m) => ApiError::too_many_requests(m),
         PgRwError::Unavailable(_) => log_pg_rw_unavailable("unavailable"),
         PgRwError::InvalidConfig(_) => log_pg_rw_unavailable("invalid_config"),
     };
@@ -359,7 +356,7 @@ fn dispatch_public(
             })?;
             let input = parse_create_order_input(&parse_body(req, cc)?, mode)?;
             match pg_sp::create_order(pool, &input).map_err(map_err)? {
-                CreateOrderOutcome::SpamIgnored => Ok(json_with_cache(status, &json!({ "received": true }), cc)),
+                CreateOrderOutcome::SpamIgnored => Ok(json_with_cache(status, &crate::http_types::json_received(), cc)),
                 CreateOrderOutcome::Created(created) => {
                     #[derive(Serialize)]
                     #[serde(rename_all = "camelCase")]
@@ -421,7 +418,7 @@ fn dispatch_public(
                         .map_err(map_err)?;
                 }
             }
-            Ok(json_with_cache(status, &json!({ "received": true }), cc))
+            Ok(json_with_cache(status, &crate::http_types::json_received(), cc))
         }
         _ => Err(wrap_err(ApiError::not_found("후원 경로를 찾을 수 없어요."))),
     }

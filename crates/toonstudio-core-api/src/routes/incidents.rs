@@ -219,7 +219,7 @@ fn map_pg_rw_error(err: PgRwError) -> ApiError {
         PgRwError::NotFound(m) => ApiError::not_found(&m),
         PgRwError::BadRequest(m) => ApiError::bad_request(&m),
         PgRwError::Conflict { code, message, details } => ApiError::conflict(code.as_deref().unwrap_or("CONFLICT"), &message, details),
-        PgRwError::RateLimited(m) => ApiError::new(429, json!({"statusCode": 429, "error": "Too Many Requests", "message": m})),
+        PgRwError::RateLimited(m) => ApiError::too_many_requests(m),
         PgRwError::Unavailable(msg) => { log_pg_rw_error("unavailable", &msg); database_unavailable_503(INCIDENT_DOMAIN) }
         PgRwError::InvalidConfig(msg) => { log_pg_rw_error("invalid_config", &msg); database_unavailable_503(INCIDENT_DOMAIN) }
     };
@@ -260,7 +260,7 @@ impl Evaluation {
     fn probe(state: &CoreState) -> Self {
         let probe = health::probe(state, state.config.incidents.timeout);
         let err = probe.as_ref().err().copied();
-        let (ready, capabilities) = probe.unwrap_or_else(|_| (false, json!({})));
+        let (ready, capabilities) = probe.unwrap_or_else(|_| (false, crate::http_types::json_empty_object()));
         let list = |status: &str| {
             capabilities
                 .as_object()
@@ -377,7 +377,7 @@ impl Monitor {
             "status": self.status(),
             "summary": last.map_or("아직 점검하지 않았어요.", |e| &e.summary),
             "checkedAt": self.checks.last().map(|(t, _)| iso(*t)),
-            "capabilities": last.map_or_else(|| json!({}), |e| e.capabilities.clone()),
+            "capabilities": last.map_or_else(crate::http_types::json_empty_object, |e| e.capabilities.clone()),
             "uptime24h": self.uptime(now, 1),
             "uptime7d": self.uptime(now, 7),
             "openIncidents": open,

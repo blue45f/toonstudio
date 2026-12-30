@@ -82,7 +82,7 @@ fn map_storage_error(err: StorageError) -> ApiError {
         } => ApiError::conflict(&code, &message, details),
         StorageError::BadRequest(m) => ApiError::bad_request(&m),
         StorageError::Forbidden(m) => ApiError::forbidden(&m),
-        other => ApiError::new(500, json!({ "error": other.to_string() })),
+        other => ApiError::error_message(500, other.to_string()),
     };
     private_no_store_err(mapped)
 }

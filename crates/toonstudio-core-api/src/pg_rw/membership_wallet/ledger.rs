@@ -327,7 +327,7 @@ pub(crate) async fn release_expired_reservations_tx(
     tx: &Transaction<'_>, account_id: &str, user_id: &str, _now_iso: &str,
 ) -> Result<usize, PgRwError> {
     lock_wallet_scope_tx(tx, user_id, CREDIT_ASSET).await?;
-    let (rows, empty_meta, mut count) = (qry(tx, sql::LIST_EXPIRED_RESERVATION_IDS_SQL, &[&user_id]).await?, json!({}), 0_usize);
+    let (rows, empty_meta, mut count) = (qry(tx, sql::LIST_EXPIRED_RESERVATION_IDS_SQL, &[&user_id]).await?, crate::http_types::json_empty_object(), 0_usize);
     for row in &rows {
         let rid = cs(row, 0)?;
         let Some(locked) = qopt(tx, sql::LOCK_RESERVATION_BY_ID_SQL, &[&rid]).await? else { continue };

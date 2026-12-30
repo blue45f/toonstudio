@@ -212,7 +212,7 @@ fn handle_used(req: &HttpRequest) -> Result<(HttpResponse, String), ApiError> {
     if !matches!(mode, "today" | "saju" | "compatibility" | "zodiac") {
         return Err(ApiError::bad_request("지원하지 않는 운세 모드예요."));
     }
-    Ok((no_store_json(&json!({ "ok": true })), mode.to_owned()))
+    Ok((no_store_json(&crate::http_types::json_ok()), mode.to_owned()))
 }
 
 fn handle_tarot(state: &CoreState, req: &HttpRequest, now_ms: u64) -> Result<HttpResponse, ApiError> {

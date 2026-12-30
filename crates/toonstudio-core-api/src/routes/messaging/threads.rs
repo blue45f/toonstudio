@@ -88,7 +88,7 @@ pub(super) fn project_message(
         "senderId": msg.sender_id,
         "type": msg.msg_type,
         "body": if deleted { "삭제된 메시지예요." } else { msg.body.as_str() },
-        "metadata": if deleted { json!({}) } else { msg.metadata.clone() },
+        "metadata": if deleted { crate::http_types::json_empty_object() } else { msg.metadata.clone() },
         "createdAt": format_iso8601_utc(msg.created_at_ms),
         "deletedAt": msg.deleted_at_ms.map(format_iso8601_utc),
         "mine": mine,

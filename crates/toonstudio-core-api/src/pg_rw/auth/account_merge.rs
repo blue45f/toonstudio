@@ -331,7 +331,7 @@ fn decode_user_row(row: &tokio_postgres::Row) -> Result<MergeUserRow, PgRwError>
     let ctx = "auth.account_merge.decode_user";
     let creator_role_profile = match row.try_get::<_, Option<Value>>(6).map_err(|e| map_pg_unavailable(ctx, e))? {
         Some(v) if !v.is_null() => v,
-        _ => json!({}),
+        _ => crate::http_types::json_empty_object(),
     };
     Ok(MergeUserRow {
         id: row.try_get(0).map_err(|e| map_pg_unavailable(ctx, e))?,

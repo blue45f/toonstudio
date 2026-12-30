@@ -400,7 +400,7 @@ pub fn delete_platform(pool: &PgRwPool, actor_id: &str, platform_id: &str) -> Re
             if client.query_opt(DELETE_PLATFORM_SQL, &[&pid]).await.map_err(map_pg_error)?.is_none() {
                 return Err(PgRwError::NotFound(PLATFORM_NOT_FOUND_MSG.into()));
             }
-            Ok(json!({ "deleted": true }))
+            Ok(crate::http_types::json_deleted(true))
         })
     })
 }

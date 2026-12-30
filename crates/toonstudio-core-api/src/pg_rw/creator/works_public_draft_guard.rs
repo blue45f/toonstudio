@@ -301,7 +301,7 @@ fn authoring_slice(doc: &Value) -> Value {
             "pagesList": obj.get("pagesList").cloned().unwrap_or(Value::Null),
             "master": obj.get("master").cloned().unwrap_or(Value::Null),
         }),
-        None => json!({}),
+        None => crate::http_types::json_empty_object(),
     }
 }
 
@@ -573,9 +573,9 @@ fn project_allowlisted_object(val: &Value, allowed: &[&str]) -> Option<Value> {
 
 /// `toPublicCreatorDoc` (`apps/api/src/server/creator-doc-visibility.ts:74`) 정본 이식.
 pub(crate) fn sanitize_release_doc(doc: &Value) -> Result<Value, PgRwError> {
-    if !doc.is_object() { return Ok(json!({})); }
+    if !doc.is_object() { return Ok(crate::http_types::json_empty_object()); }
     let projected = project_studio_public_draft_source(doc)?;
-    let Some(obj) = projected.as_object() else { return Ok(json!({})); };
+    let Some(obj) = projected.as_object() else { return Ok(crate::http_types::json_empty_object()); };
     let mut out = Map::new();
     if obj.contains_key("story") {
         if let Some(story) = obj.get("story").and_then(|v| project_allowlisted_object(v, &["version", "format", "title", "synopsis", "chapters", "episodes", "panels", "pages", "scenes", "language", "genre", "tags"])) { out.insert("story".into(), story); }

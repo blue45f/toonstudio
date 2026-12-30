@@ -535,7 +535,7 @@ pub fn stop_campaign(pool: &PgRwPool, actor: &str, post_id: &str, slot_id: &str)
         client.execute(STOP_CAMPAIGN_SQL, &[&slot_id]).await.map_err(map_pg_error)?;
         client.query(LOCK_SLOT_INVITATIONS_SQL, &[&slot_id, &post_id]).await.map_err(map_pg_error)?;
         client.execute(CANCEL_SLOT_INVITATIONS_SQL, &[&slot_id]).await.map_err(map_pg_error)?;
-        Ok(json!({ "ok": true }))
+        Ok(crate::http_types::json_ok())
     }))
 }
 
@@ -746,7 +746,7 @@ pub fn stop_automation(pool: &PgRwPool, actor: &str, post_id: &str, slot_id: &st
         client.execute(STOP_CAMPAIGN_IF_POST_SQL, &[&slot_id, &post_id]).await.map_err(map_pg_error)?;
         client.query(LOCK_SLOT_INVITATIONS_SQL, &[&slot_id, &post_id]).await.map_err(map_pg_error)?;
         client.execute(CANCEL_INVITATIONS_IF_POST_SQL, &[&slot_id, &post_id]).await.map_err(map_pg_error)?;
-        Ok(json!({ "ok": true }))
+        Ok(crate::http_types::json_ok())
     }))
 }
 

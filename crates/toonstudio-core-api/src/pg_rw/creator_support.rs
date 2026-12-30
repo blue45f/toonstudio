@@ -399,7 +399,7 @@ pub fn submit_offer(pool: &PgRwPool, actor_id: &str, application_id_value: &str,
     let (now_iso, cutoff_iso) = (format_iso8601_utc(now_ms), format_iso8601_utc(now_ms.saturating_sub(OFFER_RATE_WINDOW_MS)));
     pool.with_rw_tx(move |tx| Box::pin(async move {
         let uid = require_user(&SupportExec::Tx(tx), &actor).await?;
-        let OfferParseResult::Valid(input) = parsed else { return Ok(json!({ "received": true })); };
+        let OfferParseResult::Valid(input) = parsed else { return Ok(crate::http_types::json_received()); };
         if app_id.is_empty() || app_id.contains('\0') { return Err(PgRwError::NotFound(PROJECT_NOT_FOUND_MSG.into())); }
         let Some(project) = tx.query_opt(SELECT_APPROVED_PROJECT_OWNER_SQL, &[&app_id]).await.map_err(|e| map_pg_error(e, ErrorContext::OfferWrite))? else {
             return Err(PgRwError::NotFound(PROJECT_NOT_FOUND_MSG.into()));
@@ -414,7 +414,7 @@ pub fn submit_offer(pool: &PgRwPool, actor_id: &str, application_id_value: &str,
             INSERT_OFFER_SQL,
             &[&offer_id, &app_id, &uid, &input.offer_type, &input.message, &input.contact_email, &CONSENT_VERSION, &now_iso],
         ).await.map_err(|e| map_pg_error(e, ErrorContext::OfferWrite))?;
-        Ok(json!({ "received": true }))
+        Ok(crate::http_types::json_received())
     }))
 }
 

@@ -70,10 +70,7 @@ fn map_byok_pg_rw_error(err: PgRwError) -> ApiError {
             message,
             details,
         } => ApiError::conflict(code.as_deref().unwrap_or("conflict"), &message, details),
-        PgRwError::RateLimited(m) => ApiError::new(
-            429,
-            json!({ "statusCode": 429, "error": "Too Many Requests", "message": m }),
-        ),
+        PgRwError::RateLimited(m) => ApiError::too_many_requests(m),
         PgRwError::Unavailable(_) | PgRwError::InvalidConfig(_) => {
             database_unavailable_503(BYOK_CAPABILITY)
         }

@@ -415,24 +415,10 @@ pub(super) fn stream_voice(
     let synthesized = synthesize_voice(state, body)?;
     let ready = synthesized.get("status").and_then(Value::as_str) == Some("ready");
     let Some(b64) = synthesized.get("audioBase64").and_then(Value::as_str) else {
-        return Err(PaidOpError::PreProvider(ApiError::new(
-            503,
-            json!({
-                "statusCode": 503,
-                "error": "Service Unavailable",
-                "message": "선택한 음성 합성 제공처가 비활성 상태예요.",
-            }),
-        )));
+        return Err(PaidOpError::PreProvider(ApiError::service_unavailable_message("선택한 음성 합성 제공처가 비활성 상태예요.")));
     };
     if !ready {
-        return Err(PaidOpError::PreProvider(ApiError::new(
-            503,
-            json!({
-                "statusCode": 503,
-                "error": "Service Unavailable",
-                "message": "선택한 음성 합성 제공처가 비활성 상태예요.",
-            }),
-        )));
+        return Err(PaidOpError::PreProvider(ApiError::service_unavailable_message("선택한 음성 합성 제공처가 비활성 상태예요.")));
     }
     let mime = if synthesized.get("mimeType").and_then(Value::as_str) == Some("audio/mpeg") {
         "audio/mpeg"

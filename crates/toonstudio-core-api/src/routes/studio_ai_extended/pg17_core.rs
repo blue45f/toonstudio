@@ -89,7 +89,7 @@ pub(in crate::routes) fn execute_chat_pg17(
         .ai
         .fabric_scheduler
         .lock()
-        .map_err(|_| with_no_store_err(ApiError::new(503, json!({ "error": "scheduler_unavailable" }))))
+        .map_err(|_| with_no_store_err(ApiError::error_message(503, "scheduler_unavailable")))
         .and_then(|mut sched| {
             sched
                 .admit_raw(
@@ -98,10 +98,7 @@ pub(in crate::routes) fn execute_chat_pg17(
                     raw_body.len().max(1) as u64,
                 )
                 .map_err(|_| {
-                    with_no_store_err(ApiError::new(
-                        429,
-                        json!({ "error": "AI 요청 대기열이 혼잡해요. 잠시 후 다시 시도하세요." }),
-                    ))
+                    with_no_store_err(ApiError::error_message(429, "AI 요청 대기열이 혼잡해요. 잠시 후 다시 시도하세요."))
                 })?;
             Ok(sched.pop_next().map(|t| t.ticket_id))
         })?;

@@ -314,7 +314,7 @@ pub fn checkout_marketplace_credits(
                 return Err(conflict("commerce_market_current_release_required", "현재 공개된 최신 버전에서 결제를 시작해 주세요.", Some(json!({ "currentReleaseId": head_id }))));
             }
             if buyer_id == publisher_id { return Err(bad_req("marketplace_self_purchase", "본인 상품은 크레딧 결제로 획득할 수 없어요.")); }
-            let cfg = read_app_setting_json_tx(tx, "commerce_config").await?.unwrap_or_else(|| json!({}));
+            let cfg = read_app_setting_json_tx(tx, "commerce_config").await?.unwrap_or_else(crate::http_types::json_empty_object);
             if cfg.get("operationMode").and_then(Value::as_str).unwrap_or("free") != "paid" {
                 return Err(bad_req("marketplace_free_item", "이 상품은 무료 획득 경로를 이용하세요. 크레딧 결제가 필요하지 않아요."));
             }

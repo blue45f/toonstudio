@@ -286,7 +286,7 @@ fn decode_audit_log_row(row: &Row) -> Result<Value, PgRwError> {
         "action": row.try_get::<_, String>(3).map_err(decode_err)?,
         "targetType": row.try_get::<_, String>(4).map_err(decode_err)?,
         "targetId": row.try_get::<_, Option<String>>(5).map_err(decode_err)?,
-        "details": if details.is_object() { details } else { json!({}) },
+        "details": if details.is_object() { details } else { crate::http_types::json_empty_object() },
         "createdAt": row.try_get::<_, String>(7).map_err(decode_err)?,
     }))
 }

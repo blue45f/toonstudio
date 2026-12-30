@@ -129,7 +129,7 @@ fn list_assets(
     let guard = state
         .inner
         .read()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let assets: Vec<Value> = guard.assets.values()
         .filter(|a| a.moderation_status == "approved")
         .map(|a| if catalog_only {
@@ -150,7 +150,7 @@ fn get_asset_content(
     let guard = state
         .inner
         .read()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let a = guard
         .assets
         .get(id)
@@ -184,7 +184,7 @@ fn list_asset_moderation(
     let guard = state
         .inner
         .read()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let items: Vec<&SharedAssetRecord> = guard
         .assets
         .values()
@@ -216,7 +216,7 @@ fn publish_asset(
             .unwrap_or("prop")
             .to_string(),
         tags: vec![],
-        content: body.get("content").cloned().unwrap_or_else(|| json!({})),
+        content: body.get("content").cloned().unwrap_or_else(crate::http_types::json_empty_object),
         moderation_status: "approved".to_string(),
         uses_count: 0,
         reports_count: 0,
@@ -225,7 +225,7 @@ fn publish_asset(
     let mut guard = state
         .inner
         .write()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     guard.assets.insert(rec.id.clone(), rec.clone());
     Ok(no_store_json(201, &json!({ "asset": rec })))
 }
@@ -257,7 +257,7 @@ fn generate_asset(
     let mut guard = state
         .inner
         .write()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     guard.assets.insert(rec.id.clone(), rec.clone());
     Ok(no_store_json(201, &json!({ "asset": rec })))
 }
@@ -275,7 +275,7 @@ fn delete_asset(
     let mut guard = state
         .inner
         .write()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let a = guard
         .assets
         .get(id)
@@ -284,7 +284,7 @@ fn delete_asset(
         return Err(ApiError::forbidden("삭제 권한이 없어요."));
     }
     guard.assets.remove(id);
-    Ok(no_store_json(200, &json!({ "ok": true })))
+    Ok(no_store_json(200, &crate::http_types::json_ok()))
 }
 
 fn report_asset(
@@ -297,7 +297,7 @@ fn report_asset(
     let mut guard = state
         .inner
         .write()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let a = guard
         .assets
         .get_mut(id)
@@ -325,7 +325,7 @@ fn moderate_asset(
     let mut guard = state
         .inner
         .write()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let a = guard
         .assets
         .get_mut(id)
@@ -343,7 +343,7 @@ fn use_asset(
     let mut guard = state
         .inner
         .write()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let a = guard
         .assets
         .get_mut(id)
@@ -356,7 +356,7 @@ fn list_series(_req: &HttpRequest, state: &CreatorStudioState) -> Result<HttpRes
     let guard = state
         .inner
         .read()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let items: Vec<&SeriesRecord> = guard.series.values().collect();
     Ok(no_store_json(200, &json!({ "series": items })))
 }
@@ -391,7 +391,7 @@ fn create_series(
     let mut guard = state
         .inner
         .write()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     guard.series.insert(rec.id.clone(), rec.clone());
     Ok(no_store_json(201, &json!({ "series": rec })))
 }
@@ -400,7 +400,7 @@ fn get_series(id: &str, state: &CreatorStudioState) -> Result<HttpResponse, ApiE
     let guard = state
         .inner
         .read()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let s = guard
         .series
         .get(id)
@@ -419,7 +419,7 @@ fn update_series(
     let mut guard = state
         .inner
         .write()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let s = guard
         .series
         .get_mut(id)
@@ -450,7 +450,7 @@ fn delete_series(
     let mut guard = state
         .inner
         .write()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let s = guard
         .series
         .get(id)
@@ -459,7 +459,7 @@ fn delete_series(
         return Err(ApiError::forbidden("삭제 권한이 없어요."));
     }
     guard.series.remove(id);
-    Ok(no_store_json(200, &json!({ "ok": true })))
+    Ok(no_store_json(200, &crate::http_types::json_ok()))
 }
 
 fn list_series_scheduled(
@@ -471,7 +471,7 @@ fn list_series_scheduled(
     let guard = state
         .inner
         .read()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let s = guard
         .series
         .get(sid)
@@ -497,7 +497,7 @@ fn get_series_stats(
     let guard = state
         .inner
         .read()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let s = guard
         .series
         .get(sid)
@@ -547,7 +547,7 @@ fn search_creator_directory(
     let guard = state
         .inner
         .read()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let mut authors = std::collections::BTreeSet::new();
     for w in guard.works.values() {
         if q.is_empty() || w.author_id.to_ascii_lowercase().contains(&q) {
@@ -569,7 +569,7 @@ fn get_creator_profile(
     let guard = state
         .inner
         .read()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let followers = guard
         .follows
         .iter()
@@ -598,7 +598,7 @@ fn toggle_follow(
     let mut guard = state
         .inner
         .write()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let key = (actor.to_string(), target_uid.to_string());
     let following = if !guard.follows.remove(&key) {
         guard.follows.insert(key);
@@ -617,7 +617,7 @@ fn list_following_feed(
     let guard = state
         .inner
         .read()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let works: Vec<Value> = guard
         .works
         .values()

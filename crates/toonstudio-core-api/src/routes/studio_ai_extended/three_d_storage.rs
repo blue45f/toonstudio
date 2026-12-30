@@ -302,14 +302,7 @@ fn identity_seal_key(state: &CoreState) -> Result<[u8; 32], ApiError> {
     }
     let fallback = state.config.auth_session_secret.trim();
     if fallback.is_empty() {
-        return Err(ApiError::new(
-            503,
-            json!({
-                "statusCode": 503,
-                "error": "Service Unavailable",
-                "message": "3D generation identity encryption is not configured.",
-            }),
-        ));
+        return Err(ApiError::service_unavailable_message("3D generation identity encryption is not configured."));
     }
     Ok(sha256(fallback.as_bytes()))
 }
@@ -350,12 +343,5 @@ pub(super) fn open_provider_identity(
 }
 
 fn identity_unavailable() -> ApiError {
-    ApiError::new(
-        503,
-        json!({
-            "statusCode": 503,
-            "error": "Service Unavailable",
-            "message": "3D generation provider identity is unavailable.",
-        }),
-    )
+    ApiError::service_unavailable_message("3D generation provider identity is unavailable.")
 }

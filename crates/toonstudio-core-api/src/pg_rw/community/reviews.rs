@@ -549,7 +549,7 @@ pub fn delete_review_reply(
                 .await
                 .map_err(|e| map_pg_unavailable("community.review_replies.delete.lock", e))?;
             let Some(row) = target else {
-                return Ok(json!({ "deleted": false, "soft": false }));
+                return Ok(crate::http_types::json_deleted_soft_false());
             };
             let owner_id: String = col(&row, 0, "community.review_replies.delete.owner")?;
             if owner_id != uid {

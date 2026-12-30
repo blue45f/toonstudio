@@ -237,7 +237,7 @@ pub fn rename_team(pool: &PgRwPool, actor_id: &str, team_id: &str, name: &str, e
         if client.query_opt(RENAME_TEAM_SQL, &[&tid, &clean_name, &expected]).await.map_err(map_pg_error)?.is_none() {
             return Err(conflict(ERR_CODE_TEAM_CONFLICT, TEAM_CONFLICT_MSG));
         }
-        Ok(json!({ "ok": true }))
+        Ok(crate::http_types::json_ok())
     }))
 }
 
@@ -285,7 +285,7 @@ pub fn invite_member(pool: &PgRwPool, actor_id: &str, team_id: &str, target_acco
         if client.query_opt(UPSERT_INVITATION_SQL, &[&tid, &target]).await.map_err(map_pg_error)?.is_none() {
             return Err(conflict(ERR_CODE_INVITE_EXISTS, INVITE_EXISTS_MSG));
         }
-        Ok(json!({ "ok": true }))
+        Ok(crate::http_types::json_ok())
     }))
 }
 
@@ -347,7 +347,7 @@ pub fn remove_member(pool: &PgRwPool, actor_id: &str, team_id: &str, target_acco
             return Err(PgRwError::NotFound(MEMBER_NOT_FOUND_MSG.into()));
         }
         client.execute(DELETE_MEMBER_FROM_GROUPS_SQL, &[&tid, &target]).await.map_err(map_pg_error)?;
-        Ok(json!({ "ok": true }))
+        Ok(crate::http_types::json_ok())
     }))
 }
 
@@ -446,7 +446,7 @@ pub fn delete_group(pool: &PgRwPool, actor_id: &str, team_id: &str, group_id: &s
         if client.query_opt(DELETE_GROUP_SQL, &[&gid, &tid]).await.map_err(map_pg_error)?.is_none() {
             return Err(PgRwError::NotFound(GROUP_NOT_FOUND_MSG.into()));
         }
-        Ok(json!({ "ok": true }))
+        Ok(crate::http_types::json_ok())
     }))
 }
 

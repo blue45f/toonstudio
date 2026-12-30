@@ -115,7 +115,7 @@ impl AuthExtendedState {
     }
 
     pub(crate) fn insert_oauth_subject(&self, provider: &str, sub: &str, user_id: &str) -> Result<(), ApiError> {
-        let mut guard = self.inner.write().map_err(|_| ApiError::new(500, json!({ "error": "Auth state poisoned" })))?;
+        let mut guard = self.inner.write().map_err(|_| ApiError::state_poisoned("Auth state poisoned"))?;
         guard.oauth_subjects.insert((provider.to_string(), sub.to_string()), user_id.to_string());
         Ok(())
     }
@@ -147,7 +147,7 @@ impl AuthExtendedState {
         let mut guard = self
             .inner
             .write()
-            .map_err(|_| ApiError::new(500, json!({ "error": "Auth state poisoned" })))?;
+            .map_err(|_| ApiError::state_poisoned("Auth state poisoned"))?;
         let key = (provider.to_string(), sub.to_string());
         if let Some(existing) = guard.oauth_subjects.get(&key) {
             if existing != user_id {
@@ -177,7 +177,7 @@ impl AuthExtendedState {
         let entry = self
             .inner
             .write()
-            .map_err(|_| ApiError::new(500, json!({ "error": "Auth state poisoned" })))?
+            .map_err(|_| ApiError::state_poisoned("Auth state poisoned"))?
             .oauth_exchange_codes
             .remove(&code_hash);
         let Some(valid) = entry.filter(|e| e.expires_at_ms >= now_ms) else {
@@ -345,10 +345,7 @@ fn resend_email_verification(
         600_000,
         unix_timestamp_ms(),
     ) {
-        return Err(ApiError::new(
-            429,
-            json!({ "error": "요청이 너무 많아요. 잠시 후 다시 시도해 주세요." }),
-        ));
+        return Err(ApiError::error_message(429, "요청이 너무 많아요. 잠시 후 다시 시도해 주세요."));
     }
     assert_email_delivery_available(config)?;
     if is_valid_email(&email) {
@@ -386,10 +383,7 @@ fn request_password_reset(
         600_000,
         unix_timestamp_ms(),
     ) {
-        return Err(ApiError::new(
-            429,
-            json!({ "error": "요청이 너무 많아요. 잠시 후 다시 시도해 주세요." }),
-        ));
+        return Err(ApiError::error_message(429, "요청이 너무 많아요. 잠시 후 다시 시도해 주세요."));
     }
     assert_email_delivery_available(config)?;
     if is_valid_email(&email) {
@@ -419,19 +413,13 @@ fn confirm_password_reset(
         .unwrap_or("")
         .trim();
     if !storage.check_rate_limit("pw-reset-confirm", 30, 600_000, unix_timestamp_ms()) {
-        return Err(ApiError::new(
-            429,
-            json!({ "error": "요청이 너무 많아요." }),
-        ));
+        return Err(ApiError::error_message(429, "요청이 너무 많아요."));
     }
     let Some(password) = body.get("password").and_then(Value::as_str) else {
-        return Err(ApiError::new(
-            400,
-            json!({ "error": missing_password_policy_error() }),
-        ));
+        return Err(ApiError::error_message(400, missing_password_policy_error()));
     };
     if let Some(err_msg) = password_policy_error(password) {
-        return Err(ApiError::new(400, json!({ "error": err_msg })));
+        return Err(ApiError::error_message(400, err_msg));
     }
     if raw_token.is_empty() {
         return Err(ApiError::bad_request(
@@ -442,7 +430,7 @@ fn confirm_password_reset(
     let now_ms = unix_timestamp_ms();
     let Some(user_id) = storage
         .consume_one_time_token("reset-password", &token_hash, now_ms)
-        .map_err(|e| ApiError::new(503, json!({ "error": e.to_string() })))?
+        .map_err(|e| ApiError::error_message(503, e.to_string()))?
     else {
         return Err(ApiError::bad_request(
             "만료되었거나 이미 사용된 비밀번호 재설정 링크예요.",
@@ -457,7 +445,7 @@ fn confirm_password_reset(
         return Err(ApiError::bad_request("사용할 수 없는 계정이에요."));
     }
     let pw_hash = hash_password(password)
-        .map_err(|_| ApiError::new(503, json!({ "error": "비밀번호를 암호화하지 못했어요." })))?;
+        .map_err(|_| ApiError::error_message(503, "비밀번호를 암호화하지 못했어요."))?;
     if let Ok(mut guard) = state.inner.write() {
         guard.password_overrides.insert(user_id.clone(), pw_hash);
     }
@@ -467,7 +455,7 @@ fn confirm_password_reset(
     storage
         .revoke_user_sessions(&user_id)
         .map_err(|_| crate::security_middleware::database_unavailable_503("auth"))?;
-    let mut res = HttpResponse::json(200, &json!({ "ok": true }));
+    let mut res = HttpResponse::static_json(200, crate::http_types::JSON_OK_BYTES);
     res.clear_cookie(session_cookie_name(config), config.is_production());
     Ok(res)
 }
@@ -486,10 +474,7 @@ fn issue_account_merge_code(
         600_000,
         now_ms,
     ) {
-        return Err(ApiError::new(
-            429,
-            json!({ "error": "요청이 너무 많아요." }),
-        ));
+        return Err(ApiError::error_message(429, "요청이 너무 많아요."));
     }
     let token = format!("mrg_{}", random_uuid_v4());
     let expires_at_ms = now_ms + 15 * 60 * 1_000;
@@ -500,7 +485,7 @@ fn issue_account_merge_code(
             &sha256_hex(token.as_bytes()),
             expires_at_ms,
         )
-        .map_err(|e| ApiError::new(503, json!({ "error": e.to_string() })))?;
+        .map_err(|e| ApiError::error_message(503, e.to_string()))?;
     Ok(HttpResponse::json(
         200,
         &json!({
@@ -532,7 +517,7 @@ fn preview_account_merge(
     let token_hash = sha256_hex(raw_token.as_bytes());
     let Some(source_id) = storage
         .consume_one_time_token("account-merge", &token_hash, unix_timestamp_ms())
-        .map_err(|e| ApiError::new(503, json!({ "error": e.to_string() })))?
+        .map_err(|e| ApiError::error_message(503, e.to_string()))?
     else {
         return Err(ApiError::bad_request(
             "만료되었거나 유효하지 않은 통합 코드예요.",
@@ -591,7 +576,7 @@ fn confirm_account_merge(
             &sha256_hex(raw_token.as_bytes()),
             unix_timestamp_ms(),
         )
-        .map_err(|e| ApiError::new(503, json!({ "error": e.to_string() })))?
+        .map_err(|e| ApiError::error_message(503, e.to_string()))?
     else {
         return Err(ApiError::bad_request(
             "만료되었거나 이미 사용된 통합 코드예요.",
@@ -609,7 +594,7 @@ fn confirm_account_merge(
     let mut guard = state
         .inner
         .write()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Auth state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Auth state poisoned"))?;
     let mut target_providers = target.linked_providers.clone();
     if let Some(extra) = guard.extra_providers.get(&target.id) {
         target_providers.extend(extra.iter().cloned());
@@ -674,7 +659,7 @@ fn issue_auth_dispatch(
             &sha256_hex(token.as_bytes()),
             now_ms + 30 * 60 * 1_000,
         )
-        .map_err(|e| ApiError::new(503, json!({ "error": e.to_string() })))?;
+        .map_err(|e| ApiError::error_message(503, e.to_string()))?;
     if let Ok(mut guard) = state.inner.write() {
         guard.dispatched_tokens.insert(
             (purpose.to_string(), user.email.to_ascii_lowercase()),
@@ -694,10 +679,7 @@ fn assert_email_delivery_available(config: &ServerConfig) -> Result<(), ApiError
     {
         return Ok(());
     }
-    Err(ApiError::new(
-        503,
-        json!({ "error": "이메일 인증 서비스 설정이 완료되지 않았어요. 잠시 후 다시 시도해 주세요." }),
-    ))
+    Err(ApiError::error_message(503, "이메일 인증 서비스 설정이 완료되지 않았어요. 잠시 후 다시 시도해 주세요."))
 }
 
 pub(crate) fn apply_session_cookie(

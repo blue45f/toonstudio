@@ -375,14 +375,14 @@ pub(super) fn handle_delete_post(
     let now_ms = unix_timestamp_ms();
     let out = run_ledger(state, ledger, false, |data| {
         let Some(post) = data.posts.iter().find(|p| p.id == post_id).cloned() else {
-            return Ok(json!({ "deleted": false }));
+            return Ok(crate::http_types::json_deleted(false));
         };
         let (cafe_id_opt, viewer_role) = if post.scope == "cafe" {
             let cafe = find_visible_cafe_by_slug(data, &post.target_id);
             let role =
                 cafe.and_then(|c| effective_viewer_role(data, &c.id, Some(&user_id), now_ms));
             if cafe.is_none_or(|c| c.visibility != "public" && role.is_none()) {
-                return Ok(json!({ "deleted": false }));
+                return Ok(crate::http_types::json_deleted(false));
             }
             (cafe.map(|c| c.id.clone()), role)
         } else {
@@ -420,7 +420,7 @@ pub(super) fn handle_delete_post(
                     action: "post-removed",
                     target_user_id: Some(&post.user_id),
                     target_post_id: Some(post_id),
-                    metadata: json!({}),
+                    metadata: crate::http_types::json_empty_object(),
                 },
                 now_ms,
             );
@@ -433,7 +433,7 @@ pub(super) fn handle_delete_post(
                 user_id: &post.user_id,
                 source_ref: post_id,
                 reason: "게시글 삭제 또는 운영 조치에 따른 활동 포인트 회수",
-                metadata: json!({}),
+                metadata: crate::http_types::json_empty_object(),
             },
             now_ms,
         );
@@ -446,12 +446,12 @@ pub(super) fn handle_delete_post(
                     user_id: &reply_author,
                     source_ref: &rid,
                     reason: "게시글 삭제로 함께 제거된 댓글 활동 포인트 회수",
-                    metadata: json!({}),
+                    metadata: crate::http_types::json_empty_object(),
                 },
                 now_ms,
             );
         }
-        Ok(json!({ "deleted": true }))
+        Ok(crate::http_types::json_deleted(true))
     })?;
     Ok(private_vary_json(200, &out))
 }

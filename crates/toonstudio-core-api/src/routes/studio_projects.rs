@@ -249,15 +249,7 @@ fn map_pg_rw_error(err: PgRwError) -> ApiError {
             message,
             details,
         } => ApiError::conflict(code.as_deref().unwrap_or("CONFLICT"), &message, details),
-        PgRwError::RateLimited(msg) => ApiError::new(
-            429,
-            json!({
-                "statusCode": 429,
-                "error": "Too Many Requests",
-                "code": "RATE_LIMITED",
-                "message": msg,
-            }),
-        ),
+        PgRwError::RateLimited(msg) => ApiError::rate_limited(msg),
         PgRwError::Unavailable(msg) => {
             log_pg_rw_error("unavailable", &msg);
             database_unavailable_503("studio-project-library")

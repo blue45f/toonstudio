@@ -120,14 +120,14 @@ fn handle_pg17_inner(
             let uid = require_uid(ctx)?;
             let input = parse_review_input(req)?;
             pg_me::upsert_review(pool, uid, input).map_err(map_pg_rw_error)?;
-            no_store(201, &json!({ "ok": true }))
+            no_store(201, &crate::http_types::json_ok())
         }
         (HttpMethod::Delete, "/api/me/review") => {
             let uid = require_uid(ctx)?;
             let body = require_body_obj(req)?;
             let title_id = require_title_id(&body)?;
             pg_me::delete_review(pool, uid, &title_id).map_err(map_pg_rw_error)?;
-            no_store(200, &json!({ "ok": true }))
+            no_store(200, &crate::http_types::json_ok())
         }
         (HttpMethod::Post, "/api/me/review-like") => {
             let uid = require_uid(ctx)?;
@@ -139,14 +139,14 @@ fn handle_pg17_inner(
             let uid = require_uid(ctx)?;
             let (title_id, val_x10) = parse_rating_input(req)?;
             pg_me::set_rating(pool, uid, &title_id, val_x10).map_err(map_pg_rw_error)?;
-            no_store(201, &json!({ "ok": true }))
+            no_store(201, &crate::http_types::json_ok())
         }
         (HttpMethod::Post, "/api/me/read") => {
             let uid = require_uid(ctx)?;
             let (title_id, opt_state) = parse_read_input(req)?;
             pg_me::set_read_state(pool, uid, &title_id, opt_state.as_deref())
                 .map_err(map_pg_rw_error)?;
-            no_store(201, &json!({ "ok": true }))
+            no_store(201, &crate::http_types::json_ok())
         }
         (HttpMethod::Post, "/api/me/subscription") => {
             let uid = require_uid(ctx)?;
@@ -214,8 +214,8 @@ fn map_storage_error(err: StorageError) -> ApiError {
             message,
             details,
         } => ApiError::conflict(&code, &message, details),
-        StorageError::Unavailable(m) => ApiError::new(503, json!({ "error": m })),
-        other => ApiError::new(500, json!({ "error": other.to_string() })),
+        StorageError::Unavailable(m) => ApiError::error_message(503, m),
+        other => ApiError::error_message(500, other.to_string()),
     };
     private_no_store_err(mapped)
 }
@@ -231,15 +231,7 @@ pub(super) fn map_pg_rw_error(err: PgRwError) -> ApiError {
             message,
             details,
         } => ApiError::conflict(code.as_deref().unwrap_or("CONFLICT"), &message, details),
-        PgRwError::RateLimited(m) => ApiError::new(
-            429,
-            json!({
-                "statusCode": 429,
-                "error": "Too Many Requests",
-                "code": "RATE_LIMITED",
-                "message": m,
-            }),
-        ),
+        PgRwError::RateLimited(m) => ApiError::rate_limited(m),
         PgRwError::Unavailable(msg) | PgRwError::InvalidConfig(msg) => {
             let redacted = crate::pg_tls::redact_pg_error_text(&msg, "");
             eprintln!(
@@ -410,7 +402,7 @@ fn upsert_review(
     storage
         .upsert_me_review(uid, input)
         .map_err(map_storage_error)?;
-    Ok(no_store(201, &json!({ "ok": true })))
+    Ok(no_store(201, &crate::http_types::json_ok()))
 }
 
 fn delete_review(
@@ -424,7 +416,7 @@ fn delete_review(
     storage
         .delete_me_review(uid, &title_id)
         .map_err(map_storage_error)?;
-    Ok(no_store(200, &json!({ "ok": true })))
+    Ok(no_store(200, &crate::http_types::json_ok()))
 }
 
 fn toggle_review_like(
@@ -451,7 +443,7 @@ fn upsert_rating(
     storage
         .upsert_me_rating(uid, &title_id, val_x10, &now_iso)
         .map_err(map_storage_error)?;
-    Ok(no_store(201, &json!({ "ok": true })))
+    Ok(no_store(201, &crate::http_types::json_ok()))
 }
 
 fn upsert_read(
@@ -464,7 +456,7 @@ fn upsert_read(
     storage
         .upsert_me_read(uid, &title_id, opt_state)
         .map_err(map_storage_error)?;
-    Ok(no_store(201, &json!({ "ok": true })))
+    Ok(no_store(201, &crate::http_types::json_ok()))
 }
 
 fn toggle_subscription(

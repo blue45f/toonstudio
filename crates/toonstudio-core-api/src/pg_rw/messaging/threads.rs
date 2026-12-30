@@ -87,7 +87,7 @@ pub fn project_message_json(msg: &MessageProjectionInput<'_>) -> Value {
         "senderId": msg.sender_id,
         "type": msg.msg_type,
         "body": if deleted { DELETED_MESSAGE_BODY } else { msg.body },
-        "metadata": if deleted { json!({}) } else { msg.metadata.clone() },
+        "metadata": if deleted { crate::http_types::json_empty_object() } else { msg.metadata.clone() },
         "createdAt": msg.created_at,
         "deletedAt": msg.deleted_at,
         "mine": mine,

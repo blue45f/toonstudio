@@ -68,7 +68,7 @@ pub(crate) fn list_my_invitations(
     let guard = state
         .inner
         .read()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let invitations: Vec<&TeamMemberRecord> = guard
         .team_members
         .values()
@@ -86,7 +86,7 @@ pub(crate) fn list_my_team_works(
     let guard = state
         .inner
         .read()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let works: Vec<Value> = guard
         .works
         .values()
@@ -111,7 +111,7 @@ fn get_team(
     let guard = state
         .inner
         .read()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let work = guard
         .works
         .get(work_id)
@@ -151,7 +151,7 @@ fn invite_team_member(
     let mut guard = state
         .inner
         .write()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let is_owner = guard
         .works
         .get(work_id)
@@ -205,7 +205,7 @@ fn update_team_member(
     let mut guard = state
         .inner
         .write()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let is_owner = guard
         .works
         .get(work_id)
@@ -237,7 +237,7 @@ fn remove_team_member(
     let mut guard = state
         .inner
         .write()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let is_owner = guard
         .works
         .get(work_id)
@@ -250,7 +250,7 @@ fn remove_team_member(
     if let Some(list) = guard.team_members.get_mut(work_id) {
         list.retain(|m| m.user_id != target_uid);
     }
-    Ok(no_store_json(200, &json!({ "ok": true })))
+    Ok(no_store_json(200, &crate::http_types::json_ok()))
 }
 
 fn respond_invitation(
@@ -268,7 +268,7 @@ fn respond_invitation(
     let mut guard = state
         .inner
         .write()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let list = guard
         .team_members
         .get_mut(work_id)
@@ -297,7 +297,7 @@ fn get_team_doc(
     let guard = state
         .inner
         .read()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let work = guard
         .works
         .get(work_id)
@@ -312,7 +312,7 @@ fn get_team_doc(
         .unwrap_or_else(|| TeamDocumentRecord {
             work_id: work_id.to_string(),
             version: 0,
-            document: json!({}),
+            document: crate::http_types::json_empty_object(),
             updated_by: work.author_id.clone(),
             updated_at: work.updated_at.clone(),
         });
@@ -337,7 +337,7 @@ fn patch_team_doc(
     let mut guard = state
         .inner
         .write()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let work = guard
         .works
         .get(work_id)
@@ -380,7 +380,7 @@ fn get_team_activity(
     let guard = state
         .inner
         .read()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let work = guard
         .works
         .get(work_id)
@@ -404,7 +404,7 @@ fn list_comments(
     let guard = state
         .inner
         .read()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let work = guard
         .works
         .get(work_id)
@@ -437,7 +437,7 @@ fn create_comment(
     let mut guard = state
         .inner
         .write()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     if !guard.works.contains_key(work_id) {
         return Err(ApiError::not_found("작품을 찾을 수 없어요."));
     }
@@ -477,7 +477,7 @@ fn update_comment(
     let mut guard = state
         .inner
         .write()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let list = guard
         .comments
         .get_mut(work_id)
@@ -504,7 +504,7 @@ fn delete_comment(
     let mut guard = state
         .inner
         .write()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let list = guard
         .comments
         .get_mut(work_id)
@@ -514,7 +514,7 @@ fn delete_comment(
     if list.len() == before {
         return Err(ApiError::not_found("댓글을 찾지 못했어요."));
     }
-    Ok(no_store_json(200, &json!({ "ok": true })))
+    Ok(no_store_json(200, &crate::http_types::json_ok()))
 }
 
 fn toggle_comment_like(
@@ -527,7 +527,7 @@ fn toggle_comment_like(
     let mut guard = state
         .inner
         .write()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Creator state poisoned"))?;
     let list = guard
         .comments
         .get_mut(work_id)

@@ -192,7 +192,7 @@ pub fn join_cafe(pool: &PgRwPool, slug: &str, user_id: &str, body: &Map<String, 
                 let inserted = tx.query_opt(sql::INSERT_CAFE_MEMBER_SQL, &[&cafe.id, &actor, &"member"]).await.map_err(map_community_pg_error)?;
                 tx.execute(sql::CANCEL_USER_PENDING_JOIN_REQUESTS_SQL, &[&cafe.id, &actor]).await.map_err(map_community_pg_error)?;
                 if inserted.is_some() {
-                    insert_moderation_log_tx(tx, &cafe.id, Some(&actor), "member-joined", Some(&actor), None, &json!({})).await?;
+                    insert_moderation_log_tx(tx, &cafe.id, Some(&actor), "member-joined", Some(&actor), None, &crate::http_types::json_empty_object()).await?;
                 }
             }
             let refreshed = load_cafe_by_id_tx(tx, &cafe.id).await?;
@@ -220,7 +220,7 @@ pub fn leave_cafe(pool: &PgRwPool, slug: &str, user_id: &str) -> Result<Value, P
                 }
             } else {
                 tx.execute(sql::DELETE_CAFE_MEMBER_SQL, &[&cafe.id, &actor]).await.map_err(map_community_pg_error)?;
-                insert_moderation_log_tx(tx, &cafe.id, Some(&actor), "member-left", Some(&actor), None, &json!({})).await?;
+                insert_moderation_log_tx(tx, &cafe.id, Some(&actor), "member-left", Some(&actor), None, &crate::http_types::json_empty_object()).await?;
             }
             let refreshed = load_cafe_by_id_tx(tx, &cafe.id).await?;
             let next_state = load_viewer_state_tx(tx, &cafe.id, Some(&actor)).await?;
@@ -535,7 +535,7 @@ pub fn unban_member(pool: &PgRwPool, slug: &str, banned_user_id: &str, actor_id:
             let (cafe, _) = require_moderate_role_tx(tx, &slug_owned, &actor).await?;
             let removed = tx.query_opt(sql::DELETE_CAFE_BAN_SQL, &[&cafe.id, &target]).await.map_err(map_community_pg_error)?.is_some();
             if removed {
-                insert_moderation_log_tx(tx, &cafe.id, Some(&actor), "member-unbanned", Some(&target), None, &json!({})).await?;
+                insert_moderation_log_tx(tx, &cafe.id, Some(&actor), "member-unbanned", Some(&target), None, &crate::http_types::json_empty_object()).await?;
             }
             Ok(json!({ "removed": removed }))
         })

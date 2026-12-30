@@ -183,15 +183,7 @@ fn map_pg_rw_error(err: PgRwError) -> Result<HttpResponse, ApiError> {
             &message,
             details,
         ))),
-        PgRwError::RateLimited(m) => Err(private_no_store_err(ApiError::new(
-            429,
-            json!({
-                "statusCode": 429,
-                "error": "Too Many Requests",
-                "code": "RATE_LIMITED",
-                "message": m,
-            }),
-        ))),
+        PgRwError::RateLimited(m) => Err(private_no_store_err(ApiError::rate_limited(m))),
         PgRwError::Unavailable(msg) => {
             log_pg_rw_error("unavailable", &msg);
             Ok(unavailable_503())

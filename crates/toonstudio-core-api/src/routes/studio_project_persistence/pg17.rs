@@ -102,14 +102,7 @@ pub(super) fn map_pg_rw_err(err: PgRwError) -> ApiError {
             &message,
             details,
         ),
-        PgRwError::RateLimited(msg) => ApiError::new(
-            429,
-            json!({
-                "statusCode": 429,
-                "error": "Too Many Requests",
-                "message": msg,
-            }),
-        ),
+        PgRwError::RateLimited(msg) => ApiError::too_many_requests(msg),
         PgRwError::Unavailable(_) | PgRwError::InvalidConfig(_) => return unavailable_503(),
     };
     with_no_store_err(mapped)

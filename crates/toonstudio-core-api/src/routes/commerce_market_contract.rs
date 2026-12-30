@@ -447,7 +447,7 @@ pub(super) fn admin_get_settings(
     let guard = state
         .inner
         .read()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Commerce state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Commerce state poisoned"))?;
     Ok(no_store_json(
         200,
         &admin_settings_payload(config, storage, &guard, false),
@@ -560,12 +560,12 @@ pub(super) fn admin_patch_settings(
 
     storage
         .set_app_config(cfg)
-        .map_err(|e| ApiError::new(503, json!({ "error": e.to_string() })))?;
+        .map_err(|e| ApiError::error_message(503, e.to_string()))?;
 
     let mut guard = state
         .inner
         .write()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Commerce state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Commerce state poisoned"))?;
     let ov = guard
         .settings
         .get_or_insert_with(CommerceSettingsOverrides::default);
@@ -604,7 +604,7 @@ pub(super) fn admin_list_orders(
     require_admin(ctx, storage)?;
     let status_filter = req.query_first("status").map(str::trim);
     let mut projected: Vec<ProjectedOrder> = {
-        let guard = state.inner.read().map_err(|_| ApiError::new(500, json!({ "error": "Commerce state poisoned" })))?;
+        let guard = state.inner.read().map_err(|_| ApiError::state_poisoned("Commerce state poisoned"))?;
         guard.orders.values()
             .filter(|o| status_filter.is_none_or(|s| s.is_empty() || o.status == s))
             .map(|o| ProjectedOrder {
@@ -638,7 +638,7 @@ pub(super) fn admin_cancel_order(
     let admin_id = require_admin(ctx, storage)?;
     let reason = parse_optional_cancel_reason(req, "관리자 요청 환불")?;
     let existing = {
-        let guard = state.inner.read().map_err(|_| ApiError::new(500, json!({ "error": "Commerce state poisoned" })))?;
+        let guard = state.inner.read().map_err(|_| ApiError::state_poisoned("Commerce state poisoned"))?;
         guard.orders.get(order_id).cloned().map(|o| (o, guard.cancel_reasons.get(order_id).cloned()))
     };
     let Some((existing, prev_reason)) = existing else {
@@ -699,7 +699,7 @@ pub(super) fn admin_set_market_price(
     let mut guard = state
         .inner
         .write()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Commerce state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Commerce state poisoned"))?;
     guard
         .market_prices
         .insert(title_id.to_string(), rule.clone());

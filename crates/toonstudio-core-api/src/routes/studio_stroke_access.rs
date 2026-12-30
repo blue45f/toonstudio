@@ -506,7 +506,7 @@ pub(crate) fn seed_work(state: &CreatorStudioState, work_id: &str, reader: &str)
             status: "published".into(),
             visibility: "public".into(),
             tags: vec![],
-            content: serde_json::json!({}),
+            content: crate::http_types::json_empty_object(),
             likes: Default::default(),
             bookmarks: Default::default(),
             current_revision: 0,

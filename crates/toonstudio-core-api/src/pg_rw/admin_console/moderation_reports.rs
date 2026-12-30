@@ -288,7 +288,7 @@ pub fn delete_community_post(pool: &PgRwPool, actor_id: &str, post_id: &str) -> 
             if client.query_opt(DELETE_COMMUNITY_POST_SQL, &[&pid]).await.map_err(|e| map_pg_err("admin.community.delete.del", e))?.is_none() {
                 return Err(PgRwError::BadRequest(TARGET_MISSING_MSG.into()));
             }
-            insert_audit(&client, &actor, "COMMUNITY_POST_DELETE", "fan_post", Some(&pid), &json!({})).await?;
+            insert_audit(&client, &actor, "COMMUNITY_POST_DELETE", "fan_post", Some(&pid), &crate::http_types::json_empty_object()).await?;
             Ok(json!({ "ok": true, "id": pid }))
         })
     })
@@ -312,7 +312,7 @@ pub fn clear_community_post_attachments(pool: &PgRwPool, actor_id: &str, post_id
             if client.query_opt(CLEAR_COMMUNITY_POST_IMAGES_SQL, &[&pid]).await.map_err(|e| map_pg_err("admin.community.clear.images", e))?.is_none() {
                 return Err(PgRwError::BadRequest(TARGET_MISSING_MSG.into()));
             }
-            insert_audit(&client, &actor, "COMMUNITY_POST_ATTACHMENTS_CLEAR", "fan_post", Some(&pid), &json!({})).await?;
+            insert_audit(&client, &actor, "COMMUNITY_POST_ATTACHMENTS_CLEAR", "fan_post", Some(&pid), &crate::http_types::json_empty_object()).await?;
             Ok(json!({ "ok": true, "id": pid, "imageCount": 0 }))
         })
     })
@@ -446,7 +446,7 @@ pub fn delete_banned_word(pool: &PgRwPool, actor_id: &str, word_id: &str) -> Res
             if affected == 0 {
                 return Err(PgRwError::NotFound("금칙어를 찾을 수 없어요.".into()));
             }
-            insert_audit(&client, &actor, "BANNED_WORD_DELETE", "moderation", Some(&wid), &json!({})).await?;
+            insert_audit(&client, &actor, "BANNED_WORD_DELETE", "moderation", Some(&wid), &crate::http_types::json_empty_object()).await?;
             Ok(json!({ "ok": true, "id": wid }))
         })
     })
@@ -501,7 +501,7 @@ pub fn get_content_reports(pool: &PgRwPool, actor_id: &str, status: Option<&str>
                     let id = format!("message:{}", col::<String>(row, 0, "adm.rm.id")?);
                     let raw_status: String = col(row, 7, "adm.rm.st")?;
                     let mapped_status = if matches!(raw_status.as_str(), "open" | "reviewing") { "pending" } else { raw_status.as_str() };
-                    let evidence: Value = serde_json::from_str(&col::<String>(row, 9, "adm.rm.ev")?).unwrap_or_else(|_| json!({}));
+                    let evidence: Value = serde_json::from_str(&col::<String>(row, 9, "adm.rm.ev")?).unwrap_or_else(|_| crate::http_types::json_empty_object());
                     let created_at: String = col(row, 10, "adm.rm.ca")?;
                     merged.push((parse_iso8601_ms(&created_at).unwrap_or(0), id.clone(), json!({
                         "id": id, "reporterId": col::<String>(row, 1, "adm.rm.ri")?,

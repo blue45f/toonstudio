@@ -131,7 +131,7 @@ fn read_creator_work_for_og(pool: &PgRwPool, id: &str) -> Result<Option<Value>, 
             let publication: Option<Value> = row.try_get(7).map_err(decode)?;
             let doc = match publication {
                 Some(p) => json!({ "publication": p }),
-                None => json!({}),
+                None => crate::http_types::json_empty_object(),
             };
             let author_name: Option<String> = row.try_get(9).map_err(decode)?;
             Ok(json!({

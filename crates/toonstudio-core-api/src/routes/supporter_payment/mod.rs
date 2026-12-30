@@ -114,10 +114,7 @@ impl Ledger for Payments {
 }
 
 fn unavailable(msg: &str) -> ApiError {
-    ApiError::new(
-        503,
-        json!({"statusCode":503,"error":"Service Unavailable","message":msg}),
-    )
+    ApiError::service_unavailable_message(msg)
 }
 
 fn bad(msg: &str) -> ApiError {
@@ -335,7 +332,7 @@ impl Payments {
             return Err(bad("후원 정보를 확인해 주세요."));
         }
         if !clean(&b["website"], 300).is_empty() {
-            return Ok(json!({"received":true}));
+            return Ok(crate::http_types::json_received());
         }
         let amount = number(&b["amount"])
             .filter(|n| (1000..=1000000).contains(n))
@@ -474,7 +471,7 @@ impl Payments {
                 }
             }
         }
-        Ok(json!({"received":true}))
+        Ok(crate::http_types::json_received())
     }
 
     fn moderate(
@@ -564,10 +561,7 @@ pub(super) fn handle(
             && matches!(path, ["settings"] | [_, "cancel"])
             && actor.role != "admin"
         {
-            return Err(ApiError::new(
-                403,
-                json!({"error":"이 고위험 변경은 관리자만 실행할 수 있어요."}),
-            ));
+            return Err(ApiError::error_message(403, "이 고위험 변경은 관리자만 실행할 수 있어요."));
         }
     } else if req.method == Post && path == ["orders"] {
         state.order_limits.check(req, state, peer, 10, 600000)?;

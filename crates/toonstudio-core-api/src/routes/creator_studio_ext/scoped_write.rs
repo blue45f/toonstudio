@@ -193,14 +193,7 @@ pub(super) fn manage_scoped_write(
     let val = run_ledger(state, ledger, false, |data| {
         if let Some(rcpt) = data.scoped_write_receipts.get(&receipt_key) {
             if rcpt.actor_user_id != actor || rcpt.request_hash != req_hash {
-                return Err(ApiError::new(
-                    409,
-                    json!({
-                        "statusCode": 409,
-                        "error": "Conflict",
-                        "message": "같은 저장 ID의 다른 변경을 적용할 수 없어요.",
-                    }),
-                ));
+                return Err(ApiError::conflict_message("같은 저장 ID의 다른 변경을 적용할 수 없어요."));
             }
             let cur = data
                 .scoped_write_policies
@@ -279,10 +272,7 @@ pub(super) fn apply_scoped_command(
                 .iter()
                 .any(|t| t.pointer("/definition/id").and_then(Value::as_str) == Some(tid))
             {
-                return Err(ApiError::new(
-                    409,
-                    json!({ "statusCode": 409, "error": "Conflict", "message": "기존 범위 ID를 다시 사용할 수 없어요." }),
-                ));
+                return Err(ApiError::conflict_message("기존 범위 ID를 다시 사용할 수 없어요."));
             }
             if target_def
                 .get("source")
@@ -332,10 +322,7 @@ pub(super) fn apply_scoped_command(
                 .iter()
                 .any(|g| g.get("id").and_then(Value::as_str) == Some(gid))
             {
-                return Err(ApiError::new(
-                    409,
-                    json!({ "statusCode": 409, "error": "Conflict", "message": "기존 배정 ID를 다시 사용할 수 없어요." }),
-                ));
+                return Err(ApiError::conflict_message("기존 배정 ID를 다시 사용할 수 없어요."));
             }
             let target_ids: Vec<String> = cmd
                 .get("targetIds")
@@ -413,10 +400,7 @@ pub(super) fn apply_scoped_command(
                 }
             }
             if !found {
-                return Err(ApiError::new(
-                    409,
-                    json!({ "statusCode": 409, "error": "Conflict", "message": "현재 활성 범위를 선택하세요." }),
-                ));
+                return Err(ApiError::conflict_message("현재 활성 범위를 선택하세요."));
             }
         }
         "revoke-grant" => {
@@ -436,10 +420,7 @@ pub(super) fn apply_scoped_command(
                 }
             }
             if !found {
-                return Err(ApiError::new(
-                    409,
-                    json!({ "statusCode": 409, "error": "Conflict", "message": "현재 활성 배정을 선택하세요." }),
-                ));
+                return Err(ApiError::conflict_message("현재 활성 배정을 선택하세요."));
             }
         }
         _ => {

@@ -159,14 +159,7 @@ pub(crate) fn map_pg_rw_err(err: PgRwError) -> ApiError {
                 ApiError::new(409, body)
             }
         }
-        PgRwError::RateLimited(m) => ApiError::new(
-            429,
-            json!({
-                "statusCode": 429,
-                "error": "Too Many Requests",
-                "message": m,
-            }),
-        ),
+        PgRwError::RateLimited(m) => ApiError::too_many_requests(m),
         PgRwError::Unavailable(_) | PgRwError::InvalidConfig(_) => {
             database_unavailable_503(CREATOR_DOMAIN)
         }
@@ -204,7 +197,7 @@ pub(crate) fn parse_json_no_store(req: &HttpRequest) -> Result<Value, ApiError> 
 
 pub(crate) fn parse_optional_json_no_store(req: &HttpRequest) -> Result<Value, ApiError> {
     if req.body.is_empty() {
-        Ok(json!({}))
+        Ok(crate::http_types::json_empty_object())
     } else {
         parse_json_no_store(req)
     }

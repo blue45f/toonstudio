@@ -5,7 +5,7 @@
 //! - `automation/start`는 `CREATOR_HIRING_AUTOMATION != "in-app-v1"`일 때 DB 진입 전 `503`으로 fail-closed 한다(`GET`/`stop`은 계속 호출 가능).
 //! - `claim_token`·DSN·SQLSTATE는 절대 응답에 노출하지 않는다.
 
-use serde_json::{json, Map, Value};
+use serde_json::{Map, Value};
 
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
 use crate::pg_rw::collab_hiring::{
@@ -34,14 +34,7 @@ fn map_hiring_err(err: PgRwError) -> ApiError {
 fn map_automation_err(err: PgRwError) -> ApiError {
     match err {
         PgRwError::Unavailable(ref msg) if msg == AUTOMATION_DISABLED_MSG => {
-            with_private_no_store_err(ApiError::new(
-                503,
-                json!({
-                    "statusCode": 503,
-                    "error": "Service Unavailable",
-                    "message": AUTOMATION_DISABLED_MSG,
-                }),
-            ))
+            with_private_no_store_err(ApiError::service_unavailable_message(AUTOMATION_DISABLED_MSG))
         }
         other => map_pg_rw_err(other, COLLAB_CAP),
     }

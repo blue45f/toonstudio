@@ -354,7 +354,7 @@ pub(crate) fn project_scoped_crdt_authority(
             state
                 .page_properties
                 .entry(pid.clone())
-                .or_insert_with(|| json!({ "deleted": true }));
+                .or_insert_with(|| crate::http_types::json_deleted(true));
             raw_map
                 .entry(format!("page:{pid}"))
                 .or_default()
@@ -419,7 +419,7 @@ pub(crate) fn project_scoped_crdt_authority(
                 state
                     .page_properties
                     .entry(pid.clone())
-                    .or_insert_with(|| json!({ "deleted": true }));
+                    .or_insert_with(|| crate::http_types::json_deleted(true));
                 raw_map
                     .entry(format!("page:{pid}"))
                     .or_default()
@@ -438,7 +438,7 @@ pub(crate) fn project_scoped_crdt_authority(
                     state
                         .page_properties
                         .entry(pid.to_string())
-                        .or_insert_with(|| json!({ "deleted": true }));
+                        .or_insert_with(|| crate::http_types::json_deleted(true));
                 }
                 raw_map
                     .entry(key)

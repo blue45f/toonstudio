@@ -4,7 +4,7 @@
 //! - `POST /api/collaborations/rooms/:id/media`는 제공자 미구성 시 `503`으로 fail-closed 한다.
 //! - 공개 `GET /posts`, `GET /posts/:id` 비로그인 응답은 `no-store, max-age=0`, 인증 응답 및 모든 오류는 `private, no-store, max-age=0`.
 
-use serde_json::{json, Map, Value};
+use serde_json::{Map, Value};
 
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
 use crate::pg_rw::collab_hiring::{is_operator_client, posts as pg_posts, rooms as pg_rooms};
@@ -29,14 +29,7 @@ const COLLAB_CAP: &str = "collaboration";
 fn map_room_err(err: PgRwError) -> ApiError {
     match err {
         PgRwError::Unavailable(ref msg) if msg == pg_rooms::MEDIA_NOT_CONFIGURED_MSG => {
-            with_private_no_store_err(ApiError::new(
-                503,
-                json!({
-                    "statusCode": 503,
-                    "error": "Service Unavailable",
-                    "message": pg_rooms::MEDIA_NOT_CONFIGURED_MSG,
-                }),
-            ))
+            with_private_no_store_err(ApiError::service_unavailable_message(pg_rooms::MEDIA_NOT_CONFIGURED_MSG))
         }
         other => map_pg_rw_err(other, MEETING_CAP),
     }

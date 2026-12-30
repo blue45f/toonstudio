@@ -31,14 +31,7 @@ fn resolve_rights_bom_secret(state: &CoreState) -> Result<String, ApiError> {
     if fallback.len() >= 16 {
         return Ok(fallback.to_string());
     }
-    Err(ApiError::new(
-        503,
-        json!({
-            "statusCode": 503,
-            "error": "Service Unavailable",
-            "message": "3D Rights BOM HMAC signing secret is not configured.",
-        }),
-    ))
+    Err(ApiError::service_unavailable_message("3D Rights BOM HMAC signing secret is not configured."))
 }
 
 fn is_sha256_hex(s: &str) -> bool {

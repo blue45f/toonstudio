@@ -430,7 +430,7 @@ fn update_post(
             p.updated_at_ms = now;
         }
         invalidate_automation_for_post(ws, &id, now);
-        Ok(json!({ "ok": true }))
+        Ok(crate::http_types::json_ok())
     })?;
     Ok(Some(HttpResponse::json(200, &out)))
 }
@@ -470,7 +470,7 @@ fn set_post_status(
         if unavailable {
             apply_post_unavailable_cascade(ws, &id, now);
         }
-        Ok(json!({ "ok": true }))
+        Ok(crate::http_types::json_ok())
     })?;
     Ok(Some(HttpResponse::json(200, &out)))
 }
@@ -512,7 +512,7 @@ fn delete_post(
         ws.collab_bookmarks.retain(|k| !k.starts_with(&prefix));
         invalidate_automation_for_post(ws, &id, now);
         apply_post_unavailable_cascade(ws, &id, now);
-        Ok(json!({ "ok": true }))
+        Ok(crate::http_types::json_ok())
     })?;
     Ok(Some(HttpResponse::json(200, &out)))
 }
@@ -583,7 +583,7 @@ fn moderate_post(
         if unavailable {
             apply_post_unavailable_cascade(ws, &id, now);
         }
-        Ok(json!({ "ok": true }))
+        Ok(crate::http_types::json_ok())
     })?;
     Ok(Some(HttpResponse::json(200, &out)))
 }

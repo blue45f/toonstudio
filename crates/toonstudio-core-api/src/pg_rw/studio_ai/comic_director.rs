@@ -374,7 +374,7 @@ pub fn update_session(pool: &PgRwPool, user_id: &str, session_id: &str, input: U
     let status = match input.status { Some(s) => require_enum(&s, &COMIC_SESSION_STATUSES, "status")?, None => "draft".into() };
     let (set_base, base_rev) = (input.base_document_revision.is_some(), input.base_document_revision.flatten());
     let set_payload = input.payload.is_some();
-    let payload = match input.payload { Some(p) => require_json_object(&p, MAX_PAYLOAD_BYTES, "session payload")?, None => json!({}) };
+    let payload = match input.payload { Some(p) => require_json_object(&p, MAX_PAYLOAD_BYTES, "session payload")?, None => crate::http_types::json_empty_object() };
     pool.with_rw_tx(move |tx| {
         Box::pin(async move {
             let Some(row) = tx
@@ -466,7 +466,7 @@ pub fn update_job(pool: &PgRwPool, user_id: &str, session_id: &str, job_id: &str
     if let Some(ms) = lease_ms {
         validate_lease_ms(ms)?;
     }
-    let event_payload = match input.event_payload { Some(v) => require_json_object(&v, MAX_PAYLOAD_BYTES, "event payload")?, None => json!({}) };
+    let event_payload = match input.event_payload { Some(v) => require_json_object(&v, MAX_PAYLOAD_BYTES, "event payload")?, None => crate::http_types::json_empty_object() };
     let event_id = random_uuid_v4();
     pool.with_rw_tx(move |tx| {
         Box::pin(async move {

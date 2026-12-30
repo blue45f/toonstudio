@@ -39,14 +39,7 @@ pub struct CaptureObjectRef {
 }
 
 pub fn capture_storage_unavailable() -> ApiError {
-    ApiError::new(
-        503,
-        json!({
-            "statusCode": 503,
-            "error": "Service Unavailable",
-            "message": "캡처 저장소를 사용할 수 없어요. 저장 설정과 허용 용량을 확인해 주세요. 증빙 링크는 별도로 기록할 수 있어요.",
-        }),
-    )
+    ApiError::service_unavailable_message("캡처 저장소를 사용할 수 없어요. 저장 설정과 허용 용량을 확인해 주세요. 증빙 링크는 별도로 기록할 수 있어요.")
 }
 
 #[derive(Clone)]

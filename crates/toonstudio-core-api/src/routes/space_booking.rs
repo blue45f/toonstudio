@@ -337,7 +337,7 @@ impl Spaces {
         Ok(())
     }
     fn gallery(&self, s: &Scope) -> Value {
-        let mut frames = json!({});
+        let mut frames = crate::http_types::json_empty_object();
         if let Some(map) = self.likes.get(&s.storage) {
             for (frame, users) in map {
                 frames[frame] = json!({"likes":users.len(),"likedBy":users.iter().take(500).collect::<Vec<_>>()})
@@ -405,7 +405,7 @@ fn map_pg_rw_error(err: PgRwError) -> ApiError {
             }
             ApiError::new(409, body)
         }),
-        PgRwError::RateLimited(m) => no_store_err(ApiError::new(429, json!({ "statusCode": 429, "error": "Too Many Requests", "message": m }))),
+        PgRwError::RateLimited(m) => no_store_err(ApiError::too_many_requests(m)),
         PgRwError::Unavailable(msg) => { log_pg_rw_error("unavailable", &msg); unavailable_503() }
         PgRwError::InvalidConfig(msg) => { log_pg_rw_error("invalid_config", &msg); unavailable_503() }
     }

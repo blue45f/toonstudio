@@ -459,7 +459,7 @@ fn handle_management(
         (HttpMethod::Delete, 4, "providers") => {
             let deleted = delete_provider(pool, actor_id, org_id, segs[3].trim()).map_err(map_pg_rw_err)?;
             if !deleted { return Err(no_store_error(404, json!({ "error": "SSO 제공자를 찾을 수 없어요." }))); }
-            Ok(Some(private_no_store_json(200, &json!({ "deleted": true }))))
+            Ok(Some(private_no_store_json(200, &crate::http_types::json_deleted(true))))
         }
         (HttpMethod::Get, 5, "providers") if segs[4].eq_ignore_ascii_case("saml-metadata") => {
             let pid = segs[3].trim();

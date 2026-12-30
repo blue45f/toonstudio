@@ -116,10 +116,10 @@ impl Ledger for Support {
 
 fn missing() -> ApiError { ApiError::not_found(pg_support::PROJECT_NOT_FOUND_MSG) }
 fn rate_limited_error(message: &str) -> ApiError {
-    ApiError::new(429, json!({ "statusCode": 429, "error": "Too Many Requests", "message": message }))
+    ApiError::too_many_requests(message)
 }
 fn payout_not_ready_503() -> ApiError {
-    ApiError::new(503, json!({ "statusCode": 503, "error": "Service Unavailable", "message": pg_support::PAYOUT_NOT_READY_MSG }))
+    ApiError::service_unavailable_message(pg_support::PAYOUT_NOT_READY_MSG)
 }
 fn log_pg_rw_error(kind: &str, msg: &str) {
     let redacted = crate::pg_tls::redact_pg_error_text(msg, "");
@@ -214,7 +214,7 @@ impl Support {
     }
     fn offer(&mut self, uid: &str, id: &str, b: &Value) -> Result<Value, ApiError> {
         let pg_support::OfferParseResult::Valid(parsed) = pg_support::parse_offer_input(b).map_err(map_pg_rw_error)? else {
-            return Ok(json!({ "received": true }));
+            return Ok(crate::http_types::json_received());
         };
         let target_id = pg_support::safe_string(id, 100);
         if self.approved(&target_id)?.creator_id == uid {
@@ -231,7 +231,7 @@ impl Support {
             kind: parsed.offer_type, message: parsed.message, contact_email: parsed.contact_email,
             created_ms: now, consent_version: pg_support::CONSENT_VERSION.into(), status: "new".into(),
         });
-        Ok(json!({ "received": true }))
+        Ok(crate::http_types::json_received())
     }
     fn inbox(&self, uid: &str) -> Value {
         let titles: HashMap<_, _> = self.projects.iter().filter(|p| p.creator_id == uid).map(|p| (&p.id, &p.title)).collect();

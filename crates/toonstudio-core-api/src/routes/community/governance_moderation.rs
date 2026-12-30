@@ -163,7 +163,7 @@ pub(super) fn handle_create_invite(
         let cafe_id = cafe.id.clone();
         let cafe_slug = cafe.slug.clone();
         let raw_bytes = random_bytes(24).map_err(|_| {
-            ApiError::new(500, json!({ "error": "초대 코드를 생성하지 못했어요." }))
+            ApiError::error_message(500, "초대 코드를 생성하지 못했어요.")
         })?;
         let code = base64url_encode(&raw_bytes);
         let code_hash = sha256_hex(code.as_bytes());
@@ -431,7 +431,7 @@ pub(super) fn handle_unban_member(
                     action: "member-unbanned",
                     target_user_id: Some(banned_user_id),
                     target_post_id: None,
-                    metadata: json!({}),
+                    metadata: crate::http_types::json_empty_object(),
                 },
                 now_ms,
             );
@@ -485,7 +485,7 @@ pub(super) fn handle_list_moderation_logs(
                     "action": l.action,
                     "targetUserId": l.target_user_id,
                     "targetPostId": l.target_post_id,
-                    "metadata": if l.metadata.is_object() { l.metadata.clone() } else { json!({}) },
+                    "metadata": if l.metadata.is_object() { l.metadata.clone() } else { crate::http_types::json_empty_object() },
                     "createdAt": format_iso8601_utc(l.created_at_ms),
                 })
             })

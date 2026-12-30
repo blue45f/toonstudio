@@ -155,8 +155,8 @@ fn map_storage_error(err: StorageError) -> ApiError {
         StorageError::Forbidden(m) => ApiError::forbidden(&m),
         StorageError::BadRequest(m) => ApiError::bad_request(&m),
         StorageError::Conflict { code, message, details } => ApiError::conflict(&code, &message, details),
-        StorageError::Unavailable(m) => ApiError::new(503, json!({ "error": m })),
-        other => ApiError::new(500, json!({ "error": other.to_string() })),
+        StorageError::Unavailable(m) => ApiError::error_message(503, m),
+        other => ApiError::error_message(500, other.to_string()),
     }
 }
 

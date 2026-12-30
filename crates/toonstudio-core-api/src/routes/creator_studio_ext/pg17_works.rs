@@ -256,7 +256,7 @@ fn build_create_payload(body: &Value) -> Result<WorkPayload, ApiError> {
         .or_else(|| body.get("content"))
         .filter(|v| v.is_object())
         .cloned()
-        .unwrap_or_else(|| json!({}));
+        .unwrap_or_else(crate::http_types::json_empty_object);
     Ok(WorkPayload {
         title_id: opt_str(body, "titleId"),
         title: title.to_string(),
@@ -501,7 +501,7 @@ fn delete_work(
 ) -> Result<HttpResponse, ApiError> {
     let actor = require_actor_401(ctx)?;
     let _ = pg_trash::trash_work(pool, actor, id).map_err(map_pg_rw_err)?;
-    Ok(clean_json_resp(200, json!({ "ok": true })))
+    Ok(clean_json_resp(200, crate::http_types::json_ok()))
 }
 
 fn get_work_media(
