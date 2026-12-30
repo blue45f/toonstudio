@@ -434,6 +434,7 @@ apps/web/src/domains/creator/bg3d/StudioStageHandProp.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageHandScan.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageHandSelection.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageMotionPosePicker.test.tsx
+apps/web/src/domains/creator/bg3d/StudioStagePanelProp.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStagePoseLayer.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStagePrivateAssets.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStagePropTemplates.test.tsx
@@ -1570,7 +1571,9 @@ apps/web/src/domains/creator/render/studio-webgpu-tile-residency.test.ts
 apps/web/src/domains/creator/render/useStudioDecodedRasterImage.test.tsx
 apps/web/src/domains/creator/render/worker-wasm-offload/worker-wasm-offload.test.ts
 apps/web/src/domains/creator/reverse-kit/StudioReverseAssetKitPanel.test.tsx
+apps/web/src/domains/creator/reverse-kit/StudioReversePropLift.test.tsx
 apps/web/src/domains/creator/reverse-kit/reverse-kit-cross-surface-handoff.test.tsx
+apps/web/src/domains/creator/reverse-kit/slimsam-prop-extractor.test.ts
 apps/web/src/domains/creator/reverse-kit/user-pose-preset-store.test.ts
 apps/web/src/domains/creator/review/capture
 apps/web/src/domains/creator/review/comment-editor-selection.test.ts
