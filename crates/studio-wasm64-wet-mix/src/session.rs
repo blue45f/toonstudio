@@ -7,12 +7,16 @@ use alloc::vec::Vec;
 use core::mem;
 
 use crate::dab::{
-    apply_wet_mix_dab, blur_wet_mix_footprint, sample_wet_mix_dab_average, wet_mix_blur_radius,
-    wet_mix_dab_unit, DabParams, DabTextureParams, PixelBuffer, MAX_RADIUS_PX,
-    MAX_RETAINED_BLUR_FLOATS,
+    apply_wet_mix_dab_cached, blur_wet_mix_footprint, sample_wet_mix_dab_average,
+    wet_mix_blur_radius, wet_mix_dab_unit, DabParams, DabTextureParams, PixelBuffer, WeaveTables,
+    MAX_RADIUS_PX, MAX_RETAINED_BLUR_FLOATS,
 };
 use crate::km7::{mix_km7_srgb8, mix_ryb_srgb8, rgb_to_ryb, ryb_to_rgb, Km7Options, MixModel, Srgb8Lut};
 use crate::math::{ceil_f32, clamp01, clamp_channel, floor_f32, hypot_f32, pow_f32};
+use crate::roi_simd::{
+    apply_wet_mix_dab_roi, blur_wet_mix_footprint_roi, sample_wet_mix_dab_average_roi,
+    BlurSimdScratch,
+};
 
 pub const DEFAULT_TILE_DIM: u32 = 256;
 pub const MAX_TILE_AXIS: u32 = 256;
@@ -106,12 +110,18 @@ struct TileStore {
     height: u32,
     mode: SessionMode,
     roi_rgba: Vec<u8>,
+    roi_initialized: bool,
     tile_loaded_bits: Option<Box<[u8; TILE_BITMAP_BYTES]>>,
     tiles: Vec<SparseTile>,
 }
 
 impl TileStore {
-    fn try_new(width: u32, height: u32, mode: SessionMode) -> Result<Self, WetMixError> {
+    fn try_new_with_spare(
+        width: u32,
+        height: u32,
+        mode: SessionMode,
+        spare: &mut Vec<u8>,
+    ) -> Result<Self, WetMixError> {
         if width == 0 || height == 0 {
             return Err(WetMixError::InvalidDimensions);
         }
@@ -122,14 +132,28 @@ impl TileStore {
                     return Err(WetMixError::InvalidDimensions);
                 }
                 let bytes = pixels.checked_mul(4).ok_or(WetMixError::InvalidDimensions)?;
-                let mut roi_rgba = Vec::new();
-                roi_rgba.try_reserve_exact(bytes).map_err(|_| WetMixError::AllocationFailed)?;
-                roi_rgba.resize(bytes, 0);
+                let mut roi_rgba = if spare.capacity() >= bytes {
+                    let mut reused = mem::take(spare);
+                    reused.truncate(bytes);
+                    if reused.len() < bytes {
+                        reused.resize(bytes, 0);
+                    }
+                    reused
+                } else {
+                    let mut fresh = Vec::new();
+                    fresh.try_reserve_exact(bytes).map_err(|_| WetMixError::AllocationFailed)?;
+                    fresh.resize(bytes, 0);
+                    fresh
+                };
+                if roi_rgba.len() != bytes {
+                    roi_rgba.resize(bytes, 0);
+                }
                 Ok(Self {
                     width,
                     height,
                     mode,
                     roi_rgba,
+                    roi_initialized: false,
                     tile_loaded_bits: None,
                     tiles: Vec::new(),
                 })
@@ -146,11 +170,24 @@ impl TileStore {
                     height,
                     mode,
                     roi_rgba: Vec::new(),
+                    roi_initialized: true,
                     tile_loaded_bits: Some(bits),
                     tiles: Vec::new(),
                 })
             }
         }
+    }
+
+    #[inline(always)]
+    fn ensure_roi_initialized(&mut self) {
+        if self.mode == SessionMode::SingleRoi && !self.roi_initialized {
+            self.roi_rgba.fill(0);
+            self.roi_initialized = true;
+        }
+    }
+
+    fn take_spare_roi(self) -> Vec<u8> {
+        self.roi_rgba
     }
 
     #[inline]
@@ -185,6 +222,12 @@ impl TileStore {
                 {
                     return Err(WetMixError::OutOfBounds);
                 }
+                if ox == 0 && oy == 0 && tw == self.width && th == self.height {
+                    self.roi_rgba.copy_from_slice(rgba);
+                    self.roi_initialized = true;
+                    return Ok(());
+                }
+                self.ensure_roi_initialized();
                 let row_bytes = tw as usize * 4;
                 for y in 0..th {
                     let dst_off = (((oy + y) * self.width + ox) as usize) * 4;
@@ -369,7 +412,6 @@ impl PixelBuffer for TileStore {
 /// 취급되고 쓰기는 무시된다.
 pub struct OilWetMixSession {
     store: TileStore,
-    lut: Srgb8Lut,
     well: [f32; 3],
     has_well: bool,
     load: f32,
@@ -381,17 +423,28 @@ pub struct OilWetMixSession {
     total_dabs_stamped: u32,
     blur_planes: Vec<f32>,
     blur_line: Vec<f32>,
+    blur_simd: BlurSimdScratch,
 }
 
 impl OilWetMixSession {
     pub fn try_new(width: u32, height: u32, mode: SessionMode, tile_size: u32) -> Result<Self, WetMixError> {
+        let mut none = Vec::new();
+        Self::try_new_with_spare(width, height, mode, tile_size, &mut none)
+    }
+
+    pub fn try_new_with_spare(
+        width: u32,
+        height: u32,
+        mode: SessionMode,
+        tile_size: u32,
+        spare_roi: &mut Vec<u8>,
+    ) -> Result<Self, WetMixError> {
         if mode == SessionMode::SparseTiles && tile_size != 0 && tile_size != DEFAULT_TILE_DIM {
             return Err(WetMixError::InvalidParameter);
         }
-        let store = TileStore::try_new(width, height, mode)?;
+        let store = TileStore::try_new_with_spare(width, height, mode, spare_roi)?;
         Ok(Self {
             store,
-            lut: Srgb8Lut::new(),
             well: [0.0; 3],
             has_well: false,
             load: 1.0,
@@ -403,7 +456,12 @@ impl OilWetMixSession {
             total_dabs_stamped: 0,
             blur_planes: Vec::new(),
             blur_line: Vec::new(),
+            blur_simd: BlurSimdScratch::new(),
         })
+    }
+
+    pub fn into_spare_roi(self) -> Vec<u8> {
+        self.store.take_spare_roi()
     }
 
     pub fn upload_tile(&mut self, tx: u32, ty: u32, tw: u32, th: u32, rgba: &[u8]) -> Result<(), WetMixError> {
@@ -450,6 +508,18 @@ impl OilWetMixSession {
     }
 
     pub fn stamp_dabs_packed(&mut self, dabs_f32: &[f32], params: &WetMixParams) -> Result<usize, WetMixError> {
+        let local_lut = if params.mix_model == MixModel::Km7 { Some(Srgb8Lut::new()) } else { None };
+        let local_weave = if params.paper_grain_depth > 0.0 { WeaveTables::try_new() } else { None };
+        self.stamp_dabs_packed_cached(dabs_f32, params, local_lut.as_ref(), local_weave.as_ref())
+    }
+
+    pub fn stamp_dabs_packed_cached(
+        &mut self,
+        dabs_f32: &[f32],
+        params: &WetMixParams,
+        km7_lut: Option<&Srgb8Lut>,
+        weave: Option<&WeaveTables>,
+    ) -> Result<usize, WetMixError> {
         let dab_count = dabs_f32.len() / 4;
         let strength = clamp01(params.strength);
         let safe_radius = if params.radius_px.is_finite() { params.radius_px.clamp(1.0, MAX_RADIUS_PX) } else { 1.0 };
@@ -476,6 +546,7 @@ impl OilWetMixSession {
         if strength <= 0.0 || dab_count == 0 {
             return Ok(0);
         }
+        self.store.ensure_roi_initialized();
 
         let use_speed_load = (params.flags & FLAG_USE_SPEED_LOAD) != 0;
         let pigment_skip = if (params.flags & FLAG_FAMILY_OIL) != 0 { 0.38f32 } else { 0.48f32 };
@@ -522,7 +593,12 @@ impl OilWetMixSession {
             };
 
             let sample_dab = DabParams { cx: d.x, cy: d.y, radius: dab_radius, hardness, strength: 1.0 };
-            if let Some(sampled) = sample_wet_mix_dab_average(&self.store, sample_dab) {
+            let sampled = if self.store.mode == SessionMode::SingleRoi {
+                sample_wet_mix_dab_average_roi(&self.store.roi_rgba, self.store.width as usize, self.store.height as usize, sample_dab)
+            } else {
+                sample_wet_mix_dab_average(&self.store, sample_dab)
+            };
+            if let Some(sampled) = sampled {
                 if !self.has_well {
                     self.well = sampled;
                     self.has_well = true;
@@ -542,13 +618,16 @@ impl OilWetMixSession {
 
             let deposit = if self.has_well {
                 match params.mix_model {
-                    MixModel::Km7 => mix_km7_srgb8(
-                        &self.lut,
-                        paint_r, paint_g, paint_b,
-                        self.well[0], self.well[1], self.well[2],
-                        dab_wetness,
-                        params.km7,
-                    ),
+                    MixModel::Km7 => {
+                        let Some(lut) = km7_lut else { return Err(WetMixError::InvalidParameter); };
+                        mix_km7_srgb8(
+                            lut,
+                            paint_r, paint_g, paint_b,
+                            self.well[0], self.well[1], self.well[2],
+                            dab_wetness,
+                            params.km7,
+                        )
+                    }
                     MixModel::Ryb => mix_ryb_srgb8(
                         paint_r, paint_g, paint_b,
                         self.well[0], self.well[1], self.well[2],
@@ -568,13 +647,26 @@ impl OilWetMixSession {
             let dab_strength = strength * self.load * coverage_scale * dilution_scale * d.strength;
             let tex = DabTextureParams::build(d.x, d.y, dab_radius, tx, ty, bristle_streak, paper_grain_depth);
             let apply_dab = DabParams { cx: d.x, cy: d.y, radius: dab_radius, hardness, strength: dab_strength };
-            apply_wet_mix_dab(&mut self.store, apply_dab, deposit, tex.as_ref());
+            if self.store.mode == SessionMode::SingleRoi {
+                let w = self.store.width as usize;
+                let h = self.store.height as usize;
+                apply_wet_mix_dab_roi(&mut self.store.roi_rgba, w, h, apply_dab, deposit, tex.as_ref(), weave);
+            } else {
+                apply_wet_mix_dab_cached(&mut self.store, apply_dab, deposit, tex.as_ref(), weave);
+            }
 
             if blur > 0.0 {
                 let dab_blur = blur * (1.0 - blur_jitter * wet_mix_dab_unit(params.jitter_seed, dab_idx, 0x68e3_1da4));
                 if dab_blur > 0.0 {
                     let blur_r_pad = wet_mix_blur_radius(dab_radius) as f32;
-                    if !blur_wet_mix_footprint(&mut self.store, apply_dab, dab_blur * d.strength, &mut self.blur_planes, &mut self.blur_line) {
+                    let ok = if self.store.mode == SessionMode::SingleRoi {
+                        let w = self.store.width as usize;
+                        let h = self.store.height as usize;
+                        blur_wet_mix_footprint_roi(&mut self.store.roi_rgba, w, h, apply_dab, dab_blur * d.strength, &mut self.blur_simd)
+                    } else {
+                        blur_wet_mix_footprint(&mut self.store, apply_dab, dab_blur * d.strength, &mut self.blur_planes, &mut self.blur_line)
+                    };
+                    if !ok {
                         return Err(WetMixError::AllocationFailed);
                     }
                     self.expand_dirty(d.x, d.y, dab_radius + blur_r_pad);
@@ -600,6 +692,7 @@ impl OilWetMixSession {
             self.blur_line.clear();
             self.blur_line.shrink_to_fit();
         }
+        self.blur_simd.shrink_if_oversized(MAX_RETAINED_BLUR_FLOATS / 4, 4096);
         Ok(stamped)
     }
 
@@ -608,6 +701,7 @@ impl OilWetMixSession {
         if rect[2] == 0 || rect[3] == 0 {
             return Ok([0, 0, 0, 0]);
         }
+        self.store.ensure_roi_initialized();
         let needed = (rect[2] as usize)
             .checked_mul(rect[3] as usize)
             .and_then(|p| p.checked_mul(4))
@@ -647,6 +741,7 @@ impl OilWetMixSession {
             .retained_bytes()
             .saturating_add(self.blur_planes.capacity() * mem::size_of::<f32>())
             .saturating_add(self.blur_line.capacity() * mem::size_of::<f32>())
+            .saturating_add(self.blur_simd.retained_bytes())
             .saturating_add(mem::size_of::<Self>())
     }
 }

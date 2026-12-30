@@ -18,6 +18,7 @@ pub mod dab;
 pub mod ffi;
 pub mod km7;
 pub mod math;
+mod roi_simd;
 pub mod session;
 
 pub use dab::{

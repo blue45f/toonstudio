@@ -203,7 +203,7 @@ function runCargoBuild({ target, extraRustFlags }) {
 function runWasmOpt({ input, output, enableMemory64 }) {
   const wasmOpt = resolveWasmOptBinary();
   const args = [
-    "-Oz",
+    "-O3",
     "--strip-debug",
     "--strip-producers",
     "--enable-bulk-memory",
