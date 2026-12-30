@@ -288,6 +288,7 @@ export function NotificationCenterPage() {
     && categorySettings[filter] === false
   ) ? filter : null;
 
+  // Search matches localized display text, so a locale change also invalidates the result.
   const visible = useMemo(() => {
     const needle = searchQuery.trim().toLowerCase();
     return notifications
@@ -309,7 +310,7 @@ export function NotificationCenterPage() {
         return true;
       })
       .sort((left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt));
-  }, [categorySettings, clockNow, filter, notifications, roleSettings, searchQuery, showRoleFiltered]);
+  }, [categorySettings, clockNow, filter, lang, notifications, roleSettings, searchQuery, showRoleFiltered]);
 
   const paged = visible.slice(0, visibleCount);
   const grouped = useMemo(() => groupNotificationsByDate(paged), [paged]);
