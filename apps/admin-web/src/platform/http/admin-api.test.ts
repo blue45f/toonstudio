@@ -198,6 +198,29 @@ describe("admin web-api response lifecycle", () => {
     await expect(result).resolves.toMatchObject({ name: "AbortError" });
   });
 
+  it("헤더 이후 본문 읽기도 요청 시간 제한을 적용한다", async () => {
+    vi.useFakeTimers();
+    const response = new Response('{"ok":true}');
+    let start!: () => void;
+    let finish!: (value: string) => void;
+    const started = new Promise<void>((resolve) => { start = resolve; });
+    vi.spyOn(response, "text").mockImplementation(() => new Promise<string>((resolve) => {
+      finish = resolve;
+      start();
+    }));
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(response);
+    const result = api.get("/admin/status", { timeout: 15, totalTimeout: 30 }).catch((error: unknown) => error);
+    await started;
+    try {
+      await vi.advanceTimersByTimeAsync(15);
+      finish('{"ok":true}');
+      await expect(result).resolves.toMatchObject({ name: "TimeoutError" });
+    } finally {
+      finish('{"ok":true}');
+      vi.useRealTimers();
+    }
+  });
+
   it("204 및 공백 본문의 기존 계약을 유지한다", async () => {
     vi.spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(new Response(null, { status: 204 }))
