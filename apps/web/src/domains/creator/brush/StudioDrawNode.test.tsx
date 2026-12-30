@@ -65,16 +65,19 @@ class StampSceneContext {
   restoreCount = 0;
   fillStyleWrites = 0;
   globalAlpha = 1;
-  _context = {
-    getTransform: () => ({
+  getTransform(): DOMMatrix {
+    return {
       a: 1,
       b: 0,
       c: 0,
       d: 1,
       e: 0,
       f: 0,
-    }) as DOMMatrix,
-  };
+    } as DOMMatrix;
+  }
+  get _context(): this {
+    return this;
+  }
   private currentFillStyle: string | CanvasGradient | CanvasPattern = "";
   private currentPath: number[] = [];
 
