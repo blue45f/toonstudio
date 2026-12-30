@@ -133,7 +133,7 @@ function planConnectedInsert() {
  * survive apply/reopen just like the separated-LT path.
  */
 describe("Studio BG3D realtime-room insert materialization", () => {
-  it("같은 모델의 원고 인물 두 명을 컷마다 다른 자리에 다시 열고 마지막 연결을 풀 때만 둘 다 표시한다", () => {
+  it("같은 모델의 원고 인물 두 명을 컷마다 다른 자리에 다시 열고 마지막 연결을 풀 때만 둘 다 표시한다", async () => {
     const left = characterElement();
     const right = { ...characterElement(), id: "character-2", name: "친구", x: 360 };
     const actors = [left, right];
@@ -171,11 +171,11 @@ describe("Studio BG3D realtime-room insert materialization", () => {
       cutCopy: { source: { page, bundleId: first.bundleId }, frameId: null },
     };
     for (const elementIds of [[left.id], [left.id, left.id], [left.id, "stranger"]]) {
-      expect(planStudioBg3dCutCopy(page, first.anchorElementId, {
+      expect(await planStudioBg3dCutCopy(page, first.anchorElementId, {
         ...request, linkedCharacterCapture: { ...receipt, elementIds },
       })).toBeNull();
     }
-    const copy = planStudioBg3dCutCopy(page, first.anchorElementId, request);
+    const copy = await planStudioBg3dCutCopy(page, first.anchorElementId, request);
     if (!copy) throw new Error("두 배우를 다음 컷에 배치할 수 없습니다.");
     const apply = (result: StudioBackground3DInsertResult) => planStudioBg3dRealtimeMergedApply({
       result, elements: copy.elements, groups: copy.groups, shared3dStage: page.shared3dStage,
@@ -240,7 +240,7 @@ describe("Studio BG3D realtime-room insert materialization", () => {
     expect(last.nextElements.filter(el => ids.includes(el.id))).toEqual(actors.map(actor => ({ ...actor, hidden: false })));
   });
 
-  it("다음 컷을 통해 같은 인물을 공유해도 각 장면 배치와 단 한 번의 숨김 기록을 지킨다", () => {
+  it("다음 컷을 통해 같은 인물을 공유해도 각 장면 배치와 단 한 번의 숨김 기록을 지킨다", async () => {
     const { source, plan } = planConnectedInsert();
     const page: PageState = {
       id: "webtoon", bg: "#fff", bgGrad: null, canvasW: 720, canvasH: 1080, elements: [...plan.nextElements],
@@ -256,7 +256,7 @@ describe("Studio BG3D realtime-room insert materialization", () => {
         stagePlacements: [{ elementId: source.elementId, expectedRuntimeKey: source.runtimeKey, transform }],
       },
     };
-    const copy = planStudioBg3dCutCopy(page, plan.anchorElementId, capture);
+    const copy = await planStudioBg3dCutCopy(page, plan.anchorElementId, capture);
     if (!copy) throw new Error("원본 연결을 유지할 수 없습니다.");
     expect(copy.render.sharedStageMutation?.kind).toBe("connect");
     const next = planStudioBg3dRealtimeMergedApply({
@@ -281,11 +281,11 @@ describe("Studio BG3D realtime-room insert materialization", () => {
         phase: "ready", linkedCharacterElementIds: [source.elementId],
       });
     }
-    expect(planStudioBg3dCutCopy(page, plan.anchorElementId, { ...insertResult({ mutation: "background-only" }), cutCopy })).toBeNull();
+    expect(await planStudioBg3dCutCopy(page, plan.anchorElementId, { ...insertResult({ mutation: "background-only" }), cutCopy })).toBeNull();
     page.elements = page.elements.filter(el => el.id !== source.elementId);
-    expect(planStudioBg3dCutCopy(page, plan.anchorElementId, capture)).toBeNull();
+    expect(await planStudioBg3dCutCopy(page, plan.anchorElementId, capture)).toBeNull();
     page.elements = plan.nextElements.map(el => el.id === source.elementId ? { ...el, hidden: false } : el);
-    expect(planStudioBg3dCutCopy(page, plan.anchorElementId, capture)).toBeNull();
+    expect(await planStudioBg3dCutCopy(page, plan.anchorElementId, capture)).toBeNull();
   });
 
   it("atomically inserts a merged background and a resolvable persisted character connection", () => {
