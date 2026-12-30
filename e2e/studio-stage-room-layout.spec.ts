@@ -11,10 +11,27 @@ import { selectStudioLayerThroughNavigator } from "../scripts/lib/studio-shell-i
 import { waitForStudioPageRestored } from "./helpers/studio-editor-restore-readiness";
 import { verifyStageArtwork } from "./helpers/studio-stage-artwork";
 import {
-  checkStageAssistantLayout, checkStudioToolLayout, createStudioStageJourney, openStageFilters, openStageGoals,
+  checkStageAssistantLayout, checkStudioToolLayout, createStudioStageJourney, measureStudioTextContrast, openStageFilters, openStageGoals,
   PREPARE, renderedStageSample, waitForStageAssistant, waitForStageInsertion,
 } from "./helpers/studio-stage-journey";
 import { readStage, type WebtoonScene } from "./helpers/studio-webtoon-scene";
+
+test("배치도 번호는 SVG 채우기 색과 실제 바탕색으로 대비를 잰다", async ({ page }) => {
+  await page.setContent(`
+    <main><svg width="180" height="60" style="color:white;font:700 24px sans-serif">
+      <rect width="180" height="60" fill="black" />
+      <text x="20" y="36" fill="white">1</text>
+      <text x="80" y="36" fill="black">2</text>
+      <text x="140" y="36" fill="white" fill-opacity=".5">3</text>
+    </svg></main>
+  `);
+  const samples = await measureStudioTextContrast(page, "main", ["main text"]);
+  expect(samples.map(item => item.text)).toEqual(["1", "2", "3"]);
+  expect(samples[0].ratio).toBe(21);
+  expect(samples[1].ratio).toBe(1);
+  expect(samples[2].ratio).toBeCloseTo(5.28, 1);
+  await expect(page.locator("main text").first()).toHaveCSS("fill-opacity", "1");
+});
 
 const furniture = [
   { file: "blackboard", label: "칠판", xs: [0], z: -4, yaw: 0 },

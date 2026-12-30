@@ -120,11 +120,15 @@ export function createStudioStageJourney(baseURL: string | undefined, mobile: bo
 }
 
 /** 그라데이션 등으로 axe가 판정하지 못한 글자는 글리프를 뺀 실제 배경에서 대비를 확인한다. */
-async function measureContrast(page: Page, selector: string, targets: string[]) {
+export async function measureStudioTextContrast(page: Page, selector: string, targets: string[]) {
   if (!targets.length) return [];
   // WebGL 합성 중에는 스타일을 바꾸기 전 프레임이 캡처될 수 있다. 글리프를 숨긴 채 한 프레임을 그린 뒤 읽는다.
   const mask = await page.addStyleTag({
-    content: selector + " * { -webkit-text-fill-color: transparent !important; text-shadow: none !important; transition: none !important; }",
+    // SVG 글자는 HTML 글자색을 가려도 fill로 계속 그려진다. 배경 도형과 글자 위치는 그대로 둔다.
+    content: `
+      ${selector} * { -webkit-text-fill-color: transparent !important; text-shadow: none !important; transition: none !important; }
+      ${selector} svg :is(text, tspan, textPath) { fill-opacity: 0 !important; stroke-opacity: 0 !important; }
+    `,
   });
   let backdrop: Buffer;
   try {
@@ -156,10 +160,13 @@ async function measureContrast(page: Page, selector: string, targets: string[]) 
           if (child.nodeType !== Node.TEXT_NODE || !text) continue;
           range.selectNodeContents(child);
           ink.clearRect(0, 0, 1, 1);
-          ink.fillStyle = style.webkitTextFillColor || style.color;
+          const svg = element instanceof SVGTextContentElement;
+          const color = svg ? style.fill : style.webkitTextFillColor || style.color;
+          if (!CSS.supports("color", color)) throw new Error("글자색을 확인할 수 없습니다. " + color);
+          ink.fillStyle = color;
           ink.fillRect(0, 0, 1, 1);
           const fg = ink.getImageData(0, 0, 1, 1).data;
-          let alpha = fg[3] / 255;
+          let alpha = fg[3] / 255 * (svg ? Number(style.fillOpacity) : 1);
           for (let node: Element | null = element; node; node = node.parentElement) alpha *= Number(getComputedStyle(node).opacity);
           if (!alpha) continue;
           const samples: number[] = [];
@@ -240,7 +247,7 @@ export async function checkStudioToolLayout(page: Page, info: TestInfo, step: st
   const axe = await new AxeBuilder({ page }).include(selector).withRules(["color-contrast"]).analyze();
   const contrast = axe.violations.flatMap(issue => issue.nodes.map(node => ({ target: node.target, details: node.failureSummary })));
   const review = axe.incomplete.flatMap(issue => issue.nodes.map(node => node.target));
-  const measured = await measureContrast(page, selector, review.flat().filter((item): item is string => typeof item === "string"));
+  const measured = await measureStudioTextContrast(page, selector, review.flat().filter((item): item is string => typeof item === "string"));
   await info.attach("layout-" + step, {
     contentType: "application/json", body: JSON.stringify({ ...layout, contrast, review, measured }),
   });
