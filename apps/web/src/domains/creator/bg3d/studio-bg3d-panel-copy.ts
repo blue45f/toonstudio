@@ -5,7 +5,7 @@ import type { StudioBackground3DInsertResult } from "../scene-3d/studio-3d-inser
 import type { FrameEl } from "../studio-element-model";
 import { findStudioShared3dStageEntryByBundleId } from "../contracts/studio-shared-3d-stage-collection-eager-ops";
 import { planStudioBg3dCutPlacement } from "./studio-bg3d-cut-placement";
-import { findEmptyStudioBg3dCuts, readStudioBg3dCopySource } from "./studio-bg3d-cut-targets";
+import { findEmptyStudioBg3dCuts, readStudioBg3dCopySource } from "./studio-bg3d-cut-copy-eligibility";
 import { planStudioBg3dNextFrame } from "./studio-bg3d-next-frame";
 import { editStudioBg3dShotAspect } from "./studio-bg3d-shot-aspect-authoring";
 import { studioBg3dTargetCut } from "./studio-bg3d-target-cut";
