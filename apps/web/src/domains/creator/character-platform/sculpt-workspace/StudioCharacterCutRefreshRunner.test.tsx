@@ -8,6 +8,7 @@ import { addCharacterGroomGroup } from "../groom/character-groom-edit";
 import { fixtureDocument } from "../project/character-project.test-fixture";
 import StudioCharacterCutRefreshRunner from "./StudioCharacterCutRefreshRunner";
 import type { StudioCharacterShaperProps } from "./StudioCharacterSculpt";
+import type { StudioCharacterCutRefreshScope } from "./studio-character-linked-cut-refresh";
 import type { PageState } from "../../project/page-state";
 import type { StudioCuttoonEditorViewSession } from "../../studio-cuttoon-editor/StudioCuttoonEditorViewSession";
 
@@ -29,7 +30,7 @@ function frame(index: number): StudioVrmSceneDocument {
   return { ...baseScene, characterDocumentId: documentId, pose: { ...baseScene.pose, yOffset: index / 10 },
     camera: { ...baseScene.camera, fovDegrees: 35 + index }, render: { ...baseScene.render, width: 64, height: 64 } };
 }
-function mount(count: number, sceneAt = frame, sourceAt: (index: number) => string = () => red) {
+function mount(count: number, sceneAt = frame, sourceAt: (index: number) => string = () => red, scope?: StudioCharacterCutRefreshScope) {
   const elements = Array.from({ length: count }, (_, index) => ({
     id: "cut-" + index, type: "image" as const, src: sourceAt(index), x: index * 10, y: 10, width: 60, height: 60, rotation: 0,
     vrmScene: sceneAt(index),
@@ -42,7 +43,7 @@ function mount(count: number, sceneAt = frame, sourceAt: (index: number) => stri
     canApplyStudioMutation: vi.fn(() => true), commit: vi.fn<StudioCuttoonEditorViewSession["commit"]>(() => true),
   };
   const onClose = vi.fn();
-  render(<StudioCharacterCutRefreshRunner request={{ documentId, page, ticket }} session={session} onClose={onClose} />);
+  render(<StudioCharacterCutRefreshRunner request={{ documentId, page, ticket, scope }} session={session} onClose={onClose} />);
   return { session, page, elements, onClose };
 }
 async function currentJob(index: number, total: number, fov = 34 + index) {
@@ -70,6 +71,7 @@ afterEach(cleanup);
 it("각 컷의 포즈·카메라·PNG를 순서대로 전달하고 성공한 컷만 실행 취소 한 번으로 반영한다", async () => {
   const { session, elements } = mount(3);
   const first = await currentJob(1, 3);
+  expect(first.guard.scope).toBe("appearance");
   expect(first.props.initialDataUrl).toBe(red);
   expect(first.scene).toEqual(elements[0]!.vrmScene);
   await complete(first);
@@ -86,6 +88,30 @@ it("각 컷의 포즈·카메라·PNG를 순서대로 전달하고 성공한 컷
   expect(pageId).toBe("page-a");
   expect(next.map(layer => layer.type === "image" && layer.src)).toEqual([green, red, green]);
   expect(next[1]).toBe(elements[1]);
+});
+
+it("머리만 갱신하면 잘못 바뀐 옷은 재사용하지 않고 검증된 반복 컷만 한 번에 반영한다", async () => {
+  const original = frame(0);
+  const { session, elements } = mount(3, () => original, () => red, "hair");
+  const first = await currentJob(1, 3);
+  expect(first.guard.scope).toBe("hair");
+  expect(screen.getByRole("dialog", { name: /머리 모양·색만 갱신|Update hair style/ })).toBeTruthy();
+  const appearance = { ...original.appearance, customColors: { hair: "#aa5533" } };
+  await act(async () => {
+    await first.props.onInsert({ pngDataUrl: green, width: 64, height: 64,
+      scene: { ...original, appearance: { ...appearance, wardrobe: { top: "jacket" } } } });
+    first.props.onClose();
+  });
+  const second = await currentJob(2, 3, 35);
+  expect(second.guard.scope).toBe("hair");
+  await act(async () => {
+    await second.props.onInsert({ pngDataUrl: green, width: 64, height: 64, scene: { ...original, appearance } });
+    second.props.onClose();
+  });
+  await screen.findByText(/(갱신|Updated) 2 · (건너뜀|Skipped) 0 · (실패|Failed) 1/);
+  expect(session.commit).toHaveBeenCalledOnce();
+  expect(session.commit.mock.calls[0]?.[0]).toEqual(elements.map((layer, index) => index === 0 ? layer
+    : { ...layer, src: green, vrmScene: { ...original, appearance } }));
 });
 
 it("반복 구도 6컷을 세 번만 촬영하고 각 컷의 포즈·배치와 독립적인 외형을 한 번에 반영한다", async () => {

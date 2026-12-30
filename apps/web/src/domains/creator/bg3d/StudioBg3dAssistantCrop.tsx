@@ -1,13 +1,14 @@
 "use no memo";
 // 같은 호스트에서 현재 구도와 삽입 비율이 바뀐다.
-import { Scan } from "lucide-react";
-import { useId, useState, type RefObject } from "react";
+import { Scan, ScanFace } from "lucide-react";
+import { useEffect, useId, useState, type RefObject } from "react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { StudioStagePortraitReview } from "./StudioStagePortraitReview";
 import type { StageActorFraming } from "./StudioStageDialogueShots";
 import type { StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
 import { fitStageCast, readPortraitReview, resolveStageCameraShot } from "./studio-bg3d-camera-composition";
+import { reviewStageCastFaces, type StageCastFaceReview } from "./studio-bg3d-cast-visibility";
 import { resolveStageCast, type StageDialogueSelection } from "./studio-stage-dialogue-pair";
 import {
   matchStudioBg3dCaptureAspectPreset,
@@ -48,16 +49,21 @@ interface Props {
   readonly onApplied: (framing?: StageActorFraming) => void;
 }
 
+function visibleCast(h: StudioBg3dSceneAssistantHost) {
+  return resolveStageCast(h).actors.filter(actor => !actor.layerHidden);
+}
+
 /** 삽입 비율을 바꿔도 수동으로 조절한 구도는 건드리지 않는다. 요청할 때만 현재 자세를 다시 측정한다. */
 export function StudioBg3dAssistantCrop({
   h, selection, destinationCut, compact, busy, disabled, readFraming, selectRef, onChange, onApplied,
 }: Props) {
   const bt = useBilingual("StudioBg3dAssistantFinishStep");
   const aspectRatio = h.ltExportAspectRatio ?? null;
-  const [notice, setNotice] = useState<{ framing?: StageActorFraming; text: string } | null>(null);
+  const [notice, setNotice] = useState<{ framing?: StageActorFraming; text: string; review?: StageCastFaceReview } | null>(null);
   const aspectId = useId();
   const aspectHintId = `${aspectId}-hint`;
-  const target = destinationCut ?? h.targetCut;
+  const target = destinationCut ?? (h.cutCopy ? undefined : h.targetCut);
+  const finalRatio = target ? target.width / target.height : null;
   const cutRatio = target ? normalizeStudioBg3dCaptureAspectRatio(target.width / target.height) : null;
   const isCutRatio = cutRatio !== null && aspectRatio === cutRatio;
   const aspectPresetId = isCutRatio ? STUDIO_BG3D_CAPTURE_ASPECT_CUT_PRESET_ID : matchStudioBg3dCaptureAspectPreset(aspectRatio);
@@ -89,33 +95,64 @@ export function StudioBg3dAssistantCrop({
   };
   const changed = bt("인물이 바뀌었어요. 구도에서 다시 골라 주세요.", "The cast changed. Choose a shot in Framing.");
   const unavailable = bt("인물이 보이면 구도를 다시 맞출 수 있어요.", "Wait until the actors are visible to refit.");
-  const visibleCast = () => resolveStageCast(h).actors.filter(actor =>
-    !actor.model || h.effectivelyVisibleLayerIds?.has(actor.model.id) !== false);
-  const cast = aspectRatio !== null && !pending ? visibleCast() : [];
-  const fitActors = () => {
-    if (disabled || busy || h.isTransforming || !h.updateCameraLens) return;
-    const actors = visibleCast();
-    if (actors.length !== cast.length || actors.some((actor, i) => actor.key !== cast[i].key)) {
-      setNotice({ framing, text: changed });
+  const cast = visibleCast(h);
+  const checkingDisabled = disabled || busy || Boolean(h.isTransforming) || cast.some(actor => actor.status !== "ready");
+  const report = notice?.review;
+  // 뷰포트 드래그는 도우미를 다시 렌더링하지 않을 수 있다. 결과가 떠 있는 동안만 시점을 비교한다.
+  useEffect(() => {
+    if (!report) return;
+    const interval = window.setInterval(() => {
+      if (!report.current(h, visibleCast(h), finalRatio)) {
+        setNotice(previous => previous?.review === report ? null : previous);
+      }
+    }, 350);
+    return () => window.clearInterval(interval);
+  }, [report, h, finalRatio]);
+  const reportCurrent = report && !checkingDisabled && report.current(h, cast, finalRatio);
+  const reportId = `${aspectId}-review`;
+  const reviewFaces = (next: StageActorFraming | undefined, actors: typeof cast, fit?: NonNullable<ReturnType<typeof fitStageCast>>) => {
+    const review = reviewStageCastFaces(h, actors, finalRatio, fit);
+    if (!review) {
+      setNotice({ framing: next, text: bt("얼굴을 확인하지 못했어요. 미리보기에서 확인해 주세요.", "Couldn’t check faces. Please check the preview.") });
       return;
     }
-    const subjects = actors.length === 1 ? resolveStageCast(h) : null;
+    setNotice({ framing: next, review, text: review.issues.length ? ""
+      : fit ? bt("지금 보이는 인물을 전신으로 담았어요.", "Framed the full cast in view.")
+        : bt("컷 안에서 얼굴을 가리는 물체를 찾지 못했어요.", "No face obstructions detected in this panel.") });
+  };
+  const currentCast = () => {
+    const actors = visibleCast(h);
+    if (!actors.length || actors.length !== cast.length || actors.some((actor, i) => actor.key !== cast[i].key || actor.status !== "ready")) {
+      setNotice({ framing, text: changed });
+      return null;
+    }
+    return actors;
+  };
+  const checkFaces = () => {
+    if (checkingDisabled || h.isTransforming) return;
+    const actors = currentCast();
+    if (actors) reviewFaces(readFraming(), actors);
+  };
+  const fitActors = () => {
+    if (disabled || busy || h.isTransforming || !h.updateCameraLens) return;
+    const actors = currentCast();
+    if (!actors) return;
     const current = readFraming();
     const anchor = current?.actorKeys.length === 1 && current.actorKeys[0] === actors[0]?.key && current.aspectRatio === aspectRatio
       ? current.anchor : undefined;
-    const shot = subjects?.pair.length === 1 && subjects.pair[0]?.key === actors[0]?.key
-      ? resolveStageCameraShot(h, subjects, "figure", anchor) : null;
-    const camera = shot ? shot.camera : fitStageCast(h, actors);
-    if (!camera || h.updateCameraLens(current => ({ ...current, ...camera })) === false) {
+    const fit = fitStageCast(h, actors, anchor);
+    if (!fit || h.updateCameraLens(current => ({ ...current, ...fit.frame.view })) === false) {
       setNotice({ framing, text: unavailable });
       return;
     }
-    const next: StageActorFraming | undefined = shot ? {
-      choice: "figure", actorKeys: actors.map(actor => actor.key), aspectRatio,
-      anchor, view: shot.camera, review: readPortraitReview(shot, h.readLocationAlignment),
+    const next: StageActorFraming | undefined = actors.length === 1 ? {
+      choice: "figure", actorKeys: [actors[0].key], aspectRatio,
+      anchor, view: fit.frame.view,
+      review: readPortraitReview({ camera: fit.frame.view, portraitVisibility: fit.portraitVisibility, usedFullBodyFallback: false }, h.readLocationAlignment),
     } : undefined;
     onApplied(next);
-    setNotice(next?.review ? null : { framing: next, text: bt("지금 보이는 인물을 전신으로 담았어요.", "Framed the full cast in view.") });
+    if (next?.review) setNotice(null);
+    else reviewFaces(next, actors, fit);
   };
   const refit = () => {
     if (!pending || disabled || busy || h.isTransforming || !h.updateCameraLens || readFraming() !== pending) return;
@@ -184,13 +221,22 @@ export function StudioBg3dAssistantCrop({
           ? bt("3D 화면 전체를 사용해 화면 크기에 따라 삽입 비율이 달라져요.", "Uses the full 3D view, so the insert ratio follows the view size.")
           : bt("3D 화면의 점선 테두리 안쪽을 삽입해요.", "Inserts the area inside the dashed frame in the 3D view.")}
       </p>
-      {cast.length > 0 && h.updateCameraLens && (
-        <button type="button" onClick={fitActors}
-          disabled={disabled || busy || h.isTransforming || cast.some(actor => actor.status !== "ready")}
-          className={cn("mt-1 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg [word-break:keep-all] hover:bg-raised disabled:opacity-60", STUDIO_FOCUS_RING)}>
-          <Scan size={16} aria-hidden />
-          {bt("인물 전신 맞추기", "Fit full cast")}
-        </button>
+      {cast.length > 0 && (
+        <div className="mt-1 flex min-w-0 flex-wrap gap-1 text-xs font-semibold text-fg [word-break:keep-all]">
+          {aspectRatio !== null && !pending && h.updateCameraLens && (
+            <button type="button" onClick={fitActors} disabled={checkingDisabled} aria-describedby={reportId}
+              className={cn("flex min-h-11 min-w-11 flex-1 basis-28 items-center justify-center gap-1 rounded-lg border border-line bg-card px-1 hover:bg-raised disabled:opacity-60", STUDIO_FOCUS_RING)}>
+              <Scan size={16} aria-hidden className="shrink-0" />
+              {bt("인물 전신 맞추기", "Fit full cast")}
+            </button>
+          )}
+          <button type="button" onClick={checkFaces} disabled={checkingDisabled} aria-describedby={reportId}
+            title={bt("카메라를 움직이지 않고 현재 컷을 확인해요.", "Check the panel without moving the camera.")}
+            className={cn("flex min-h-11 min-w-11 flex-1 basis-28 items-center justify-center gap-1 rounded-lg border border-line bg-card px-1 hover:bg-raised disabled:opacity-60", STUDIO_FOCUS_RING)}>
+            <ScanFace size={16} aria-hidden className="shrink-0" />
+            {bt("얼굴 가림·잘림 확인", "Check faces")}
+          </button>
+        </div>
       )}
       {pending && subjects && (
         <>
@@ -213,10 +259,21 @@ export function StudioBg3dAssistantCrop({
             setNotice({ framing: next, text: bt("인물과 구도를 유지하고 장소만 옮겼어요.", "Moved only the set, keeping the actor and camera in place.") });
           }} />
       )}
-      <p aria-live="polite" className="text-xs leading-relaxed text-fg-2 empty:hidden [word-break:keep-all]">
+      <div id={reportId} aria-live="polite" className="text-xs leading-relaxed text-fg-2 empty:hidden [word-break:keep-all] [overflow-wrap:anywhere]">
         {pending && !subjects ? changed : pending && !ready ? unavailable
-          : notice && notice.framing === framing ? notice.text : null}
-      </p>
+          : notice && notice.framing === framing && (!report || reportCurrent) ? notice.text : null}
+        {reportCurrent && report.issues.map(({ index, issue }) => {
+          const actor = cast[index];
+          const name = cast.some(other => other !== actor && other.label === actor.label) ? `${actor.label} (${index + 1})` : actor.label;
+          return <p key={actor.key} className="mt-1 text-fg">
+            <strong>{name}</strong>{" · "}
+            {issue === "blocked" ? bt("얼굴이 가려져요. 배치에서 인물이나 앞 물체를 옮겨 보세요.", "Face obstructed. Move the actor or object in Arrange.")
+              : issue === "trimmed" ? bt("고른 컷에 넣으면 얼굴이 잘릴 수 있어요. 삽입 비율을 고른 컷에 맞춰 보세요.", "This panel may crop the face. Try the selected panel ratio.")
+              : issue === "cropped" ? bt("얼굴이 컷 밖으로 나가요. 화면을 조금 축소해 보세요.", "Face outside the panel. Try zooming out.")
+              : bt("얼굴을 판별하기 어려워요. 미리보기에서 확인해 주세요.", "Couldn’t verify this face. Check the preview.")}
+          </p>;
+        })}
+      </div>
     </>
   );
 }

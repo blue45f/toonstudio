@@ -3,6 +3,7 @@ import { Euler, Quaternion } from "three";
 
 import { serializeCharacterDocumentV3, validateCharacterDocumentV3, type CharacterDocumentV3 } from "./character-document-document";
 import { jsonStructuresEqual } from "../../contracts/studio-vrm-scene-document-normalize";
+import { createCharacterDocumentSave } from "./character-document-save";
 import { mergeCharacterDrawing } from "./character-drawing-merge";
 import { readCharacterDrawing } from "./character-drawing-snapshot";
 
@@ -70,6 +71,7 @@ function withCutContext(character: CharacterDocumentV3, cut: CharacterDocumentV3
 }
 
 export type CharacterAppearanceScope = "appearance" | "hair" | "outfit";
+export type CharacterAppearancePart = Extract<CharacterAppearanceScope, "hair" | "outfit">;
 
 /** 헤어 가이드에 속한 재질만 바꾼다. 임의의 메시 재질을 가이드로 지정한 외부 문서는 거절한다. */
 function recallHairMaterials(current: CharacterDocumentV3, saved: CharacterDocumentV3) {
@@ -86,14 +88,11 @@ function recallHairMaterials(current: CharacterDocumentV3, saved: CharacterDocum
   return overrides;
 }
 
-/** 저장한 외형을 현재 컷에 입힌다. 문서·출처와 수정 번호는 현재 원고의 값을 사용한다. */
-export function recallCharacterAppearance(
-  current: CharacterDocumentV3, saved: CharacterDocumentV3, scope: CharacterAppearanceScope = "appearance",
-): CharacterDocumentV3 {
+function assertMatchingAppearanceModel(current: CharacterDocumentV3, saved: CharacterDocumentV3) {
   const { model, topology } = current;
   const other = saved.topology;
   const surfaces = new Set(topology.stableSurfaceIds);
-  if (model.assetVersion !== saved.model.assetVersion || model.contentSha256 !== saved.model.contentSha256
+  if (model.assetId !== saved.model.assetId || model.assetVersion !== saved.model.assetVersion || model.contentSha256 !== saved.model.contentSha256
     || model.mode !== saved.model.mode || model.topologyFamily !== saved.model.topologyFamily
     || model.topologyRevision !== saved.model.topologyRevision || model.rigRevision !== saved.model.rigRevision
     || model.morphRevision !== saved.model.morphRevision || model.rendererRevision !== saved.model.rendererRevision
@@ -102,11 +101,26 @@ export function recallCharacterAppearance(
     || surfaces.size !== other.stableSurfaceIds.length || other.stableSurfaceIds.some(id => !surfaces.has(id))) {
     throw new Error("저장한 외형의 원본 모델이나 뼈대가 현재 캐릭터와 달라요.");
   }
+}
+
+/** 저장한 변형은 현재 캐릭터의 문서에만 귀속된다. */
+export function recallCharacterAppearance(
+  current: CharacterDocumentV3, saved: CharacterDocumentV3, scope: CharacterAppearanceScope = "appearance",
+): CharacterDocumentV3 {
+  if (current.documentId !== saved.documentId) throw new Error("현재 캐릭터에 저장한 변형이 아니에요.");
+  if (scope !== "appearance") return reuseCharacterPart(current, saved, scope);
+  assertMatchingAppearanceModel(current, saved);
   const { recipe, deformation, groom, look, surfacePaint, surfaceInk, geometryStrokes } = withCutContext(saved, current);
-  if (scope === "appearance") {
-    return validateCharacterDocumentV3({ ...current, recipe, deformation, groom, look, surfacePaint, surfaceInk, geometryStrokes });
-  }
+  return validateCharacterDocumentV3({ ...current, recipe, deformation, groom, look, surfacePaint, surfaceInk, geometryStrokes });
+}
+
+/** 같은 모델의 다른 원고에서도 지정한 부위만 옮긴다. 연기·체형·출처는 현재 원고의 값이다. */
+export function reuseCharacterPart(
+  current: CharacterDocumentV3, saved: CharacterDocumentV3, scope: CharacterAppearancePart,
+): CharacterDocumentV3 {
   if (scope !== "hair" && scope !== "outfit") throw new Error("불러올 외형 범위를 확인해 주세요.");
+  assertMatchingAppearanceModel(current, saved);
+  const { recipe, groom, look } = saved;
   const hair = scope === "hair";
   const parts = hair ? ["hair"] as const : ["top", "bottom", "shoes"] as const;
   if (!parts.some(part => recipe.slots[part]) && !(hair && groom.groups.length)) {
@@ -169,61 +183,45 @@ function withDrawing(current: CharacterDocumentV3, drawing: Drawing): CharacterD
 export function createCharacterPlacementSession(
   stored: CharacterDocumentV3,
   cut: CharacterDocumentV3,
-  repository: Pick<CharacterDocumentV3Repository, "save">,
+  repository: Pick<CharacterDocumentV3Repository, "save"> & Partial<Pick<CharacterDocumentV3Repository, "load">>,
   existsInRepository: boolean,
   drawing?: Drawing,
+  current?: () => boolean,
 ) {
-  let canonical = stored;
-  let persisted = existsInRepository;
-  let tail = Promise.resolve();
   const base = withCutContext(stored, cut);
   const initial = drawing ? withDrawing(base, drawing) : base;
-  let previous = initial;
-  return {
-    document: initial,
-    save(edited: CharacterDocumentV3): Promise<void> {
-      const operation = tail.then(async () => {
-        let appearance = withCutContext(edited, canonical);
-        if (drawing && persisted) {
-          // 포즈만 수정한 컷의 예전 펜선으로 보관함의 새 그림을 덮지 않는다.
-          const colors = { ...edited.look.colors };
-          if (colors.hairBase === previous.look.colors.hairBase) {
-            if (Object.hasOwn(canonical.look.colors, "hairBase")) colors.hairBase = canonical.look.colors.hairBase;
-            else delete colors.hairBase;
-          }
-          const hair = (doc: CharacterDocumentV3) => doc.look.materialOverrides.find(item => item.materialId === "material:hair");
-          const { eyeHighlight, irisColor, groom, surfaceInk } = mergeCharacterDrawing(previous, edited, canonical);
-          if (irisColor === null && !Object.hasOwn(canonical.look.colors, "iris")) delete colors.iris;
-          else colors.iris = irisColor;
-          appearance = {
-            ...appearance, groom, surfaceInk,
-            look: {
-              ...withEyeHighlight(edited.look, eyeHighlight), colors, materialOverrides: jsonStructuresEqual(hair(edited), hair(previous))
-                ? recallHairMaterials(edited, canonical) : edited.look.materialOverrides,
-            },
-          };
-        }
-        const next = {
-          ...appearance,
-          revision: canonical.revision,
-          updatedAt: canonical.updatedAt,
-          sourceReceipts: canonical.sourceReceipts,
-        };
-        const sameAppearance = serializeCharacterDocumentV3(next) === serializeCharacterDocumentV3(canonical);
-        if (persisted && sameAppearance) {
-          previous = edited;
-          return;
-        }
-        const updated = sameAppearance ? canonical : {
-          ...next, revision: Math.max(edited.revision, canonical.revision + 1), updatedAt: edited.updatedAt,
-        };
-        await repository.save(updated, { expectedStoredRevision: persisted ? canonical.revision : null });
-        previous = edited;
-        canonical = updated;
-        persisted = true;
-      });
-      tail = operation.catch(() => undefined);
-      return operation;
-    },
-  };
+  const writer = createCharacterDocumentSave(repository, existsInRepository ? stored : null, initial, (edited, previous, confirmed) => {
+    const canonical = confirmed ?? stored;
+    let appearance = withCutContext(edited, canonical);
+    if (drawing && confirmed) {
+      // 포즈만 수정한 컷의 예전 펜선으로 보관함의 새 그림을 덮지 않는다.
+      const colors = { ...edited.look.colors };
+      if (colors.hairBase === previous.look.colors.hairBase) {
+        if (Object.hasOwn(canonical.look.colors, "hairBase")) colors.hairBase = canonical.look.colors.hairBase;
+        else delete colors.hairBase;
+      }
+      const hair = (doc: CharacterDocumentV3) => doc.look.materialOverrides.find(item => item.materialId === "material:hair");
+      const { eyeHighlight, irisColor, groom, surfaceInk } = mergeCharacterDrawing(previous, edited, canonical);
+      if (irisColor === null && !Object.hasOwn(canonical.look.colors, "iris")) delete colors.iris;
+      else colors.iris = irisColor;
+      appearance = {
+        ...appearance, groom, surfaceInk,
+        look: {
+          ...withEyeHighlight(edited.look, eyeHighlight), colors, materialOverrides: jsonStructuresEqual(hair(edited), hair(previous))
+            ? recallHairMaterials(edited, canonical) : edited.look.materialOverrides,
+        },
+      };
+    }
+    const next = {
+      ...appearance,
+      revision: canonical.revision,
+      updatedAt: canonical.updatedAt,
+      sourceReceipts: canonical.sourceReceipts,
+    };
+    const sameAppearance = serializeCharacterDocumentV3(next) === serializeCharacterDocumentV3(canonical);
+    return sameAppearance ? canonical : {
+      ...next, revision: Math.max(edited.revision, canonical.revision + 1), updatedAt: edited.updatedAt,
+    };
+  }, current);
+  return { document: initial, save: writer.save };
 }

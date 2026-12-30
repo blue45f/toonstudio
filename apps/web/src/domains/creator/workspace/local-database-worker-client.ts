@@ -43,6 +43,8 @@ export interface StudioLocalDatabaseWorkerClientOptions {
   readonly workerFactory?: StudioLocalDatabaseWorkerFactory;
   /** Transport watchdog; timed-out mutations remain explicitly commit-outcome-unknown. */
   readonly requestTimeoutMs?: number;
+  /** 정상 개방 뒤 통신이 끊긴 경우에만 해당 연결의 소유자에게 알린다. */
+  readonly onTerminalFailure?: (error: StudioLocalDatabaseWorkerClientError) => void;
 }
 
 export const STUDIO_LOCAL_DATABASE_WORKER_REQUEST_TIMEOUT_MS = 120_000;
@@ -222,6 +224,7 @@ function defaultWorkerFactory(): StudioLocalDatabaseWorkerLike {
 class StudioLocalDatabaseWorkerSession {
   private readonly workerFactory: StudioLocalDatabaseWorkerFactory;
   private readonly requestTimeoutMs: number;
+  private readonly onTerminalFailure: StudioLocalDatabaseWorkerClientOptions["onTerminalFailure"];
   private readonly pending = new Map<number, PendingRequest>();
   private readonly activeCalls = new Set<Promise<unknown>>();
   private worker: StudioLocalDatabaseWorkerLike | null = null;
@@ -233,6 +236,7 @@ class StudioLocalDatabaseWorkerSession {
 
   constructor(options: StudioLocalDatabaseWorkerClientOptions) {
     this.workerFactory = options.workerFactory ?? defaultWorkerFactory;
+    this.onTerminalFailure = options.onTerminalFailure;
     const requestedTimeout = options.requestTimeoutMs
       ?? STUDIO_LOCAL_DATABASE_WORKER_REQUEST_TIMEOUT_MS;
     this.requestTimeoutMs = Number.isSafeInteger(requestedTimeout) && requestedTimeout > 0
@@ -346,6 +350,7 @@ class StudioLocalDatabaseWorkerSession {
 
   private failTerminal(error: StudioLocalDatabaseWorkerClientError): void {
     if (this.phase === "closed" || this.phase === "failed") return;
+    const wasReady = this.phase === "ready";
     this.phase = "failed";
     this.terminalError = error;
     this.cleanupWorker();
@@ -363,6 +368,8 @@ class StudioLocalDatabaseWorkerSession {
       }
     }
     this.pending.clear();
+    // 전송된 쓰기의 결과 불명확 오류를 먼저 확정한다. 소유자는 요청을 재전송하지 않는다.
+    if (wasReady) this.onTerminalFailure?.(error);
   }
 
   private readonly onMessage = (event: StudioLocalDatabaseWorkerMessageEvent): void => {
@@ -423,6 +430,8 @@ class StudioLocalDatabaseWorkerSession {
     this.phase = "opening";
     const initialization = this.send({ kind: "initialize" }).then(
       () => {
+        // 초기화 응답 직후, Promise가 실행되기 전에 워커가 종료될 수 있다.
+        if (this.phase === "failed") throw this.terminalError ?? this.closedError();
         if (this.phase === "opening") this.phase = "ready";
       },
       (error: unknown) => {
@@ -437,6 +446,12 @@ class StudioLocalDatabaseWorkerSession {
       // The original initialization promise carries the rejection to every awaiting caller.
     });
     return initialization;
+  }
+
+  /** 초기화에 실패해 한 번도 외부에 전달하지 않은 전용 워커는 종료 응답을 기다리지 않는다. */
+  discardFailedOpening(): void {
+    this.cleanupWorker();
+    this.phase = "closed";
   }
 
   call<Method extends StudioLocalDatabaseWorkerMethod>(
@@ -617,9 +632,7 @@ export function acquireStudioLocalDatabaseWorker(
   sharedDatabase = opening;
   void opening.catch(() => {
     if (sharedDatabase === opening) sharedDatabase = null;
-    void pair.database.close().catch(() => {
-      // The original initialization error is authoritative; failed-open cleanup is best effort.
-    });
+    pair.session.discardFailedOpening();
   });
   return opening;
 }

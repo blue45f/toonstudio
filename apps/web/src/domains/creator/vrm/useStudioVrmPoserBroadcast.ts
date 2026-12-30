@@ -66,10 +66,9 @@ import type { StudioVrmPoserAfterRuntimeB } from "./StudioVrmPoserHost";
 
 import { isImeKeyboardEvent } from "@/shared/lib/palette-ime-guard";
 
-export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB) {
+export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB, onClose = h.onClose) {
   const {
     open,
-    onClose,
     dialogRef,
     poseHandPolicyRef,
     closeButtonRef,

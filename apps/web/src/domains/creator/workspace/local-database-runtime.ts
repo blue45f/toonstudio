@@ -102,30 +102,46 @@ export async function inspectStudioLocalDatabaseHealth(
  */
 let sharedDatabase: Promise<StudioLocalDatabase> | null = null;
 let sharedDatabaseUsesProductWorker = false;
+let sharedWorkerFailure: Error | null = null;
 let sharedClosing: Promise<void> | null = null;
+let sessionGeneration = 0;
 
-async function openStudioLocalDatabaseProductWorker(): Promise<StudioLocalDatabase> {
+/** 종료가 끝나면 같은 계정의 대기 요청만 처리한다. 이때까지 새 보관함을 공유하지 않는다. */
+export function deferDuringStudioLocalDatabaseClose<T>(open: () => Promise<T>): Promise<T> | null {
+  if (!sharedClosing) return null;
+  const generation = sessionGeneration;
+  return sharedClosing.then(() => {
+    if (sessionGeneration !== generation) throw new Error("이미 종료한 로컬 저장소 세션입니다.");
+    return open();
+  });
+}
+
+async function openStudioLocalDatabaseProductWorker(onTerminalFailure: (error: Error) => void): Promise<StudioLocalDatabase> {
   const workerRuntime = await import("./local-database-worker-client");
-  return workerRuntime.acquireStudioLocalDatabaseWorker();
+  return workerRuntime.acquireStudioLocalDatabaseWorker({ onTerminalFailure });
 }
 
 export function acquireStudioLocalDatabase(
   openDatabase?: () => Promise<StudioLocalDatabase>,
 ): Promise<StudioLocalDatabase> {
+  if (sharedWorkerFailure) return Promise.reject(sharedWorkerFailure);
   if (sharedDatabase) return sharedDatabase;
-  if (sharedClosing) {
-    return sharedClosing.then(() => acquireStudioLocalDatabase(openDatabase));
-  }
+  const deferred = deferDuringStudioLocalDatabaseClose(() => acquireStudioLocalDatabase(openDatabase));
+  if (deferred) return deferred;
   sharedDatabaseUsesProductWorker = openDatabase === undefined;
-  const opening = Promise.resolve().then(
-    openDatabase ?? openStudioLocalDatabaseProductWorker,
+  const opening: Promise<StudioLocalDatabase> = Promise.resolve().then(
+    openDatabase ?? (() => openStudioLocalDatabaseProductWorker(error => {
+      if (sharedDatabase !== opening) return;
+      sharedWorkerFailure = error;
+      forgetClosedStudioLocalDatabaseGeneration();
+    })),
   );
   sharedDatabase = opening;
   void opening.then(database => {
-    if (sharedDatabase !== opening) return;
+    if (sharedDatabase !== opening || sharedWorkerFailure) return;
     publishStudioLocalDatabaseReadyGeneration(Object.freeze({
       database,
-      isCurrent: () => sharedDatabase === opening,
+      isCurrent: () => sharedDatabase === opening && !sharedWorkerFailure,
     }));
   }, () => undefined);
   return opening;
@@ -136,7 +152,7 @@ export function resetFailedStudioLocalDatabaseOwnership(): Promise<boolean> {
   return resetRejectedStudioOpen(true);
 }
 
-/** 사용자가 명시적으로 다시 열 때만, 현재도 실패한 같은 개방 세대를 해제한다. */
+/** 처음부터 열리지 않았거나 열린 뒤 종료된 워커만 해제한다. 저장 요청은 다시 보내지 않는다. */
 export function retryFailedStudioLocalDatabaseOpen(): Promise<boolean> {
   return resetRejectedStudioOpen(false);
 }
@@ -146,13 +162,14 @@ async function resetRejectedStudioOpen(ownershipOnly: boolean): Promise<boolean>
   if (!opening) return false;
   try {
     await opening;
-    return false;
+    if (ownershipOnly || !sharedWorkerFailure) return false;
   } catch (cause) {
-    // 기다리는 동안 다른 소비자가 교체한 연결이나 정상 연결을 닫지 않는다.
-    if (sharedDatabase !== opening || (ownershipOnly && !isStudioLocalDatabaseOwnershipBusyError(cause))) return false;
-    await closeStudioLocalDatabaseRuntime({ preserveBrushMemorySession: true });
-    return true;
+    if (ownershipOnly && !isStudioLocalDatabaseOwnershipBusyError(cause)) return false;
   }
+  // 기다리는 동안 다른 소비자가 교체한 연결이나 정상 연결을 닫지 않는다.
+  if (sharedDatabase !== opening) return false;
+  await closeStudioLocalDatabaseRuntime({ preserveBrushMemorySession: true });
+  return true;
 }
 
 /**
@@ -184,12 +201,17 @@ export interface CloseStudioLocalDatabaseRuntimeOptions {
 export async function closeStudioLocalDatabaseRuntime(
   options: CloseStudioLocalDatabaseRuntimeOptions = {},
 ): Promise<void> {
+  // 저장소 재시도와 계정 종료가 겹치면 계정 종료가 우선한다.
+  if (!options.preserveBrushMemorySession) sessionGeneration += 1;
   if (sharedClosing) return sharedClosing;
+  const generation = sessionGeneration;
   const database = sharedDatabase;
   sharedDatabase = null;
+  sharedWorkerFailure = null;
   forgetClosedStudioLocalDatabaseGeneration();
   const usesProductWorker = sharedDatabaseUsesProductWorker;
   sharedDatabaseUsesProductWorker = false;
+  let discardPreservedSession: (() => void) | undefined;
   const closing = (async () => {
     // A product brush repository retains either this database generation or its
     // memory-session fallback. Invalidate it before a caller can reopen the DB.
@@ -197,8 +219,10 @@ export async function closeStudioLocalDatabaseRuntime(
     // one of its consumers.
     try {
       const brushLibrary = await import("../brush/studio-brush-library-sqlite-repository");
+      const preserve = Boolean(options.preserveBrushMemorySession && generation === sessionGeneration);
+      if (preserve) discardPreservedSession = brushLibrary.resetProductBrushLibraryRepositoryRuntime;
       await brushLibrary.reconcileProductBrushLibraryRepositoryForDatabaseClose({
-        preserveMemorySession: options.preserveBrushMemorySession,
+        preserveMemorySession: preserve,
       });
     } catch {
       // The brush module can be absent from narrow runtime/test graphs.
@@ -218,7 +242,9 @@ export async function closeStudioLocalDatabaseRuntime(
       // A failed open has no handle to close. The reset still permits an explicit retry.
     }
   })().finally(() => {
-    if (sharedClosing === closing) sharedClosing = null;
+    if (sharedClosing !== closing) return;
+    sharedClosing = null;
+    if (generation !== sessionGeneration) discardPreservedSession?.();
   });
   sharedClosing = closing;
   return closing;

@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@t
 import { useMemo, useState } from "react";
 import { Group, Mesh, MeshBasicMaterial } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createCharacterAuthoringDatabase } from "../runtime/__fixtures__/character-authoring-database";
 
 import { applyAvatarForgeBodyPreset, createAvatarForgeState } from "../../vrm/studio-vrm-avatar-forge";
 import { classifyMeshName, type CostumeState } from "../../vrm/studio-vrm-costume";
@@ -27,11 +28,7 @@ import { useI18n } from "@/shared/lib/i18n";
 
 const database = vi.hoisted(() => new Map<string, string>());
 vi.mock("../../workspace/local-database-runtime", () => ({
-  acquireStudioLocalDatabase: async () => ({ asAsyncKeyValueStore: (namespace: string) => ({
-    get: async (key: string) => database.get(`${namespace}/${key}`) ?? null,
-    set: async (key: string, value: string) => { database.set(`${namespace}/${key}`, value); },
-    delete: async (key: string) => { database.delete(`${namespace}/${key}`); },
-  }) }),
+  acquireStudioLocalDatabase: async () => createCharacterAuthoringDatabase(database),
 }));
 
 function prop(id: string, uid: string) {

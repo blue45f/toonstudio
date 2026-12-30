@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } 
 import { useMemo, useState } from "react";
 import { Group } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createCharacterAuthoringDatabase } from "../runtime/__fixtures__/character-authoring-database";
 
 import {
   characterAccessoryEntry, projectCharacterAccessories, readCharacterAccessoryItems,
@@ -21,11 +22,7 @@ import { useI18n } from "@/shared/lib/i18n";
 
 const database = vi.hoisted(() => ({ rows: new Map<string, string>() }));
 vi.mock("../../workspace/local-database-runtime", () => ({
-  acquireStudioLocalDatabase: async () => ({ asAsyncKeyValueStore: (namespace: string) => ({
-    get: async (key: string) => database.rows.get(`${namespace}/${key}`) ?? null,
-    set: async (key: string, value: string) => { database.rows.set(`${namespace}/${key}`, value); },
-    delete: async (key: string) => { database.rows.delete(`${namespace}/${key}`); },
-  }) }),
+  acquireStudioLocalDatabase: async () => createCharacterAuthoringDatabase(database.rows),
 }));
 
 function item(id: string, uid: string) {

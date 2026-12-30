@@ -22,11 +22,11 @@ import { requireStudioLocalDatabaseMaintenanceDatabase } from "./local-database-
 import { readStudioLocalDatabaseReadyGeneration, subscribeStudioLocalDatabaseReady } from "./local-database-readiness";
 import { attachStudioLocalDatabaseWorkerHost, type StudioLocalDatabaseWorkerScopeLike } from "./local-database-worker-host";
 import type { StudioLocalDatabaseWorkerDatabase } from "./local-database-worker-database";
-import type { StudioLocalDatabaseWorkerLike } from "./local-database-worker-client";
+import type { StudioLocalDatabaseWorkerClientOptions, StudioLocalDatabaseWorkerLike } from "./local-database-worker-client";
 import type { StudioLocalDatabaseWorkerRequest, StudioLocalDatabaseWorkerResponse } from "./local-database-worker-protocol";
 
 const productWorker = vi.hoisted(() => ({
-  acquire: vi.fn<() => Promise<StudioLocalDatabase>>(),
+  acquire: vi.fn<(options?: StudioLocalDatabaseWorkerClientOptions) => Promise<StudioLocalDatabase>>(),
   close: vi.fn<() => Promise<void>>(),
 }));
 
@@ -291,6 +291,101 @@ describe("studio local database runtime", () => {
     await expect(acquireStudioLocalDatabase()).rejects.toBe(failure);
     expect(productWorker.acquire).toHaveBeenCalledTimes(2);
     expect(productWorker.close).toHaveBeenCalledOnce();
+  });
+
+  it("캐릭터 저장 응답을 잃은 워커는 명시적으로 복구하고 새 저장만 전송한다", async () => {
+    const client = await vi.importActual<typeof import("./local-database-worker-client")>(
+      "./local-database-worker-client",
+    );
+    const requests: StudioLocalDatabaseWorkerRequest[] = [];
+    const workers: StudioLocalDatabaseWorkerLike[] = [];
+    const workerFactory = (): StudioLocalDatabaseWorkerLike => {
+      const worker: StudioLocalDatabaseWorkerLike = {
+        onmessage: null, onerror: null, onmessageerror: null, terminate: vi.fn(),
+        postMessage(message) {
+          requests.push(message);
+          queueMicrotask(() => {
+            if (workers[0] === worker && message.kind === "call") {
+              worker.onerror?.({ message: "저장 응답 유실" });
+              return;
+            }
+            worker.onmessage?.({ data: {
+              version: message.version, kind: "success", requestId: message.requestId, value: undefined,
+            } });
+          });
+        },
+      };
+      workers.push(worker);
+      return worker;
+    };
+    productWorker.acquire.mockImplementation(options =>
+      client.acquireStudioLocalDatabaseWorker({ ...options, workerFactory }));
+    productWorker.close.mockImplementation(client.closeStudioLocalDatabaseWorker);
+    const first = await acquireStudioLocalDatabase();
+    const ready = readStudioLocalDatabaseReadyGeneration();
+    const oldBrush = await openProductBrushLibraryRepository();
+    const namespace = "studio-character-asset-list-v1";
+    const oldStore = first.asAsyncKeyValueStore(namespace);
+    await expect(oldStore.set("characters", "첫 저장")).rejects.toMatchObject({
+      code: "commit-outcome-unknown", method: "kvSet",
+    });
+    expect(ready?.isCurrent()).toBe(false);
+    expect(readStudioLocalDatabaseReadyGeneration()).toBeNull();
+    await expect(probeStudioLocalDatabaseRuntime()).resolves.toMatchObject({ opfs: false, wasm: false });
+    await expect(resetFailedStudioLocalDatabaseOwnership()).resolves.toBe(false);
+    const oldFailure = productWorker.acquire.mock.calls[0][0]?.onTerminalFailure;
+    await expect(Promise.all([
+      retryFailedStudioLocalDatabaseOpen(), retryFailedStudioLocalDatabaseOpen(),
+    ])).resolves.toEqual([true, false]);
+    expect(workers).toHaveLength(1);
+    const next = await acquireStudioLocalDatabase();
+    const current = readStudioLocalDatabaseReadyGeneration();
+    expect(current?.database).toBe(next);
+    expect(next).not.toBe(first);
+    oldFailure?.(new client.StudioLocalDatabaseWorkerClientError("worker-error", "이전 워커"));
+    expect(readStudioLocalDatabaseReadyGeneration()).toBe(current);
+    await expect(retryFailedStudioLocalDatabaseOpen()).resolves.toBe(false);
+    expect(await openProductBrushLibraryRepository()).not.toBe(oldBrush);
+    await expect(oldStore.set("characters", "이전 계정")).rejects.toThrow();
+    await next.asAsyncKeyValueStore(namespace).set("characters", "새 저장");
+    expect(requests.filter(request => request.kind === "call")).toMatchObject([
+      { method: "kvSet", args: [namespace, "characters", "첫 저장"] },
+      { method: "kvSet", args: [namespace, "characters", "새 저장"] },
+    ]);
+  });
+
+  it("닫는 중 처음 연 브러시 보관함은 종료와 서로 기다리지 않고 다음 연결을 쓴다", async () => {
+    productWorker.acquire.mockRejectedValueOnce(new Error("첫 연결 실패"))
+      .mockRejectedValueOnce(new SqliteUnavailableError("OPFS unavailable"));
+    await expect(acquireStudioLocalDatabase()).rejects.toThrow("첫 연결 실패");
+    const closing = closeStudioLocalDatabaseRuntime({ preserveBrushMemorySession: true });
+    const opening = openProductBrushLibraryRepository();
+    await closing;
+    await expect(opening).resolves.toMatchObject({ authority: "memory-session" });
+    expect(productWorker.acquire).toHaveBeenCalledTimes(2);
+  });
+
+  it("재시도 도중 계정까지 종료하면 임시 보관함은 다음 계정으로 넘어가지 않는다", async () => {
+    productWorker.acquire.mockRejectedValue(new SqliteUnavailableError("OPFS unavailable"));
+    const previous = await openProductBrushLibraryRepository();
+    const release = deferred<void>();
+    productWorker.close.mockReturnValueOnce(release.promise);
+    const retry = retryFailedStudioLocalDatabaseOpen();
+    await vi.waitFor(() => expect(productWorker.close).toHaveBeenCalledOnce());
+    const write = vi.fn();
+    const staleDatabase = acquireStudioLocalDatabase().then(write);
+    const staleBrush = openProductBrushLibraryRepository().then(write);
+    const shutdown = closeStudioLocalDatabaseRuntime();
+    const next = openProductBrushLibraryRepository();
+    release.resolve();
+    await Promise.all([
+      retry, shutdown,
+      expect(staleDatabase).rejects.toThrow("이미 종료한 로컬 저장소"),
+      expect(staleBrush).rejects.toThrow("이미 종료한 로컬 저장소"),
+    ]);
+    expect(write).not.toHaveBeenCalled();
+    expect(await next).not.toBe(previous);
+    expect(productWorker.acquire).toHaveBeenCalledTimes(2);
   });
 
   it("invalidates the brush catalog generation when the shared database session closes", async () => {

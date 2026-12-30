@@ -3,6 +3,7 @@ import { StrictMode } from "react";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { Group, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Scene } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useApp } from "@/shared/lib/store";
 
 import { addCharacterSurfaceInkStroke, createEmptyCharacterSurfaceInkDocument } from "./character-surface-ink";
 import { CHARACTER_SURFACE_INK_SQLITE_NAMESPACE } from "./character-surface-ink-storage";
@@ -20,6 +21,7 @@ import { startCharacterPrecisionGesture } from "../ui/character-precision-gestur
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 import type { CharacterSurfaceInkDocument } from "./character-surface-ink";
 
+const GUEST_INK_NAMESPACE = CHARACTER_SURFACE_INK_SQLITE_NAMESPACE + "/null";
 const db = vi.hoisted(() => ({ rows: new Map<string, string>(), writes: [] as { key: string; value: string }[] }));
 vi.mock("../../workspace/local-database-runtime", () => ({
   acquireStudioLocalDatabase: async () => ({ asAsyncKeyValueStore: (namespace: string) => ({
@@ -29,7 +31,7 @@ vi.mock("../../workspace/local-database-runtime", () => ({
 }));
 beforeEach(() => { db.rows.clear(); db.writes.length = 0; });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
-const read = () => JSON.parse(db.rows.get(`${CHARACTER_SURFACE_INK_SQLITE_NAMESPACE}:model-a`)!) as CharacterSurfaceInkDocument;
+const read = () => JSON.parse(db.rows.get(`${GUEST_INK_NAMESPACE}:model-a`)!) as CharacterSurfaceInkDocument;
 const status = (document: CharacterSurfaceInkDocument) => document.layers[0]?.strokes[0]?.status;
 /** 펜선 그룹 아래 리본 메시 수(레이어 그룹은 세지 않는다). */
 function ribbons(scene: Scene): number {
@@ -52,7 +54,7 @@ function fixture(modelKey = "model-a") {
     strokeId: "stored-ink", meshAssetId: id, topologyRevision: revision, anchors: [anchor, { ...anchor, barycentric: [0, 1, 0] }], status: "valid",
     style: { color: "#171717", widthMode: "surface", baseWidth: 0.008, opacity: 1, taperStart: 0, taperEnd: 0, pressureWidth: 0, pressureOpacity: 0, smoothing: 0.35, surfaceOffset: 0.0008, cap: "round", join: "round", frontFacesOnly: true },
   });
-  db.rows.set(`${CHARACTER_SURFACE_INK_SQLITE_NAMESPACE}:${modelKey}`, JSON.stringify(document));
+  db.rows.set(`${GUEST_INK_NAMESPACE}:${modelKey}`, JSON.stringify(document));
   const h = { status: "ready", activeModelId: modelKey, vrm: { scene: root }, captureSceneGeneration: 1, captureRef: { current: { scene, camera: new PerspectiveCamera(), gl: { domElement: window.document.createElement("canvas") } } } } as unknown as StudioVrmPoserHost;
   const start = () => renderHook(({ revisionKey }) => useCharacterSurfaceInkRuntime({ h, modelKey, revisionKey }), { initialProps: { revisionKey: "r1" } });
   return { h, scene, root, mesh, document, start, modelKey, rendered: () => ribbons(scene) };
@@ -108,6 +110,26 @@ describe("surface ink topology on real mesh recovery", () => {
     expect(f.hook.result.current.canUndo).toBe(false);
     expect(f.hook.result.current.notice).toContain("식별자를 만들 수 없어요");
     expect(read()).toEqual(f.document);
+  });
+
+  it("같은 모델을 연 채 계정을 바꾸면 기존 리본을 떼고 돌아왔을 때만 복원한다", async () => {
+    const { userId, authGeneration } = useApp.getState();
+    const f = fixture();
+    const hook = f.start();
+    try {
+      await waitFor(() => expect(f.rendered()).toBe(1));
+      act(() => { useApp.setState({ userId: "writer-b", authGeneration: authGeneration + 1 }); });
+      expect(f.rendered()).toBe(0);
+      await waitFor(() => expect(hook.result.current.editable).toBe(true));
+      expect(hook.result.current.strokeCount).toBe(0);
+      expect(read()).toEqual(f.document);
+      act(() => { useApp.setState({ userId, authGeneration: authGeneration + 2 }); });
+      await waitFor(() => expect(f.rendered()).toBe(1));
+      expect(hook.result.current.document).toEqual(f.document);
+    } finally {
+      hook.unmount();
+      useApp.setState({ userId, authGeneration });
+    }
   });
 
   it("reopens the same mesh with the exact saved valid stroke and no new Undo entry", async () => {
@@ -168,7 +190,7 @@ describe("surface ink topology on real mesh recovery", () => {
   it("repairs an older false mismatch without changing the stored anchors", async () => {
     const f = fixture();
     const old = { ...f.document, layers: f.document.layers.map((layer) => ({ ...layer, strokes: layer.strokes.map((stroke) => ({ ...stroke, status: "needs-reprojection" as const })) })) };
-    db.rows.set(`${CHARACTER_SURFACE_INK_SQLITE_NAMESPACE}:model-a`, JSON.stringify(old));
+    db.rows.set(`${GUEST_INK_NAMESPACE}:model-a`, JSON.stringify(old));
     const hook = f.start();
     await waitFor(() => expect(hook.result.current.document).toEqual(f.document));
     await waitFor(() => expect(read()).toEqual(f.document));
@@ -455,8 +477,8 @@ describe("V3 authority가 소유하는 표면 펜선", () => {
 
   it("separates local storage by storageKey while reconciling topology against modelKey", async () => {
     const f = fixture("shared-model");
-    db.rows.delete(`${CHARACTER_SURFACE_INK_SQLITE_NAMESPACE}:${f.modelKey}`);
-    db.rows.set(`${CHARACTER_SURFACE_INK_SQLITE_NAMESPACE}:doc:one`, JSON.stringify(f.document));
+    db.rows.delete(`${GUEST_INK_NAMESPACE}:${f.modelKey}`);
+    db.rows.set(`${GUEST_INK_NAMESPACE}:doc:one`, JSON.stringify(f.document));
     const emptyDoc = createEmptyCharacterSurfaceInkDocument();
     const hook = renderHook(
       ({ storageKey }: { storageKey: string }) => useCharacterSurfaceInkRuntime({
@@ -471,6 +493,6 @@ describe("V3 authority가 소유하는 표면 펜선", () => {
     hook.rerender({ storageKey: "doc:two" });
     await waitFor(() => expect(hook.result.current.document).toEqual(emptyDoc));
     expect(f.rendered()).toBe(0);
-    expect(JSON.parse(db.rows.get(`${CHARACTER_SURFACE_INK_SQLITE_NAMESPACE}:doc:one`)!)).toEqual(f.document);
+    expect(JSON.parse(db.rows.get(`${GUEST_INK_NAMESPACE}:doc:one`)!)).toEqual(f.document);
   });
 });

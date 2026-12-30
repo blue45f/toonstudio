@@ -3,6 +3,7 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { BoxGeometry, Group, Mesh, PerspectiveCamera, Vector3 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useApp } from "@/shared/lib/store";
 
 import { restorePerspectiveCamera } from "../../vrm/StudioVrmPoserTypes";
 import { createStudioVrmDetailCamera } from "../../vrm/studio-vrm-detail-camera";
@@ -26,21 +27,29 @@ beforeEach(() => {
   vi.stubGlobal("cancelAnimationFrame", (id: number) => window.clearTimeout(id));
   load.mockReset();
 });
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.useRealTimers(); });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.useRealTimers(); vi.restoreAllMocks(); });
 
 function fixture(surfaceInk = createEmptyCharacterSurfaceInkDocument(), root = new Group()) {
   const scene = { ...createDefaultStudioVrmSceneDocument(), characterDocumentId: "actor" };
   const actor = { documentId: "actor", revision: 4, model: { assetId: "sample" }, surfaceInk };
+  const wardrobeState: Record<string, { itemId: string }> = { hair: { itemId: "hair:short" } };
+  const unsupported: string[] = [];
+  const glasses = { uid: "p1", propId: "glasses", position: [0, 0, 0] };
   const h = {
     vrm: { scene: root }, status: "ready", error: "",
     captureRef: { current: { gl: {}, camera: {}, scene: { getObjectById: () => root } } },
+    captureVisualAuthorityRef: { current: { identity: "restored" } },
     viewportApiRef: { current: { readCamera: vi.fn<() => typeof scene.camera | null>(() => scene.camera) } },
     handleLinkedCutInsert: vi.fn(),
-    vrmPropItems: [{ uid: "p1", propId: "glasses" }], wardrobeState: { hair: { itemId: "hair:short" } },
+    vrmPropItems: [glasses], wardrobeState, wardrobeAutoHide: true,
+    costumeState: { hidden: [], recolor: { jacket: "#555555" } },
   };
+  const session = { document: actor, documentSession: {} };
   const controller = {
-    authoring: { hydrated: true, authority: { getSnapshot: () => ({ document: actor }) }, snapshot: {} },
-    binding: { busyReason: null }, hostRuntime: { unsupported: [] }, poseRuntime: {},
+    authoring: { hydrated: true, authority: { getSnapshot: () => ({ document: session.document }),
+      get documentSession() { return session.documentSession; } }, snapshot: {} },
+    binding: { busyReason: null }, hostRuntime: { unsupported, error: "", pending: false },
+    poseRuntime: { runtimeError: "", pending: false },
   };
   const request = { documentId: "actor", revision: 4, onFailure: vi.fn() };
   const props = { request, documentId: "actor", scene, src: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgAAAAEA", h, controller };
@@ -50,10 +59,82 @@ function fixture(surfaceInk = createEmptyCharacterSurfaceInkDocument(), root = n
     view.result.current.onLinkedCutPropStatus("p1", "glasses", "ready");
     view.result.current.onLinkedCutWardrobeStatus("hair", "hair:short", "ready");
   }
-  return { view, h, actor, scene, request, mountAttachments };
+  return { view, h, actor, scene, request, mountAttachments, session, controller, glasses };
 }
 
 describe("mounted sequential linked-cut capture", () => {
+  it.each([
+    "편집 세션", "문서", "카메라", "모델", "계정", "소품 해제", "의상 해제", "원래 옷 표시", "원래 옷 색", "촬영 설정",
+    "모델 적용 오류", "자세 적용 오류", "지원하지 않는 표면", "모델 복원 대기", "자세 복원 대기",
+  ])("정본 대기 중 %s 변경 뒤에는 같은 수정 번호의 PNG도 거절한다", async changed => {
+    const { view, h, actor, mountAttachments, session, controller } = fixture();
+    mountAttachments();
+    act(() => { vi.advanceTimersByTime(32); });
+    const pending = Promise.withResolvers<typeof actor>();
+    load.mockReturnValueOnce(pending.promise);
+    const checking = view.result.current.admitOutput();
+    expect(await view.result.current.admitOutput()).toBe(false);
+    expect(load).toHaveBeenCalledOnce();
+    if (changed === "편집 세션") session.documentSession = {};
+    if (changed === "문서") session.document = { ...actor };
+    if (changed === "카메라") h.captureRef.current.camera = {};
+    if (changed === "모델") h.vrm = { ...h.vrm };
+    if (changed === "소품 해제") h.vrmPropItems.length = 0;
+    if (changed === "의상 해제") h.wardrobeState = {};
+    if (changed === "원래 옷 표시") h.wardrobeAutoHide = false;
+    if (changed === "원래 옷 색") h.costumeState.recolor.jacket = "#334455";
+    if (changed === "촬영 설정") h.captureVisualAuthorityRef.current = { identity: "changed" };
+    if (changed === "모델 적용 오류") controller.hostRuntime.error = "모델 적용 실패";
+    if (changed === "자세 적용 오류") controller.poseRuntime.runtimeError = "자세 적용 실패";
+    if (changed === "지원하지 않는 표면") controller.hostRuntime.unsupported.push("외부 텍스처 atlas");
+    if (changed === "모델 복원 대기") controller.hostRuntime.pending = true;
+    if (changed === "자세 복원 대기") controller.poseRuntime.pending = true;
+    if (changed === "계정") {
+      const account = useApp.getState();
+      vi.spyOn(useApp, "getState").mockReturnValue({ ...account, authGeneration: account.authGeneration + 1 });
+    }
+    pending.resolve(actor);
+    expect(await checking).toBe(false);
+  });
+
+  it.each(["소품 위치", "옷 무늬"])("인코딩 중 같은 장착 ID의 %s 값이 바뀌면 정본 조회 전에 거절한다", async changed => {
+    const { view, h, mountAttachments, glasses } = fixture();
+    const image = { dataUrl: "data:image/png;base64,AA==" };
+    const outer = { itemId: "jacket", regions: { body: { pattern: { kind: "image", image } } } };
+    h.wardrobeState.outer = outer;
+    mountAttachments();
+    view.result.current.onLinkedCutWardrobeStatus("outer", outer.itemId, "ready");
+    act(() => { vi.advanceTimersByTime(32); });
+    expect(h.handleLinkedCutInsert).toHaveBeenCalledOnce();
+    if (changed === "소품 위치") glasses.position[0] = 0.1;
+    if (changed === "옷 무늬") image.dataUrl = "data:image/png;base64,AQ==";
+    expect(await view.result.current.admitOutput()).toBe(false);
+    expect(load).not.toHaveBeenCalled();
+  });
+
+  it("장착 값과 촬영 설정이 같으면 객체를 다시 만든 뒤에도 승인한다", async () => {
+    const { view, h, mountAttachments } = fixture();
+    mountAttachments();
+    act(() => { vi.advanceTimersByTime(32); });
+    h.vrmPropItems = [{ position: [0, 0, 0], propId: "glasses", uid: "p1" }];
+    h.wardrobeState = { hair: { itemId: "hair:short" } };
+    h.captureVisualAuthorityRef.current = { identity: "restored" };
+    view.rerender();
+    expect(await view.result.current.admitOutput()).toBe(true);
+    expect(load).toHaveBeenCalledOnce();
+  });
+
+  it("장착 확인 중 계정이 바뀌면 새 계정으로 다시 촬영하지 않는다", () => {
+    const { request, h, mountAttachments } = fixture();
+    const account = useApp.getState();
+    vi.spyOn(useApp, "getState").mockReturnValue({ ...account, authGeneration: account.authGeneration + 1 });
+    mountAttachments();
+    act(() => { vi.advanceTimersByTime(64); });
+    expect(request.onFailure).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("계정"));
+    expect(h.handleLinkedCutInsert).not.toHaveBeenCalled();
+    expect(load).not.toHaveBeenCalled();
+  });
+
   it("펜선을 장착한 컷만 새로 그리며, 인코딩 도중 리본이 사라지면 갱신을 취소한다", async () => {
     const root = new Group();
     root.name = "Root";

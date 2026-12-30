@@ -1,3 +1,4 @@
+import { useApp, type AppState } from "@/shared/lib/store";
 import {
   CHARACTER_SURFACE_INK_MAX_ANCHORS,
   CHARACTER_SURFACE_INK_MAX_LAYERS,
@@ -7,21 +8,41 @@ import {
   type CharacterSurfaceInkDocument,
 } from "../../contracts/character-document/character-surface-ink-schema";
 
+import type { StudioAsyncKeyValueStore } from "../../workspace/local-database";
+
 export const CHARACTER_SURFACE_INK_SQLITE_NAMESPACE = "studio-character-surface-ink-v12";
 const pending = new Map<string, Promise<unknown>>();
 const MAX_STORED_BYTES = 4 * 1024 * 1024;
 
-function enqueue<T>(modelKey: string, operation: () => Promise<T>): Promise<T> {
-  const result = (pending.get(modelKey) ?? Promise.resolve()).then(operation, operation);
-  pending.set(modelKey, result);
-  const retire = () => { if (pending.get(modelKey) === result) pending.delete(modelKey); };
-  void result.then(retire, retire);
-  return result;
+export function isCurrentInkSession(session: Pick<AppState, "userId" | "authGeneration">): boolean {
+  const live = useApp.getState();
+  return live.userId === session.userId && live.authGeneration === session.authGeneration;
 }
 
-async function acquireInkStorage() {
-  const { acquireStudioLocalDatabase } = await import("../../workspace/local-database-runtime");
-  return (await acquireStudioLocalDatabase()).asAsyncKeyValueStore(CHARACTER_SURFACE_INK_SQLITE_NAMESPACE);
+function enqueue<T>(
+  modelKey: string,
+  operation: (store: StudioAsyncKeyValueStore, check: () => void) => Promise<T>,
+): Promise<T> {
+  const { userId, authGeneration } = useApp.getState();
+  // 소유자를 알 수 없는 공용 저장소는 열지 않는다. 재로그인 시 같은 계정의 저장분만 이어받는다.
+  const namespace = CHARACTER_SURFACE_INK_SQLITE_NAMESPACE + "/" + JSON.stringify(userId);
+  const key = JSON.stringify([namespace, modelKey]);
+  const check = () => {
+    if (!isCurrentInkSession({ userId, authGeneration })) throw new DOMException("계정이 바뀌어 펜선 처리를 멈췄어요.", "AbortError");
+  };
+  const execute = async () => {
+    check();
+    const { acquireStudioLocalDatabase } = await import("../../workspace/local-database-runtime");
+    check();
+    const database = await acquireStudioLocalDatabase();
+    check();
+    return operation(database.asAsyncKeyValueStore(namespace), check);
+  };
+  const result = (pending.get(key) ?? Promise.resolve()).then(execute, execute);
+  pending.set(key, result);
+  const retire = () => { if (pending.get(key) === result) pending.delete(key); };
+  void result.then(retire, retire);
+  return result;
 }
 
 function isFiniteTuple(value: unknown, length: number): boolean {
@@ -125,7 +146,11 @@ function assertStoredCharacterSurfaceInkDocument(value: unknown): asserts value 
 }
 
 export function loadCharacterSurfaceInkDocument(modelKey: string): Promise<CharacterSurfaceInkDocument> {
-  return enqueue(modelKey, async () => parseCharacterSurfaceInkDocument(await (await acquireInkStorage()).get(modelKey)));
+  return enqueue(modelKey, async (store, check) => {
+    const raw = await store.get(modelKey);
+    check();
+    return parseCharacterSurfaceInkDocument(raw);
+  });
 }
 
 export async function saveCharacterSurfaceInkDocument(modelKey: string, document: CharacterSurfaceInkDocument): Promise<void> {
@@ -134,5 +159,8 @@ export async function saveCharacterSurfaceInkDocument(modelKey: string, document
     return Promise.reject(new Error("3D 펜선 저장 공간이 가득 찼어요."));
   }
   parseCharacterSurfaceInkDocument(serialized);
-  return enqueue(modelKey, async () => (await acquireInkStorage()).set(modelKey, serialized));
+  return enqueue(modelKey, async (store, check) => {
+    await store.set(modelKey, serialized);
+    check();
+  });
 }

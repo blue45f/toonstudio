@@ -165,12 +165,14 @@ export function useStudioCharacterStageEntry(input: StageInput) {
       const reason = isCurrent() && live && editedId === edit.source.elementId
         ? checkStageCharacterCapture(live, edit, scene, documentId) : "source";
       if (!reason) return null;
+      // 원본 저장 전후에 같은 검사를 하므로 여기서는 컷에 반영할 수 없는 이유만 안내한다.
       if (reason === "unsupported") return bt(
-        "이 장면에서 쓸 수 없는 소품·의상·물리 또는 IK 설정이 있어요. 설정을 확인한 뒤 다시 저장해 주세요.",
-        "Check props, clothing, physics or IK settings that this scene cannot display before saving.");
-      if (reason === "locked") return bt("원고나 레이어가 잠겨 저장하지 않았어요.", "The page or layer is locked. Nothing was applied.");
-      return bt("원래 캐릭터나 장면이 달라져 저장하지 않았어요. 같은 캐릭터와 장면을 확인해 주세요.",
-        "The original character or scene has changed. Check the character and scene before saving.");
+        "이 장면에서 쓸 수 없는 소품·의상·물리 또는 IK 설정을 확인해 주세요.",
+        "Check the props, clothing, physics or IK settings that this scene cannot display.");
+      if (reason === "locked") return bt("원고와 레이어의 잠금 상태와 편집 권한을 확인해 주세요.",
+        "Check your editing permissions and whether the page or layer is locked.");
+      return bt("원래 캐릭터나 장면이 달라졌어요. 편집할 컷을 다시 열어 주세요.",
+        "The original character or scene has changed. Reopen the cut you want to edit.");
     },
   } : undefined;
   const onInsert: StudioVrmInsertHandler = (result) => {
