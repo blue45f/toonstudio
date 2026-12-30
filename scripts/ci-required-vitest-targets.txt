@@ -930,6 +930,7 @@ apps/web/src/domains/creator/brush/studio-paper-texture.test.ts
 apps/web/src/domains/creator/brush/studio-pending-catalog-input.test.ts
 apps/web/src/domains/creator/brush/studio-physical-media-texture-bridge.test.ts
 apps/web/src/domains/creator/brush/studio-pinned-brush-sizes.test.ts
+apps/web/src/domains/creator/brush/studio-pressure-curve-editor.test.ts
 apps/web/src/domains/creator/brush/studio-project-file-brush-version.test.ts
 apps/web/src/domains/creator/brush/studio-screentone-dots-incremental.test.ts
 apps/web/src/domains/creator/brush/studio-stamp-chisel-nib.test.ts
@@ -961,6 +962,7 @@ apps/web/src/domains/creator/canvas/StudioFrameSoundtrackBar.test.tsx
 apps/web/src/domains/creator/canvas/StudioLayerColorGroup.test.tsx
 apps/web/src/domains/creator/canvas/StudioLiveAdjustmentGroup.test.tsx
 apps/web/src/domains/creator/canvas/StudioPixelSelectionHud.test.tsx
+apps/web/src/domains/creator/canvas/StudioPressureCurveGraph.interaction.test.tsx
 apps/web/src/domains/creator/canvas/StudioRecoveryNotice.test.tsx
 apps/web/src/domains/creator/canvas/StudioSceneToolPopoverBody.crowd-lt.test.tsx
 apps/web/src/domains/creator/canvas/StudioTimelineTrackCopyBar.test.tsx
