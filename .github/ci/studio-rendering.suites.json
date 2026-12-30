@@ -177,6 +177,7 @@
         "apps/web/src/domains/creator/canvas/studio-retouch-raster-gesture*.test.ts",
         "apps/web/src/domains/creator/studio-selection-tools.ts",
         "apps/web/src/domains/creator/filter/liquify-contract.ts",
+        ".github/actions/studio-retouch-gesture-stability/action.yml",
         ".github/workflows/studio-rendering.yml",
         ".github/ci/studio-rendering.suites.json",
         ".github/ci/select.mjs",
