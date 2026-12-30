@@ -1,5 +1,8 @@
 import { Check, Copy, Plus, Redo2, Search, Star, Undo2, X } from "lucide-react";
-import { useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+
+import { useSession } from "@/domains/auth/public/session/auth-session-store";
+import type { StudioUiPreferencesRepository } from "../studio-ui-preferences-sqlite";
 
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -15,7 +18,6 @@ import {
   SERIAL_STUDIO_CANVAS_BASE_WIDTH,
   SERIAL_STUDIO_CLIP_FRAMES,
   SERIAL_STUDIO_DEFAULT_ITEXT_FONT,
-  SERIAL_STUDIO_FAV_FONTS_STORAGE_KEY,
   SERIAL_STUDIO_EFFECT_TEMPLATES,
   partitionSerialStudioFontsByFavorite,
   pushSerialStudioCanvasHistorySnapshot,
@@ -158,22 +160,40 @@ function fontSource(key: string) {
   return findStudioPresetFont(name) ?? findStudioGoogleFont(name);
 }
 
-function readFavoriteFonts(): readonly string[] {
-  try {
-    const raw: unknown = JSON.parse(window.localStorage.getItem(SERIAL_STUDIO_FAV_FONTS_STORAGE_KEY) ?? "[]");
-    if (!Array.isArray(raw)) return [];
-    return partitionSerialStudioFontsByFavorite(raw.filter((key): key is string => typeof key === "string"))
-      .favorites.map(({ family }) => family);
-  } catch {
-    return [];
-  }
-}
-
-function FontPreview({ font, onChange }: { font: string; onChange: (font: string) => void }) {
+function FontPreview({ font, onChange, ownerId, ownerReady }: {
+  font: string;
+  onChange: (font: string) => void;
+  ownerId: string | null;
+  ownerReady: boolean;
+}) {
   const bt = useBilingual("studio.bubblePreset");
-  const [favorites, setFavorites] = useState<readonly string[]>(readFavoriteFonts);
+  const [favorites, setFavorites] = useState<readonly string[]>([]);
+  const favoritesRef = useRef<readonly string[]>([]);
+  const repositoryRef = useRef<StudioUiPreferencesRepository | null>(null);
+  const revision = useRef(0);
+  const mounted = useRef(false);
+  const [loading, setLoading] = useState(true);
   const [temporary, setTemporary] = useState(false);
   const [unavailable, setUnavailable] = useState<string>();
+  useEffect(() => {
+    mounted.current = true;
+    if (!ownerReady) return () => { mounted.current = false; };
+    let cancelled = false;
+    void import("../studio-ui-preferences-sqlite")
+      .then(({ acquireProductStudioUiPreferencesRepository }) => acquireProductStudioUiPreferencesRepository())
+      .then(async (repository) => {
+        const loaded = await repository.loadFavoriteFonts(ownerId);
+        if (cancelled) return;
+        repositoryRef.current = repository;
+        favoritesRef.current = loaded;
+        setFavorites(loaded);
+      }).catch(() => {
+        if (!cancelled) setTemporary(true);
+      }).finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => { cancelled = true; mounted.current = false; };
+  }, [ownerId, ownerReady]);
   const preset = fontSource(font);
   const source = preset && buildStudioPresetFontsCss2Url([preset]);
   const builtIn = font === SERIAL_STUDIO_DEFAULT_ITEXT_FONT;
@@ -185,14 +205,18 @@ function FontPreview({ font, onChange }: { font: string; onChange: (font: string
   ];
   const favorite = favorites.includes(font);
   const toggle = () => {
-    const next = toggleSerialStudioFavoriteFont(favorites, font);
+    if (loading) return;
+    const next = toggleSerialStudioFavoriteFont(favoritesRef.current, font);
+    favoritesRef.current = next;
     setFavorites(next);
-    try {
-      window.localStorage.setItem(SERIAL_STUDIO_FAV_FONTS_STORAGE_KEY, JSON.stringify(next));
-      setTemporary(false);
-    } catch {
-      setTemporary(true);
-    }
+    const current = ++revision.current;
+    const repository = repositoryRef.current;
+    if (!repository) { setTemporary(true); return; }
+    void repository.saveFavoriteFonts(ownerId, next).then(() => {
+      if (mounted.current && revision.current === current) setTemporary(false);
+    }).catch(() => {
+      if (mounted.current && revision.current === current) setTemporary(true);
+    });
   };
   const favoriteLabel = favorite
     ? bt("즐겨찾기에서 빼기", "Remove font from favorites")
@@ -217,7 +241,7 @@ function FontPreview({ font, onChange }: { font: string; onChange: (font: string
         </select>
         {!builtIn && (
           <button type="button" data-testid="ggumtoon-toggle-fav-font-btn"
-            aria-label={favoriteLabel} title={favoriteLabel} aria-pressed={favorite} onClick={toggle}>
+            aria-label={favoriteLabel} title={favoriteLabel} aria-pressed={favorite} disabled={loading} onClick={toggle}>
             <Star size={18} fill={favorite ? "currentColor" : "none"} aria-hidden />
           </button>
         )}
@@ -237,6 +261,8 @@ export function StudioBubblePresetEditorPanel({
   dialogue,
 }: StudioBubblePresetEditorPanelProps) {
   const bt = useBilingual("studio.bubblePreset");
+  const session = useSession();
+  const ownerId = session.data?.user.id ?? null;
   const id = useId();
   const search = useRef<HTMLInputElement>(null);
   const [category, setCategory] = useState<Category>("bubble");
@@ -407,7 +433,7 @@ export function StudioBubblePresetEditorPanel({
         </div>
       </div>
 
-      <FontPreview font={font} onChange={setFont} />
+      <FontPreview key={session.ready ? JSON.stringify(ownerId) : "loading"} font={font} onChange={setFont} ownerId={ownerId} ownerReady={session.ready} />
       <div role="group" aria-label={bt("꼬리 방향", "Tail direction")} className="bubble-toolbar">
         {TAILS.map((direction) => (
           <button key={direction} type="button" data-testid={`ggumtoon-tail-${direction}`}
