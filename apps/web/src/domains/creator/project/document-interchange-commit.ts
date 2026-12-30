@@ -1,5 +1,5 @@
 import { throwIfStudioPsdImportAborted } from "../export/psd-import-progress";
-import type { StudioPsdSource } from "../export/studio-psd-source";
+import { storeStudioPsdSource, type StudioPsdSource } from "../export/studio-psd-source";
 import { studioGroupsFromPsdElements } from "../export/studio-psd-folder-structure";
 import {
   mergePsdElementsWithAdjustments,
@@ -279,7 +279,7 @@ export async function prepareStudioDocumentInterchangeCommit(
     throwIfStudioPsdImportAborted(options.signal);
     const originalFile = pending.result.originalFile;
     const source = originalFile
-      ? await (options.preservePsdSource ?? (await import("../export/studio-psd-source")).storeStudioPsdSource)(originalFile)
+      ? await (options.preservePsdSource ?? storeStudioPsdSource)(originalFile)
       : undefined;
     throwIfStudioPsdImportAborted(options.signal);
     const sourceElements = options.psdRepresentation === "composite"
