@@ -6,6 +6,8 @@ import { ModuleOnboardingFor } from "@/shared/components/onboarding/ModuleOnboar
 import { useI18n } from "@/shared/lib/i18n";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { readStudioLaunchDensity } from "../workspace/launch-mode";
+import { seasonScriptEnd } from "../planning/season-script-handoff";
+import { StudioSeasonScriptHandoff } from "../planning/StudioSeasonScriptHandoff";
 
 import {
   resolveStudioProjectView,
@@ -335,6 +337,7 @@ interface ProjectWorkflowProps {
   readonly view: string;
   readonly locale: "ko" | "en";
   readonly focusedStory: boolean;
+  readonly throughEpisode?: number;
 }
 
 function SharedReview({ projectId, locale }: Pick<ProjectWorkflowProps, "projectId" | "locale">) {
@@ -547,6 +550,7 @@ export function StudioProjectIntegratedPage({
     readStudioLaunchDensity(location.search) === "focus";
   const { primary, secondary: workflow } = projectPanels({
     projectId: decodedProjectId, section, view, locale, focusedStory,
+    throughEpisode: focusedStory ? seasonScriptEnd(location.hash) : undefined,
   }, new URLSearchParams(location.search).has("sharedReview"));
   const guidance = (
     <Suspense fallback={<ProjectGraphPanelFallback locale={locale} />}>
@@ -561,7 +565,7 @@ export function StudioProjectIntegratedPage({
       locale={locale}
     />
   );
-  return (
+  const shell = (
     <StudioProjectShellPage
       section={section}
       primaryWorkflow={primary}
@@ -579,4 +583,5 @@ export function StudioProjectIntegratedPage({
       ) : undefined}
     />
   );
+  return section === "story" && view === "episodes" ? <StudioSeasonScriptHandoff>{shell}</StudioSeasonScriptHandoff> : shell;
 }

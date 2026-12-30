@@ -35,6 +35,7 @@ interface Props {
   readonly sourceId: string;
   readonly projectId: string;
   readonly available: number;
+  readonly throughEpisode?: number;
   readonly canAppend: boolean;
   readonly season?: {
     readonly saveCurrent: boolean;
@@ -102,7 +103,7 @@ function PlanPicker({ groups, selected, onSelect }: {
   </fieldset>;
 }
 
-export function StudioEpisodeSequence({ source, sourceId, projectId, available, canAppend, season, onCancel, onCreate }: Props) {
+export function StudioEpisodeSequence({ source, sourceId, projectId, available, throughEpisode, canAppend, season, onCancel, onCreate }: Props) {
   const t = useBilingual("StudioEpisodeSequence");
   const ko = useI18n(state => state.lang).startsWith("ko");
   const account = useStoryStyleAuth();
@@ -111,7 +112,10 @@ export function StudioEpisodeSequence({ source, sourceId, projectId, available, 
   const [scope] = useState(() => sequenceScope(projectId, sourceId, Boolean(season)));
   const [resumed, setResumed] = useState(() => interruptedSequence(scope));
   const [inputStart, setInputStart] = useState(resumed?.inputStart ?? source.number);
-  const [quantity, setQuantity] = useState(resumed?.quantity ?? String(Math.min(3, available)));
+  // 시즌과 내 대본의 마지막 번호가 다를 수 있다. 복구 중인 편수와 선택은 우선 보존한다.
+  const [planEnd] = useState(() => resumed || season ? undefined : throughEpisode);
+  const [quantity, setQuantity] = useState(() => resumed?.quantity
+    ?? String(Math.min(available, planEnd === undefined ? 3 : planEnd - source.number + 1)));
   const [panels, setPanels] = useState(resumed?.panels ?? "");
   const [direction, setDirection] = useState<StoryDirection>(() => resumed?.direction ?? suggestStoryDirection(source));
   const [lead, setLead] = useState(resumed?.lead ?? "");
@@ -296,10 +300,16 @@ export function StudioEpisodeSequence({ source, sourceId, projectId, available, 
     <button type="button" className={quiet} onClick={onCancel}>{t("닫기", "Close")}</button>
   </div>;
 
+  const planPicker = !shifted && groups.size > 0 && <PlanPicker groups={groups} selected={selected} onSelect={choices => {
+    noteInput();
+    setSelected(choices);
+  }} />;
+  const lastAvailable = source.number + available - 1;
   return <section aria-label={t("여러 화 미리 짜기", "Plan several episodes")}
     className="mt-3 min-w-0 space-y-4 rounded-xl border border-line-strong bg-card p-3 text-sm text-fg [overflow-wrap:anywhere] [word-break:keep-all] sm:p-4">
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <h3 className="font-bold">{review ? t(`${range} 전개와 대본`, `${range} · Outline and scripts`)
+      <h3 className="scroll-mt-20 font-bold" tabIndex={-1} ref={throughEpisode !== undefined ? reveal : undefined}>
+        {review ? t(`${range} 전개와 대본`, `${range} · Outline and scripts`)
         : t("앞으로 쓸 회차", "Upcoming episodes")}</h3>
       <button type="button" className={quiet} onClick={() => leave("close")}>{t("취소", "Cancel")}</button>
     </div>
@@ -320,6 +330,18 @@ export function StudioEpisodeSequence({ source, sourceId, projectId, available, 
           `Continue from “${source.title}” at the end of the list. Drafts stay on this device. Nothing changes until you save.`)}
       </p>
       {ending && <blockquote className="max-h-28 overflow-auto border-s-2 border-accent ps-3 leading-6">{ending}</blockquote>}
+      {planEnd !== undefined && !shifted && <>
+        {planEnd > lastAvailable ? <p role="status">{t(
+          `이 작품에는 ${lastAvailable}화까지만 추가할 수 있어요. 이후 기획은 시즌에 남아요.`,
+          `This project has room through episode ${lastAvailable}. Later plans stay in the season.`)}</p>
+          : !candidates.some(item => item.plan.episodeNumber === planEnd) && <p role="status">{t(
+            `${planEnd}화 기획을 찾지 못했어요. ‘이야기 짜기’에서 저장한 기획을 확인해 주세요.`,
+            `No available plan for episode ${planEnd}. Check the saved plans in Story.`)}</p>}
+        {countOk && <p aria-live="polite" className="font-semibold">{t(
+          `${range} · 기획 ${originals.length}편 선택 · 새로 쓸 대본 ${count - originals.length}편`,
+          `${range} · Selected plans: ${originals.length} · New scripts: ${count - originals.length}`)}</p>}
+        {planPicker}
+      </>}
       <div className="grid min-w-0 gap-3 sm:grid-cols-2">
         <div className="min-w-0">
           <p className="font-semibold">{t("몇 화를 미리 짤까요?", "How many episodes?")}</p>
@@ -364,10 +386,7 @@ export function StudioEpisodeSequence({ source, sourceId, projectId, available, 
         <input className={field} value={finale} maxLength={1200} placeholder={t("마지막 대사나 지문이 정해졌다면 적어 주세요.", "Optional final dialogue or action")}
           onChange={event => setFinale(event.target.value)} />
       </label>
-      {!shifted && groups.size > 0 && <PlanPicker groups={groups} selected={selected} onSelect={choices => {
-        noteInput();
-        setSelected(choices);
-      }} />}
+      {planEnd === undefined && planPicker}
       {problem && <p role="status" className="text-sm text-fg">{problem}</p>}
       {shifted && countOk && <button type="button" className={choice} onClick={() => {
         setInputStart(source.number);

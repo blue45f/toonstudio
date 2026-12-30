@@ -10,6 +10,9 @@ import { createStudioProjectWithInitialDocument } from "../project/project-creat
 import { archiveStudioProjectDocument, createStudioProjectDocument, readStudioProjectDocuments } from "../project/project-document-store";
 import { readStudioProjectLibrary } from "../project/project-library-store";
 import { StudioProjectStoryPlanning } from "./StudioProjectStoryPlanning";
+import { StudioProjectFeatureSuitePanel } from "../studio-shell/StudioProjectFeatureSuitePanel";
+import { StudioSeasonScriptHandoff } from "./StudioSeasonScriptHandoff";
+import { createStudioStoryDevelopmentDocument, storyDevelopmentStorageKey } from "./story-adaptation";
 import { ensureStudioProjectPlanning, readStudioProjectPlanning, saveStudioEpisodePlan, studioPlanningStorageKey } from "./studio-planning-store";
 import { StudioStorySeedPlanningHandoffBar, type StudioStorySeedPlanningHandoffBarProps } from "./StudioStorySeedPlanningHandoffBar";
 import * as plotrDeviceStore from "./story-beats/story-beat-device-store";
@@ -52,6 +55,50 @@ function open(projectId: string) {
 }
 
 describe("회차 기획에서 기존 원고로 이어가기", () => {
+  it("접힌 내 대본에 저장하지 않은 목표나 본문이 있으면 이동 대신 쓰던 곳으로 안내한다", async () => {
+    const { project } = fixture();
+    const first = ensureStudioProjectPlanning(localStorage, project.id).plans[0];
+    if (!first) throw new Error("첫 기획이 필요해요.");
+    saveStudioEpisodePlan(localStorage, project.id, { ...first, id: "plan-2", episodeId: "ep-2", episodeNumber: 2, title: "파도" });
+    const key = storyDevelopmentStorageKey(project.id);
+    const doc = createStudioStoryDevelopmentDocument();
+    const chapter = doc.chapters[0];
+    if (!chapter) throw new Error("첫 대본이 필요해요.");
+    localStorage.setItem(key, JSON.stringify({ ...doc, chapters: [{ ...chapter, body: "방파제에 앉는다.", targetCutCount: 6 }] }));
+    render(<MemoryRouter><StudioSeasonScriptHandoff>
+      <StudioProjectStoryPlanning projectId={project.id} view="episodes" />
+      <details open>
+        <summary>도구 더 보기</summary>
+        <StudioProjectFeatureSuitePanel projectId={project.id} section="story" view="episodes" locale="ko" />
+      </details>
+    </StudioSeasonScriptHandoff></MemoryRouter>);
+    const season = within(await screen.findByRole("region", { name: "이야기 짜기" }));
+    fireEvent.click(season.getByRole("button", { name: "2화 파도" }));
+    const choose = () => season.queryByRole("link", { name: "내 대본에서 2화까지 기획 고르기" });
+    expect(choose()).toBeTruthy();
+    const script = await screen.findByRole("region", { name: "내 대본" });
+    const panel = within(script);
+    const count = panel.getByLabelText<HTMLInputElement>("이 대본으로 만들 컷 수");
+    fireEvent.change(count, { target: { value: "8" } });
+    const fold = screen.getByText("도구 더 보기").closest("details");
+    if (!fold) throw new Error("도구 목록이 필요해요.");
+    fold.open = false;
+    expect(choose()).toBeNull();
+    fireEvent.click(season.getByRole("button", { name: "내 대본에서 쓰던 내용 확인" }));
+    expect(fold.open).toBe(true);
+    expect(document.activeElement).toBe(script);
+    expect(count.value).toBe("8");
+    fireEvent.click(panel.getByText("목표 컷 수 저장"));
+    expect(choose()).toBeTruthy();
+    const other = JSON.stringify({ ...doc, title: "다른 탭의 대본" });
+    localStorage.setItem(key, other);
+    fireEvent.change(panel.getByLabelText("대본"), { target: { value: "저장에 실패한 대사도 그대로 둔다." } });
+    expect(choose()).toBeNull();
+    expect(panel.getByText("이 기기 저장 실패")).toBeTruthy();
+    expect(panel.getByDisplayValue("저장에 실패한 대사도 그대로 둔다.")).toBeTruthy();
+    expect(localStorage.getItem(key)).toBe(other);
+  });
+
   it("시즌 기획에서도 한 화만 다른 전개로 바꾸고 선택한 대사와 목표를 함께 저장한다", async () => {
     const { project } = fixture();
     const before = readStudioProjectPlanning(localStorage, project.id);
@@ -119,14 +166,19 @@ describe("회차 기획에서 기존 원고로 이어가기", () => {
     expect(saved.plans[2]).toMatchObject({ synopsis: body, turningPoints: ["서연이 편지를 숨긴다."], characterRefs: ["서연"] });
     expect(saved.plans.slice(2).map(p => p.targetCutCount)).toEqual([6, 10, 10]);
     expect(saved.season.episodeOrder).toEqual(saved.plans.map(p => p.episodeId));
+    const choose = () => screen.queryByRole("link", { name: "내 대본에서 5화까지 기획 고르기" });
+    expect(choose()?.getAttribute("href")).toBe(`/studio/p/${encodeURIComponent(project.id)}/story?uiMode=focus&view=script#episode-plans-5`);
     const latest = within(screen.getByRole("form", { name: "5화 줄거리" }));
     const target = latest.getByLabelText<HTMLInputElement>("이번 화 목표 컷 수");
     expect(target.value).toBe("10");
     fireEvent.change(target, { target: { value: "1" } });
+    expect(choose()).toBeNull();
     expect(latest.getByRole<HTMLButtonElement>("button", { name: "저장" }).disabled).toBe(true);
     fireEvent.change(target, { target: { value: "12" } });
     fireEvent.change(latest.getByLabelText("기획 제목"), { target: { value: "편지 한 장" } });
+    expect(choose()).toBeNull();
     fireEvent.click(latest.getByRole("button", { name: "저장" }));
+    expect(choose()).toBeTruthy();
     const updated = readStudioProjectPlanning(localStorage, project.id);
     expect(updated?.plans[4]).toMatchObject({ title: "편지 한 장", targetCutCount: 12, synopsis: saved.plans[4]?.synopsis });
     expect(updated?.plans[4]?.targetScrollHeightPx).not.toBe(saved.plans[4]?.targetScrollHeightPx);
@@ -202,6 +254,7 @@ describe("회차 기획에서 기존 원고로 이어가기", () => {
     expect(localStorage.getItem(key)).toBe(before);
     expect(screen.getByDisplayValue("아직 고치는 첫 화")).toBeTruthy();
     expect(screen.getByDisplayValue("서연이 다시 돌아온다.")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /내 대본에서 .*기획 고르기/u })).toBeNull();
   });
 
   it("읽지 못한 기획은 새 1화로 바꾸지 않고 작가에게 알린다", async () => {

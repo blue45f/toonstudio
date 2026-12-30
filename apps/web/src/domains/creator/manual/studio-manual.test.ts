@@ -189,6 +189,7 @@ describe("Studio user manual content", () => {
     expect(step("episode-flow", "episode-sequence", 2)).toContain("편집할 회차");
     expect(step("episode-flow", "episode-sequence", 3)).toContain("대본 확인");
     expect(step("episode-flow", "episode-sequence", 3)).toContain("기획이 하나인 회차 모두 선택");
+    expect(step("episode-flow", "episode-sequence", 3)).toContain("내 대본에서 6화까지 기획 고르기");
     expect(step("episode-flow", "episode-sequence", 3)).toContain("회차 번호");
     expect(step("episode-flow", "episode-sequence", 4)).toContain("여러 화 컷 추가 취소");
     expect(step("episode-flow", "episode-sequence", 4)).toContain("화면을 떠나거나");
