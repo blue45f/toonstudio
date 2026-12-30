@@ -144,6 +144,7 @@ jobs:
           for crate in \
             toonstudio-core-api \
             toonstudio-crypto-tls \
+            toonstudio-db-ops \
             toonstudio-outbound-http \
             toonstudio-rust-db \
             toonstudio-yjs-wire \
