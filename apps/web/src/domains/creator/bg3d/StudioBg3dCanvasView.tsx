@@ -78,6 +78,7 @@ function Container({ visible, scene, sharedSceneRef, onSharedScenePick, index, t
   const rootState = useThree();
   const insertion = useContext(StudioBg3dInsertDisplayContext);
   const renderedCameraRef = useRef<Camera | null>(null);
+  const renderedSceneTrackRef = useRef<HTMLElement | null>(null);
   const presented = useRef<{
     renderer: RootState["gl"]; camera: RootState["camera"]; canvas: HTMLCanvasElement;
     width: number; height: number; placement: StudioBg3dViewPlacement;
@@ -194,6 +195,13 @@ function Container({ visible, scene, sharedSceneRef, onSharedScenePick, index, t
     prepareStudioBg3dViewShadowMap(state.gl, viewScene);
     const previewOnly = drawStudioBg3dView(renderer, state.camera, viewScene,
       placement, still, editing ? selectionPreview : undefined, editing ? portrait : undefined);
+    // Record the Scene that actually drew this track (not the portal Scene or a pending shared ref).
+    if (!previewOnly) {
+      const previousTrack = renderedSceneTrackRef.current;
+      if (previousTrack && previousTrack !== trackElement) delete previousTrack.dataset.bg3dRenderedScene;
+      renderedSceneTrackRef.current = trackElement;
+      if (trackElement.dataset.bg3dRenderedScene !== viewScene.uuid) trackElement.dataset.bg3dRenderedScene = viewScene.uuid;
+    }
     if (!previewOnly && isStudioBg3dWebGLDisplay(state.gl) && state.gl.getRenderTarget() === null) {
       presented.current = { renderer: state.gl, camera: state.camera, canvas, width: canvas.width, height: canvas.height, placement };
     }
@@ -205,6 +213,8 @@ function Container({ visible, scene, sharedSceneRef, onSharedScenePick, index, t
 
   const clearOwnView = useEffectEvent(() => {
     presented.current = null;
+    if (renderedSceneTrackRef.current) delete renderedSceneTrackRef.current.dataset.bg3dRenderedScene;
+    renderedSceneTrackRef.current = null;
     const trackRect = rect.current ?? trackRectCache.read();
     if (!trackRect) return;
     const renderer = rootState.gl as unknown as StudioBg3dViewRenderer;

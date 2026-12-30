@@ -372,3 +372,117 @@ for (const [width, height] of [[375, 812], [1440, 900]] as const) {
     });
   });
 }
+
+// The red mailbox is a real downloaded catalog model, not a painted DOM target.
+// Use an interior red pixel of its rendered body, avoiding gizmo/axis lines and anti-aliased edges.
+function mailboxPickPixel(png: Buffer) {
+  const image = decodePng(png).convertColor("RGBA");
+  const { width, height } = image;
+  const { data } = image.getRawImage();
+  const red = (x: number, y: number) => {
+    const i = (y * width + x) * 4;
+    return data[i] > 70 && data[i] > data[i + 1] * 1.38 && data[i] - data[i + 2] > 32;
+  };
+  const candidates: { x: number; y: number }[] = [];
+  for (let y = 8; y < height - 8; y++) {
+    for (let x = 8; x < width - 8; x++) {
+      if (red(x, y) && red(x - 2, y) && red(x + 2, y) && red(x, y - 2) && red(x, y + 2)) candidates.push({ x, y });
+    }
+  }
+  if (candidates.length < 12) return null;
+  const center = candidates.reduce((sum, point) => ({ x: sum.x + point.x / candidates.length, y: sum.y + point.y / candidates.length }), { x: 0, y: 0 });
+  const point = candidates.reduce((best, item) => Math.hypot(item.x - center.x, item.y - center.y) < Math.hypot(best.x - center.x, best.y - center.y) ? item : best);
+  return { ...point, pixels: candidates.length };
+}
+
+async function quadMailboxPixel(pane: Locator, minimumPixels = 12) {
+  let sample = { x: 0, y: 0, pixels: 0 };
+  await expect.poll(async () => {
+    sample = mailboxPickPixel(await pane.screenshot({ scale: "css" })) ?? { x: 0, y: 0, pixels: 0 };
+    return sample.pixels;
+  }, { timeout: PREPARE }).toBeGreaterThanOrEqual(minimumPixels);
+  return sample;
+}
+
+test.describe("desktop quad scene", () => {
+  test.use({ viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false });
+  test("four-view shared scene renders and selects one actual model", async ({ page, baseURL }, info) => {
+    test.setTimeout(300_000);
+    const journey = createStudioStageJourney(baseURL, false);
+    const { activate } = journey;
+    try {
+      const { dialog, editor } = await openGestureFrame(page, journey, "우체통");
+      const lock = editor.getByRole("button", { name: "구도 고정", exact: true });
+      if (await lock.getAttribute("aria-pressed") === "true") await activate(lock);
+      await openStudioBg3dProfessionalMode(dialog, PREPARE);
+      const viewport = dialog.getByTestId("studio-bg3d-viewport");
+      const canvas = viewport.locator("canvas:visible");
+      const selection = "data-studio-bg3d-viewport-selected-ids";
+      await expect(viewport).toHaveCount(1);
+      await expect(canvas).toHaveCount(1);
+      await visibleMailbox(canvas);
+      await expect(viewport).toHaveAttribute(selection, /^[^,]+$/u, { timeout: PREPARE });
+      const selected = await viewport.getAttribute(selection);
+      if (!selected) throw new Error("실제 우체통 선택을 확인할 수 없습니다.");
+      const originalCanvas = await canvas.evaluateHandle(node => node);
+      const openQuad = dialog.getByRole("button", { name: "4분할 뷰 열기", exact: true });
+      const closeQuad = dialog.getByRole("button", { name: "단일 뷰로 복귀", exact: true });
+      const split = viewport.locator("[data-bg3d-quad-view]");
+      const panes = split.locator(":scope > div");
+      const sceneAttribute = "data-bg3d-rendered-scene";
+      async function checkSharedScene(expected?: string) {
+        await expect(panes).toHaveCount(4);
+        for (let i = 0; i < 4; i++) {
+          await expect(panes.nth(i)).toBeVisible();
+          await expect(panes.nth(i)).toHaveAttribute(sceneAttribute, /.+/u, { timeout: PREPARE });
+        }
+        const sceneIds = await panes.evaluateAll(elements => elements.map(node => node.getAttribute("data-bg3d-rendered-scene")));
+        expect(new Set(sceneIds).size).toBe(1);
+        const sceneId = sceneIds[0];
+        if (!sceneId) throw new Error("4분할 장면 렌더 식별자가 없습니다.");
+        if (expected) expect(sceneId).toBe(expected);
+        await expect(canvas).toHaveCount(1);
+        expect(await canvas.evaluate((node, original) => node === original, originalCanvas)).toBe(true);
+        await expect(viewport).toHaveCount(1);
+        return sceneId;
+      }
+      try {
+        await activate(openQuad);
+        const sceneId = await checkSharedScene();
+        await expect(viewport).toHaveAttribute(selection, selected);
+        const front = panes.nth(2), right = panes.nth(3);
+        // In each orthographic pane, an empty region must clear the same authoritative selection,
+        // and hitting the actual rendered model must select the same stable entity id again.
+        await front.click({ position: { x: 12, y: 12 } });
+        await expect(viewport).toHaveAttribute(selection, "");
+        const beforeZoom = await quadMailboxPixel(front);
+        await front.hover();
+        await page.mouse.wheel(0, -350);
+        const enlarged = await quadMailboxPixel(front, Math.ceil(beforeZoom.pixels * 1.12));
+        await front.click({ position: { x: enlarged.x, y: enlarged.y } });
+        await expect(viewport).toHaveAttribute(selection, selected);
+        await right.click({ position: { x: 12, y: 12 } });
+        await expect(viewport).toHaveAttribute(selection, "");
+        const fromRight = await quadMailboxPixel(right);
+        await right.click({ position: { x: fromRight.x, y: fromRight.y } });
+        await expect(viewport).toHaveAttribute(selection, selected);
+        await checkSharedScene(sceneId);
+        await page.screenshot({ path: info.outputPath("quad-shared-scene.png") });
+
+        await activate(closeQuad);
+        await expect(split).toHaveCount(0);
+        await expect(canvas).toHaveCount(1);
+        expect(await canvas.evaluate((node, original) => node === original, originalCanvas)).toBe(true);
+        await expect(viewport).toHaveAttribute(selection, selected);
+        await activate(openQuad);
+        await checkSharedScene(sceneId);
+        await expect(viewport).toHaveAttribute(selection, selected);
+        journey.assertClean();
+      } finally {
+        await originalCanvas.dispose();
+      }
+    } finally {
+      await info.attach("stage-diagnostics", { body: JSON.stringify(journey.diagnostics, null, 2), contentType: "application/json" });
+    }
+  });
+});
