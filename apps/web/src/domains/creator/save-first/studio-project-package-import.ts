@@ -565,6 +565,7 @@ function publishImportedProjectMetadata(
           defaultWorkspace,
           width: sourceDocument.width,
           height: sourceDocument.height,
+          dpi: sourceDocument.dpi,
           pageCount: sourceDocument.pageCount,
           createdAt: now,
         },

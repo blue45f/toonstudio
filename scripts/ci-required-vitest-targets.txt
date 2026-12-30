@@ -1502,6 +1502,7 @@ apps/web/src/domains/creator/review/share/own-pinned-feedback.test.ts
 apps/web/src/domains/creator/review/share/pinned-feedback-notes.test.ts
 apps/web/src/domains/creator/review/task-completion
 apps/web/src/domains/creator/runtime-loopback-extensions/desktop-loopback-bridge-transport.test.ts
+apps/web/src/domains/creator/save-first/studio-project-package-roundtrip.test.ts
 apps/web/src/domains/creator/scene-3d/StudioMannequinPoserHandPose.test.tsx
 apps/web/src/domains/creator/scene-3d/StudioMannequinRotationControls.test.tsx
 apps/web/src/domains/creator/scene-3d/StudioWebtoonPoseGridLabels.test.tsx
