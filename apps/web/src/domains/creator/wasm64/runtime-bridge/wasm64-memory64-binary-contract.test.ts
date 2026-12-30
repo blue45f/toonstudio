@@ -228,7 +228,13 @@ describe("실물 wasm64-unknown-unknown (memory64, flags=0x04) 바이너리 계�
     const extWasm32Bytes = readWasmFile("studio-wasm64-extended-suite.wasm");
 
     const { instance: rawInst64 } = await WebAssembly.instantiate(extMem64Bytes.slice().buffer, {});
-    expect(Object.keys(rawInst64.exports).length).toBe(122);
+    // 빌드의 새 융합 글로우 커널은 두 주소 폭에 동일하게 존재해야 한다.
+    const exports64 = Object.keys(rawInst64.exports).sort();
+    const exports32 = WebAssembly.Module.exports(new WebAssembly.Module(extWasm32Bytes.slice().buffer))
+      .map((entry) => entry.name).sort();
+    expect(exports64).toHaveLength(123);
+    expect(exports64).toEqual(exports32);
+    expect(typeof rawInst64.exports.wasm_apply_glow_bloom_rgba).toBe("function");
     const rawDual64 = createDualAddressWidthWasmAdapter<Record<string, unknown>>(rawInst64.exports, {
       binaryBytes: extMem64Bytes,
     });
