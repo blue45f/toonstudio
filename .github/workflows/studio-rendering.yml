@@ -679,9 +679,18 @@ jobs:
       - name: Exact WebGPU count-scan-scatter proof
         env:
           TOONSPECTRUM_WEBGPU_HEADED: "1"
+          TOONSPECTRUM_DAB_BINNING_VERIFY_DIR: ${{ runner.temp }}/studio-dab-binning-evidence
         run: >-
           xvfb-run -a --server-args="-screen 0 1920x1200x24"
           pnpm exec node scripts/verify-studio-webgpu-dab-tile-binning-compute.mjs
+      - name: Preserve WebGPU observations and diagnostics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: studio-webgpu-dab-binning-evidence
+          path: ${{ runner.temp }}/studio-dab-binning-evidence
+          retention-days: 7
+          if-no-files-found: warn
 
   # suite: webgpu-tile-provider-atlas
   atlas-v2:

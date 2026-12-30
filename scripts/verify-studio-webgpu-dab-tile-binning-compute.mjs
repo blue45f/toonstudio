@@ -119,7 +119,11 @@ async function main() { // NOSONAR javascript:S3776
     root: ROOT,
     appType: "custom",
     logLevel: "error",
+    // Only the actual GPU evidence entry is a dependency-scan root, not every HTML app.
+    optimizeDeps: { entries: [HARNESS_ENTRY.slice(1)] },
+    resolve: { alias: { "@": join(ROOT, "apps/web/src") } },
     server: {
+      hmr: false,
       host: "127.0.0.1",
       port,
       strictPort: true,
@@ -137,7 +141,7 @@ async function main() { // NOSONAR javascript:S3776
           response.setHeader("Content-Type", "text/html; charset=utf-8");
           response.end(
             "<!doctype html><html><head><meta charset=\"utf-8\">"
-              + "<title>WebGPU Dab Tile Binning</title></head>"
+              + "<title>WebGPU Dab Tile Binning</title><link rel=\"icon\" href=\"data:,\"></head>"
               + "<body><main>Running exact WebGPU binning verification…</main>"
               + `<script type="module" src="${HARNESS_ENTRY}"></script></body></html>`,
           );
