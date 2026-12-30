@@ -117,6 +117,48 @@ describe("StudioReverseAssetKitPanel", () => {
     }
   });
 
+  it("ZIP 검증 중 다른 곳에서 소재 정보가 변경되면 목록을 새로 고치고 변경된 선택만 해제한다", async () => {
+    const serialStore = createSerialAssetTestStore();
+    const changed = await ensureStudioAssetContentHash(createAssetRecord({ name: "변경 전 배경", dataUrl: PNG_1PX, width: 1, height: 1 }));
+    const retained = await ensureStudioAssetContentHash(createAssetRecord({ name: "유지 배경", dataUrl: PNG_1PX, width: 1, height: 1 }));
+    const rights = createPanelImportRights({
+      confirmed: true, attestedAt: "2026-12-28T00:00:00.000Z",
+      source: { fileName: "source.png", mimeType: "image/png", sizeBytes: 70, width: 1, height: 1, sha256: "a".repeat(64) },
+    });
+    await saveSerialReverseAssetMetadata({ assetId: changed.id, contentHash: changed.contentHash, name: changed.name,
+      role: "serial-bg", sourceRights: rights }, serialStore);
+    await saveSerialReverseAssetMetadata({ assetId: retained.id, contentHash: retained.contentHash, name: retained.name,
+      role: "serial-bg", sourceRights: rights }, serialStore);
+    const findByContentIdentities = vi.fn(async () => new Map([[changed.contentHash, [changed, retained]]]));
+    installStudioAssetLibraryPortForTest({
+      save: vi.fn(), list: vi.fn(async () => [changed, retained]), findByContentIdentities,
+      delete: vi.fn(), deleteIfIdentityMatches: vi.fn(), rename: vi.fn(),
+    });
+    render(<StudioReverseAssetKitPanel initialTab="bundle" stampStore={makeKvStore()} locationStore={makeKvStore()}
+      poseStore={makeKvStore()} serialStore={serialStore} />);
+    const first = await screen.findByRole("button", { name: "키트 소재 변경 전 배경" });
+    const second = screen.getByRole("button", { name: "키트 소재 유지 배경" });
+    fireEvent.click(first);
+    await waitFor(() => expect(first.getAttribute("aria-pressed")).toBe("true"));
+    fireEvent.click(second);
+    await waitFor(() => expect(second.getAttribute("aria-pressed")).toBe("true"));
+    fireEvent.click(screen.getByRole("button", { name: "개인 백업·내부 인계" }));
+    fireEvent.click(await screen.findByTestId("export-rights-gate-ack-checkbox"));
+    // Another editor changes this catalog record before the export completes.
+    await saveSerialReverseAssetMetadata({ assetId: changed.id, contentHash: changed.contentHash, name: "변경 후 배경",
+      role: "serial-bg", sourceRights: rights }, serialStore);
+    fireEvent.click(screen.getByTestId("reverse-kit-download-zip"));
+
+    const refreshed = await screen.findByRole("button", { name: "키트 소재 변경 후 배경" });
+    expect(screen.queryByRole("button", { name: "키트 소재 변경 전 배경" })).toBeNull();
+    expect(refreshed.getAttribute("aria-pressed")).toBe("false");
+    expect(second.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("export-rights-gate-ack-checkbox")).toHaveProperty("checked", false);
+    expect(screen.getByTestId("reverse-kit-download-zip")).toHaveProperty("disabled", true);
+    fireEvent.click(refreshed);
+    await waitFor(() => expect(refreshed.getAttribute("aria-pressed")).toBe("true"));
+  });
+
   afterEach(() => {
     cleanup();
     installStudioAssetLibraryPortForTest(null);
