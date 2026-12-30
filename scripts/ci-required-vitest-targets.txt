@@ -858,6 +858,7 @@ apps/web/src/domains/creator/brush/studio-brush-grain-tile-composition.test.ts
 apps/web/src/domains/creator/brush/studio-brush-grain-tile-fields.test.ts
 apps/web/src/domains/creator/brush/studio-brush-guided-entry-search.test.ts
 apps/web/src/domains/creator/brush/studio-brush-library-integration.test.ts
+apps/web/src/domains/creator/brush/studio-brush-library-sqlite-repository.test.ts
 apps/web/src/domains/creator/brush/studio-brush-library.test.ts
 apps/web/src/domains/creator/brush/studio-brush-listed-uniqueness.test.ts
 apps/web/src/domains/creator/brush/studio-brush-material-distinctness.test.ts

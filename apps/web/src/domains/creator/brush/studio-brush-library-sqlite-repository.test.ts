@@ -31,10 +31,13 @@ import {
 
 const localDatabaseRuntime = vi.hoisted(() => ({
   acquire: vi.fn<() => Promise<StudioLocalDatabase>>(),
+  closing: vi.fn<() => Promise<void> | null>(() => null),
 }));
 
 vi.mock("../workspace/local-database-runtime", () => ({
   acquireStudioLocalDatabase: localDatabaseRuntime.acquire,
+  deferDuringStudioLocalDatabaseClose: <T>(open: () => Promise<T>) =>
+    localDatabaseRuntime.closing()?.then(open) ?? null,
 }));
 
 let sqlite3: StudioSqliteApiHandle;
@@ -52,6 +55,7 @@ afterAll(async () => {
 afterEach(() => {
   resetProductBrushLibraryRepositoryRuntime();
   localDatabaseRuntime.acquire.mockReset();
+  localDatabaseRuntime.closing.mockReset();
 });
 
 async function openMemoryDatabase(options: {
@@ -444,6 +448,41 @@ describe("legacy localStorage migration and product memory session", () => {
     await expect(obsolete).rejects.toThrow("obsolete worker failed");
     await expect(current).resolves.toMatchObject({ authority: "sqlite" });
     expect(openProductBrushLibraryRepository()).toBe(current);
+    expect(localDatabaseRuntime.acquire).toHaveBeenCalledTimes(2);
+  });
+
+  it("이전 계정의 늦은 개방 성공은 새 보관함에 쓰기 권한을 넘기지 않는다", async () => {
+    const first = await openMemoryDatabase(), next = await openMemoryDatabase();
+    const pending = Promise.withResolvers<StudioLocalDatabase>();
+    localDatabaseRuntime.acquire.mockReturnValueOnce(pending.promise).mockResolvedValueOnce(next);
+    const lateSave = openProductBrushLibraryRepository().then(product => product.repository.put(brush(11)));
+    resetProductBrushLibraryRepositoryRuntime();
+    const active = await openProductBrushLibraryRepository();
+    await active.repository.put(brush(12));
+    pending.resolve(first);
+    await expect(lateSave).rejects.toThrow("이미 종료한 브러시 보관함");
+    await expect(openProductBrushLibraryRepository()).resolves.toBe(active);
+    await expect(active.repository.getById(brush(11).id)).resolves.toBeNull();
+    await expect(createSqliteBrushLibraryRepository(first).getById(brush(11).id)).resolves.toBeNull();
+  });
+
+  it("세션 종료 중 새 개방은 이전 보관함을 돌려주지 않고 종료 후 한 번만 획득한다", async () => {
+    const first = await openMemoryDatabase(), next = await openMemoryDatabase();
+    localDatabaseRuntime.acquire.mockResolvedValueOnce(first).mockResolvedValueOnce(next);
+    const old = await openProductBrushLibraryRepository();
+    await old.repository.put(brush(25));
+    const closing = Promise.withResolvers<void>();
+    localDatabaseRuntime.closing.mockReturnValue(closing.promise);
+    const inspector = openProductBrushLibraryRepository();
+    const page = openProductBrushLibraryRepository();
+    expect(localDatabaseRuntime.acquire).toHaveBeenCalledOnce();
+    resetProductBrushLibraryRepositoryRuntime();
+    localDatabaseRuntime.closing.mockReturnValue(null);
+    closing.resolve();
+    const reopened = await page;
+    expect(reopened).not.toBe(old);
+    await expect(inspector).resolves.toBe(reopened);
+    await expect(reopened.repository.getById(brush(25).id)).resolves.toBeNull();
     expect(localDatabaseRuntime.acquire).toHaveBeenCalledTimes(2);
   });
 
