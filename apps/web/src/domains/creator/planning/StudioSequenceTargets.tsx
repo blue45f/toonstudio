@@ -56,16 +56,18 @@ export function StudioSequenceTargets({ rows, count, ko, open, onOpen, onChange 
       {t(`앞에서부터 ${count}개를 쉼표나 줄바꿈으로 나누세요. 표에서 한 줄이나 한 열을 붙여 넣어도 돼요. 그대로 둘 화에는 ‘-’를 적으세요.`,
         `Enter ${count} counts in order, separated by commas or new lines. Paste a row or column from a spreadsheet. Use - to keep a target.`)}
     </p>
-    <textarea id={id} ref={input} rows={3} spellCheck={false} aria-invalid={proposal?.ok === false}
+    <textarea id={id} ref={input} rows={Math.max(3, text.split("\n", 6).length)} spellCheck={false}
+      aria-invalid={proposal?.ok === false}
       onKeyDown={event => {
         if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
         event.preventDefault();
         event.stopPropagation();
         onOpen(false);
       }}
-      aria-describedby={`${id}-hint`} value={text} onChange={event => { setText(event.target.value); setProposal(null); }}
+      aria-describedby={proposal?.ok === false ? `${id}-hint ${id}-error` : `${id}-hint`}
+      value={text} onChange={event => { setText(event.target.value); setProposal(null); }}
       className="block min-h-20 w-full min-w-0 rounded-lg border border-line-strong bg-panel p-3 text-base tabular-nums text-fg focus-visible:outline-2 focus-visible:outline-accent" />
-    {proposal && !proposal.ok && <p role="alert" className="text-fg">{proposal.message}</p>}
+    {proposal && !proposal.ok && <p id={`${id}-error`} role="alert" className="text-fg">{proposal.message}</p>}
     {proposal?.ok && <div className="space-y-2">
       <p role="status" className="font-semibold">{proposal.changes.length
         ? t(`${proposal.changes.length}편 변경 예정 · 총 ${proposal.total}컷`, `${proposal.changes.length} episodes will change · ${proposal.total} panels total`)
@@ -88,7 +90,10 @@ export function StudioSequenceTargets({ rows, count, ko, open, onOpen, onChange 
         : <button type="button" className={action} disabled={!text.trim()} onClick={() => {
           const result = previewSequenceTargets(rows, count, text, ko);
           setProposal(result);
-          if (!result.ok) input.current?.focus();
+          if (!result.ok) {
+            if (result.selection) input.current?.setSelectionRange(result.selection.start, result.selection.end);
+            input.current?.focus();
+          }
         }}>{t("바뀔 컷 수 확인", "Preview count changes")}</button>}
       <button type="button" className={action} onClick={() => onOpen(false)}>{t("입력 취소", "Cancel input")}</button>
     </div>

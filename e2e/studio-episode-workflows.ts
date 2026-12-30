@@ -116,7 +116,13 @@ export async function checkEpisodeSequence(page: Page, info: TestInfo) {
   await planner.getByRole("button", { name: "여러 화 컷 수 한 번에 입력" }).click();
   const targets = planner.getByRole("textbox", { name: "2~6화 목표 컷 수" });
   await expect(targets).toBeFocused();
-  await targets.fill("9\n-\n13\n10\n10");
+  await targets.fill("9\n-\n181\n10\n10");
+  await planner.getByRole("button", { name: "바뀔 컷 수 확인" }).click();
+  await expect(planner.getByRole("alert").filter({ hasText: /4화는 .*180/u })).toBeVisible();
+  await expect(targets).toBeFocused();
+  await page.keyboard.type("13");
+  await expect(targets).toHaveValue("9\n-\n13\n10\n10");
+  expect(await targets.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
   await planner.getByRole("button", { name: "바뀔 컷 수 확인" }).click();
   await expect(planner.getByText("2편 변경 예정 · 총 52컷")).toBeVisible();
   await planner.getByRole("group", { name: "여러 화 컷 수 입력" }).evaluate(el => el.scrollIntoView({ block: "center" }));
