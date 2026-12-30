@@ -1,4 +1,5 @@
 import { api, apiPath } from "@/platform/api";
+import { readStudioArtifactBytes, withStudioArtifactDeadline } from "./studio-artifact-download";
 
 export type InferenceKind = "image-to-video" | "image-to-3d" | "render-to-2d";
 export interface InferenceJob { id: string; kind: InferenceKind; state: string; error: string|null; createdAt: string; updatedAt: string; artifacts: Array<{index:number;mime:string;name:string}> }
@@ -25,13 +26,26 @@ export async function listInferenceJobs(signal:AbortSignal):Promise<InferenceJob
 export async function createInferenceJob(input:InferenceRequest,key:string,signal:AbortSignal):Promise<InferenceJob>{return parseInferenceJob(await api.post<unknown>("/studio-ai/media/jobs",input,{signal,timeout:110000,headers:{"Idempotency-Key":key}}));}
 export async function getInferenceJob(id:string,signal:AbortSignal):Promise<InferenceJob>{if(!UUID.test(id))throw new Error("잘못된 작업 ID예요.");return parseInferenceJob(await api.get<unknown>(`/studio-ai/media/jobs/${id}`,{signal,timeout:20000}));}
 export async function cancelInferenceJob(id:string):Promise<InferenceJob>{if(!UUID.test(id))throw new Error("잘못된 작업 ID예요.");return parseInferenceJob(await api.post<unknown>(`/studio-ai/media/jobs/${id}/cancel`,{},{timeout:35000}));}
-export async function inferenceArtifact(job:InferenceJob,signal:AbortSignal):Promise<Blob>{
-  if(!UUID.test(job.id)||job.state!=="succeeded"||!job.artifacts.length)throw new Error("완료된 작업을 선택해 주세요.");
-  const artifact=job.artifacts[0];const response=await api.raw.get(apiPath(`/studio-ai/media/jobs/${job.id}/artifacts/${artifact.index}`),{signal,timeout:45000});
-  const mime=(response.headers.get("content-type")??"").split(";")[0];const expected=response.headers.get("x-content-sha256");
-  if(mime!==artifact.mime||!expected||!/^[0-9a-f]{64}$/u.test(expected)||Number(response.headers.get("content-length")??0)>80*1024*1024||!response.body)throw new Error("생성 결과의 형식이나 검증 정보를 확인하지 못했어요.");
-  const chunks:Uint8Array<ArrayBuffer>[]=[];const reader=response.body.getReader();let size=0;
-  try{for(;;){const item=await reader.read();if(item.done)break;size+=item.value.byteLength;if(size>80*1024*1024)throw new Error("생성 파일이 80MB를 초과했어요.");chunks.push(new Uint8Array(item.value));}}catch(error){await reader.cancel().catch(()=>{});throw error;}finally{reader.releaseLock();}
-  const blob=new Blob(chunks,{type:mime});const digest=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",await blob.arrayBuffer())),byte=>byte.toString(16).padStart(2,"0")).join("");
-  if(digest!==expected)throw new Error("생성 파일이 전송 중 변경되었어요. 다시 받아주세요.");return blob;
+export async function inferenceArtifact(job: InferenceJob, signal: AbortSignal): Promise<Blob> {
+  if (!UUID.test(job.id) || job.state !== "succeeded" || !job.artifacts.length) throw new Error("완료된 작업을 선택해 주세요.");
+  const artifact = job.artifacts[0];
+  return withStudioArtifactDeadline(signal, 45_000, async (downloadSignal) => {
+    const response = await api.raw.get(apiPath(`/studio-ai/media/jobs/${job.id}/artifacts/${artifact.index}`), {
+      signal: downloadSignal, timeout: 45_000,
+    });
+    const mime = (response.headers.get("content-type") ?? "").split(";")[0];
+    const expected = response.headers.get("x-content-sha256");
+    if (mime !== artifact.mime || !expected || !/^[0-9a-f]{64}$/u.test(expected)
+      || Number(response.headers.get("content-length") ?? 0) > 80 * 1024 * 1024 || !response.body) {
+      void response.body?.cancel().catch(() => {});
+      throw new Error("생성 결과의 형식이나 검증 정보를 확인하지 못했어요.");
+    }
+    const { chunks } = await readStudioArtifactBytes(response.body, downloadSignal, 80 * 1024 * 1024, "생성 파일이 80MB를 초과했어요.");
+    const blob = new Blob(chunks, { type: mime });
+    downloadSignal.throwIfAborted();
+    const digest = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", await blob.arrayBuffer())), byte => byte.toString(16).padStart(2, "0")).join("");
+    downloadSignal.throwIfAborted();
+    if (digest !== expected) throw new Error("생성 파일이 전송 중 변경되었어요. 다시 받아주세요.");
+    return blob;
+  });
 }
