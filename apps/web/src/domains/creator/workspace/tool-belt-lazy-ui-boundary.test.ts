@@ -196,6 +196,19 @@ describe("Studio ToolBelt intent-lazy popover boundary", () => {
     }
   });
 
+  it("keeps optional bubble panels lazy in the existing page-level registry", () => {
+    const body = sourceFile("../lettering/StudioBubbleToolPopoverBody.tsx");
+    const registry = sourceFile("../studio-page-lazy-ui.ts");
+    for (const panel of ["StudioBubblePresetEditorPanel", "StudioSmartBubbleCharacterPanel"]) {
+      const specifier = `./lettering/${panel}`;
+      expect(dynamicImports(registry).filter((candidate) => candidate === specifier)).toEqual([specifier]);
+      expect(body.getFullText()).toContain(`<${panel}`);
+      expect(body.getFullText()).not.toContain(`from "./${panel}"`);
+      expect(registry.getFullText()).not.toContain(`from "${specifier}"`);
+    }
+    expect(body.getFullText()).toContain('from "../studio-page-lazy-ui"');
+  });
+
   it("does not introduce a second menu-state owner in the lazy registry or bodies", () => {
     const sources = [
       read("./tool-belt-lazy-ui.ts"),
