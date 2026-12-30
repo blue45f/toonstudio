@@ -133,9 +133,8 @@ const client = createHttpClient({
 });
 
 async function parseJsonOrThrow<T>(promise: HttpResponsePromise): Promise<T> {
-  const response = await promise;
-  if (response.status === 204) return undefined as T;
-  const text = await response.text();
+  // 응답 promise가 소유한 취소·시간 예산은 본문 읽기가 끝날 때까지 유지한다.
+  const text = await promise.text();
   return (text.trim() ? JSON.parse(text) : undefined) as T;
 }
 
