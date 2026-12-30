@@ -6,6 +6,9 @@ import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { STUDIO_BG3D_SKP_NODE_SOURCE_KEY } from "./studio-bg3d-skp-node-source";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { DEFAULT_STAGE_BODY_PROPORTIONS } from "../contracts/studio-stage-body-proportions";
+import { prepareStageFaceOffsets } from "./studio-stage-face-offsets";
+import { loadStageActor } from "./studio-stage-actor.test-fixture";
 import { collectStudioBg3dThreeJoints, collectStudioBg3dThreeMorphTargets, loadVerifiedStudioBg3dGlbWithThree } from "../workspace/background-3d-model";
 import { makeGeometry } from "../studio-background-3d-primitives";
 import { readStudioVrmExportGlb, writeStudioVrmExportGlb } from "../vrm/studio-vrm-export-glb-container";
@@ -89,6 +92,72 @@ async function rigFixture() {
 }
 
 describe("실제 현재 장면의 독립 geometry/material 그래프", () => {
+  it("서윤의 체형·고개 각도·표정을 GLB로 내보내고 다시 열어도 원본 골격은 바뀌지 않는다", async () => {
+    const f = await fixture(), { root, entry } = await loadStageActor("seoyun", "mobile");
+    const release = (scene: THREE.Object3D) => {
+      for (const item of meshes(scene)) {
+        if (item instanceof THREE.SkinnedMesh) item.skeleton.dispose();
+        item.geometry.dispose();
+        for (const material of Array.isArray(item.material) ? item.material : [item.material]) material.dispose();
+      }
+    };
+    cleanups.push(() => release(root));
+    // 검사 환경에서는 그림만 제외하고 실제 골격과 원본 파일의 해시를 함께 확인한다.
+    const sourceBytes = Uint8Array.from(readFileSync(join(import.meta.dirname, "../../../../public", entry.assetUrl)));
+    const hash: `sha256:${string}` = `sha256:${entry.sha256}`;
+    prepareStageFaceOffsets(root, hash);
+    const source = { root, animations: [], sourceBytes };
+    const bone = (scene: THREE.Object3D, name: string) => {
+      const value = scene.getObjectByName("mixamorig" + name) ?? scene.getObjectByName("mixamorig:" + name);
+      if (!(value instanceof THREE.Bone)) throw Error(name + " 관절이 없습니다.");
+      return value;
+    };
+    const head = bone(root, "Head"), knee = bone(root, "RightLeg");
+    const joint = collectStudioBg3dThreeJoints(root).find(j => j.name === head.name);
+    const target = collectStudioBg3dThreeMorphTargets(root)[0];
+    if (!joint || !target) throw Error("실제 머리 관절과 표정이 필요합니다.");
+    const morphWeight = (scene: THREE.Object3D) => meshes(scene)[target.meshIndex]?.morphTargetInfluences?.[target.targetIndex];
+    const baseWeight = morphWeight(root);
+    if (baseWeight === undefined) throw Error("원본 표정 계수가 없습니다.");
+    const scale = head.scale.clone(), angle = head.quaternion.clone(), leg = knee.position.clone();
+    const offset = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 8);
+    const model: StudioBg3dModelNode = { ...f.model,
+      bodyProportions: { ...DEFAULT_STAGE_BODY_PROPORTIONS, headScale: 1.18, legRatio: 1.09 },
+      pose: { enabled: true, weight: 1, joints: [{ jointKey: joint.key, rotationOffset: offset.toArray() }] },
+      morph: { enabled: true, weight: 0.5, targets: [{ targetKey: target.key, weightOffset: 0.5 }] } };
+    const document = { ...f.document, nodes: [model],
+      attachments: f.document.attachments.map(a => ({ ...a, hash, byteSize: entry.byteLength })) };
+    const graph = success(await buildStudioBg3dSceneGlbGraph({ document, modelRoots: new Map([[model.attachmentId, source]]) }));
+    const expectShape = (scene: THREE.Object3D) => {
+      const current = bone(scene, "Head");
+      expect(current.scale.x).toBeCloseTo(scale.x * 1.18, 5);
+      expect(bone(scene, "RightLeg").position.length()).toBeCloseTo(leg.length() * 1.09, 5);
+      expect(current.quaternion.clone().normalize().angleTo(angle.clone().multiply(offset).normalize())).toBeLessThan(1e-5);
+      expect(morphWeight(scene)).toBeCloseTo(Math.min(1, baseWeight + 0.25), 5);
+    };
+    expectShape(node(graph.scene, model.id));
+    const binary = await new GLTFExporter().parseAsync(graph.scene, { binary: true, onlyVisible: true });
+    if (!(binary instanceof ArrayBuffer)) throw Error("표시 GLB가 없습니다.");
+    const reopened = await new GLTFLoader().parseAsync(binary, "");
+    cleanups.push(() => release(reopened.scene));
+    expectShape(reopened.scene);
+    graph.dispose();
+    expect(head.scale.equals(scale)).toBe(true);
+    expect(head.quaternion.equals(angle)).toBe(true);
+    expect(knee.position.equals(leg)).toBe(true);
+    expect(morphWeight(root)).toBe(baseWeight);
+  });
+
+  it("배역이 아닌 모델에 체형이 지정되면 원본 크기로 잘못 내보내지 않는다", async () => {
+    const f = await fixture();
+    const model = { ...f.model, bodyProportions: { ...DEFAULT_STAGE_BODY_PROPORTIONS, armRatio: 1.07 } };
+    const dispose = vi.spyOn(mesh(f.source.root).geometry, "dispose");
+    expect(await buildStudioBg3dSceneGlbGraph({ document: { ...f.document, nodes: [model] }, modelRoots: f.modelRoots }))
+      .toMatchObject({ ok: false, code: "model-unavailable", reason: "body-rig-unavailable", nodeIds: [model.id] });
+    expect(dispose).not.toHaveBeenCalled();
+    success(await buildStudioBg3dSceneGlbGraph(f));
+  });
+
   it.each([
     [STUDIO_ARCADE_CABINET, "Arcade_CRTGlass", 128, 96],
     [STUDIO_VENDING_MACHINE, "Product_R1_C1", 64, 112],

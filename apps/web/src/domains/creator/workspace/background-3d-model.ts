@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { measureStudioBg3dModelBounds } from "../bg3d/studio-bg3d-model-bounds";
 import { restoreStudioBg3dSkpNodeVisibility } from "../bg3d/studio-bg3d-skp-node-source";
 import { normalizeStudioBg3dStagePlacement } from "../contracts/studio-bg3d-scene-document-graph";
+import { normalizeStageBodyProportions, type StageBodyProportions } from "../contracts/studio-stage-body-proportions";
 import { cloneStudioBg3dSkpInteractionState, type StudioBg3dSkpInteractionState } from "../contracts/studio-bg3d-skp-interaction-state";
 
 import { applyStudioBg3dMaterialOverride } from "../bg3d/studio-bg3d-material-overrides";
@@ -50,6 +51,7 @@ export interface BgCustomModelInstance extends StudioBg3dNodeOrganization {
   /** BG3D 로컬 SQLite/OPFS private id — 모델 바이너리 자체는 절대 씬 상태/직렬화에 포함되지 않는다. */
   modelId: string;
   stagePlacement?: StudioBg3dStagePlacement;
+  bodyProportions?: StageBodyProportions;
   handGrip?: StudioBg3dHandGrip;
   skpInteractions?: StudioBg3dSkpInteractionState;
   position: [number, number, number];
@@ -105,6 +107,7 @@ function cloneBgCustomModelInstanceEntry({ stagePlacement: raw, ...inst }: BgCus
   return {
     ...inst,
     ...(stagePlacement ? { stagePlacement } : {}),
+    ...(inst.bodyProportions ? { bodyProportions: { ...inst.bodyProportions } } : {}),
     ...(inst.skpInteractions ? { skpInteractions: cloneStudioBg3dSkpInteractionState(inst.skpInteractions) } : {}),
     position: [...inst.position] as [number, number, number],
     rotation: [...inst.rotation] as [number, number, number],
@@ -1188,19 +1191,8 @@ export async function loadVerifiedStudioBg3dGlbWithThree(
   });
 }
 
-/* ── 씬 해시 직렬화(customModels 확장) ───────────────────────────────────────────────
-   studio-background-3d-primitives.ts의 encodeBg3dSceneHash/parseBg3dSceneFromDataUrl(프리미티브
-   전용, 무변경)과 별개로, 여기서는 customModels(인스턴스 배치 + modelId 참조만 — 모델 바이너리
-   자체는 절대 포함하지 않음)까지 함께 실어 나르는 새 버전을 추가한다. 캡처된 PNG data URL 뒤에
-   `#`으로 장면 그래프를 붙이는 트릭은 동일(VRM 포저/도형 프리미티브와 공유하는 round-trip 계약).
-   customModels 필드가 없는 기존(프리미티브 전용) 해시도 계속 파싱되도록(빈 배열로 취급) 하위
-   호환을 지킨다. */
-
-interface Bg3dSceneWithModelsMetadata {
-  tool: "bg3d";
-  primitives: BgPrimitive[];
-  customModels: BgCustomModelInstance[];
-}
+/** PNG 데이터 URL의 해시에는 도형·모델 배치와 modelId만 담고 원본 바이너리는 넣지 않는다. */
+type Bg3dSceneWithModelsMetadata = Bg3dSceneWithModels & { tool: "bg3d" };
 
 export interface Bg3dSceneWithModels {
   primitives: BgPrimitive[];
@@ -1219,10 +1211,9 @@ export function parseBg3dSceneWithModelsFromDataUrl(dataUrl: string | undefined)
   try {
     const raw = JSON.parse(decodeURIComponent(dataUrl.slice(hashIndex + 1))) as Partial<Bg3dSceneWithModelsMetadata>;
     if (raw.tool !== "bg3d" || !Array.isArray(raw.primitives)) return null;
-    return {
-      primitives: raw.primitives,
-      customModels: Array.isArray(raw.customModels) ? raw.customModels : [],
-    };
+    const customModels = Array.isArray(raw.customModels) ? raw.customModels : [];
+    if (customModels.some(model => model?.bodyProportions !== undefined && !normalizeStageBodyProportions(model.bodyProportions))) return null;
+    return { primitives: raw.primitives, customModels };
   } catch {
     return null;
   }

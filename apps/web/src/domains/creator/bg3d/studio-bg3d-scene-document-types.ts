@@ -1,5 +1,6 @@
 import type { StudioBg3dDistanceLineFields, StudioBg3dDistanceToneFields } from "../contracts/studio-bg3d-distance-style";
 import type { StudioBg3dSkpInteractionState } from "../contracts/studio-bg3d-skp-interaction-state";
+import type { StageBodyProportions } from "../contracts/studio-stage-body-proportions";
 /**
  * Studio BG3D 씬 문서 타입·기본값 — 엔진 중립 문서 스키마(v3)의 타입, 한도 상수,
  * 기본 설정 묶음과 예산 오류 계약. 정규화·마이그레이션 로직(studio-bg3d-scene-document)이
@@ -601,6 +602,7 @@ export interface StudioBg3dModelNode extends StudioBg3dSceneNodeBase {
   readonly kind: "model";
   readonly attachmentId: string;
   readonly stagePlacement?: StudioBg3dStagePlacement;
+  readonly bodyProportions?: StageBodyProportions;
   readonly handGrip?: StudioBg3dHandGrip;
   readonly skpInteractions?: StudioBg3dSkpInteractionState;
   readonly materialOverride?: StudioBg3dMaterialOverride;

@@ -50,6 +50,7 @@ import {
 } from "./studio-bg3d-scene-document-sections";
 import { normalizeStudioBg3dTexturePaint } from "./studio-bg3d-texture-paint-contract";
 import { parseStudioBg3dSkpInteractionState } from "./studio-bg3d-skp-interaction-state";
+import { normalizeStageBodyProportions } from "./studio-stage-body-proportions";
 
 import type {
   StudioBg3dAimAxis,
@@ -435,6 +436,8 @@ function normalizeNode(
     const attachmentId = normalizedId(value.attachmentId);
     if (!attachmentId || !attachmentIds.has(attachmentId)) return null;
     const stagePlacement = normalizeStudioBg3dStagePlacement(value.stagePlacement, id);
+    const bodyProportions = normalizeStageBodyProportions(value.bodyProportions);
+    if (value.bodyProportions !== undefined && !bodyProportions) throw new TypeError("배역의 체형 비율이 올바르지 않아요.");
     const handGrip = normalizeHandGrip(value.handGrip, base.parentId);
     const skpInteractions = parseStudioBg3dSkpInteractionState(value.skpInteractions);
     if (skpInteractions === null) throw new TypeError("SKP 구성요소 조작 상태가 올바르지 않아요.");
@@ -452,6 +455,7 @@ function normalizeNode(
       kind: "model",
       attachmentId,
       ...(stagePlacement ? { stagePlacement } : {}),
+      ...(bodyProportions ? { bodyProportions } : {}),
       ...(handGrip ? { handGrip } : {}),
       ...(skpInteractions ? { skpInteractions } : {}),
       ...(materialOverride ? { materialOverride } : {}),

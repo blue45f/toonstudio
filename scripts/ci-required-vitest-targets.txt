@@ -488,6 +488,7 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-dolly-zoom-controller.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-dolly-zoom-input.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-dolly-zoom.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-draft-session.test.ts
+apps/web/src/domains/creator/bg3d/studio-bg3d-editor-layout-view-model.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-editor-metric-placement.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-editor-misc-host.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-editor-model-import-actions.ai-use.test.ts
@@ -591,6 +592,7 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-scene-glb-presentation.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-scene-glb-source.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-scene-history-checkpoint.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-scene-organization.test.ts
+apps/web/src/domains/creator/bg3d/studio-bg3d-scene-runtime.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-scenery-document.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-section-document.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-section-geometry.test.ts
@@ -659,6 +661,8 @@ apps/web/src/domains/creator/bg3d/studio-stage-actor-spawner.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-backdrop-placement.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-backdrop-replacement.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-backrest-seat.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-body-proportions.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-body-rig.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-bundled-export.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-cast-placement.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-character-controls.test.ts
@@ -666,6 +670,7 @@ apps/web/src/domains/creator/bg3d/studio-stage-character-gaze.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-companion-placement.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-cone-grip.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-cone-stand.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-dialogue-pair.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-display-surfaces.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-face-offsets.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-floor-prop-clearance.test.ts

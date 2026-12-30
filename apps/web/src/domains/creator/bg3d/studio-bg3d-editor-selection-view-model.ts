@@ -1,6 +1,8 @@
 "use no memo";
 import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
-import type { StudioBg3dThreeJointDescriptor } from "./studio-background-3d-rig";
+import type { Object3D } from "three";
+import { collectStudioBg3dThreeJoints, type StudioBg3dThreeJointDescriptor } from "./studio-background-3d-rig";
+import { stageBodyRig } from "./studio-stage-body-rig";
 // React Compiler 옵트아웃: 가변 호스트 백(h) 을 렌더마다 재대입해 공유하는 추출 패턴이라,
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
@@ -11,6 +13,16 @@ import type {
   BgPrimitive,
   StudioBg3dConstraintLayer,
 } from "./studio-bg3d-editor-runtime-bindings";
+
+// 원본 캐시의 신원과 재질·표정 키는 유지하고 체형에 따라 달라진 관절 위치만 다시 읽는다.
+const bodyJoints = new WeakMap<Object3D, readonly StudioBg3dThreeJointDescriptor[]>();
+function readBodyJoints(root: Object3D) {
+  const cached = bodyJoints.get(root);
+  if (cached) return cached;
+  const joints = collectStudioBg3dThreeJoints(root);
+  bodyJoints.set(root, joints);
+  return joints;
+}
 
 export function bindStudioBg3dEditorSelectionViewModel(h: StudioBg3dEditorHostBag) {
   const {
@@ -50,7 +62,12 @@ export function bindStudioBg3dEditorSelectionViewModel(h: StudioBg3dEditorHostBa
       )
     : null;
   const selectedModelAnimations = selectedModelCacheEntry?.animations ?? EMPTY_THREE_ANIMATION_CLIPS;
-  const selectedModelJoints = selectedModelCacheEntry?.joints ?? EMPTY_THREE_JOINTS;
+  const selectedIkSourceRoot = selectedCustomModel?.bodyProportions && selectedModelCacheEntry
+    ? stageBodyRig(selectedModelCacheEntry.root, selectedModelCacheEntry.record.contentHash, selectedCustomModel.bodyProportions) ?? undefined
+    : selectedModelCacheEntry?.root;
+  const selectedModelJoints = !selectedModelCacheEntry || !selectedIkSourceRoot ? EMPTY_THREE_JOINTS
+    : selectedIkSourceRoot === selectedModelCacheEntry.root ? selectedModelCacheEntry.joints
+    : readBodyJoints(selectedIkSourceRoot);
   const selectedGenericModelManifest = selectedCustomModel && selectedModelCacheEntry
     ? createStudioGeneric3dVerifiedManifest({
         name: selectedModelCacheEntry.record.name,
@@ -214,9 +231,6 @@ export function bindStudioBg3dEditorSelectionViewModel(h: StudioBg3dEditorHostBa
         selectedCustomModel.id,
       )
     : null;
-  const selectedIkSourceRoot = selectedCustomModel
-    ? R.readStudioBg3dModelCacheEntry(modelRootCacheRef.current, selectedCustomModel.modelId, h.engineRuntime?.plan?.backend)?.root
-    : undefined;
   const selectedIkTransformSupported = !(
     selectedIkSourceRoot && selectedIkWorldMatrix &&
     selectedIkUpperJoint && selectedIkMiddleJoint && selectedIkEndJoint

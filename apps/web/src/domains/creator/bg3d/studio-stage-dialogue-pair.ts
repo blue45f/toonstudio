@@ -9,6 +9,7 @@ type LinkedActor = Pick<StudioShared3dCharacterSource,
 > & Partial<Pick<StudioShared3dCharacterSource, "scene" | "modelRuntimeKey" | "sourceHash" | "compatibility">>;
 
 export interface StudioStageModel {
+  readonly bodyProportions?: import("../contracts/studio-stage-body-proportions").StageBodyProportions;
   readonly id: string;
   readonly modelId?: string;
   readonly name?: string;

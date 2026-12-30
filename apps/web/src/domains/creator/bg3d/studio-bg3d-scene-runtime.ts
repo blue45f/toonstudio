@@ -454,6 +454,7 @@ export function hydrateStudioBg3dDocumentToRuntime(
       locked: node.locked === true,
       parentId: node.parentId ?? null,
       ...studioBg3dNodeRuntimeExtras(node),
+      ...(node.bodyProportions ? { bodyProportions: { ...node.bodyProportions } } : {}),
       materialOverride: node.materialOverride ? { ...node.materialOverride } : undefined,
       modelTexturePaint: node.modelTexturePaint ? {
         ...node.modelTexturePaint,
