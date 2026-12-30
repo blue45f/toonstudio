@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { StrictMode } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useI18n } from "@/shared/lib/i18n";
@@ -583,5 +584,67 @@ describe("StudioAi3dGenerationPanel", () => {
     expect(confirm().disabled).toBe(false);
     expect(submit().disabled).toBe(true);
     await act(async () => {});
+  });
+
+  it("StrictMode 이중 마운트에서 아직 진행 중인 조회를 중단하지 않고 한 번만 보낸다", async () => {
+    const client = new Studio3dGenerationHttpClient({ userId: "user-1", fetchImpl: vi.fn<typeof fetch>() });
+    const pending = Promise.withResolvers<readonly Studio3dGenerationJob[]>();
+    const list = vi.spyOn(client, "list").mockReturnValue(pending.promise);
+    const view = render(<StrictMode><StudioAi3dGenerationPanel client={client} /></StrictMode>);
+    await act(async () => {});
+    expect(list).toHaveBeenCalledOnce();
+    const signal = list.mock.calls[0]?.[0];
+    expect(signal?.aborted).toBe(false);
+    await act(async () => { pending.resolve([readyJob]); });
+    expect(await screen.findByRole("button", { name: /텍스트 → 3D · 사용 준비 완료/u })).toBeTruthy();
+    view.unmount();
+    await act(async () => {});
+    expect(signal?.aborted).toBe(true);
+  });
+
+  it("실제 화면 종료 시 미완료 목록 조회를 중단한다", async () => {
+    const client = new Studio3dGenerationHttpClient({ userId: "user-1", fetchImpl: vi.fn<typeof fetch>() });
+    const pending = Promise.withResolvers<readonly Studio3dGenerationJob[]>();
+    const list = vi.spyOn(client, "list").mockReturnValue(pending.promise);
+    const view = render(<StudioAi3dGenerationPanel client={client} />);
+    const signal = list.mock.calls[0]?.[0];
+    expect(signal?.aborted).toBe(false);
+    view.unmount();
+    await act(async () => {});
+    expect(signal?.aborted).toBe(true);
+    await act(async () => { pending.resolve([readyJob]); });
+    expect(screen.queryByRole("button", { name: /사용 준비 완료/u })).toBeNull();
+  });
+
+  it("계정 클라이언트 전환은 이전 미완료 조회를 중단하고 늦은 행을 표시하지 않는다", async () => {
+    const first = new Studio3dGenerationHttpClient({ userId: "user-1", fetchImpl: vi.fn<typeof fetch>() });
+    const second = new Studio3dGenerationHttpClient({ userId: "user-2", fetchImpl: vi.fn<typeof fetch>() });
+    const pending = Promise.withResolvers<readonly Studio3dGenerationJob[]>();
+    const oldList = vi.spyOn(first, "list").mockReturnValue(pending.promise);
+    const nextList = vi.spyOn(second, "list").mockResolvedValue([]);
+    const view = render(<StudioAi3dGenerationPanel client={first} />);
+    const signal = oldList.mock.calls[0]?.[0];
+    expect(signal?.aborted).toBe(false);
+    view.rerender(<StudioAi3dGenerationPanel client={second} />);
+    expect(signal?.aborted).toBe(true);
+    expect(nextList.mock.calls[0]?.[0]?.aborted).toBe(false);
+    await act(async () => { pending.resolve([readyJob]); });
+    expect(screen.queryByRole("button", { name: /사용 준비 완료/u })).toBeNull();
+    expect(oldList).toHaveBeenCalledOnce();
+    expect(nextList).toHaveBeenCalledOnce();
+  });
+
+  it("목록 오류 뒤 재시도는 앞 요청을 재사용하지 않고 새 신호로 읽는다", async () => {
+    const client = new Studio3dGenerationHttpClient({ userId: "user-1", fetchImpl: vi.fn<typeof fetch>() });
+    const list = vi.spyOn(client, "list").mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce([readyJob]);
+    render(<StudioAi3dGenerationPanel client={client} />);
+    const retry = await screen.findByRole("button", { name: "생성 내역 다시 불러오기" });
+    const signal = list.mock.calls[0]?.[0];
+    fireEvent.click(retry);
+    expect(signal?.aborted).toBe(true);
+    expect(list.mock.calls[1]?.[0]?.aborted).toBe(false);
+    expect(list.mock.calls[1]?.[0]).not.toBe(signal);
+    expect(await screen.findByRole("button", { name: /텍스트 → 3D · 사용 준비 완료/u })).toBeTruthy();
+    expect(list).toHaveBeenCalledTimes(2);
   });
 });

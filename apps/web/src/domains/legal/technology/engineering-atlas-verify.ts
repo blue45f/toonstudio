@@ -19,6 +19,7 @@ export interface SampleVerification {
 
 const ROOT = process.cwd();
 const VIRTUAL_DIR = path.join(ROOT, "apps/web/src/domains/legal/technology/__atlas_sample__");
+const API_TEST_VIRTUAL_DIR = path.join(ROOT, "apps/api/src/__atlas_sample__");
 
 const SOURCE_FILE_CACHE = new Map<string, ts.SourceFile>();
 
@@ -47,12 +48,22 @@ function describeDiagnostic(diagnostic: ts.Diagnostic): string {
   return `TS${diagnostic.code} ${message}`;
 }
 
-function typeCheck(id: string, code: string, language: EngineeringCodeLanguage): SampleVerification {
+function typeCheck(
+  id: string,
+  code: string,
+  language: EngineeringCodeLanguage,
+  workspace: EngineeringAtlasSample["verifyWorkspace"],
+): SampleVerification {
   const jsx = language === "tsx";
-  const fileName = path.join(VIRTUAL_DIR, `${id}.${jsx ? "tsx" : language === "js" ? "js" : "ts"}`);
+  const virtualDir = workspace === "api-test" ? API_TEST_VIRTUAL_DIR : VIRTUAL_DIR;
+  const fileName = path.join(virtualDir, `${id}.${jsx ? "tsx" : language === "js" ? "js" : "ts"}`);
   // 최상위 await 와 import 없는 예제를 위해 모듈로 만든다.
   const source = `${code}\nexport {};\n`;
-  const compilerOptions = { ...options(jsx), allowJs: language === "js" };
+  const compilerOptions = {
+    ...options(jsx),
+    allowJs: language === "js",
+    ...(workspace === "api-test" ? {} : { paths: { "@/*": [path.join(ROOT, "apps/web/src/*")] } }),
+  };
   const host = ts.createCompilerHost(compilerOptions, true);
   const originalGetSourceFile = host.getSourceFile.bind(host);
   const originalFileExists = host.fileExists.bind(host);
@@ -108,6 +119,6 @@ export function verifySample(id: string, sample: EngineeringAtlasSample, code: s
   if (!CHECKABLE.has(sample.language)) {
     return { ok: false, messages: [`${sample.language} 예제는 ${mode} 검증을 지원하지 않습니다(verify: "none"을 쓰세요)`] };
   }
-  if (mode === "types" && sample.language !== "json") return typeCheck(id, code, sample.language);
+  if (mode === "types" && sample.language !== "json") return typeCheck(id, code, sample.language, sample.verifyWorkspace);
   return syntaxCheck(code, sample.language);
 }

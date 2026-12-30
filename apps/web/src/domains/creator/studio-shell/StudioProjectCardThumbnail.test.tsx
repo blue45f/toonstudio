@@ -59,6 +59,19 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); localStorage.clear(); });
 
 describe("StudioProjectCardThumbnail durable preview", () => {
+  it("더 최신 앱이 저장한 원고의 읽기 거절도 화면 전체 대신 빈 미리보기로 처리한다", async () => {
+    const { project, key } = fixture();
+    const future = JSON.stringify({ ...snapshot("#defabc").payload, version: 999 });
+    localStorage.setItem(key, future);
+    useSources(key, snapshot("#abcdef"), null);
+    const { container } = render(<StudioProjectCardThumbnail project={project} authUserId={null} locale="ko" />);
+    await waitFor(() => expect(container.querySelector('[data-project-preview-state="empty"]')).toBeTruthy());
+    expect(container.querySelector('svg rect[fill="#abcdef"]')).toBeNull();
+    expect(ports.opfs).not.toHaveBeenCalled();
+    expect(ports.sqlite).not.toHaveBeenCalled();
+    expect(localStorage.getItem(key)).toBe(future);
+  });
+
   it("SQLite가 열리지 않아도 실제 OPFS 원고를 읽기 전용으로 표시하고 세션을 닫는다", async () => {
     const { project, key } = fixture();
     const opened = useSources(key, snapshot("#bcd9f2"), null);

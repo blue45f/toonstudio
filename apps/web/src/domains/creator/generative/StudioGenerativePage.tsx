@@ -27,6 +27,7 @@ import {
 import { StudioDetailSection } from "../components/StudioDetailSection";
 import { formatStudio3dByteLimit, resolveStudio3dUploadLimitPolicy } from "../import-safety/studio-3d-upload-limit-policy";
 import { localSpatialImage } from "../spatial-reader/spatial-book";
+import { creativeBlobDataUrl } from "./creative-tools/creative-input";
 import { hasConfiguredUserApiKey } from "./cloud-credit-media-adapter";
 import { CloudCreditPriorityPanel } from "./CloudCreditPriorityPanel";
 import { useCreditManuscriptVisibility } from "./useCreditManuscriptVisibility";
@@ -670,8 +671,6 @@ export function StudioGenerativePage() {
                 const abortTransfer = () => controller.abort();
                 signal.addEventListener("abort", abortTransfer, { once: true });
                 try {
-                  signal.throwIfAborted();
-                  const { creativeBlobDataUrl } = await import("./creative-tools/creative-input");
                   signal.throwIfAborted();
                   const dataUrl = await creativeBlobDataUrl(artifact.blob, controller.signal);
                   signal.throwIfAborted();
