@@ -5,12 +5,14 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { createPanelImportRights } from "@toonstudio/contracts/panel-import-rights";
 import { discImage, flatImage, verticalGradientImage } from "./studio-lift3d.test-fixture";
+import { STUDIO_LIFT3D_LIMITS } from "./studio-lift3d-contract";
 import {
   clearStudioLift3dImageHandoffsForTests,
   registerStudioLift3dImageHandoff,
   studioLift3dImageHandoffHref,
 } from "./studio-lift3d-image-handoff";
 import { StudioLift3dPage } from "./StudioLift3dPage";
+import type { StudioLift3dGlbFile } from "./studio-lift3d-glb";
 
 const decodeStudioLift3dFile = vi.hoisted(() => vi.fn());
 const saveStudioLift3dToBg3dLibrary = vi.hoisted(() => vi.fn());
@@ -105,6 +107,21 @@ describe("StudioLift3dPage", () => {
     }, { timeout: 5_000 });
     expect(screen.getByText("닫힌 solid")).not.toBeNull();
     expect(screen.getByText("주인공 · 96×96px")).not.toBeNull();
+  });
+
+  it("큰 원화의 텍스처만 생략하면 사유를 보여주고 형상 GLB 저장을 유지한다", async () => {
+    const original = new Uint8Array(STUDIO_LIFT3D_LIMITS.maxTextureBytes + 1);
+    decodeStudioLift3dFile.mockResolvedValue({ ...decodedDisc(), bytes: original, texture: null });
+    saveStudioLift3dToBg3dLibrary.mockResolvedValue({ ok: true, record: { id: "m1" } });
+    renderPage();
+    pickFile();
+    await waitFor(() => expect(downloadButton().disabled).toBe(false), { timeout: 5_000 });
+    expect(screen.getByText("원본 이미지가 16MB 를 넘어 텍스처 없이 형상만 내보냈어요")).not.toBeNull();
+    libraryButton().click();
+    await waitFor(() => expect(saveStudioLift3dToBg3dLibrary).toHaveBeenCalledTimes(1));
+    const glb = saveStudioLift3dToBg3dLibrary.mock.calls[0]?.[0] as StudioLift3dGlbFile | undefined;
+    expect(glb?.metrics.textureByteLength).toBe(0);
+    expect(glb?.bytes.byteLength).toBeLessThan(original.byteLength);
   });
 
   it("디코드 실패 사유를 그대로 보여주고 변환을 열지 않는다", async () => {

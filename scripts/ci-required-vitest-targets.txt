@@ -1298,6 +1298,7 @@ apps/web/src/domains/creator/lettering/studio-translation-card-context.test.ts
 apps/web/src/domains/creator/lettering/studio-translation-character-card.test.ts
 apps/web/src/domains/creator/lettering/studio-translation-register.test.ts
 apps/web/src/domains/creator/lettering/use-studio-translation-cards.test.tsx
+apps/web/src/domains/creator/lift3d/StudioLift3dPage.test.tsx
 apps/web/src/domains/creator/lighting-cutline-calibration/craft-engines.test.tsx
 apps/web/src/domains/creator/live/StudioLiveCollaborationProviderLazy.test.tsx
 apps/web/src/domains/creator/live/StudioLiveCollaborationProviderLazy.viewport.test.tsx
