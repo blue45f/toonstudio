@@ -37,6 +37,8 @@ export const STUDIO_WASM_ARTIFACTS = Object.freeze([
   ["apps/web/public/wasm/studio-wasm64-scene3d-kernels-memory64.wasm", "studio-wasm64-scene3d-kernels-memory64.wasm", 192 * 1024],
   ["apps/web/public/wasm/studio-wasm64-workflow-kernels.wasm", "studio-wasm64-workflow-kernels.wasm", 128 * 1024],
   ["apps/web/public/wasm/studio-wasm64-workflow-kernels-memory64.wasm", "studio-wasm64-workflow-kernels-memory64.wasm", 128 * 1024],
+  ["apps/web/public/wasm/studio-wasm64-wet-mix.wasm", "studio-wasm64-wet-mix.wasm", 64 * 1024],
+  ["apps/web/public/wasm/studio-wasm64-wet-mix-memory64.wasm", "studio-wasm64-wet-mix-memory64.wasm", 64 * 1024],
   ["apps/web/public/wasm/studio-wasm64-drawing-core.wasm", "studio-wasm64-drawing-core.wasm", 64 * 1024],
   ["apps/web/public/wasm/studio-wasm64-drawing-core-simd.wasm", "studio-wasm64-drawing-core-simd.wasm", 64 * 1024],
   ["apps/web/public/wasm/studio-wasm64-drawing-core-relaxed-simd.wasm", "studio-wasm64-drawing-core-relaxed-simd.wasm", 64 * 1024],
@@ -51,8 +53,9 @@ const ADDITIONAL_SOURCE_ROOTS = Object.freeze([
   "crates/studio-wasm64-drawing-core/Cargo.toml", "crates/studio-wasm64-drawing-core/src",
   "crates/studio-wasm64-fast-kernels/Cargo.toml", "crates/studio-wasm64-fast-kernels/src",
   "crates/studio-wasm64-scene3d-kernels/Cargo.toml", "crates/studio-wasm64-scene3d-kernels/src",
+  "crates/studio-wasm64-wet-mix/Cargo.toml", "crates/studio-wasm64-wet-mix/src",
   "crates/studio-wasm64-workflow-kernels/Cargo.toml", "crates/studio-wasm64-workflow-kernels/src",
-  "scripts/build-wasm64-drawing-core.mjs", "scripts/build-wasm64-fast-kernels.mjs", "scripts/build-wasm64-scene3d-kernels.mjs", "scripts/build-wasm64-workflow-kernels.mjs", "scripts/build-wasm64-extended-suite.mjs",
+  "scripts/build-wasm64-drawing-core.mjs", "scripts/build-wasm64-fast-kernels.mjs", "scripts/build-wasm64-scene3d-kernels.mjs", "scripts/build-wasm64-wet-mix.mjs", "scripts/build-wasm64-workflow-kernels.mjs", "scripts/build-wasm64-extended-suite.mjs",
   "scripts/build-wasm64-memory64.mjs", "scripts/lib/wasm64-extended-suite-smoke.mjs",
   "scripts/lib/wasm64-memory64-abi-adapter.mjs", "scripts/lib/wasm64-scene3d-kernels-smoke.mjs", "scripts/lib/wasm64-slicer-audio-color-smoke.mjs",
   "packages/studio-hokusai-wasm/Cargo.toml", "packages/studio-hokusai-wasm/Cargo.lock",
@@ -60,7 +63,7 @@ const ADDITIONAL_SOURCE_ROOTS = Object.freeze([
   "scripts/verify-studio-hokusai-wasm.mjs",
 ]);
 const OPTIONAL_SOURCE_ROOTS = Object.freeze([
-  ...["crates/studio-engine-vello", "crates/studio-wasm64-drawing-core", "crates/studio-wasm64-fast-kernels", "crates/studio-wasm64-scene3d-kernels", "crates/studio-wasm64-workflow-kernels", "packages/studio-hokusai-wasm"]
+  ...["crates/studio-engine-vello", "crates/studio-wasm64-drawing-core", "crates/studio-wasm64-fast-kernels", "crates/studio-wasm64-scene3d-kernels", "crates/studio-wasm64-wet-mix", "crates/studio-wasm64-workflow-kernels", "packages/studio-hokusai-wasm"]
     .flatMap((path) => ["build.rs", ".cargo", "rust-toolchain", "rust-toolchain.toml"].map((name) => `${path}/${name}`)),
   ".cargo", "rust-toolchain", "rust-toolchain.toml", "crates/.cargo", "crates/rust-toolchain", "crates/rust-toolchain.toml",
 ]);
@@ -69,6 +72,7 @@ export const WASM_WORKSPACE_CRATE_NAMES = Object.freeze([
   "studio-wasm64-drawing-core",
   "studio-wasm64-fast-kernels",
   "studio-wasm64-scene3d-kernels",
+  "studio-wasm64-wet-mix",
   "studio-wasm64-workflow-kernels",
 ]);
 
