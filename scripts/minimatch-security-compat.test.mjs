@@ -36,7 +36,7 @@ function expectExpansionLimit(api) {
 describe("수정 버전 minimatch의 구형 소비자 호환", () => {
   it("jsx-a11y의 callable API와 기존 정규식 API를 유지한다", () => {
     expect(typeof minimatch).toBe("function");
-    expect(importXRequire("minimatch/package.json").version).toBe("11.0.10");
+    expect(importXRequire("minimatch/package.json").version).toBe("11.0.31");
     expect(minimatch("Dialog.Close", "{Button,Dialog.*}")).toBe(true);
     expect(minimatch("Image", "{Button,Dialog.*}")).toBe(false);
     expect(minimatch(".hidden", "*")).toBe(false);
@@ -70,8 +70,8 @@ describe("수정 버전 minimatch의 구형 소비자 호환", () => {
       const currentRequire = installedRequire("glob", "14.0.7");
       const current = currentRequire("glob");
       // GHSA-c6wh-w8c3-cv3g: glob 7 경로는 asar 4·chrome-launcher 1·temp 패치로 제거했고
-      // lockfile의 glob 14.0.7 + minimatch 11.0.10만 남긴다.
-      expect(currentRequire("minimatch/package.json").version).toBe("11.0.10");
+      // lockfile의 glob 14.0.7 + minimatch 11.0.31만 남긴다.
+      expect(currentRequire("minimatch/package.json").version).toBe("11.0.31");
       expect(current.globSync("*.tsx", { cwd: directory })).toEqual(["Button.tsx"]);
       expect(await current.glob("*.tsx", { cwd: directory })).toEqual(["Button.tsx"]);
       const controller = new AbortController();
