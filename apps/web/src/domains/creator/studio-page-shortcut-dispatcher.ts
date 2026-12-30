@@ -713,7 +713,6 @@ export function buildStudioShortcutHandler(
       }
       if (matchStudioShortcut(sc["deselect-pixels"], e)) {
         e.preventDefault();
-        // A second deselect also clears the image that owns the selection history.
         if (!e.repeat) deselectForEdit();
         return;
       }
