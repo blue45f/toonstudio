@@ -457,7 +457,7 @@ jobs:
           git diff --name-only -z --no-renames "$base_sha" HEAD -- \
             .cargo Cargo.toml Cargo.lock rust-toolchain rust-toolchain.toml \
             crates/.cargo crates/Cargo.toml crates/Cargo.lock crates/rust-toolchain crates/rust-toolchain.toml \
-            crates/toonstudio-core-api crates/toonstudio-crypto-tls crates/toonstudio-outbound-http crates/toonstudio-rust-db crates/toonstudio-yjs-wire crates/studio-ai-stream-gateway \
+            crates/toonstudio-core-api crates/toonstudio-crypto-tls crates/toonstudio-db-ops crates/toonstudio-outbound-http crates/toonstudio-rust-db crates/toonstudio-yjs-wire crates/studio-ai-stream-gateway \
             crates/studio-crdt-sync-kernel crates/studio-llm-hybrid-store crates/studio-realtime-data-plane \
             crates/studio-unified-fabric crates/studio-glb-envelope \
             apps/api/src/modules apps/api/package.json apps/api/src/platform/database/migrations \
