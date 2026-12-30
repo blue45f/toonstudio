@@ -2,6 +2,7 @@ import { useId, useLayoutEffect, useRef, useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { MAX_STORY_SCRIPT_CHARS } from "../story-adaptation";
 import type { RecoveredScript } from "./recovered-script";
+import { ReferenceCheck } from "./ReferenceCheck";
 import { referenceButton, referenceField } from "./reference-styles";
 import { nextEmptyPanel } from "./script-markers";
 
@@ -11,25 +12,41 @@ export function StudioRecoveredScript({ result, onOpen }: {
 }) {
   const t = useBilingual("StudioEpisodeSequence");
   const preview = useRef<HTMLTextAreaElement>(null);
+  const [useNames, setUseNames] = useState(false);
   if ("error" in result) return <p role="status" className="leading-6">{{
     empty: t("컷 안에서 확실히 읽은 대사가 없어 대본을 만들지 않았어요.", "No clearly readable dialogue was found inside the panels."),
     panels: t("컷 번호가 맞지 않거나 컷이 없는 화가 있어요. 원고와 감도를 확인해 주세요.", "Panel numbers are inconsistent or an episode has no panels. Check the images and sensitivity."),
     size: t("대본이 길어서 일부만 옮기지 않았어요. 원고를 나눠 다시 시도해 주세요.", "The script is too long to recover in full. Try smaller batches."),
   }[result.error]}</p>;
+  const named = result.attributed;
+  const withNames = useNames && named && "text" in named;
+  const script = withNames ? named.text : result.text;
   return <section className="space-y-2" aria-label={t("대사 복원 결과", "Recovered dialogue")}>
     <p role="status" className="font-semibold">{t(`말풍선 ${result.bubbles}개 · 대사가 비어 있는 컷 ${result.blankPanels}개`,
       `${result.bubbles} bubbles · ${result.blankPanels} panels without transcribed dialogue`)}</p>
+    {named && ("text" in named ? <>
+      <ReferenceCheck checked={useNames} onChange={setUseNames}
+        label={t("대조한 대본의 화자 이름 붙이기", "Include speaker names from the comparison script")} />
+      <p className="text-sm leading-6">{t(`한 화 안에서 대본과 말풍선에 한 번씩 나온 대사 ${named.count}줄에만 이름을 붙일 수 있어요. 인식한 말풍선의 문장과 순서는 유지해요.`,
+        `Names are available for ${named.count} lines found once each in the script and bubbles within an episode. Bubble text and order stay the same.`)}</p>
+    </> : <p className="text-sm leading-6" role="status">{named.error === "size"
+      ? t("이름을 붙이면 글자 수 한도를 넘어서 대사만 남겼어요.", "Only the dialogue fits within the character limit.")
+      : t("화자를 연결할 대사가 없어요. 대본에서 ‘지우: 기다려!’처럼 이름을 적었는지 확인해 주세요.",
+        "No speaker could be matched. Check that names are written before dialogue, as in “Mira: Wait for me!”")}</p>)}
     <label className="block">{t("컷별로 정리한 대본", "Script by panel")}
-      <textarea ref={preview} className={referenceField} rows={5} readOnly spellCheck={false} autoComplete="off" value={result.text} />
+      <textarea ref={preview} className={referenceField} rows={5} readOnly spellCheck={false} autoComplete="off" value={script} />
     </label>
-    <p className="text-sm leading-6">{t("인물 이름은 붙이지 않았어요. 말풍선 순서와 빈 컷을 원고와 대조해 주세요.",
-      "No speaker names were added. Check the bubble order and blank panels against the images.")}</p>
+    <p className="text-sm leading-6" role="status">{withNames
+      ? t("화자와 말풍선 순서, 빈 컷을 확인해 주세요. 복원 대본으로 열면 이름도 고칠 수 있어요.",
+        "Check speakers, bubble order and empty panels. Open the recovered script to edit names.")
+      : t("인물 이름은 붙이지 않았어요. 말풍선 순서와 빈 컷을 원고와 대조해 주세요.",
+        "No speaker names were added. Check the bubble order and blank panels against the images.")}</p>
     <div className="flex flex-wrap gap-2">
       <button type="button" className={referenceButton} onClick={() => {
         preview.current?.focus();
         preview.current?.select();
       }}>{t("대본 전체 선택", "Select full script")}</button>
-      {onOpen && <button type="button" className={referenceButton} onClick={() => onOpen(result.text)}>
+      {onOpen && <button type="button" className={referenceButton} onClick={() => onOpen(script)}>
         {t("복원 대본으로 열기", "Open recovered script")}</button>}
     </div>
     {!onOpen && <p className="text-sm leading-6">{t("편집 중인 복원 대본이 있어요. 새로 열려면 기존 복원본을 먼저 복사해 두고 지워 주세요.",
