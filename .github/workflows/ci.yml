@@ -514,9 +514,12 @@ jobs:
             apps/api/.api.native.tsbuildinfo
             apps/api/tools/.work-session.native.tsbuildinfo
             apps/api/tools/.postgres-tools.native.tsbuildinfo
+            node_modules/.cache/ts-project-refs
           key: core-ts-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'tsconfig*.json', 'apps/**/tsconfig*.json', 'deploy/**/tsconfig*.json', 'packages/**/tsconfig*.json') }}-${{ github.sha }}
           restore-keys: |
             core-ts-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'tsconfig*.json', 'apps/**/tsconfig*.json', 'deploy/**/tsconfig*.json', 'packages/**/tsconfig*.json') }}-
+      - name: Build workspace project reference declarations
+        run: node node_modules/typescript/bin/tsc -b tsconfig.workspace-packages.json
       - name: Typecheck application, API and realtime worker
         id: application-typecheck
         timeout-minutes: 30
@@ -541,6 +544,7 @@ jobs:
             apps/api/.api.native.tsbuildinfo
             apps/api/tools/.work-session.native.tsbuildinfo
             apps/api/tools/.postgres-tools.native.tsbuildinfo
+            node_modules/.cache/ts-project-refs
           key: core-ts-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'tsconfig*.json', 'apps/**/tsconfig*.json', 'deploy/**/tsconfig*.json', 'packages/**/tsconfig*.json') }}-${{ github.sha }}
       - name: Core API Rust toolchain
         if: steps.core-api-rust-changes.outputs.required == 'true'

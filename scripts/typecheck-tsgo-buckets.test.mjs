@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, posix } from "node:path";
 import ts from "typescript";
@@ -83,6 +83,48 @@ test("runTsgoBucketedTypecheck는 6개 버킷을 순차 실행하고 중복 진�
   assert.equal(report.buckets[5].diagnosticCount, 1);
 });
 
+test("runTsgoBucketedTypecheck는 tsconfig.workspace-packages.json이 있으면 버킷 실행 전에 tsc -b를 선행하고 실패 시 중단한다", (t) => {
+  const root = createBucketFixture(t);
+  writeFileSync(join(root, "tsconfig.workspace-packages.json"), '{"files":[],"references":[]}\n');
+  const buckets = resolveTsgoFullBucketProjects(root);
+  const steps = [];
+  const report = runTsgoBucketedTypecheck(
+    { repositoryRoot: root, buckets },
+    {
+      executable: "/bin/echo",
+      useLock: false,
+      spawnSyncFn: (_cmd, args) => {
+        if (args.includes("-b")) {
+          steps.push("tsc-b");
+          return { status: 0, stdout: "", stderr: "" };
+        }
+        steps.push(args[args.indexOf("--project") + 1].split("/").at(-1));
+        return { status: 0, stdout: "", stderr: "" };
+      },
+    },
+  );
+  assert.equal(steps[0], "tsc-b");
+  assert.equal(steps[1], "tsconfig.web-prod.json");
+  assert.equal(steps.length, 7);
+  assert.equal(report.complete, true);
+
+  assert.throws(
+    () => runTsgoBucketedTypecheck(
+      { repositoryRoot: root, buckets },
+      {
+        executable: "/bin/echo",
+        useLock: false,
+        spawnSyncFn: (_cmd, args) => (
+          args.includes("-b")
+            ? { status: 2, stdout: "error TS2550: boom\n", stderr: "" }
+            : { status: 0, stdout: "", stderr: "" }
+        ),
+      },
+    ),
+    /워크스페이스 프로젝트 참조 빌드[\s\S]*TS2550/u,
+  );
+});
+
 
 // Use the tracked tree and TypeScript's own include/exclude matcher, not six
 // compiler programs or a scan of build caches/untracked worktrees. This proves
@@ -151,4 +193,46 @@ test("tracked TSGo bucket root files exactly partition the monolithic config", (
   assert.deepEqual(partition.extra, [], "bucket-only root files");
   assert.deepEqual(partition.duplicates, [], "only declarations may appear in several buckets");
   assert.equal(partition.unionCount, partition.rootCount);
+});
+
+// The Core preflight already runs this file. Keep this structural drift guard here,
+// separate from the actual workspace declaration build, so it adds no compiler run.
+test("web-prod project references and paths exactly match current workspace exports", () => {
+  const readJson = path => JSON.parse(readFileSync(join(REPOSITORY_ROOT, path), "utf8"));
+  const rootTs = readJson("tsconfig.json");
+  const workspace = readJson("tsconfig.workspace-packages.json");
+  const webRefs = readJson("tsconfig.web-refs.json");
+  const webProd = readJson("tsconfig.web-prod.json");
+  // These remain on the root's shim/direct-source path or are CLI-only.
+  const excluded = new Set(["./packages/studio-engine-skia", "./packages/toonstudio-cli"]);
+  const expectedRefs = workspace.references.map(ref => ref.path).filter(path => !excluded.has(path));
+
+  assert.equal(webRefs.extends, "./tsconfig.json");
+  assert.equal(webRefs.compilerOptions?.disableSourceOfProjectReferenceRedirect, true);
+  assert.equal(webProd.extends, "./tsconfig.web-refs.json");
+  assert.deepEqual((webProd.references ?? []).map(ref => ref.path), expectedRefs);
+  const expectedPaths = { ...rootTs.compilerOptions.paths };
+
+  for (const pkgPath of expectedRefs) {
+    const relativePkg = pkgPath.replace(/^\.\//u, "");
+    const manifest = readJson(`${relativePkg}/package.json`);
+    const config = readJson(`${relativePkg}/tsconfig.json`).compilerOptions;
+    assert.equal(config.composite, true, pkgPath);
+    assert.equal(config.declaration, true, pkgPath);
+    assert.equal(config.emitDeclarationOnly, true, pkgPath);
+    assert.notEqual(config.noEmit, true, pkgPath);
+    for (const [subpath, target] of Object.entries(manifest.exports ?? {})) {
+      if (subpath === "./package.json") continue;
+      const rawTarget = typeof target === "string" ? target : (target.types ?? target.import ?? target.default);
+      assert.equal(typeof rawTarget, "string", `${pkgPath}: ${subpath}`);
+      const alias = subpath === "." ? manifest.name : `${manifest.name}/${subpath.slice(2)}`;
+      const expectedTarget = `${pkgPath}/${rawTarget.replace(/^\.\//u, "")}`;
+      assert.ok(existsSync(join(REPOSITORY_ROOT, expectedTarget)), `missing export target: ${expectedTarget}`);
+      assert.ok(!Object.hasOwn(expectedPaths, alias), `duplicate alias: ${alias}`);
+      expectedPaths[alias] = [expectedTarget];
+    }
+  }
+  // Exact equality rejects stale aliases for removed exports as well as missing or
+  // redirected aliases; matching only expected entries would silently allow old names.
+  assert.deepEqual(webRefs.compilerOptions?.paths, expectedPaths);
 });

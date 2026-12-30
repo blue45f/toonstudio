@@ -2,7 +2,9 @@
  * 전체 tsgo 타입 검사를 6개 버킷(web-prod / web-tests-{3d,drawing,creator,other} / scripts)으로
  * 순차 실행해 단일 프로세스 피크 RAM을 낮추면서 루트 tsconfig.json과 동일한 커버리지를 유지한다.
  */
+import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync } from "node:fs";
+import { createRequire } from "node:module";
 import { totalmem } from "node:os";
 import { dirname, resolve } from "node:path";
 
@@ -62,6 +64,42 @@ function dedupeDiagnostics(groups) {
   return merged;
 }
 
+const WORKSPACE_REFS_CONFIG = "tsconfig.workspace-packages.json";
+const require = createRequire(import.meta.url);
+
+export function ensureWorkspaceProjectRefs(
+  repositoryRoot,
+  { spawnSyncFn = spawnSync, env = process.env, onProgress = () => {} } = {},
+) {
+  const workspaceConfig = resolve(repositoryRoot, WORKSPACE_REFS_CONFIG);
+  if (!existsSync(workspaceConfig)) {
+    return { skipped: true, elapsedMs: 0 };
+  }
+  const tscBin = require.resolve("typescript/bin/tsc");
+  onProgress(`[typecheck-shards] 워크스페이스 프로젝트 참조 선언(.d.ts) 확인: ${WORKSPACE_REFS_CONFIG}`);
+  const started = Date.now();
+  const result = spawnSyncFn(
+    process.execPath,
+    [tscBin, "-b", workspaceConfig],
+    { cwd: repositoryRoot, env, encoding: "utf8", maxBuffer: 64 * MIB },
+  );
+  const elapsedMs = Date.now() - started;
+  if (result.error) {
+    throw new Error(`워크스페이스 프로젝트 참조 빌드 실행 실패: ${result.error.message}`, { cause: result.error });
+  }
+  if (result.signal) {
+    throw new Error(`워크스페이스 프로젝트 참조 빌드가 시그널(${result.signal})로 종료됐습니다.`);
+  }
+  if (result.status !== 0) {
+    const detail = [result.stdout, result.stderr].filter(Boolean).join("\n").trim().slice(-2000);
+    throw new Error(
+      `워크스페이스 프로젝트 참조 빌드(${WORKSPACE_REFS_CONFIG}) 실패(exit=${result.status ?? "null"})${detail ? `:\n${detail}` : ""}`,
+    );
+  }
+  onProgress(`[typecheck-shards] 워크스페이스 프로젝트 참조 선언 준비 완료 (${(elapsedMs / 1000).toFixed(2)}초)`);
+  return { skipped: false, elapsedMs };
+}
+
 export function runTsgoBucketedTypecheck(
   {
     repositoryRoot,
@@ -77,8 +115,13 @@ export function runTsgoBucketedTypecheck(
   }
   mkdirSync(resolve(repositoryRoot, "node_modules/.cache/tsgo"), { recursive: true });
   const runAll = () => {
+    const workspaceRefs = ensureWorkspaceProjectRefs(repositoryRoot, {
+      spawnSyncFn: runtimeOptions.spawnSyncFn,
+      env,
+      onProgress,
+    });
     const bucketReports = [];
-    let totalElapsedMs = 0;
+    let totalElapsedMs = workspaceRefs.elapsedMs;
     let lastBudget = null;
     let lastExecutable = null;
     let lastCompiler = null;

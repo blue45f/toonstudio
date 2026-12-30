@@ -29,5 +29,9 @@
     "src/**/*.test.*",
     "src/**/*.spec.*"
   ],
-  "references": []
+  "references": [
+    {
+      "path": "../studio-project-model"
+    }
+  ]
 }
