@@ -26,7 +26,7 @@
  * 모두 결정적(랜덤·Date 없음) — 마칭앤츠도 경과시간을 인자로 받는다.
  */
 
-import { lastDrawnSelectionPathIndex, readSelectionEdgeFrame, resizeSelectionEdgeFrame, resizeSelectionPolygon, selectionEdgeStrips } from "./studio-selection-resize";
+import { lastDrawnSelectionPathIndex, readSelectionEdgeFrame, resizeSelectionEdgeFrame, resizeSelectionPolygon, selectionEdgeStrips } from "./selection/studio-selection-resize";
 
 // ---------------------------------------------------------------------------
 // 타입·상수
