@@ -226,7 +226,8 @@ describe("§15.3 menu group spec", () => {
       // 파일 ▸ 그리기 과정 타임랩스(file/timelapse)도 §15.3 행이 없어 extras(43 → 44).
       // 선택 ▸ 올가미로 요소 고르기(select/object-lasso)는 픽셀이 아니라 요소를 골라서 Lasso 행에 넣지 않는다. extras(44 → 45).
       // 보기 ▸ 열었을 때와 비교(view/compare-opening)도 §15.3 행이 없어 extras(45 → 46).
-      extras: 46,
+      // 빠른 선택과 선택 브러시는 §15.3의 마술봉·색 범위와 독립된 도구다.
+      extras: 48,
     });
   });
 

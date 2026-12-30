@@ -211,6 +211,14 @@ const help = origin("help");
 /** 그리기 옵션 줄(행2) 토글. 간단히에서는 `옵션 · N개 켜짐` 팝오버로 옮기므로 검색에서도 닿아야 한다. */
 const drawingOption = origin("drawing-options");
 
+function selectMenuTool(
+  id: string, label: string, labelEn: string, aliases: readonly TerminologyAlias[] = [], note?: string,
+): StudioCommandCatalogEntry {
+  return defineCommand({
+    id: `tool.${id}`, labels: [ko(label), en(labelEn)], aliases, origins: [menu(`select/${id}`)], note,
+  });
+}
+
 /* ------------------------------------------------------------- inventories */
 
 export const STUDIO_COMMAND_SOURCES: Readonly<
@@ -236,7 +244,7 @@ export const STUDIO_COMMAND_SOURCES: Readonly<
     declarationRef:
       "studio-main-menu-item-routing.ts (STUDIO_MENU_ITEM_BUILDERS) + studio-main-menu-items-*.ts",
     // 08-25 메뉴 재배치 +5 · 08-27 View 중복 −5 · 09-03 보조·AI·현지화 +3 · 09-17 규격 +5 · 10-15 비교 검수 +1 · 3D 캐릭터 통합 −1 · 간단히/모든도구 +2 · 올가미로 요소 고르기 +1 · 열었을 때와 비교 +1.
-    measuredCount: 204,
+    measuredCount: 206,
   },
   "edit-menu": {
     label: "편집 메뉴 명령 테이블",
@@ -365,13 +373,14 @@ export const STUDIO_MENU_ITEM_INVENTORY: readonly string[] = Object.freeze([
   // CSP 경계 효과(fuchi) 진입점 — 187 → 188 (2026-08-20).
   "layer/border-effect",
   "layer/reset-local-visibility",
-  // select (11) — the seven §15.3 tool rows (studio-main-menu-items-selection.ts)
-  // come first, then 올가미로 요소 고르기 and the three commands lifted out of edit.
+  // 선택 도구 8개, 퀵 마스크, 요소 올가미, 선택 편집 명령 3개
   "select/marquee-rect",
   "select/marquee-ellipse",
   "select/lasso",
   "select/poly-lasso",
   "select/magic-wand",
+  "select/quick-select",
+  "select/selection-brush",
   "select/color-range",
   "select/quick-mask",
   "select/object-lasso",
@@ -1346,13 +1355,9 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
         keymap("tool-lasso", { shortcut: "L" }),
       ],
     }),
-    defineCommand({
-      id: "tool.poly-lasso",
-      labels: [ko("다각형 올가미"), en("Polygonal lasso")],
-      aliases: [csp("선택 범위(꺾은선)"), ps("Polygonal Lasso"), krita("Polygonal Selection")],
-      origins: [menu("select/poly-lasso")],
-      note: "툴레일은 올가미 버튼을 lasso → poly-lasso → off 로 순환시켜 이름을 노출하지 않는다.",
-    }),
+    selectMenuTool("poly-lasso", "다각형 올가미", "Polygonal lasso",
+      [csp("선택 범위(꺾은선)"), ps("Polygonal Lasso"), krita("Polygonal Selection")],
+      "툴레일은 올가미 버튼을 lasso → poly-lasso → off 로 순환시켜 이름을 노출하지 않는다."),
     defineCommand({
       id: "tool.marquee-rect",
       labels: [ko("사각 선택"), en("Rectangular marquee")],
@@ -1373,18 +1378,12 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
         keymap("tool-marquee-circle", { shortcut: "Shift+M" }),
       ],
     }),
-    defineCommand({
-      id: "tool.magic-wand",
-      labels: [ko("자동 선택 (마술봉)"), en("Magic wand")],
-      aliases: [csp("자동 선택"), ps("Magic Wand"), krita("Contiguous Selection"), procreate("Automatic")],
-      origins: [menu("select/magic-wand")],
-    }),
-    defineCommand({
-      id: "tool.color-range",
-      labels: [ko("색 범위 선택"), en("Color range select")],
-      aliases: [csp("색역 선택"), ps("Color Range"), krita("Similar Color Selection")],
-      origins: [menu("select/color-range")],
-    }),
+    selectMenuTool("magic-wand", "자동 선택 (마술봉)", "Magic wand",
+      [csp("자동 선택"), ps("Magic Wand"), krita("Contiguous Selection"), procreate("Automatic"), ours("매직완드")]),
+    selectMenuTool("quick-select", "빠른 선택", "Quick select", [ps("Quick Selection Tool")]),
+    selectMenuTool("selection-brush", "선택 브러시", "Selection brush"),
+    selectMenuTool("color-range", "색 범위 선택", "Color range select",
+      [csp("색역 선택"), ps("Color Range"), krita("Similar Color Selection")]),
     defineCommand({
       id: "tool.transform",
       labels: [ko("변형"), en("Transform")],

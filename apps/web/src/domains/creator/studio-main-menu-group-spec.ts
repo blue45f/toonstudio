@@ -261,6 +261,8 @@ export const STUDIO_MENU_GROUP_SPEC: readonly StudioMenuGroupSpec[] = Object.fre
       ),
     ],
     extras: [
+      ours("select/quick-select", "빠른 선택은 문지른 곳에서 주변 경계까지 선택 영역을 넓힌다."),
+      ours("select/selection-brush", "선택 브러시는 칠한 자리를 선택 영역으로 만든다."),
       ours("select/object-lasso", "올가미로 요소 고르기 — 픽셀이 아니라 선·글자·그림을 둘러싸서 고른다."),
       ours("select/select-all", "모두 선택 — §15.3 행에 명시가 없으나 Select 가 정본 위치다."),
       ours("select/deselect", "선택 해제."),

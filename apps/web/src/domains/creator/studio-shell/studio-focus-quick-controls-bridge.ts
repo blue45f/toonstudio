@@ -47,11 +47,6 @@ export function resolveStudioFocusActiveTool(s: FocusCanvasSignals): StudioCanva
   if (command === "tool.marquee-ellipse" && s.pixelForceCircle) return "tool.marquee-circle";
   if (command === "tool.lasso" && s.pixelTool === "poly-lasso") return "tool.poly-lasso";
   if (command === "tool.fill" && s.drawMode === "lasso-fill") return "tool.lasso-fill";
-  if (command === null && s.pixelToolArmed) {
-    if (s.pixelTool === "wand") return "tool.magic-wand";
-    if (s.pixelTool === "quick-select") return "tool.quick-select";
-    if (s.pixelTool === "brush") return "tool.selection-brush";
-  }
   if (hasFocusToolIndicator(command)) return command;
   if (s.tool !== "draw") return "other";
   return command === "tool.pen" ? "pen" : command === "tool.eraser" ? "eraser" : "other";

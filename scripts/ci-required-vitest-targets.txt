@@ -1544,6 +1544,7 @@ apps/web/src/domains/creator/planning/story-continuation.test.ts
 apps/web/src/domains/creator/planning/story-episode-sequence.test.ts
 apps/web/src/domains/creator/planning/story-panel-count.test.ts
 apps/web/src/domains/creator/planning/story-sequence-budget.test.ts
+apps/web/src/domains/creator/planning/studio-command-search-english.test.tsx
 apps/web/src/domains/creator/planning/studio-cut-insert-search.test.ts
 apps/web/src/domains/creator/planning/studio-episode-continuation.test.ts
 apps/web/src/domains/creator/planning/studio-episode-document-handoff.test.ts
@@ -1745,9 +1746,12 @@ apps/web/src/domains/creator/storyworld/plausibility/StudioStoryPlausibilityHub.
 apps/web/src/domains/creator/storyworld/reverse-analysis/StudioReverseWorldviewPanel.test.tsx
 apps/web/src/domains/creator/storyworld/reverse-analysis/reverse-style-dna-extractor.test.ts
 apps/web/src/domains/creator/storyworld/studio-storyworld-lab.css.test.ts
+apps/web/src/domains/creator/studio-active-tool-command.test.ts
 apps/web/src/domains/creator/studio-blend-preview.test.ts
 apps/web/src/domains/creator/studio-browser-kv-authority-boundary.test.ts
+apps/web/src/domains/creator/studio-command-catalog-inventory.test.ts
 apps/web/src/domains/creator/studio-command-catalog.test.ts
+apps/web/src/domains/creator/studio-command-search.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioBetaNoticeGate.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioCanvasPreviewAndRhythmOverlay.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioColorWheelOverlay.test.tsx
@@ -1817,9 +1821,12 @@ apps/web/src/domains/creator/studio-cuttoon-editor/studio-workspace-applied-devi
 apps/web/src/domains/creator/studio-cuttoon-editor/workspace-chrome-vivid.contract.test.tsx
 apps/web/src/domains/creator/studio-dynamic-brush-coverage-renderer.test.ts
 apps/web/src/domains/creator/studio-editor-document-source.test.ts
+apps/web/src/domains/creator/studio-help-center-surfaces.test.ts
 apps/web/src/domains/creator/studio-host-architecture-ratchet.test.ts
 apps/web/src/domains/creator/studio-host-status-i18n.test.ts
 apps/web/src/domains/creator/studio-integration-closure.test.ts
+apps/web/src/domains/creator/studio-main-menu-group-spec.test.ts
+apps/web/src/domains/creator/studio-main-menu-items-selection.test.ts
 apps/web/src/domains/creator/studio-mobile-immersive.test.ts
 apps/web/src/domains/creator/studio-onnx-inference-provider.test.ts
 apps/web/src/domains/creator/studio-page-lazy-ui.test.ts

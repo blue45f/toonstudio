@@ -432,7 +432,7 @@ function scoreEntry(
   const exactAlias = entry.aliases.find(
     (alias) => normalizeStudioSearchText(alias.term) === wholeQuery,
   );
-  if (labelKey === wholeQuery) score += 40;
+  if (labelKey === wholeQuery || (entry.labelEn && normalizeStudioSearchText(entry.labelEn) === wholeQuery)) score += 40;
   else if (exactAlias) {
     score += 25;
   }

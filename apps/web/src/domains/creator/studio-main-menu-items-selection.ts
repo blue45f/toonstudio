@@ -40,7 +40,7 @@
  * audit must not mistake inspector or on-canvas reachability for menubar coverage.
  */
 
-import { Circle, Contrast, Lasso, Pipette, Spline, SquareDashed, Wand2 } from "lucide-react";
+import { Brush, Circle, Contrast, Lasso, Pipette, Spline, SquareDashed, SquareDashedMousePointer, Wand2 } from "lucide-react";
 
 import { studioMainMenuReason } from "./workspace/main-menu-unavailable";
 
@@ -104,6 +104,22 @@ const SELECT_TOOL_ROWS: readonly SelectToolRow[] = [
     label: "자동 선택 (마술봉)",
     labelEn: "Magic wand",
     icon: Wand2,
+  },
+  {
+    id: "quick-select",
+    commandId: "tool.quick-select",
+    tool: "quick-select",
+    label: "빠른 선택",
+    labelEn: "Quick select",
+    icon: SquareDashedMousePointer,
+  },
+  {
+    id: "selection-brush",
+    commandId: "tool.selection-brush",
+    tool: "brush",
+    label: "선택 브러시",
+    labelEn: "Selection brush",
+    icon: Brush,
   },
   {
     id: "color-range",
