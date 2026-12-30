@@ -83,6 +83,48 @@ test("package.json의 dependencies/exports/type 변경 또는 git show 실패는
   assert.equal(errorResult.mode, "fallback-full");
 });
 
+test("웹 검사 제외 경로(apps/api, apps/admin-web, deploy 등)의 package.json·tsconfig 변경은 전체 샤드로 승격하지 않는다", (t) => {
+  const cwd = createTempRepoFixture({ name: "fixture", type: "module" });
+  (t.onTestFinished ?? t.after.bind(t))(() => rmSync(cwd, { recursive: true, force: true }));
+
+  const excludedOnly = collectChangedTypecheckTargets({
+    cwd,
+    base: "origin/main",
+    explicitFiles: [
+      "apps/api/package.json",
+      "apps/admin-web/tsconfig.json",
+      "apps/brush-lab/package.json",
+      "deploy/cloudflare-static/package.json",
+      ".github/package.json",
+    ],
+    run: () => {
+      throw new Error("excluded paths must not invoke git show");
+    },
+  });
+  assert.equal(excludedOnly.mode, "empty");
+
+  const withWebSource = collectChangedTypecheckTargets({
+    cwd,
+    base: "origin/main",
+    explicitFiles: ["apps/api/package.json", "apps/admin-web/tsconfig.build.json", "sample.ts"],
+    run: () => {
+      throw new Error("excluded paths must not invoke git show");
+    },
+  });
+  assert.equal(withWebSource.mode, "scoped");
+  assert.deepEqual(withWebSource.files, [join(cwd, "sample.ts")]);
+
+  const webConfigChanged = collectChangedTypecheckTargets({
+    cwd,
+    base: "origin/main",
+    explicitFiles: ["apps/web/package.json"],
+    run: () => {
+      throw new Error("git unavailable");
+    },
+  });
+  assert.equal(webConfigChanged.mode, "fallback-full");
+});
+
 const SKIA_PACKAGE = "packages/studio-engine-skia";
 
 function createSkiaPackageFixture(t, source) {

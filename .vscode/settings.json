@@ -38,6 +38,10 @@
   "rust-analyzer.cargo.features": [],
 
   "rust-analyzer.check.command": "clippy",
+  // 백그라운드 분석기 메모리 급증 방지: 전용 targetDir 분리, 전체 workspace check 및 초기 캐시 프리밍 비활성.
+  "rust-analyzer.cargo.targetDir": true,
+  "rust-analyzer.check.workspace": false,
+  "rust-analyzer.cachePriming.enable": false,
 
   // TypeScript/IDE 메모리 급증 방지: 대규모 3D/빌드 산출물 감시 제외 및 TS 서버 상한 4 GiB.
   "typescript.tsserver.maxTsServerMemory": 4096,

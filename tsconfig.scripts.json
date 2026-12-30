@@ -1,0 +1,58 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": [
+      "node"
+    ],
+    "incremental": true,
+    "tsBuildInfoFile": "./node_modules/.cache/tsgo/scripts.tsbuildinfo",
+    "noEmit": true
+  },
+  "include": [
+    "apps/web/src/vite-env.d.ts",
+    "apps/web/src/shared/types/vendor/**/*.d.ts",
+    "apps/web/vite.config.ts",
+    "eslint.config.mjs",
+    "postcss.config.mjs",
+    "**/*.mts",
+    "scripts/studio-gpu-committed-parity-browser.ts",
+    "scripts/studio-bg3d-webgpu-engine-browser.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    ".agents/**",
+    ".claude/**",
+    ".codex/**",
+    ".cursor/**",
+    ".github/**",
+    ".husky/**",
+    ".opencode/**",
+    "artifacts/**",
+    "apps/admin-web/**",
+    "apps/api/**",
+    "apps/brush-lab/**",
+    "apps/desktop/**",
+    "apps/desktop-sync/**",
+    "apps/mobile/**",
+    "apps/web/public/**",
+    "crates/**",
+    "docs/**",
+    "dist/**",
+    "coverage/**",
+    "bundle/**",
+    ".pnpm-store/**",
+    "openwiki/**",
+    "patches/**",
+    "services/**",
+    "third_party/**",
+    "tools/**",
+    "data/**",
+    "test-results/**",
+    "tests/integration/**",
+    "onnx-poc/**",
+    "**/__diag*",
+    "worktrees/**",
+    ".worktrees/**",
+    ".claude/worktrees/**"
+  ]
+}
