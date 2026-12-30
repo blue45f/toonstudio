@@ -62,6 +62,11 @@ fn crc32_update(mut crc: u32, data: &[u8]) -> u32 {
     crc
 }
 
+/// IEEE 802.3 CRC32 체크섬을 계산한다 (slicing-by-8).
+pub fn crc32_ieee(data: &[u8]) -> u32 {
+    !crc32_update(!0, data)
+}
+
 struct BitReader<R> {
     inner: R,
     input: Box<[u8; INPUT_BUF_SIZE]>,
@@ -619,7 +624,7 @@ fn decode_huffman_block<R: Read>(reader: &mut BitReader<R>, lit_table: &HuffmanT
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::routes::production_collaboration::gzip_response::gzip_compress;
+    use crate::gzip_deflate::gzip_compress;
 
     fn read_chunked<R: Read>(mut r: R, step: usize) -> Vec<u8> {
         let (mut out, mut buf) = (Vec::new(), vec![0_u8; step]);
@@ -668,7 +673,7 @@ mod tests {
     #[test]
     fn bounded_limit_covers_adam7_16mp_png_scanlines() {
         assert_eq!(MAX_BOUNDED_DEFLATE_BYTES, 64 * 1024 * 1024 + 32_768);
-        assert!(1024 * 16_384 * 4 + 2_048 * 3 + 4_096 * 2 + 8_192 * 2 <= MAX_BOUNDED_DEFLATE_BYTES);
+        const { assert!(1024 * 16_384 * 4 + 2_048 * 3 + 4_096 * 2 + 8_192 * 2 <= MAX_BOUNDED_DEFLATE_BYTES); }
     }
 
     #[test]

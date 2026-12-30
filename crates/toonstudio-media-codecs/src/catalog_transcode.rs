@@ -1,11 +1,11 @@
 #![forbid(unsafe_code)]
 //! 순수 안전 Rust 표지 이미지 사전 검사·디코드(PNG/JPEG)·이중선형 축소·재인코드 파이프라인.
 
-use super::jpeg::{decode_jpeg, encode_jpeg_rgba};
-use crate::gzip_inflate::inflate_deflate_bounded;
-use crate::routes::production_collaboration::cover_png_codec::{
+use crate::catalog_jpeg::{decode_jpeg, encode_jpeg_rgba};
+use crate::cover_png_codec::{
     adler32, encode_png_rgba, RgbaImage, PNG_SIGNATURE,
 };
+use crate::gzip_inflate::inflate_deflate_bounded;
 
 pub const COVER_MAX_DECODE_PIXELS: u64 = 16_000_000;
 pub const COVER_MAX_DECODE_RAW_BYTES: usize = 64 * 1024 * 1024;
@@ -595,8 +595,8 @@ pub fn optimize_cover_bytes(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::routes::production_collaboration::gzip_response::deflate_fixed_huffman;
-    use toonstudio_rust_db::checksum_crypto::crc32_ieee;
+    use crate::gzip_deflate::deflate_fixed_huffman;
+    use crate::gzip_inflate::crc32_ieee;
 
     fn png_chunk(ctype: &[u8; 4], data: &[u8]) -> Vec<u8> {
         let mut out = Vec::with_capacity(12 + data.len());

@@ -39,6 +39,7 @@ studio-realtime-data-plane = { path = "../studio-realtime-data-plane" }
 studio-unified-fabric = { path = "../studio-unified-fabric" }
 toonstudio-crypto-tls = { path = "../toonstudio-crypto-tls" }
 toonstudio-db-ops = { path = "../toonstudio-db-ops" }
+toonstudio-media-codecs = { path = "../toonstudio-media-codecs" }
 toonstudio-outbound-http = { path = "../toonstudio-outbound-http" }
 toonstudio-rust-db = { path = "../toonstudio-rust-db", features = ["r2-tls"] }
 toonstudio-yjs-wire = { path = "../toonstudio-yjs-wire" }
