@@ -49,8 +49,8 @@ describe("글자 인식 런타임: 가짜 ORT로 공급자 계약 고정", () =>
       "run:recognizer",
       "release:recognizer",
     ]);
-    // 하드웨어 캐스케이드 없이 WASM 세션 하나씩만 만든다.
-    expect(ort.createOptions).toEqual([WASM_SESSION_OPTIONS, WASM_SESSION_OPTIONS]);
+    // 글줄 인식기에서만 오류 이상을 기록하며 검출기와 공유 런타임의 기본 설정은 유지한다.
+    expect(ort.createOptions).toEqual([WASM_SESSION_OPTIONS, { ...WASM_SESSION_OPTIONS, logSeverityLevel: 3 }]);
     const detectorFeed = ort.detectorFeeds[0];
     expect(detectorFeed?.images).toMatchObject({ type: "float32", dims: [1, 3, 640, 640] });
     expect(detectorFeed?.orig_target_sizes?.type).toBe("int32");

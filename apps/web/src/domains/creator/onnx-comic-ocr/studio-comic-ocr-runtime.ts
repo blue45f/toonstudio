@@ -424,15 +424,17 @@ function openStudioComicOcrModels(deps: StudioComicOcrRuntimeDeps, signal: Abort
     deps.loadRuntime().catch((cause: unknown) => {
       throw withCause(new StudioComicOcrError("modelLoad"), cause);
     });
-  const createProvider = (): StudioOnnxInferenceProvider =>
+  const createProvider = (model: "detector" | "recognizer"): StudioOnnxInferenceProvider =>
     createStudioOnnxInferenceProvider({
       registry: createStudioComicOcrModelRegistry(),
       executionProvider: "wasm",
       hardwareCascade: false,
+      // 한국어 인식기의 미사용 상수 경고가 WASM의 표준 오류로 출력된다. 이 세션에서만 오류 이상을 기록한다.
+      sessionLogSeverityLevel: model === "recognizer" ? 3 : undefined,
       loadRuntime,
     });
-  const detector = createProvider();
-  const recognizer = createProvider();
+  const detector = createProvider("detector");
+  const recognizer = createProvider("recognizer");
   let request = 0;
 
   const infer = async (

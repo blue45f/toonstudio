@@ -217,6 +217,7 @@ export interface CreateStudioOnnxInferenceProviderOptions {
    * `"auto"`(기본)는 6대 로컬 ONNX 모델의 가속 경로에서 자동 활성화된다.
    */
   readonly hardwareCascade?: boolean | "auto";
+  readonly sessionLogSeverityLevel?: InferenceSession.SessionOptions["logSeverityLevel"];
   readonly hardwareProbe?: StudioHardwareAcceleratorProbe;
   readonly zeroCopyTransfer?: boolean;
   readonly budgets?: Partial<StudioOnnxInferenceBudgets>;
@@ -669,6 +670,7 @@ class OnnxStudioInferenceProvider implements StudioOnnxInferenceProvider {
   private readonly loadModelBytes: StudioOnnxModelByteLoader;
   private readonly executionProvider: StudioOnnxExecutionProvider;
   private readonly hardwareCascadeMode: boolean | "auto";
+  private readonly sessionLogSeverityLevel: InferenceSession.SessionOptions["logSeverityLevel"];
   private readonly customHardwareProbe: StudioHardwareAcceleratorProbe | null;
   private readonly hardwareProbe: StudioHardwareAcceleratorProbe;
   private readonly defaultZeroCopyTransfer: boolean;
@@ -692,6 +694,7 @@ class OnnxStudioInferenceProvider implements StudioOnnxInferenceProvider {
     this.loadModelBytes = options.loadModelBytes ?? fetchStudioOnnxModelBytes;
     this.executionProvider = options.executionProvider ?? "webgpu";
     this.hardwareCascadeMode = options.hardwareCascade ?? "auto";
+    this.sessionLogSeverityLevel = options.sessionLogSeverityLevel;
     this.customHardwareProbe = options.hardwareProbe ?? null;
     this.hardwareProbe = options.hardwareProbe ?? probeStudioHardwareAcceleration;
     this.defaultZeroCopyTransfer = options.zeroCopyTransfer === true;
@@ -859,6 +862,11 @@ class OnnxStudioInferenceProvider implements StudioOnnxInferenceProvider {
   ): Promise<CachedStudioOnnxSession> {
     throwIfAborted(signal);
     const useCascade = this.shouldUseCascade(descriptor);
+    const createSessionForOptions = (options: InferenceSession.SessionOptions) => {
+      const level = this.sessionLogSeverityLevel;
+      const config = level === undefined ? options : { ...options, logSeverityLevel: level };
+      return awaitSessionWithAbort(runtime.InferenceSession.create(bytes, config), signal);
+    };
     let session: InferenceSession;
     let receiptProvider: StudioOnnxExecutionProvider = this.executionProvider;
     let telemetry: StudioOnnxHardwareTelemetry;
@@ -876,11 +884,7 @@ class OnnxStudioInferenceProvider implements StudioOnnxInferenceProvider {
       try {
         const outcome = await createStudioOnnxSessionWithCascade({
           hardware,
-          createSessionForOptions: (sessionOptions) =>
-            awaitSessionWithAbort(
-              runtime.InferenceSession.create(bytes, sessionOptions),
-              signal,
-            ),
+          createSessionForOptions,
           isAbortCause: isAbortError,
           signal,
         });
@@ -925,17 +929,13 @@ class OnnxStudioInferenceProvider implements StudioOnnxInferenceProvider {
         throwIfAborted(signal);
       }
       try {
-        session = await awaitSessionWithAbort(
-          runtime.InferenceSession.create(bytes, {
-            executionProviders:
-              this.executionProvider === "webgpu"
-                ? [{ name: "webgpu", validationMode: "basic" }]
-                : ["wasm"],
-            graphOptimizationLevel: "all",
-            executionMode: "sequential",
-          }),
-          signal,
-        );
+        session = await createSessionForOptions({
+          executionProviders: this.executionProvider === "webgpu"
+            ? [{ name: "webgpu", validationMode: "basic" }]
+            : ["wasm"],
+          graphOptimizationLevel: "all",
+          executionMode: "sequential",
+        });
       } catch (cause) {
         if (signal?.aborted || isAbortError(cause)) throw abortedError();
         throw inferenceError(

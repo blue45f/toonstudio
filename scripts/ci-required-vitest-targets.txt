@@ -1456,6 +1456,7 @@ apps/web/src/domains/creator/motion-webtoon/scenario-storage-concurrency.test.ts
 apps/web/src/domains/creator/motion-webtoon/use-scenario-project.test.tsx
 apps/web/src/domains/creator/offline
 apps/web/src/domains/creator/onboarding/StudioCharacterOnboardingPage.test.tsx
+apps/web/src/domains/creator/onnx-comic-ocr/studio-comic-ocr-runtime.test.ts
 apps/web/src/domains/creator/onnx-slimsam/studio-onnx-slimsam-runtime.test.ts
 apps/web/src/domains/creator/onnx-slimsam/studio-onnx-slimsam.test.ts
 apps/web/src/domains/creator/org-worldview-3d-ecosystem/org-ledger-crypto.test.ts
@@ -1499,6 +1500,7 @@ apps/web/src/domains/creator/planning/StudioProjectStoryPlanning.test.tsx
 apps/web/src/domains/creator/planning/StudioStoryPanelCount.test.tsx
 apps/web/src/domains/creator/planning/episode-reference/StudioEpisodeReference.test.tsx
 apps/web/src/domains/creator/planning/episode-reference/episode-reference.test.ts
+apps/web/src/domains/creator/planning/episode-reference/script-comparison.test.ts
 apps/web/src/domains/creator/planning/story-beats/StoryBeatStoryAtelierWorkbench.test.tsx
 apps/web/src/domains/creator/planning/story-beats/StoryScriptHelperControls.test.tsx
 apps/web/src/domains/creator/planning/story-beats/StorySheetImageExport.test.tsx
@@ -1780,6 +1782,7 @@ apps/web/src/domains/creator/studio-host-architecture-ratchet.test.ts
 apps/web/src/domains/creator/studio-host-status-i18n.test.ts
 apps/web/src/domains/creator/studio-integration-closure.test.ts
 apps/web/src/domains/creator/studio-mobile-immersive.test.ts
+apps/web/src/domains/creator/studio-onnx-inference-provider.test.ts
 apps/web/src/domains/creator/studio-page-lazy-ui.test.ts
 apps/web/src/domains/creator/studio-psd-import.test.ts
 apps/web/src/domains/creator/studio-router/StudioHomeEntryRoute.test.tsx

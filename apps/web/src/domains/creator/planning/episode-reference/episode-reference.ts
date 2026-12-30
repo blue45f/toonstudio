@@ -28,6 +28,24 @@ export interface ReferencePage {
   };
 }
 
+export interface ScriptPanelMatch {
+  readonly script: number;
+  readonly image: number;
+  readonly lines: number;
+}
+
+/** 비교 결과에 대사, OCR 원문 또는 대조용 문자열을 넣지 않는다. */
+export interface ScriptComparison {
+  readonly unit: "panel" | "line";
+  readonly count: number;
+  readonly dialogue?: {
+    readonly matches: readonly ScriptPanelMatch[];
+    readonly repeated: number;
+    readonly unmatched: number;
+    readonly excluded: number;
+  };
+}
+
 export interface ReferenceEpisode {
   readonly title: string;
   readonly panels: readonly ReferencePanel[];
@@ -44,6 +62,7 @@ export interface ReferenceEpisode {
     readonly numberingIssue: boolean;
   };
   readonly pages?: readonly ReferencePage[];
+  readonly comparison?: ScriptComparison;
 }
 
 export type ReferenceMethod = "cycle" | "median" | "budget";

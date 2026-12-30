@@ -250,6 +250,97 @@ describe("이미지 분석 경계", () => {
     expect(cancel).toHaveBeenCalledOnce();
   });
 
+  it("여러 장의 컷 번호를 이은 뒤 같은 대사 위치만 보여 주고 선택한 분량을 가져온다", async () => {
+    await images();
+    fill("이미지와 대조할 대본", "paste");
+    fill("대조할 대본 본문", "8화\n컷 1 그늘이 걷힌다.\n컷 2 은우: 유리창에 남은 밤.\n컷 3 은우: 왔어?");
+    fireEvent.click(screen.getByRole("checkbox", { name: /말풍선 글자도/ }));
+    const ocr = { width: 100, height: 400, bubbles: 1, skippedVertical: 0, skippedEmpty: 0 };
+    device.ocr.mockResolvedValueOnce({ ...ocr, blocks: [] }).mockResolvedValueOnce({ ...ocr, blocks: [
+      { kind: "bubble-text", confidence: 0.94, textBox: { x1: 5, x2: 70, y1: 10, y2: 50 }, text: "유리창에\n남은 밤!" },
+    ] });
+    click("원고 분석하기");
+    await reportReady(1);
+    expect(screen.getByText("대본 3컷 · 이미지 4컷 감지")).toBeTruthy();
+    expect(screen.getByText("대사 1줄 연결 · 컷 번호가 다른 대사 1줄")).toBeTruthy();
+    expect(screen.getByText("대본 2컷 → 이미지 3컷 · 1줄")).toBeTruthy();
+    expect(field("1번째 원고 참고할 컷 수").value).toBe("4");
+    click("1번째 원고 대본 3컷 참고하기");
+    expect(field("1번째 원고 참고할 컷 수").value).toBe("3");
+    click("1번째 원고 이미지 4컷 참고하기");
+    expect(field("1번째 원고 참고할 컷 수").value).toBe("4");
+    click("1번째 원고 대본 3컷 참고하기");
+    click("이 분량으로 3편 미리보기");
+    click("대본 3편 추가");
+    const drafts = create.mock.calls[0]?.[0];
+    expect(drafts?.map(d => d.targetCutCount)).toEqual([3, 3, 3]);
+    expect(JSON.stringify([drafts, localStorage, sessionStorage])).not.toMatch(/유리창에|남은 밤|은우|2\.png/u);
+    expect(device.release).toHaveBeenCalledTimes(2);
+  });
+
+  it("회차 수와 컷 번호가 맞지 않으면 이미지를 열기 전에 멈추고 다시 입력할 수 있다", async () => {
+    await images();
+    fill("이미지와 대조할 대본", "paste");
+    expect(button("원고 분석하기").disabled).toBe(true);
+    fill("대조할 대본 본문", "컷 2 비가 그친다.");
+    click("원고 분석하기");
+    await screen.findByText(/회차마다 1컷부터/);
+    fill("대조할 대본 본문", example);
+    click("원고 분석하기");
+    await screen.findByText(/이미지 묶음과 대본의 편수가 달라요/);
+    expect(device.load).not.toHaveBeenCalled();
+    click("파일마다 한 화");
+    click("원고 분석하기");
+    await reportReady(2);
+    expect(screen.getByText("대본 1컷 · 이미지 2컷 감지")).toBeTruthy();
+    expect(screen.getByText("대본 2컷 · 이미지 2컷 감지")).toBeTruthy();
+    expect(device.ocr).not.toHaveBeenCalled();
+    expect(screen.queryByText(/컷 번호가 다른 대사/)).toBeNull();
+    fill("1번째 원고 참고할 컷 수", "8");
+    expect(screen.queryByRole("button", { name: /대본 1컷 참고하기/ })).toBeNull();
+    fill("대조할 대본 본문", "1화\n1컷");
+    expect(screen.queryByText(/이미지 2컷 감지/)).toBeNull();
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("이미지별로 대조하고 글자를 읽지 못한 화에는 오류를 단정하지 않는다", async () => {
+    await images();
+    click("파일마다 한 화");
+    fill("이미지와 대조할 대본", "paste");
+    fill("대조할 대본 본문", "3화\n1컷 소리: 여기 있어.\n4화\n1컷 온유: 여기 있어.");
+    fireEvent.click(screen.getByRole("checkbox", { name: /말풍선 글자도/ }));
+    device.ocr.mockRejectedValueOnce(new Error("ocr")).mockResolvedValueOnce({
+      width: 100, height: 400, bubbles: 1, skippedVertical: 0, skippedEmpty: 0, blocks: [
+        { kind: "bubble-text", confidence: 0.98, textBox: { x1: 5, x2: 70, y1: 110, y2: 150 }, text: "여기있어" },
+      ],
+    });
+    click("원고 분석하기");
+    await reportReady(2);
+    expect(screen.getByText(/대사 위치는 비교하지 않았어요/)).toBeTruthy();
+    expect(screen.getByText("대본 1컷 → 이미지 2컷 · 1줄")).toBeTruthy();
+    expect(screen.getAllByText(/컷 번호가 다른 대사/)).toHaveLength(1);
+    fireEvent.click(rights());
+    expect(screen.queryByText(/대본 1컷 → 이미지/)).toBeNull();
+    expect(device.dispose).toHaveBeenCalledTimes(2);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("현재 대본에 장면만 있으면 대사 위치를 찾고 컷 수는 그대로 둔다", async () => {
+    await images();
+    fill("이미지와 대조할 대본", "current");
+    fireEvent.click(screen.getByRole("checkbox", { name: /말풍선 글자도/ }));
+    const result = { width: 100, height: 400, bubbles: 1, skippedVertical: 0, skippedEmpty: 0 };
+    device.ocr.mockResolvedValueOnce({ ...result, blocks: [] }).mockResolvedValueOnce({ ...result, blocks: [
+      { kind: "bubble-text", confidence: 0.98, textBox: { x1: 5, x2: 70, y1: 110, y2: 150 }, text: "내 우산 가져갔어?" },
+    ] });
+    click("원고 분석하기");
+    await reportReady(1);
+    expect(screen.getByText("대본 1번째 대사 → 이미지 4컷")).toBeTruthy();
+    expect(screen.queryByText(/컷 번호가 다른 대사/)).toBeNull();
+    expect(screen.queryByRole("button", { name: /대본 1컷 참고하기/ })).toBeNull();
+    expect(field("1번째 원고 참고할 컷 수").value).toBe("4");
+  });
+
   it("인식 실패 때 컷 수는 유지하고 원본과 파일 주소를 차례로 놓는다", async () => {
     await images();
     device.ocr.mockRejectedValue(new Error("recognition"));
