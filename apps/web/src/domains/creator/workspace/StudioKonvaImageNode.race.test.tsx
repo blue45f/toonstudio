@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { act, cleanup, render } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { resetStudioGpuFilterLaneAdmissionForTests } from "../render/studio-gpu-filter-lane-admission";
 import { clearStudioRasterPictureStore } from "../render/studio-raster-picture-store";
@@ -230,6 +230,12 @@ function resolveRun(run: WorkerRun): void {
     imageData: { data: new Uint8ClampedArray(width * height * 4), height, width },
   });
 }
+
+// 진짜 island planner의 최초 lazy 변환만 실시간에 완료한다. 판정 자체는 모의하지 않는다.
+// 이후 80ms 가상 debounce와 src/revision 취소 조건은 기존 그대로 검사한다.
+beforeAll(async () => {
+  await import("../filter/studio-filter-island-plan");
+});
 
 beforeEach(() => {
   vi.useFakeTimers();
