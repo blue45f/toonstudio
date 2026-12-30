@@ -1165,6 +1165,7 @@ apps/web/src/domains/creator/cut-production/serial-asset-drawer-store.test.ts
 apps/web/src/domains/creator/cut-production/serial-worldview-wiki-engine.test.ts
 apps/web/src/domains/creator/cuttoon-edit/studio-dialogue-shape-insertion.test.ts
 apps/web/src/domains/creator/cuttoon-edit/studio-gap-drag-undo.test.ts
+apps/web/src/domains/creator/cuttoon-edit/studio-host-draw-mode-restore.test.ts
 apps/web/src/domains/creator/cuttoon-edit/studio-host-helpers-edit.test.ts
 apps/web/src/domains/creator/cuttoon-edit/studio-host-publish-continuity-helpers.test.ts
 apps/web/src/domains/creator/cuttoon-editor/slices/useBrushSymmetrySlice.test.ts

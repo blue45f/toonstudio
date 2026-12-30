@@ -26,6 +26,7 @@ import {
 import type { DrawMode } from "../../workspace/editor-tool-model";
 import type { El } from "../../studio-element-model";
 import { rememberedOperationForDrawMode } from "../../workspace/cuttoon-editor-host-helpers";
+import { applyStudioDrawModeWithOperation } from "../../cuttoon-edit/studio-host-draw-options-helpers";
 import {
   runStudioApplyCropToSelectedImage, runStudioApplyPuppetWarpToSelectedImage
 } from "../../cuttoon-edit/studio-host-raster-edit-and-shape-helpers";
@@ -545,10 +546,10 @@ export function useDrawingSessionSlice({
     const targetMode = nextTool === "draw"
       ? nextDrawMode ?? drawModeRef.current
       : null;
-    const targetOperation = targetMode === null
+    const nextOperation = targetMode === null
       ? null
       : rememberedOperationForDrawMode(targetMode);
-    if (currentOperation && currentOperation !== targetOperation) {
+    if (currentOperation && currentOperation !== nextOperation) {
       toolOperationMemoryTouchedRef.current = true;
       toolOperationMemoryRef.current = rememberStudioToolOperationSnapshot(
         toolOperationMemoryRef.current,
@@ -559,13 +560,6 @@ export function useDrawingSessionSlice({
       queueToolOperationMemorySaveRef.current(
         toolOperationMemoryRef.current,
       );
-    }
-    if (
-      targetOperation
-      && targetOperation !== currentOperation
-      && !selectionWillReplaceToolSnapshot
-    ) {
-      applyToolOperationSnapshot(toolOperationMemoryRef.current[targetOperation]);
     }
     const next = nextTool === "draw"
       ? { tool: "draw" as const, drawMode: targetMode ?? drawModeRef.current }
@@ -587,7 +581,11 @@ export function useDrawingSessionSlice({
         cancelActiveStroke: discardDrawingPointerSession,
         disarm: disarmAllPixelTools,
         setTool,
-        setDrawMode,
+        setDrawMode: (mode) => applyStudioDrawModeWithOperation(mode, setDrawMode, (targetOperation) => {
+          if (targetOperation !== currentOperation && !selectionWillReplaceToolSnapshot) {
+            applyToolOperationSnapshot(toolOperationMemoryRef.current[targetOperation]);
+          }
+        }),
       }
     );
   }

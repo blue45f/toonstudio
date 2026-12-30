@@ -11,8 +11,9 @@ import type {
 import type { StudioBrushSlot } from "../brush/studio-brush-slots";
 import type { StudioStabilizerMode } from "../brush/studio-stroke-stabilizer";
 import type { StudioAppSettings } from "../studio-app-settings";
-import { BRUSH_PRESETS, pressureCurvePresetId } from "../brush/brush";
-import type { DrawShapeKind, Tool } from "../workspace/editor-tool-model";
+import { BRUSH_PRESETS, pressureCurvePresetId, type StudioToolOperation } from "../brush/brush";
+import { rememberedOperationForDrawMode } from "../workspace/cuttoon-editor-host-helpers";
+import type { DrawMode, DrawShapeKind, Tool } from "../workspace/editor-tool-model";
 import type { El } from "../studio-element-model";
 import { planGroupEnter, type GroupSelectionState } from "../workspace/group-selection";
 import type { LayerGroup } from "../layer/layers";
@@ -56,6 +57,17 @@ export function applyStudioSnapEnabledVisible(input: {
   input.appSettingsRef.current = settings;
   input.setAppSettings(settings);
   input.persistAppSettings(settings);
+}
+
+export function applyStudioDrawModeWithOperation(
+  next: DrawMode,
+  setDrawMode: (mode: DrawMode) => void,
+  restoreOperation: (operation: StudioToolOperation) => void,
+): void {
+  // 픽셀 모드를 나갈 때 직전 굵기가 먼저 복구된다. 그 뒤에 도착한 펜·지우개의 고유 설정을 입힌다.
+  setDrawMode(next);
+  const operation = rememberedOperationForDrawMode(next);
+  if (operation) restoreOperation(operation);
 }
 
 export function applyStudioToolOperationSnapshot(input: {
