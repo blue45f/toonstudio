@@ -64,8 +64,8 @@ export const LIBRARY_AREA_COLLAB_REALTIME: LibraryGuideArea = {
       "The paths where work is kept (document, server) are separated from the paths where things pass (presence, calls), and each channel has its own library.",
     ),
     alt: t(
-      "위에서 아래로 다섯 통로입니다. 첫째는 Yjs와 Automerge가 편집을 합치는 문서 층이고, 둘째는 Socket.IO가 입장 티켓으로 문서와 잠금을 나르는 서버 통로입니다. 셋째는 Cloudflare Durable Objects가 접속 상태와 화면 공유 신호를 조정하는 방 조정자, 넷째는 WebRTC가 브라우저끼리 채팅과 통화를 직접 주고받는 직통 통로입니다. 마지막은 직접 연결이 막힐 때 쓰는 STUN과 TURN입니다. 위 두 통로는 작품이 남는 길이고 아래 세 통로는 일시적인 신호와 미디어입니다.",
-      "Five channels from top to bottom. First is the document layer where Yjs and Automerge merge edits; second is the server channel where Socket.IO carries documents and locks using an entry ticket. Third is the room coordinator where Cloudflare Durable Objects handles presence and screen-share signals, and fourth is the direct channel where WebRTC passes chat and calls between browsers. Last are STUN and TURN, used when a direct link is blocked. The top two channels are where work is kept, and the bottom three carry transient signals and media.",
+      "위에서 아래로 다섯 통로입니다. 첫째는 Yjs가 실시간 편집과 오프라인 제안 기록을 합치는 문서 층이고, 둘째는 Socket.IO가 입장 티켓으로 문서와 잠금을 나르는 서버 통로입니다. 셋째는 Cloudflare Durable Objects가 접속 상태와 화면 공유 신호를 조정하는 방 조정자, 넷째는 WebRTC가 브라우저끼리 채팅과 통화를 직접 주고받는 직통 통로입니다. 마지막은 직접 연결이 막힐 때 쓰는 STUN과 TURN입니다. 위 두 통로는 작품이 남는 길이고 아래 세 통로는 일시적인 신호와 미디어입니다.",
+      "Five channels from top to bottom. First is the document layer where Yjs merges realtime edits and offline proposals; second is the server channel where Socket.IO carries documents and locks using an entry ticket. Third is the room coordinator where Cloudflare Durable Objects handles presence and screen-share signals, and fourth is the direct channel where WebRTC passes chat and calls between browsers. Last are STUN and TURN, used when a direct link is blocked. The top two channels are where work is kept, and the bottom three carry transient signals and media.",
     ),
     layers: [
       {
@@ -73,7 +73,7 @@ export const LIBRARY_AREA_COLLAB_REALTIME: LibraryGuideArea = {
         label: t("문서 층 (CRDT)", "Document layer (CRDT)"),
         sub: t("편집을 합치고, 오프라인 변경은 제안으로 모읍니다", "Merges edits; offline changes are gathered as proposals"),
         tone: "good",
-        chips: ["Yjs", "Automerge"],
+        chips: ["Yjs"],
       },
       {
         id: "server",
@@ -146,19 +146,18 @@ export const LIBRARY_AREA_COLLAB_REALTIME: LibraryGuideArea = {
       id: "automerge",
       name: "Automerge",
       kind: "library",
-      package: "@automerge/automerge",
-      oneLine: t("오프라인에서 한 변경을 '제안 기록'으로 모아 두는 선택형 도구", "An optional tool that gathers offline changes into a 'proposal journal'"),
+      oneLine: t("이전에 오프라인 제안 기록에 쓰다 Yjs로 통합하고 제거한 CRDT 도구", "Former offline proposal-journal CRDT replaced by Yjs and removed"),
       usedFor: t(
-        "연결이 끊긴 동안의 변경을 Worker에서 브랜치(제안 기록)로 모아 둡니다. 정본은 여전히 Yjs 문서입니다.",
-        "Gathers changes made while offline into a branch (a proposal journal) in a Worker. The canonical copy is still the Yjs document.",
+        "이전에는 연결이 끊긴 동안의 변경을 Worker에서 브랜치(제안 기록)로 모아 두었으나, 2026-12-30에 Yjs 단일 CRDT로 교체하고 의존성을 제거했습니다.",
+        "Previously gathered offline changes into a branch (proposal journal) in a Worker; consolidated onto Yjs on 2026-12-30 and removed as a dependency.",
       ),
       why: t(
-        "정본을 Yjs 하나로 두고, Automerge는 오프라인 제안 기록으로만 허용했습니다. 두 CRDT가 같은 문서의 정본을 다투지 않게 역할을 나눈 결정입니다(ADR-0025).",
-        "Yjs stays the single canonical copy and Automerge is admitted only as an offline proposal journal. The decision gives the two CRDTs separate roles so they never contest one document (ADR-0025).",
+        "정본과 오프라인 제안 기록이 모두 Yjs 하나만 쓰도록 단순화해 Worker 번들 크기와 이중 CRDT 의존성을 없앴습니다.",
+        "Consolidating both the canonical document and offline proposal journal onto Yjs eliminates duplicate CRDT dependencies and heavy WASM Worker overhead.",
       ),
       cost: t(
-        "정본이 아닌 선택형이라 환경변수로 켭니다. 운영 빌드는 VITE_STUDIO_AUTOMERGE_OFFLINE_BRANCH를 켠 설정(.env.production)이고, 실제 사용 정도는 이 페이지가 확인하지 못했습니다.",
-        "It is optional rather than canonical and is enabled by an environment variable. The production build sets VITE_STUDIO_AUTOMERGE_OFFLINE_BRANCH on (.env.production); how much it is actually used was not checked here.",
+        "호환을 위해 모듈 파일명과 환경변수 이름(VITE_STUDIO_AUTOMERGE_OFFLINE_BRANCH)은 유지합니다.",
+        "The module filename and environment flag (VITE_STUDIO_AUTOMERGE_OFFLINE_BRANCH) are kept for configuration continuity.",
       ),
       paths: [
         `${OFFLINE}/studio-offline-branch-automerge.ts`,
@@ -166,8 +165,8 @@ export const LIBRARY_AREA_COLLAB_REALTIME: LibraryGuideArea = {
         `${OFFLINE}/studio-offline-branch-feature.ts`,
       ],
       license: "MIT",
-      status: "live",
-      mapRowId: "yjs-automerge",
+      licenseSource: "docs/technology/engineering-libraries.md",
+      status: "retired",
     },
     {
       id: "socket-io",

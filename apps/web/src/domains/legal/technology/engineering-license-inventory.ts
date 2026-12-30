@@ -3,6 +3,7 @@
  *
  * 2026-11-05 변경: 2026-10-07 스냅샷에서 외부 mixbox와 wasm-vips를 제외했다.
  * 2026-12-29 변경: pixi.js를 제거해 제로 의존성 Canvas 2D 오버레이로 대체했다(잔존 114개).
+ * 2026-12-30 변경: @automerge/automerge를 제거해 Yjs 단일 CRDT로 통합했다(잔존 110개).
  * 전체 재수집 결과의 124개와 신규·버전 차분은 이 표에 아직 반영하지 않았다.
  * 현재 전체 의존성 증거는 수집 스크립트와 빌드 생성 고지를 확인한다.
  *
@@ -43,14 +44,6 @@ export interface EngineeringLibraryLicense {
 export const ENGINEERING_LIBRARY_LICENSE_REVIEWED_AT = "2026-10-07";
 
 export const ENGINEERING_LIBRARY_LICENSES: readonly EngineeringLibraryLicense[] = [
-  {
-    name: "@automerge/automerge",
-    version: "3.5.0",
-    license: "MIT",
-    url: "https://github.com/automerge/automerge/tree/main/javascript",
-    surface: "web",
-    role: { ko: "오프라인 작업 브랜치의 문서 병합", en: "Merging offline work-branch documents" },
-  },
   {
     name: "@babylonjs/core",
     version: "9.19.0",

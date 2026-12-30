@@ -70,7 +70,7 @@ const OPEN_SOURCE = sourcedTable(
   [t("오픈소스", "Open source"), t("맡은 일", "Role"), t("라이선스", "License"), t("상태", "Status")],
   [
     ["react", t("React · React Router · React Compiler", "React · React Router · React Compiler"), t("모든 화면을 그리는 UI 뼈대", "The UI skeleton that draws every screen"), t("MIT", "MIT"), statusCell("live")],
-    ["yjs-automerge", t("Yjs · Automerge", "Yjs · Automerge"), t("동시 편집을 합치는 CRDT", "The CRDT that merges concurrent edits"), t("MIT", "MIT"), statusCell("live")],
+    ["yjs-automerge", t("Yjs", "Yjs"), t("동시 편집을 합치는 CRDT", "The CRDT that merges concurrent edits"), t("MIT", "MIT"), statusCell("live")],
     ["sqlite-wasm", t("SQLite WASM", "SQLite WASM"), t("브라우저 안의 작은 데이터베이스", "A small database inside the browser"), t("Apache-2.0", "Apache-2.0"), statusCell("live")],
     ["three-js", t("three.js · three-vrm · React Three Fiber", "three.js · three-vrm · React Three Fiber"), t("3D 장면과 VRM 캐릭터", "3D scenes and VRM characters"), t("MIT", "MIT"), statusCell("live")],
     ["canvaskit", t("CanvasKit (Skia)", "CanvasKit (Skia)"), t("정밀 벡터·글자 렌더(WASM)", "Precise vector and text rendering (WASM)"), t("BSD-3-Clause", "BSD-3-Clause"), statusCell("live")],
