@@ -425,6 +425,8 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
             await thickness.press(await thickness.getAttribute("type") === "range" ? "ArrowRight" : "ArrowUp");
             await expect(thickness).not.toHaveValue(thicknessBefore);
             await expect(preview).toBeVisible({ timeout: PREPARE });
+            const angles = panel.getByRole("group", { name: "미리보기 시점" });
+            await activate(angles.getByRole("button", { name: "정면", exact: true }));
             await preview.scrollIntoViewIfNeeded();
             await preview.focus();
             const front = await renderedStageSample(preview);
@@ -433,6 +435,13 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
               { message: "손잡이가 한쪽에 있는 화병을 옆으로 돌려 봅니다." }).toBeGreaterThan(0.025);
             await checkStageAssistantLayout(page, info, "vase-preview");
             await page.screenshot({ path: info.outputPath("vase-side.png") });
+            await activate(angles.getByRole("button", { name: "옆면", exact: true }));
+            await expect.poll(async () => changedArea(front, await frameSample(preview))).toBeGreaterThan(0.04);
+            await activate(angles.getByRole("button", { name: "뒷면", exact: true }));
+            await expect.poll(async () => changedArea(front, await frameSample(preview))).toBeGreaterThan(0.025);
+            await activate(angles.getByRole("button", { name: "맞춤", exact: true }));
+            await preview.press("Home");
+            await expect.poll(async () => changedArea(front, await frameSample(preview))).toBeLessThan(0.01);
           });
           const rights = panel.getByRole("combobox", { name: /원화 이용 권리/u });
           const commercial = panel.getByRole("checkbox", { name: /상업적 이용 가능/u });

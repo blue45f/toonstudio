@@ -388,15 +388,24 @@ export function StudioReverseSourceTab({
                 <img src={extracted.dataUrl} alt={propsOnly ? t("추출한 소품", "Extracted prop") : `${extracted.name} 추출 미리보기`} className="size-20 shrink-0 rounded-lg border border-line bg-canvas object-contain" />
                 <div className="min-w-0 flex-1 space-y-1">
                   <p className="font-bold text-fg [overflow-wrap:anywhere]">{propName.trim() || extracted.name} ({extracted.width}×{extracted.height}px)</p>
-                  <p className="truncate font-mono text-xs text-fg-3">{extracted.contentHash.slice(0, 22)}…</p>
-                  <div className="flex flex-wrap gap-1" aria-label="추출 대표 색상">
-                    {extracted.palette.map((swatch) => (
-                      <span key={swatch.hex} className="inline-flex items-center gap-1 rounded border border-line bg-card px-1.5 py-0.5 text-xs text-fg-2">
-                        <span className="size-2.5 rounded-full border border-line" style={{ backgroundColor: swatch.hex }} aria-hidden />
-                        {swatch.hex}
-                      </span>
-                    ))}
-                  </div>
+                  {propsOnly ? (
+                    <div role="group" className="flex flex-wrap gap-1" aria-label={t("소품 색상", "Prop colors")}>
+                      {extracted.palette.map(swatch => (
+                        <span key={swatch.hex} className="size-4 rounded-full border border-line" title={swatch.hex}
+                          style={{ backgroundColor: swatch.hex }} />
+                      ))}
+                    </div>
+                  ) : <>
+                    <p className="truncate font-mono text-xs text-fg-3">{extracted.contentHash.slice(0, 22)}…</p>
+                    <div role="group" className="flex flex-wrap gap-1" aria-label="추출 대표 색상">
+                      {extracted.palette.map((swatch) => (
+                        <span key={swatch.hex} className="inline-flex items-center gap-1 rounded border border-line bg-card px-1.5 py-0.5 text-xs text-fg-2">
+                          <span className="size-2.5 rounded-full border border-line" style={{ backgroundColor: swatch.hex }} aria-hidden />
+                          {swatch.hex}
+                        </span>
+                      ))}
+                    </div>
+                  </>}
                 </div>
               </div>
           {!propsOnly && (

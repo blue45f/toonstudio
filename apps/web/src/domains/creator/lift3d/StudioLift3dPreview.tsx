@@ -24,12 +24,12 @@ export interface StudioLift3dPreviewProps {
   readonly material: StudioLift3dEncodedGlb["material"];
   /** 장면에 바로 놓는 화면에는 GLB 저장 버튼이 없다. */
   readonly canDownloadGlb?: boolean;
+  readonly viewControls?: boolean;
 }
 
-const MIN_DISTANCE_FACTOR = 0.6;
-const MAX_DISTANCE_FACTOR = 6;
+type View = "front" | "side" | "back" | "fit";
 
-export function StudioLift3dPreview({ buffers, textureUrl, material, canDownloadGlb }: StudioLift3dPreviewProps) {
+export function StudioLift3dPreview({ buffers, textureUrl, material, canDownloadGlb, viewControls }: StudioLift3dPreviewProps) {
   const bt = useBilingual("StudioLift3dPreview");
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [unsupported, setUnsupported] = useState(false);
@@ -46,6 +46,7 @@ export function StudioLift3dPreview({ buffers, textureUrl, material, canDownload
     applyCamera: () => void;
     scheduleRender: () => void;
     setRadius: (nextRadius: number) => void;
+    setView: (view: View) => void;
   } | null>(null);
 
   useEffect(() => {
@@ -87,7 +88,7 @@ export function StudioLift3dPreview({ buffers, textureUrl, material, canDownload
 
     const camera = new THREE.PerspectiveCamera(38, 1, 0.01, 100);
     let radius = 1;
-    let distance = 2.6;
+    let zoom = 1;
     let yaw = 0;
     let pitch = 0.12;
     let frame = 0;
@@ -95,6 +96,9 @@ export function StudioLift3dPreview({ buffers, textureUrl, material, canDownload
     let contextLost = false;
 
     const applyCamera = () => {
+      // 가로와 세로 중 더 좁은 화각에 외접구를 맞춰 긴 소품도 돌리는 중에 잘리지 않게 한다.
+      const halfAngle = Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * Math.min(1, camera.aspect));
+      const distance = radius * 1.04 / Math.sin(halfAngle) / zoom;
       camera.position.set(
         Math.sin(yaw) * Math.cos(pitch) * distance,
         Math.sin(pitch) * distance,
@@ -118,14 +122,23 @@ export function StudioLift3dPreview({ buffers, textureUrl, material, canDownload
 
     const setRadius = (nextRadius: number) => {
       radius = Math.max(0.001, nextRadius);
-      distance = Math.max(radius * MIN_DISTANCE_FACTOR, Math.min(radius * MAX_DISTANCE_FACTOR, radius * 2.6));
       camera.near = radius / 100;
       camera.far = radius * 100;
       camera.updateProjectionMatrix();
       scheduleRender();
     };
 
+    const setView = (view: View) => {
+      if (view !== "fit") {
+        yaw = view === "back" ? Math.PI : view === "side" ? Math.PI / 2 : 0;
+        pitch = 0;
+      }
+      zoom = 1;
+      scheduleRender();
+    };
+
     sceneRefs.current = {
+      setView,
       renderer,
       scene,
       camera,
@@ -167,44 +180,54 @@ export function StudioLift3dPreview({ buffers, textureUrl, material, canDownload
       scheduleRender();
     };
 
-    let dragPointer: number | null = null;
-    let lastX = 0;
-    let lastY = 0;
-
+    const pointers = new Map<number, { x: number; y: number }>();
+    const changeZoom = (factor: number) => {
+      zoom = Math.max(0.5, Math.min(2.8, zoom * factor));
+      scheduleRender();
+    };
     const onPointerDown = (event: PointerEvent) => {
-      if (dragPointer !== null) return;
-      dragPointer = event.pointerId;
-      lastX = event.clientX;
-      lastY = event.clientY;
+      if (pointers.size >= 2 || event.button !== 0) return;
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       canvas.setPointerCapture(event.pointerId);
     };
     const onPointerMove = (event: PointerEvent) => {
-      if (dragPointer !== event.pointerId) return;
-      yaw -= (event.clientX - lastX) * 0.01;
-      pitch = Math.max(-1.4, Math.min(1.4, pitch + (event.clientY - lastY) * 0.01));
-      lastX = event.clientX;
-      lastY = event.clientY;
-      scheduleRender();
+      const from = pointers.get(event.pointerId);
+      if (!from) return;
+      const { clientX: x, clientY: y } = event;
+      if (pointers.size === 2) {
+        const [a, b] = pointers.values();
+        const other = a === from ? b : a;
+        if (!other) return;
+        const previous = Math.hypot(other.x - from.x, other.y - from.y);
+        const next = Math.hypot(other.x - x, other.y - y);
+        if (previous > 4 && next > 4) changeZoom(next / previous);
+      } else {
+        yaw -= (x - from.x) * 0.01;
+        pitch = Math.max(-1.4, Math.min(1.4, pitch + (y - from.y) * 0.01));
+        scheduleRender();
+      }
+      from.x = x;
+      from.y = y;
     };
     const endDrag = (event: PointerEvent) => {
-      if (dragPointer !== event.pointerId) return;
-      dragPointer = null;
+      if (!pointers.delete(event.pointerId)) return;
       if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
     };
     const onWheel = (event: WheelEvent) => {
+      if (event.deltaY === 0) return;
       event.preventDefault();
-      distance = Math.max(
-        radius * MIN_DISTANCE_FACTOR,
-        Math.min(radius * MAX_DISTANCE_FACTOR, distance * (event.deltaY > 0 ? 1.12 : 0.9)),
-      );
-      scheduleRender();
+      changeZoom(event.deltaY > 0 ? 1 / 1.12 : 1.12);
     };
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
       const step = event.shiftKey ? 0.3 : 0.12;
       if (event.key === "ArrowLeft") yaw -= step;
       else if (event.key === "ArrowRight") yaw += step;
       else if (event.key === "ArrowUp") pitch = Math.min(1.4, pitch + step);
       else if (event.key === "ArrowDown") pitch = Math.max(-1.4, pitch - step);
+      else if (event.key === "Home") setView("front");
+      else if (event.key === "+" || event.key === "=") changeZoom(1.12);
+      else if (event.key === "-") changeZoom(1 / 1.12);
       else return;
       event.preventDefault();
       scheduleRender();
@@ -216,6 +239,7 @@ export function StudioLift3dPreview({ buffers, textureUrl, material, canDownload
     canvas.addEventListener("pointermove", onPointerMove);
     canvas.addEventListener("pointerup", endDrag);
     canvas.addEventListener("pointercancel", endDrag);
+    canvas.addEventListener("lostpointercapture", endDrag);
     canvas.addEventListener("wheel", onWheel, { passive: false });
     canvas.addEventListener("keydown", onKeyDown);
 
@@ -229,6 +253,7 @@ export function StudioLift3dPreview({ buffers, textureUrl, material, canDownload
       canvas.removeEventListener("pointermove", onPointerMove);
       canvas.removeEventListener("pointerup", endDrag);
       canvas.removeEventListener("pointercancel", endDrag);
+      canvas.removeEventListener("lostpointercapture", endDrag);
       canvas.removeEventListener("wheel", onWheel);
       canvas.removeEventListener("keydown", onKeyDown);
       const active = sceneRefs.current;
@@ -326,18 +351,31 @@ export function StudioLift3dPreview({ buffers, textureUrl, material, canDownload
   }, [mapUrl]);
 
   return (
-    <div className="relative h-full w-full">
+    <div className="relative flex h-full w-full flex-col">
       <canvas
         ref={canvasRef}
         tabIndex={unsupported ? -1 : 0}
         aria-hidden={unsupported}
         aria-label={bt(
-          "3D 모델 미리보기. 드래그하거나 방향키로 회전하고 휠로 확대·축소할 수 있어요.",
-          "3D model preview. Drag or use the arrow keys to rotate. Scroll to zoom in or out.",
+          "3D 모델 미리보기. 드래그나 방향키로 회전하고 두 손가락, 휠 또는 +, - 키로 확대·축소해요. Home 키로 정면을 봐요.",
+          "3D model preview. Drag or use the arrow keys to rotate. Pinch, scroll or press + or - to zoom. Home returns to the front.",
         )}
         role="img"
-        className="h-full w-full cursor-grab touch-none rounded-lg outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:cursor-grabbing"
+        className="min-h-0 w-full flex-1 cursor-grab touch-none rounded-lg outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:cursor-grabbing"
       />
+      {viewControls && !unsupported && (
+        <div role="group" aria-label={bt("미리보기 시점", "Preview angle")} className="mt-1 grid shrink-0 grid-cols-4 gap-1">
+          {([
+            ["front", bt("정면", "Front")],
+            ["side", bt("옆면", "Side")],
+            ["back", bt("뒷면", "Back")],
+            ["fit", bt("맞춤", "Fit")],
+          ] as const).map(([id, label]) => (
+            <button key={id} type="button" className="min-h-11 min-w-11 rounded-lg border border-line bg-card text-xs font-semibold text-fg hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              onClick={() => sceneRefs.current?.setView(id)}>{label}</button>
+          ))}
+        </div>
+      )}
       {unsupported ? (
         <p role="status" className="absolute inset-0 grid place-items-center px-4 text-center text-sm leading-relaxed text-fg [word-break:keep-all]">
           {canDownloadGlb
@@ -345,7 +383,7 @@ export function StudioLift3dPreview({ buffers, textureUrl, material, canDownload
             : bt("이 브라우저에서는 3D 미리보기를 열 수 없어요.", "This browser cannot open the 3D preview.")}
         </p>
       ) : textureFailed ? (
-        <p role="status" className="pointer-events-none absolute inset-x-2 bottom-2 rounded-lg bg-canvas p-2 text-center text-sm text-fg [word-break:keep-all]">
+        <p role="status" className={"pointer-events-none absolute inset-x-2 rounded-lg bg-canvas p-2 text-center text-sm text-fg [word-break:keep-all] " + (viewControls ? "bottom-14" : "bottom-2")}>
           {bt("이미지를 불러오지 못해 모양만 보여드려요.", "The image could not load. Only the 3D shape is shown.")}
         </p>
       ) : null}

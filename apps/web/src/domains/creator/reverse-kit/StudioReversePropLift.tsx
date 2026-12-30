@@ -142,10 +142,10 @@ export function StudioReversePropLift({ name, sourceDataUrl, sourceFileName, con
     <fieldset className="min-w-0 space-y-2 rounded-xl border border-line bg-panel p-2 text-xs leading-relaxed text-fg"
       disabled={working !== null}>
       <legend className="px-1 font-bold">{t("소품 입체화", "3D prop")}</legend>
-      <div aria-busy={!model && !error} className="relative flex h-48 min-w-0 items-center justify-center rounded-lg bg-canvas">
+      <div aria-busy={!model && !error} className="relative flex h-60 min-w-0 items-center justify-center rounded-lg bg-canvas">
         {result ? (
           <Suspense fallback={loading}>
-            <PropPreview buffers={result.model.glb.buffers} material={result.model.glb.material}
+            <PropPreview viewControls canDownloadGlb buffers={result.model.glb.buffers} material={result.model.glb.material}
               textureUrl={result.model.glb.metrics.textureByteLength > 0 ? extracted?.dataUrl ?? sourceDataUrl : null} />
           </Suspense>
         ) : error ? null : loading}

@@ -215,6 +215,73 @@ describe("StudioLift3dPreview", () => {
     expect(screen.queryByRole("status")).toBeNull();
   });
 
+  it("정면·옆면·뒷면과 화면 맞춤은 앱 카메라를 바꾸지 않고 메시 교체 시 배율과 각도를 유지한다", () => {
+    const { glb } = model("prop", true);
+    const renderProp = (current: StudioLift3dEncodedGlb) => (
+      <StudioLift3dPreview buffers={current.buffers} textureUrl="blob:art" material={current.material} viewControls />
+    );
+    const view = render(renderProp(glb));
+    const canvas = screen.getByRole("img", { name: /방향키/u });
+    const cameraPosition = () => {
+      const { geometry } = draw();
+      const camera = gpu.render.mock.lastCall?.[1];
+      if (!(camera instanceof THREE.PerspectiveCamera) || !geometry.boundingSphere) throw new Error("미리보기 초기화 실패");
+      return camera.position.clone().divideScalar(geometry.boundingSphere.radius);
+    };
+    fireEvent.click(screen.getByRole("button", { name: "정면" }));
+    const front = cameraPosition();
+    expect(front.x).toBeCloseTo(0);
+    expect(front.y).toBeCloseTo(0);
+    expect(front.z * Math.sin(THREE.MathUtils.degToRad(19))).toBeGreaterThan(1);
+    fireEvent.click(screen.getByRole("button", { name: "옆면" }));
+    const side = cameraPosition();
+    expect(side.x).toBeCloseTo(front.z);
+    expect(side.z).toBeCloseTo(0);
+    fireEvent.keyDown(canvas, { key: "+" });
+    const zoomed = cameraPosition();
+    expect(zoomed.length()).toBeLessThan(front.length());
+    view.rerender(renderProp(model("character", true).glb));
+    expect(cameraPosition().distanceTo(zoomed)).toBeLessThan(1e-5);
+    fireEvent.click(screen.getByRole("button", { name: "맞춤" }));
+    expect(cameraPosition().distanceTo(side)).toBeLessThan(1e-5);
+    fireEvent.click(screen.getByRole("button", { name: "뒷면" }));
+    expect(cameraPosition().z).toBeCloseTo(-front.z);
+    fireEvent.keyDown(canvas, { key: "Home" });
+    expect(cameraPosition().distanceTo(front)).toBeLessThan(1e-5);
+    expect(gpu.initialize).toHaveBeenCalledTimes(1);
+    expect(gpu.load).toHaveBeenCalledTimes(1);
+  });
+
+  it("두 손가락 간격으로 확대하고 한 손을 뗀 뒤 남은 손가락으로 끊김 없이 회전한다", () => {
+    render(preview(model("prop", true).glb));
+    const canvas = screen.getByRole("img", { name: /방향키/u });
+    Object.assign(canvas, { setPointerCapture: vi.fn(), hasPointerCapture: () => false });
+    const touch = (type: string, id: number, x: number) => fireEvent(canvas, Object.assign(
+      new MouseEvent(type, { bubbles: true, button: 0, clientX: x, clientY: 10 }), { pointerId: id },
+    ));
+    const position = () => {
+      draw();
+      const camera = gpu.render.mock.lastCall?.[1];
+      if (!camera) throw new Error("카메라를 읽을 수 없어요.");
+      return camera.position.clone();
+    };
+    const initial = position();
+    touch("pointerdown", 1, 10);
+    touch("pointerdown", 2, 60);
+    touch("pointermove", 2, 110);
+    const closer = position();
+    expect(closer.length()).toBeCloseTo(initial.length() / 2);
+    expect(closer.x).toBeCloseTo(0);
+    touch("lostpointercapture", 1, 10);
+    touch("pointermove", 2, 120);
+    const rotated = position();
+    expect(rotated.length()).toBeCloseTo(closer.length());
+    expect(rotated.x).toBeLessThan(0);
+    touch("pointercancel", 2, 120);
+    touch("pointermove", 2, 150);
+    expect(nextFrame).toBeUndefined();
+  });
+
   it("키보드 회전 안내를 한·영으로 제공하고 WebGL이 돌아온 뒤에만 다시 그린다", () => {
     const { glb } = model("prop", true);
     render(preview(glb));

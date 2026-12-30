@@ -169,6 +169,8 @@ describe("원고에서 뽑은 3D 소품", () => {
     fireEvent.keyDown(field, { key: "ArrowRight", shiftKey: true });
     fireEvent.click(field);
     const first = (await screen.findByAltText("추출한 소품")).getAttribute("src");
+    expect(screen.getByLabelText("소품 색상")).toBeTruthy();
+    expect(screen.queryByText(/^sha256:/u)).toBeNull();
     expect(segmentPoint.mock.calls[0]![1]).toEqual({ x: 13, y: 12 });
     expect(readMask).not.toHaveBeenCalled();
     const option = screen.getByRole("button", { name: /^윤곽 2/u });
