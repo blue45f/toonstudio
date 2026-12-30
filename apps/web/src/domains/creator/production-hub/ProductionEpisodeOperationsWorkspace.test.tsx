@@ -32,6 +32,7 @@ describe("ProductionEpisodeOperationsWorkspace next episode deadline suggestion"
         <ProductionEpisodeOperationsWorkspace
           aggregate={aggregate}
           execute={execute}
+          executeStrict={execute}
           canEdit
           roleLens="producer"
           viewerAssignmentIds={[]}
@@ -51,5 +52,37 @@ describe("ProductionEpisodeOperationsWorkspace next episode deadline suggestion"
       (Date.parse(deadlineInput.value) - Date.parse(firstValue)) / 86_400_000,
     );
     expect(nextDeltaDays).toBe(14);
+  });
+});
+
+describe("ProductionEpisodeOperationsWorkspace cadence save acknowledgement", () => {
+  it("uses the strict mutation path and preserves the starting episode on rejection", async () => {
+    const execute = vi.fn().mockResolvedValue(undefined);
+    const executeStrict = vi.fn().mockRejectedValue(new Error("실제 저장 실패"));
+    render(
+      <MemoryRouter>
+        <ProductionEpisodeOperationsWorkspace
+          aggregate={createProductionDemoProject()}
+          execute={execute}
+          executeStrict={executeStrict}
+          canEdit
+          roleLens="producer"
+          viewerAssignmentIds={[]}
+        />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "회차 추가" }));
+    fireEvent.click(screen.getByRole("tab", { name: "요일 일괄 생성" }));
+    const start = screen.getByLabelText("시작 화수") as HTMLInputElement;
+    const original = start.value;
+    const submit = screen.getByRole("button", { name: /^[1-9][0-9]*개 회차 일괄 생성$/u });
+    fireEvent.click(submit);
+    await waitFor(() => expect(executeStrict).toHaveBeenCalledOnce());
+    expect(executeStrict.mock.calls[0]?.[0]).toMatchObject({
+      type: "batch-upsert-episode-operations",
+    });
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("실제 저장 실패"));
+    expect(start.value).toBe(original);
+    expect(execute).not.toHaveBeenCalled();
   });
 });

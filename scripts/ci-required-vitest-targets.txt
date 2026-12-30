@@ -1403,7 +1403,9 @@ apps/web/src/domains/creator/planning/studio-planning-connection.test.ts
 apps/web/src/domains/creator/planning/studio-story-scene-source.test.ts
 apps/web/src/domains/creator/presentation-ooxml/pptx-ooxml/ooxml-pptx.test.tsx
 apps/web/src/domains/creator/production-hub
+apps/web/src/domains/creator/production-hub/BatchEpisodeCadenceForm.test.tsx
 apps/web/src/domains/creator/production-hub/ProductionContractReview.test.tsx
+apps/web/src/domains/creator/production-hub/ProductionEpisodeOperationsWorkspace.test.tsx
 apps/web/src/domains/creator/production-hub/ProductionNotificationPolicyEditor.test.tsx
 apps/web/src/domains/creator/production-hub/ProductionOperationsControlWorkspace.test.tsx
 apps/web/src/domains/creator/production-hub/ProductionStudioRevisionBridgePanel.test.tsx
