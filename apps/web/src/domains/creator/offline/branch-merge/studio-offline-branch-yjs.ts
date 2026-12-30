@@ -1,9 +1,7 @@
-import * as Automerge from "@automerge/automerge/slim";
-import * as automergeWasmBase64Module from "@automerge/automerge/automerge.wasm.base64";
+import { decodeStudioOfflineBranchYjsDocument, encodeStudioOfflineBranchYjsDocument, studioOfflineBranchSemanticDigest } from "./studio-offline-branch-yjs-codec";
 
 import {
   STUDIO_OFFLINE_BRANCH_LIMITS,
-  STUDIO_OFFLINE_BRANCH_SCHEMA_VERSION,
   STUDIO_OFFLINE_BRANCH_DOCUMENT_VERSION,
   isStudioOfflineBranchIdentifier,
   parseStudioOfflineBranchOperation,
@@ -22,38 +20,6 @@ import {
   validStudioOfflineBranchResolution as validResolution,
 } from "./studio-offline-branch-resolution-validation";
 
-type EncodedAutomergeWasmSource = string | (() => string);
-
-function resolveAutomergeWasmBase64(): string {
-  const moduleRecord = automergeWasmBase64Module as unknown as {
-    readonly automergeWasmBase64?: EncodedAutomergeWasmSource;
-    readonly init?: EncodedAutomergeWasmSource;
-    readonly default?: EncodedAutomergeWasmSource;
-  };
-  const source = moduleRecord.automergeWasmBase64
-    ?? moduleRecord.init
-    ?? moduleRecord.default;
-  const encoded = typeof source === "function" ? source() : source;
-  if (typeof encoded !== "string" || encoded.length === 0) {
-    throw new Error("Automerge WASM base64 source is unavailable");
-  }
-  return encoded;
-}
-
-let automergeInitialization: Promise<void> | null = null;
-
-export function initializeStudioOfflineBranchAutomerge(): Promise<void> {
-  if (Automerge.isWasmInitialized()) return Promise.resolve();
-  if (!automergeInitialization) {
-    automergeInitialization = Automerge.initializeBase64Wasm(resolveAutomergeWasmBase64())
-      .catch((cause: unknown) => {
-        automergeInitialization = null;
-        throw cause;
-      });
-  }
-  return automergeInitialization;
-}
-
 export interface CreateStudioOfflineBranchInput {
   readonly id: string;
   readonly workId: string;
@@ -70,22 +36,6 @@ export interface StudioOfflineBranchImportResult {
 
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function assertNoConflicts(
-  object: object,
-  keys: readonly string[],
-  label: string,
-): void {
-  for (const key of keys) {
-    const conflicts = Automerge.getConflicts(object as never, key as never);
-    if (conflicts && Object.keys(conflicts).length > 0) {
-      if (label === "offline branch resolutions") {
-        throw new Error("충돌 처리 기록 자체에 서로 다른 선택이 있어요. 원본 변경을 그대로 보존했어요.");
-      }
-      throw new Error(`${label} contains unresolved Automerge conflicts`);
-    }
-  }
 }
 
 function assertMetadata(value: unknown): asserts value is StudioOfflineBranchMetadata {
@@ -136,47 +86,23 @@ function validConflict(value: unknown, operationId: string): value is StudioOffl
     && Number(value.detectedAt) >= 0;
 }
 
-function assertDocument(doc: StudioOfflineBranchDocument): Uint8Array {
-  if (doc.schemaVersion !== STUDIO_OFFLINE_BRANCH_SCHEMA_VERSION
-    && doc.schemaVersion !== STUDIO_OFFLINE_BRANCH_DOCUMENT_VERSION) {
-    throw new Error("offline branch schema version is unsupported");
-  }
-  if (doc.schemaVersion === STUDIO_OFFLINE_BRANCH_DOCUMENT_VERSION && !record(doc.resolutions)) {
-    throw new Error("오프라인 충돌 처리 지원 문서에 처리 기록이 없어요.");
-  }
-  assertNoConflicts(doc, [
-    "schemaVersion",
-    "branch",
-    "operations",
-    "dedupe",
-    "receipts",
-    "conflicts",
-    ...(doc.resolutions === undefined ? [] : ["resolutions"]),
-  ], "offline branch root");
-  assertMetadata(doc.branch);
-  assertNoConflicts(doc.branch, [
-    "id",
-    "workId",
-    "scope",
-    "actorId",
-    "epoch",
-    "baseRevision",
-    "createdAt",
-    "updatedAt",
-    "state",
-  ], "offline branch metadata");
+function validateDocument(value: unknown): StudioOfflineBranchDocument {
+  if (!record(value) || value.schemaVersion !== STUDIO_OFFLINE_BRANCH_DOCUMENT_VERSION
+    || !record(value.resolutions)) throw new Error("offline branch schema version or resolutions are invalid");
+  const source = value as StudioOfflineBranchDocument;
+  assertMetadata(source.branch);
   if (
-    !record(doc.operations)
-    || !record(doc.dedupe)
-    || !record(doc.receipts)
-    || !record(doc.conflicts)
+    !record(source.operations)
+    || !record(source.dedupe)
+    || !record(source.receipts)
+    || !record(source.conflicts)
   ) throw new Error("offline branch document roots are invalid");
 
+  const doc = cloneDocument(source);
   const operations = Object.entries(doc.operations);
   if (operations.length > STUDIO_OFFLINE_BRANCH_LIMITS.maxOperations) {
     throw new Error("offline branch operation budget is exceeded");
   }
-  assertNoConflicts(doc.operations, operations.map(([id]) => id), "offline branch operations");
   for (const [id, candidate] of operations) {
     const operation = parseStudioOfflineBranchOperation(candidate);
     if (!operation || operation.id !== id || doc.dedupe[operation.dedupeKey] !== id) {
@@ -185,7 +111,6 @@ function assertDocument(doc: StudioOfflineBranchDocument): Uint8Array {
   }
 
   const dedupeEntries = Object.entries(doc.dedupe);
-  assertNoConflicts(doc.dedupe, dedupeEntries.map(([key]) => key), "offline branch dedupe index");
   for (const [key, operationId] of dedupeEntries) {
     if (
       !isStudioOfflineBranchIdentifier(key)
@@ -195,7 +120,6 @@ function assertDocument(doc: StudioOfflineBranchDocument): Uint8Array {
   }
 
   const receiptEntries = Object.entries(doc.receipts);
-  assertNoConflicts(doc.receipts, receiptEntries.map(([id]) => id), "offline branch receipts");
   for (const [operationId, receipt] of receiptEntries) {
     if (!doc.operations[operationId] || !validReceipt(receipt, operationId)) {
       throw new Error("offline branch receipt is invalid");
@@ -203,7 +127,6 @@ function assertDocument(doc: StudioOfflineBranchDocument): Uint8Array {
   }
 
   const conflictEntries = Object.entries(doc.conflicts);
-  assertNoConflicts(doc.conflicts, conflictEntries.map(([id]) => id), "offline branch conflicts");
   for (const [operationId, conflict] of conflictEntries) {
     if (
       !doc.operations[operationId]
@@ -213,31 +136,22 @@ function assertDocument(doc: StudioOfflineBranchDocument): Uint8Array {
     ) throw new Error("offline branch conflict is invalid");
   }
 
-  assertStudioOfflineBranchResolutions(doc, assertNoConflicts);
-
-  const bytes = Automerge.save(doc as Automerge.Doc<StudioOfflineBranchDocument>);
-  if (bytes.byteLength === 0 || bytes.byteLength > STUDIO_OFFLINE_BRANCH_LIMITS.maxDocumentBytes) {
-    throw new Error("offline branch document byte budget is exceeded");
-  }
-  return bytes;
+  assertStudioOfflineBranchResolutions(doc);
+  return doc;
 }
 
-function loadAndUpgradeDocument(bytes: Uint8Array): Automerge.Doc<StudioOfflineBranchDocument> {
-  let document = Automerge.load<StudioOfflineBranchDocument>(bytes, { freeze: true });
-  try {
-    assertDocument(document);
-    if (document.schemaVersion === STUDIO_OFFLINE_BRANCH_SCHEMA_VERSION) {
-      document = Automerge.change(document, { message: "오프라인 문서의 충돌 처리 지원 버전 갱신" }, (draft) => {
-        draft.schemaVersion = STUDIO_OFFLINE_BRANCH_DOCUMENT_VERSION;
-        draft.resolutions ??= {};
-      });
-      assertDocument(document);
-    }
-    return document;
-  } catch (cause) {
-    Automerge.free(document);
-    throw cause;
-  }
+// The legacy schema is never interpreted or upgraded here. New documents use
+// the Yjs-only namespace and a single immutable snapshot update.
+function cloneDocument(doc: StudioOfflineBranchDocument): StudioOfflineBranchDocument {
+  const copy = structuredClone(doc);
+  return {
+    ...copy,
+    operations: Object.assign(Object.create(null), copy.operations),
+    dedupe: Object.assign(Object.create(null), copy.dedupe),
+    receipts: Object.assign(Object.create(null), copy.receipts),
+    conflicts: Object.assign(Object.create(null), copy.conflicts),
+    resolutions: Object.assign(Object.create(null), copy.resolutions),
+  };
 }
 
 function initialDocument(input: CreateStudioOfflineBranchInput): StudioOfflineBranchDocument {
@@ -341,88 +255,85 @@ function sortedOperations(doc: StudioOfflineBranchDocument): StudioOfflineBranch
     .sort((left, right) => left.createdAt - right.createdAt || left.id.localeCompare(right.id));
 }
 
-export class StudioOfflineBranchAutomergeEngine {
-  private document: Automerge.Doc<StudioOfflineBranchDocument>;
+export class StudioOfflineBranchYjsEngine {
+  private document: StudioOfflineBranchDocument;
+  private bytes: Uint8Array;
   private readonly localActorId: string;
+  private head: string;
+  private closed = false;
 
-  private acceptValidatedChange(
-    next: Automerge.Doc<StudioOfflineBranchDocument>,
-    previousBytes: Uint8Array,
-  ): void {
-    try {
-      assertDocument(next);
-    } catch (cause) {
-      // 변경 뒤의 용량·연결 검증이 실패해도 기존 journal을 다시 쓸 수 있는 상태로 복구한다.
-      Automerge.free(next);
-      this.document = Automerge.load<StudioOfflineBranchDocument>(previousBytes, { freeze: true });
-      throw cause;
-    }
-    this.document = next;
+  private assertOpen(): void {
+    if (this.closed) throw new Error("offline branch engine is closed");
   }
 
-  private constructor(
-    document: Automerge.Doc<StudioOfflineBranchDocument>,
-    localActorId: string,
-  ) {
-    assertDocument(document);
-    if (!isStudioOfflineBranchIdentifier(localActorId)) {
-      throw new Error("offline branch local actor is invalid");
-    }
-    this.document = document;
+  private change(mutate: (draft: StudioOfflineBranchDocument) => void): void {
+    this.assertOpen();
+    const next = cloneDocument(this.document);
+    mutate(next);
+    const validated = validateDocument(next);
+    const head = studioOfflineBranchSemanticDigest(validated);
+    if (head === this.head) return;
+    const bytes = encodeStudioOfflineBranchYjsDocument(validated);
+    this.document = validated;
+    this.bytes = bytes;
+    this.head = head;
+  }
+
+  private constructor(document: StudioOfflineBranchDocument, localActorId: string, bytes?: Uint8Array) {
+    const validated = validateDocument(document);
+    if (!isStudioOfflineBranchIdentifier(localActorId)) throw new Error("offline branch local actor is invalid");
+    this.document = validated;
+    this.head = studioOfflineBranchSemanticDigest(validated);
     this.localActorId = localActorId;
+    this.bytes = bytes ? Uint8Array.from(bytes) : encodeStudioOfflineBranchYjsDocument(this.document);
   }
 
-  static create(input: CreateStudioOfflineBranchInput): StudioOfflineBranchAutomergeEngine {
-    const document = Automerge.from<StudioOfflineBranchDocument>(
-      initialDocument(input),
-      { freeze: true },
-    );
-    return new StudioOfflineBranchAutomergeEngine(document, input.actorId);
+  static create(input: CreateStudioOfflineBranchInput): StudioOfflineBranchYjsEngine {
+    return new StudioOfflineBranchYjsEngine(initialDocument(input), input.actorId);
   }
 
   static load(
     bytes: Uint8Array,
     expected: Pick<CreateStudioOfflineBranchInput, "workId" | "scope" | "actorId">,
-  ): StudioOfflineBranchAutomergeEngine {
-    if (
-      !(bytes instanceof Uint8Array)
-      || bytes.byteLength === 0
-      || bytes.byteLength > STUDIO_OFFLINE_BRANCH_LIMITS.maxDocumentBytes
-    ) throw new Error("offline branch document bytes are invalid");
-    const document = loadAndUpgradeDocument(bytes);
+  ): StudioOfflineBranchYjsEngine {
+    const document = validateDocument(decodeStudioOfflineBranchYjsDocument(bytes));
     if (document.branch.workId !== expected.workId || document.branch.scope !== expected.scope) {
-      Automerge.free(document);
       throw new Error("offline branch document belongs to another work or user scope");
     }
-    return new StudioOfflineBranchAutomergeEngine(document, expected.actorId);
+    return new StudioOfflineBranchYjsEngine(document, expected.actorId, bytes);
   }
 
   append(operations: readonly StudioOfflineBranchOperation[], updatedAt: number): number {
     if (!Number.isSafeInteger(updatedAt) || updatedAt < this.document.branch.updatedAt) {
       throw new Error("offline branch update time is invalid");
     }
+    this.assertOpen();
     const accepted: StudioOfflineBranchOperation[] = [];
+    const byId = new Map(Object.entries(this.document.operations));
+    const byDedupe = new Map(Object.entries(this.document.dedupe));
     for (const candidate of operations) {
       const parsed = parseStudioOfflineBranchOperation(candidate);
       if (!parsed || parsed.actorId !== this.localActorId) {
         throw new Error("offline branch operation is invalid for this local actor");
       }
-      const existingById = this.document.operations[parsed.id];
+      const existingById = byId.get(parsed.id);
       if (existingById) {
         if (!sameOperation(existingById, parsed, true)) {
           throw new Error("offline branch operation id collision");
         }
         continue;
       }
-      const existingDedupeId = this.document.dedupe[parsed.dedupeKey];
+      const existingDedupeId = byDedupe.get(parsed.dedupeKey);
       if (existingDedupeId) {
-        const existing = this.document.operations[existingDedupeId];
+        const existing = byId.get(existingDedupeId);
         if (!existing || !sameOperation(existing, parsed, false)) {
           throw new Error("offline branch semantic dedupe collision");
         }
         continue;
       }
       accepted.push(parsed);
+      byId.set(parsed.id, parsed);
+      byDedupe.set(parsed.dedupeKey, parsed.id);
     }
     if (accepted.length === 0) return 0;
     if (
@@ -430,10 +341,7 @@ export class StudioOfflineBranchAutomergeEngine {
       > STUDIO_OFFLINE_BRANCH_LIMITS.maxOperations
     ) throw new Error("offline branch operation budget is exceeded");
 
-    const next = Automerge.change(this.document, {
-      message: `append ${accepted.length} offline drawing operations`,
-      time: Math.floor(updatedAt / 1_000),
-    }, (draft) => {
+    this.change((draft) => {
       for (const operation of accepted) {
         draft.operations[operation.id] = operation;
         draft.dedupe[operation.dedupeKey] = operation.id;
@@ -442,8 +350,6 @@ export class StudioOfflineBranchAutomergeEngine {
       draft.branch.updatedAt = updatedAt;
       draft.branch.state = branchState(draft as StudioOfflineBranchDocument);
     });
-    assertDocument(next);
-    this.document = next;
     return accepted.length;
   }
 
@@ -451,6 +357,7 @@ export class StudioOfflineBranchAutomergeEngine {
     receipts: readonly StudioOfflineBranchReceipt[],
     updatedAt: number,
   ): void {
+    this.assertOpen();
     if (receipts.length === 0) return;
     for (const receipt of receipts) {
       if (this.document.resolutions?.[receipt.operationId]) {
@@ -461,40 +368,33 @@ export class StudioOfflineBranchAutomergeEngine {
         throw new Error("offline branch receipt cannot be attached");
       }
     }
-    const next = Automerge.change(this.document, {
-      message: `record ${receipts.length} canonical receipts`,
-      time: Math.floor(updatedAt / 1_000),
-    }, (draft) => {
+    this.change((draft) => {
       for (const receipt of receipts) {
-        const selected = preferredReceipt(this.document.receipts[receipt.operationId], receipt);
+        const selected = preferredReceipt(draft.receipts[receipt.operationId], receipt);
         if (selected) draft.receipts[receipt.operationId] = selected;
         if (selected?.state === "server") delete draft.conflicts[receipt.operationId];
       }
       draft.branch.updatedAt = Math.max(draft.branch.updatedAt, updatedAt);
       draft.branch.state = branchState(draft as StudioOfflineBranchDocument);
     });
-    assertDocument(next);
-    this.document = next;
   }
 
   recordConflicts(
     conflicts: readonly StudioOfflineBranchConflict[],
     updatedAt: number,
   ): void {
+    this.assertOpen();
     if (conflicts.length === 0) return;
     for (const conflict of conflicts) {
       if (!this.document.operations[conflict.operationId] || !validConflict(conflict, conflict.operationId)) {
         throw new Error("offline branch conflict cannot be attached");
       }
     }
-    const next = Automerge.change(this.document, {
-      message: `record ${conflicts.length} offline merge conflicts`,
-      time: Math.floor(updatedAt / 1_000),
-    }, (draft) => {
+    this.change((draft) => {
       for (const conflict of conflicts) {
         if (this.document.receipts[conflict.operationId]?.state === "server") continue;
         if (this.document.resolutions?.[conflict.operationId]) continue;
-        const current = this.document.conflicts[conflict.operationId];
+        const current = draft.conflicts[conflict.operationId];
         if (!current || conflict.detectedAt >= current.detectedAt) {
           draft.conflicts[conflict.operationId] = conflict;
         }
@@ -502,8 +402,6 @@ export class StudioOfflineBranchAutomergeEngine {
       draft.branch.updatedAt = Math.max(draft.branch.updatedAt, updatedAt);
       draft.branch.state = branchState(draft as StudioOfflineBranchDocument);
     });
-    assertDocument(next);
-    this.document = next;
   }
 
   resolveConflict(
@@ -511,6 +409,7 @@ export class StudioOfflineBranchAutomergeEngine {
     replacement: StudioOfflineBranchOperation | null,
     updatedAt: number,
   ): StudioOfflineBranchSnapshot {
+    this.assertOpen();
     const original = this.document.operations[resolution.operationId];
     if (!original || !validResolution(resolution, original.id)
       || original.actorId !== this.localActorId || resolution.actorId !== this.localActorId
@@ -540,11 +439,7 @@ export class StudioOfflineBranchAutomergeEngine {
     if (parsed && Object.keys(this.document.operations).length >= STUDIO_OFFLINE_BRANCH_LIMITS.maxOperations) {
       throw new Error("오프라인 작업 보관 한도를 초과해 재적용하지 못했어요. 원본 변경은 보존돼 있어요.");
     }
-    const previousBytes = this.save();
-    const next = Automerge.change(this.document, {
-      message: "오프라인 충돌에 대한 사용자 선택 보관",
-      time: Math.floor(updatedAt / 1_000),
-    }, (draft) => {
+    this.change((draft) => {
       if (parsed) {
         draft.operations[parsed.id] = parsed;
         draft.dedupe[parsed.dedupeKey] = parsed.id;
@@ -555,7 +450,6 @@ export class StudioOfflineBranchAutomergeEngine {
       draft.branch.updatedAt = updatedAt;
       draft.branch.state = branchState(draft as StudioOfflineBranchDocument);
     });
-    this.acceptValidatedChange(next, previousBytes);
     return this.snapshot();
   }
 
@@ -567,9 +461,8 @@ export class StudioOfflineBranchAutomergeEngine {
       || !Number.isSafeInteger(updatedAt)
       || updatedAt < 0
     ) throw new Error("offline branch peer document is invalid");
-    const remote = loadAndUpgradeDocument(bytes);
-    try {
-    assertDocument(remote);
+    this.assertOpen();
+    const remote = validateDocument(decodeStudioOfflineBranchYjsDocument(bytes));
     if (
       remote.branch.workId !== this.document.branch.workId
       || remote.branch.scope !== this.document.branch.scope
@@ -694,7 +587,6 @@ export class StudioOfflineBranchAutomergeEngine {
 
     if (accepted.length === 0 && receiptUpdates.length === 0 && conflictUpdates.length === 0
       && resolutionUpdates.length === 0) {
-      Automerge.free(remote);
       return { changed: false, replyNeeded };
     }
     let adoptedUpdatedAt = Math.max(this.document.branch.updatedAt, remote.branch.updatedAt, updatedAt);
@@ -702,11 +594,7 @@ export class StudioOfflineBranchAutomergeEngine {
     for (const resolution of selectedResolutions.values()) {
       adoptedUpdatedAt = Math.max(adoptedUpdatedAt, resolution.resolvedAt);
     }
-    const previousBytes = this.save();
-    const next = Automerge.change(this.document, {
-      message: `import ${accepted.length} peer offline operations`,
-      time: Math.floor(updatedAt / 1_000),
-    }, (draft) => {
+    this.change((draft) => {
       for (const operation of accepted) {
         draft.operations[operation.id] = operation;
         draft.dedupe[operation.dedupeKey] = operation.id;
@@ -729,33 +617,29 @@ export class StudioOfflineBranchAutomergeEngine {
       draft.branch.updatedAt = adoptedUpdatedAt;
       draft.branch.state = branchState(draft as StudioOfflineBranchDocument);
     });
-    this.acceptValidatedChange(next, previousBytes);
-    Automerge.free(remote);
     return { changed: true, replyNeeded };
-    } catch (cause) {
-      Automerge.free(remote);
-      throw cause;
-    }
   }
 
   snapshot(): StudioOfflineBranchSnapshot {
-    const bytes = assertDocument(this.document);
+    this.assertOpen();
     return {
       branch: { ...this.document.branch },
-      heads: [...Automerge.getHeads(this.document)].sort(),
+      heads: [this.head],
       operations: sortedOperations(this.document),
       receipts: structuredClone(this.document.receipts),
       conflicts: structuredClone(this.document.conflicts),
       resolutions: structuredClone(this.document.resolutions ?? {}),
-      documentBytes: bytes.byteLength,
+      documentBytes: this.bytes.byteLength,
     };
   }
 
   save(): Uint8Array {
-    return Uint8Array.from(assertDocument(this.document));
+    this.assertOpen();
+    return Uint8Array.from(this.bytes);
   }
 
   close(): void {
-    Automerge.free(this.document);
+    this.closed = true;
+    this.bytes = new Uint8Array();
   }
 }

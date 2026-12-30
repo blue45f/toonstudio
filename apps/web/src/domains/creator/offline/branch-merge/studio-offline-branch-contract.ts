@@ -1,6 +1,6 @@
 export const STUDIO_OFFLINE_BRANCH_SCHEMA_VERSION = 1 as const;
 export const STUDIO_OFFLINE_BRANCH_DOCUMENT_VERSION = 2 as const;
-export const STUDIO_OFFLINE_BRANCH_WIRE = "studio-automerge-offline-branch-v1" as const;
+export const STUDIO_OFFLINE_BRANCH_WIRE = "studio-yjs-offline-branch-v1" as const;
 
 export const STUDIO_OFFLINE_BRANCH_LIMITS = Object.freeze({
   maxOperations: 10_000,
@@ -18,7 +18,7 @@ export type StudioOfflineBranchTargetType =
 export type StudioOfflineBranchOperationAction = "upsert" | "delete";
 
 /**
- * A semantic edit kept in an Automerge journal. The result and previous payloads live in the
+ * A semantic edit kept in a Yjs proposal journal. The result and previous payloads live in the
  * content-addressed OPFS store so the journal stays bounded and a projected draft can be reversed
  * back to its clean Yjs baseline after a reload.
  */
@@ -86,13 +86,13 @@ export interface StudioOfflineBranchMetadata {
 }
 
 export interface StudioOfflineBranchDocument extends Record<string, unknown> {
-  schemaVersion: typeof STUDIO_OFFLINE_BRANCH_SCHEMA_VERSION | typeof STUDIO_OFFLINE_BRANCH_DOCUMENT_VERSION;
+  schemaVersion: typeof STUDIO_OFFLINE_BRANCH_DOCUMENT_VERSION;
   branch: StudioOfflineBranchMetadata;
   operations: Record<string, StudioOfflineBranchOperation>;
   dedupe: Record<string, string>;
   receipts: Record<string, StudioOfflineBranchReceipt>;
   conflicts: Record<string, StudioOfflineBranchConflict>;
-  resolutions?: Record<string, StudioOfflineBranchResolution>;
+  resolutions: Record<string, StudioOfflineBranchResolution>;
 }
 
 export interface StudioOfflineBranchSnapshot {

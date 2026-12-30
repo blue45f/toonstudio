@@ -319,7 +319,7 @@ jobs:
           VITE_STUDIO_LIVE_ORIGIN: ${{ vars.VITE_STUDIO_LIVE_ORIGIN || 'https://www.toonstudio.cloud' }}
           VITE_STUDIO_REALTIME_ORIGIN: ${{ vars.VITE_STUDIO_REALTIME_ORIGIN || 'https://realtime.toonstudio.cloud' }}
           VITE_STUDIO_REALTIME_PROVIDER_ID: ${{ vars.VITE_STUDIO_REALTIME_PROVIDER_ID || 'cloudflare-realtime-v1' }}
-          VITE_STUDIO_AUTOMERGE_OFFLINE_BRANCH: ${{ vars.VITE_STUDIO_AUTOMERGE_OFFLINE_BRANCH || 'true' }}
+          VITE_STUDIO_YJS_OFFLINE_BRANCH: ${{ vars.VITE_STUDIO_YJS_OFFLINE_BRANCH || 'false' }}
           VITE_KAKAO_JAVASCRIPT_KEY: ${{ secrets.VITE_KAKAO_JAVASCRIPT_KEY }}
         run: |
           set -euo pipefail

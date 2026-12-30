@@ -226,7 +226,7 @@ jobs:
       - run: pnpm run build:bundle
         env:
           NODE_OPTIONS: --max-old-space-size=6144
-          VITE_STUDIO_AUTOMERGE_OFFLINE_BRANCH: "true"
+          VITE_STUDIO_YJS_OFFLINE_BRANCH: "true"
       - name: Require the production manifest used by SQLite durability checks
         run: test -s dist/.vite/manifest.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -405,7 +405,7 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=6144
           TEST_DATABASE_URL: postgresql://studio_filter_test@127.0.0.1:5432/studio_filter_test
           VITE_STUDIO_LIVE_ORIGIN: http://127.0.0.1:5173
-          VITE_STUDIO_AUTOMERGE_OFFLINE_BRANCH: "true"
+          VITE_STUDIO_YJS_OFFLINE_BRANCH: "true"
           # 임시 API는 DO 입장권 발급을 비활성화한다. 이 빌드는 실제 Nest 정본 경계만 사용한다.
           VITE_STUDIO_REALTIME_ORIGIN: ''
         run: |

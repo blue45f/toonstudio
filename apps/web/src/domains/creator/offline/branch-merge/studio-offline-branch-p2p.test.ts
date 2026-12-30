@@ -49,8 +49,8 @@ describe("connectStudioOfflineBranchPeerSync", () => {
 
     expect(sync.enabled).toBe(true);
     expect(broadcast).toHaveBeenCalledTimes(1);
-    expect(broadcast.mock.calls[0]?.[0]).toBe("offline-branch-resolutions-v1");
-    expect(JSON.parse(String(broadcast.mock.calls[0]?.[1])).wire).toBe("studio-offline-branch-hello-v3");
+    expect(broadcast.mock.calls[0]?.[0]).toBe("offline-branch-yjs-v1");
+    expect(JSON.parse(String(broadcast.mock.calls[0]?.[1])).wire).toBe("studio-offline-branch-hello-v4");
     sync.announce();
     expect(broadcast).toHaveBeenCalledTimes(1);
 
@@ -98,18 +98,18 @@ describe("connectStudioOfflineBranchPeerSync", () => {
     } as unknown as StudioLiveRoom;
     const sync = connectStudioOfflineBranchPeerSync({ runtime, room, workId: "work-1", scope: "user-1" });
     helloListeners[0]?.({
-      payload: JSON.stringify({ wire: "studio-offline-branch-hello-v2", workId: "work-1", scope: "user-1" }),
+      payload: JSON.stringify({ wire: "studio-offline-branch-hello-v3", workId: "work-1", scope: "user-1" }),
       sender: { sessionId: "old-peer" },
     } as unknown as StudioPeerFabricEvent);
     await Promise.resolve();
     expect(exportPeerDocument).not.toHaveBeenCalled();
     expect(registrations[0]?.accept(null, {
       mimeType: "application/vnd.toonstudio.offline-branch+binary",
-      metadata: { wire: "studio-offline-branch-peer-bundle-v2", workId: "work-1", scope: "user-1" },
+      metadata: { wire: "studio-offline-branch-peer-bundle-v3", workId: "work-1", scope: "user-1" },
     })).toBe(false);
     expect(registrations[0]?.accept(null, {
-      mimeType: "application/vnd.toonstudio.offline-branch+binary",
-      metadata: { wire: "studio-offline-branch-peer-bundle-v3", workId: "work-1", scope: "user-1" },
+      mimeType: "application/vnd.toonstudio.offline-branch-yjs+binary",
+      metadata: { wire: "studio-offline-branch-peer-bundle-v4", workId: "work-1", scope: "user-1" },
     })).toBe(true);
     expect(broadcast).toHaveBeenCalledTimes(1);
     snapshot.heads = ["head-2"];

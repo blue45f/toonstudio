@@ -69,7 +69,7 @@ function writeSampleLocalEnv(rootDir, overrides = {}) {
       "VITE_STUDIO_LIVE_ORIGIN=https://www.toonstudio.cloud",
       "VITE_STUDIO_REALTIME_ORIGIN=https://realtime.toonstudio.cloud",
       "VITE_STUDIO_REALTIME_PROVIDER_ID=cloudflare-realtime-v1",
-      "VITE_STUDIO_AUTOMERGE_OFFLINE_BRANCH=true",
+      "VITE_STUDIO_YJS_OFFLINE_BRANCH=true",
     ].join("\n"),
   );
 }

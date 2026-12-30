@@ -9,9 +9,9 @@ import type { StudioLiveRoom } from "../../live/studio-live-collaboration-room";
 import type { StudioPeerFabricEvent } from "../../live/studio-peer-fabric";
 import type { StudioOfflineBranchRuntime } from "./studio-offline-branch-runtime";
 
-const HELLO_WIRE = "studio-offline-branch-hello-v3" as const;
-const MIME = "application/vnd.toonstudio.offline-branch+binary";
-const CAPABILITY = "offline-branch-resolutions-v1" as const;
+const HELLO_WIRE = "studio-offline-branch-hello-v4" as const;
+const MIME = "application/vnd.toonstudio.offline-branch-yjs+binary";
+const CAPABILITY = "offline-branch-yjs-v1" as const;
 
 interface StudioOfflineBranchHello {
   readonly wire: typeof HELLO_WIRE;

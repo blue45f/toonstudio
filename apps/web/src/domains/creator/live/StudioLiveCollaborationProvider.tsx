@@ -5,7 +5,7 @@ import { useStudioLiveAutoReconnect } from "./use-studio-live-auto-reconnect";
 import { requestStudioLiveTransportAuthRecovery } from "./use-studio-live-transport-auth";
 import { resolveStudioLiveProducerErrorFromCause } from "../status-i18n/studio-producer-error-i18n-live-room";
 import { frozenStatus3Text } from "../studio-authoring-tools-status-i18n";
-import { studioAutomergeOfflineBranchEnabled } from "../offline/branch-merge/studio-offline-branch-feature";
+import { studioYjsOfflineBranchEnabled } from "../offline/branch-merge/studio-offline-branch-feature";
 import { resolveStudioLiveCanonicalAuthority } from "./studio-live-canonical-authority";
 import { mergeBindingTelemetry } from "./studio-live-binding-telemetry";
 import { readOrCreateStudioLiveClientInstanceId } from "./studio-live-client-identity";
@@ -716,7 +716,7 @@ export function StudioLiveCollaborationProvider({
             setOperationSyncReady(false);
             return;
           }
-          if (participantCanEdit && studioAutomergeOfflineBranchEnabled()) {
+          if (participantCanEdit && studioYjsOfflineBranchEnabled()) {
             try {
               const offlineDocument = crdtDocument;
               const offlineBinding = crdtBinding;

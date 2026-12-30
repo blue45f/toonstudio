@@ -54,12 +54,10 @@ export function validStudioOfflineBranchReplacement(
 
 export function assertStudioOfflineBranchResolutions(
   doc: StudioOfflineBranchDocument,
-  assertNoConflicts: (object: object, keys: readonly string[], label: string) => void,
 ): void {
   if (doc.resolutions !== undefined) {
     if (!record(doc.resolutions)) throw new Error("오프라인 충돌 처리 기록이 올바르지 않아요.");
     const resolutions = Object.entries(doc.resolutions);
-    assertNoConflicts(doc.resolutions, resolutions.map(([id]) => id), "offline branch resolutions");
     const replacements = new Set<string>();
     for (const [operationId, resolution] of resolutions) {
       const original = doc.operations[operationId];
