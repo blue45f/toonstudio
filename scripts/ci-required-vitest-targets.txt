@@ -1780,6 +1780,7 @@ apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingOptionSegments.t
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingQuickErgonomicsBar.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingShapeMenu.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioExpandedEngineRealToolCard.test.tsx
+apps/web/src/domains/creator/studio-cuttoon-editor/StudioExpandedKnife.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioExpandedToolRunnerHost.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioExpandedToolUiStage.shading.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioExpandedToolsDrawer.test.tsx
