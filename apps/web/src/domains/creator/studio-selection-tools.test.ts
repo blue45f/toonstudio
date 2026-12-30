@@ -489,6 +489,37 @@ describe("selectAllPixels / expandContractSelection", () => {
     );
   });
 
+  it("반전 경계의 반복 축소와 재확장은 네 가장자리를 정확하게 이동한다", () => {
+    const hole = toggleSelectionInvert(addSelectionSubpath(null, "add",
+      rectSelectionPolygon({ x: 0.35, y: 0.35 }, { x: 0.65, y: 0.65 }))!);
+    const contracted = expandContractSelection(hole, -0.1);
+    const twice = expandContractSelection(contracted, -0.1);
+    const restored = expandContractSelection(contracted, 0.1);
+    for (const point of [{ x: 0.05, y: 0.5 }, { x: 0.95, y: 0.5 }, { x: 0.5, y: 0.05 }, { x: 0.5, y: 0.95 }]) {
+      expect(pointInSelection(contracted, point)).toBe(false);
+      expect(pointInSelection(restored, point)).toBe(true);
+    }
+    for (const point of [{ x: 0.15, y: 0.5 }, { x: 0.85, y: 0.5 }, { x: 0.5, y: 0.15 }, { x: 0.5, y: 0.85 }]) {
+      expect(pointInSelection(contracted, point)).toBe(true);
+      expect(pointInSelection(twice, point)).toBe(false);
+    }
+    expect(twice?.subpaths).toHaveLength(5);
+    expect(restored?.subpaths).toHaveLength(1);
+    expect(pointInSelection(restored, { x: 0.5, y: 0.5 })).toBe(false);
+  });
+
+  it("경계 축소 뒤 덮어쓴 경로도 다음 축소에서 이미지 가장자리를 제외한다", () => {
+    const hole = toggleSelectionInvert(addSelectionSubpath(null, "add",
+      rectSelectionPolygon({ x: 0.35, y: 0.35 }, { x: 0.65, y: 0.65 }))!);
+    const contracted = expandContractSelection(hole, -0.1);
+    const edited = addBrushSubpath(contracted, "add", [{ x: 0.02, y: 0.5 }], 0.15);
+    expect(pointInSelection(edited, { x: 0.03, y: 0.5 })).toBe(true);
+    const twice = expandContractSelection(edited, -0.05);
+    expect(pointInSelection(twice, { x: 0.03, y: 0.5 })).toBe(false);
+    expect(pointInSelection(twice, { x: 0.1, y: 0.5 })).toBe(true);
+    expect(pointInSelection(twice, { x: 0.19, y: 0.5 })).toBe(true);
+  });
+
   it("축소 — 너무 작아지면 null, 전체 선택 축소는 안쪽 박스로", () => {
     const tiny = addSelectionSubpath(null, "add", rectSelectionPolygon({ x: 0.48, y: 0.48 }, { x: 0.52, y: 0.52 }))!;
     expect(expandContractSelection(tiny, -0.4)).toBeNull();

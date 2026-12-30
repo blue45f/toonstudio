@@ -26,6 +26,8 @@
  * 모두 결정적(랜덤·Date 없음) — 마칭앤츠도 경과시간을 인자로 받는다.
  */
 
+import { readSelectionEdgeInset, resizeSelectionPolygon, selectionEdgeStrips } from "./studio-selection-resize";
+
 // ---------------------------------------------------------------------------
 // 타입·상수
 // ---------------------------------------------------------------------------
@@ -559,51 +561,32 @@ export function expandContractSelection(
     return { ...sel, invert: false, subpaths: [{ mode: "add", points }] };
   }
   const nextSubs: SelectionSubpath[] = [];
-  for (const sp of sel.subpaths) {
-    // 선택을 넓히면 그 안에서 제외한 영역은 좁아진다.
+  let trailingEdges = false;
+  for (let i = 0; i < sel.subpaths.length; i++) {
+    const sp = sel.subpaths[i];
+    if (!sp) continue;
+    const edgeInset = readSelectionEdgeInset(sel.subpaths, i);
+    if (edgeInset !== null) {
+      // 띠 자체의 중심을 이동하지 않고 이미지 안쪽 경계만 정확히 이동한다.
+      const inset = Math.min(0.45, edgeInset + (sel.invert ? -amount : amount));
+      if (inset > 1e-6) nextSubs.push(...selectionEdgeStrips(inset));
+      i += 3;
+      trailingEdges = i === sel.subpaths.length - 1;
+      continue;
+    }
     const delta = selectionPathMode(sp.mode, sel.invert) === "add" ? amount : -amount;
     if (sp.kind === "brush") {
       const radius = clampNum(sp.radius + delta, 0, MAX_BRUSH_RADIUS_NORM);
-      // 축소로 반경이 사실상 0 이 되면 그 획은 제거한다.
-      if (radius < 0.001) continue;
-      nextSubs.push({ ...sp, radius });
+      if (radius >= 0.001) nextSubs.push({ ...sp, radius });
       continue;
     }
-    const cx = sp.points.reduce((s, p) => s + p.x, 0) / sp.points.length;
-    const cy = sp.points.reduce((s, p) => s + p.y, 0) / sp.points.length;
-    // 축소 시 꼭짓점이 중심을 지나 뒤집히면(newLen≤0) 영역이 커지거나 뒤집히므로 서브패스를 폐기한다.
-    let collapsed = false;
-    const scaled: SelPoint[] = [];
-    for (const p of sp.points) {
-      const dx = p.x - cx;
-      const dy = p.y - cy;
-      const len = Math.hypot(dx, dy) || 1e-6;
-      const newLen = len + delta;
-      if (newLen <= 1e-6) {
-        collapsed = true;
-        break;
-      }
-      const scale = newLen / len;
-      scaled.push(sanitizePoint({ x: cx + dx * scale, y: cy + dy * scale }, SEL_POINT_MIN, SEL_POINT_MAX));
-    }
-    if (collapsed) continue;
-    if (scaled.length >= 3 && polygonAreaNorm(scaled) >= MIN_SELECTION_SUBPATH_AREA) {
+    const scaled = resizeSelectionPolygon(sp.points, delta, (p) => sanitizePoint(p, SEL_POINT_MIN, SEL_POINT_MAX));
+    if (scaled && scaled.length >= 3 && polygonAreaNorm(scaled) >= MIN_SELECTION_SUBPATH_AREA) {
       nextSubs.push({ mode: sp.mode, points: scaled });
     }
   }
-  // Inverted storage describes the excluded region. Contracting the visible
-  // selection must also exclude the image border, after all hole/brush edits.
-  // Appending stored "add" strips preserves the original combine order.
-  if (sel.invert && amount < 0) {
-    const inset = Math.min(0.45, -amount);
-    const strips = [
-      rectSelectionPolygon({ x: 0, y: 0 }, { x: inset, y: 1 }),
-      rectSelectionPolygon({ x: 1 - inset, y: 0 }, { x: 1, y: 1 }),
-      rectSelectionPolygon({ x: 0, y: 0 }, { x: 1, y: inset }),
-      rectSelectionPolygon({ x: 0, y: 1 - inset }, { x: 1, y: 1 }),
-    ];
-    for (const points of strips) nextSubs.push({ mode: "add", points });
-  }
+  // 뒤에 새로 더한 경로가 있으면 마지막에 경계를 다시 적용한다.
+  if (sel.invert && amount < 0 && !trailingEdges) nextSubs.push(...selectionEdgeStrips(Math.min(0.45, -amount)));
   const next = { ...sel, subpaths: nextSubs };
   return isSelectionUsable(next) ? next : null;
 }
