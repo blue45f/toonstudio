@@ -6,6 +6,7 @@
  */
 import {
   STUDIO_EXPANDED_ECOSYSTEM_COMMANDS,
+  isExactExpandedProductQuery,
   searchExpandedEcosystemCommands,
   type StudioCompetitorProduct,
   type StudioExpandedCommandSearchHit,
@@ -258,7 +259,7 @@ export function countExpandedToolsByCategory(
 }
 
 /**
- * 선택된 카테고리("all" 또는 6종 ID)와 한국어·단축키·경쟁 툴 별칭 검색어로 도구 목록을 필터링한다.
+ * 선택된 분류와 도구 이름, 다른 앱에서 쓰던 별칭으로 목록을 좁힌다.
  */
 export function filterExpandedTools(options: {
   readonly categoryId: StudioExpandedToolCategoryId | "all";
@@ -285,6 +286,7 @@ export function filterExpandedTools(options: {
     STUDIO_EXPANDED_TOOL_CATEGORIES.filter(
       (cat) =>
         cat.labelKo.toLowerCase().includes(normalized) ||
+        cat.labelEn.toLowerCase().includes(normalized) ||
         cat.aliasChipKo.toLowerCase().includes(normalized) ||
         cat.searchAliases.some((a) => a.toLowerCase().includes(normalized)),
     ).map((cat) => cat.id),
@@ -297,7 +299,8 @@ export function filterExpandedTools(options: {
     cards.push(buildToolCardModel(hit.command, hit.matchedField));
   }
 
-  if (matchedCategoryIds.size > 0) {
+  // 특정 앱에서 쓰던 기능을 찾을 때는 이름이 비슷한 분류 전체를 덧붙이지 않는다.
+  if (matchedCategoryIds.size > 0 && !isExactExpandedProductQuery(trimmed, source)) {
     for (const cmd of source) {
       if (matchedIds.has(cmd.id)) continue;
       const catId = resolveExpandedToolCategory(cmd);

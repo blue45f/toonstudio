@@ -1,6 +1,7 @@
 import {
   BookOpen,
   Box,
+  ChevronRight,
   Clapperboard,
   PenTool,
   PersonStanding,
@@ -23,6 +24,8 @@ import {
   type KeyboardEvent,
 } from "react";
 
+import { ActionIcon } from "@/shared/components/icons/ActionIcon";
+import { expandedToolName } from "../shortcuts/studio-expanded-tool-names";
 import { cn } from "@/shared/lib/utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import {
@@ -30,6 +33,7 @@ import {
   type StudioExpandedEcosystemCommand,
 } from "../shortcuts/studio-expanded-ecosystem-commands";
 import {
+  isDeferredEcosystemModule,
   loadEcosystemModule,
   preloadEcosystemLoader,
   type StudioEcosystemLoadedModule,
@@ -118,12 +122,10 @@ export function StudioExpandedToolsDrawer({
   const [query, setQuery] = useState(initialQuery);
   const normalizedQuery = query.trim().toLowerCase();
   const activeCategory = normalizedQuery ? "all" : selectedCategory;
-  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(() => Boolean(initialQuery.trim()));
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [activeLaunched, setActiveLaunched] = useState<ActiveLaunchedTool | null>(null);
-  const [statusMessage, setStatusMessage] = useState<string>(() =>
-    bt("분류를 고르거나 도구 이름으로 찾아요.", "Pick a category or search by tool name."),
-  );
+  const [statusMessage, setStatusMessage] = useState("");
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const drawerRef = useRef<HTMLDivElement>(null);
   const tabListRef = useRef<HTMLDivElement>(null);
@@ -137,8 +139,8 @@ export function StudioExpandedToolsDrawer({
   const handleReturnToList = useCallback(() => {
     pendingFocusRestoreRef.current = true;
     setActiveLaunched(null);
-    setStatusMessage("도구 목록으로 돌아왔어요.");
-  }, []);
+    setStatusMessage(bt("도구 목록으로 돌아왔어요.", "Back to the tool list."));
+  }, [bt]);
 
   const handleEscape = useEffectEvent((event: globalThis.KeyboardEvent) => {
     if (event.key !== "Escape" || studioQuickAccessKeyboardClaimed(event)) return;
@@ -214,7 +216,10 @@ export function StudioExpandedToolsDrawer({
       launchRequest.current = null;
       setLoadingId(null);
       setStatusMessage(bt("도구 열기를 취소했어요. 목록에서 다시 선택할 수 있어요.", "Opening the tool was canceled. Select a tool from the list to open it."));
+    } else if (!launchRequest.current) {
+      setStatusMessage("");
     }
+    if (gridRef.current) gridRef.current.scrollTop = 0;
     setSelectedCategory(category);
     setQuery(nextQuery);
   }, [activeCategory, bt, normalizedQuery]);
@@ -249,28 +254,22 @@ export function StudioExpandedToolsDrawer({
       lastLaunchedCardIdRef.current = card.command.id;
       gridScrollTop.current = gridRef.current?.scrollTop ?? 0;
       setLoadingId(card.command.id);
-      setStatusMessage(`${card.command.koreanLabel} 모듈을 지연 불러오는 중이에요...`);
+      const { ko, en } = expandedToolName(card.command);
+      setStatusMessage(bt(`${ko} 여는 중`, `Opening ${en}`));
       try {
         const loaded = await loadEcosystemModule(card.command.panelLoaderId);
         if (request !== launchRequest.current) return;
-        if (
-          typeof loaded === "object" &&
-          loaded !== null &&
-          "kind" in loaded &&
-          loaded.kind === "deferred"
-        ) {
-          setStatusMessage(
-            card.command.unavailableReason ??
-              `${card.command.koreanLabel} 기능은 준비 예정이에요.`,
-          );
-        } else {
-          setStatusMessage(`${card.command.koreanLabel} 도구를 열었어요.`);
+        if (isDeferredEcosystemModule(loaded)) {
+          setStatusMessage(bt(`${ko} 도구는 준비 중이에요.`, `${en} isn’t available yet.`));
+          return;
         }
+        setStatusMessage(bt(`${ko} 열림`, `${en} opened`));
         setActiveLaunched({ card, loadedModule: loaded });
         onLaunchTool?.(card.command, loaded);
-      } catch (caught) {
-        const detail = caught instanceof Error ? caught.message : "모듈 로드에 실패했어요.";
-        if (request === launchRequest.current) setStatusMessage(`${card.command.koreanLabel} 불러오기 실패: ${detail}`);
+      } catch {
+        if (request === launchRequest.current) {
+          setStatusMessage(bt("도구를 열지 못했어요. 다시 눌러 주세요.", "Couldn't open this tool. Try again."));
+        }
       } finally {
         if (request === launchRequest.current) {
           launchRequest.current = null;
@@ -278,10 +277,21 @@ export function StudioExpandedToolsDrawer({
         }
       }
     },
-    [onLaunchTool],
+    [bt, onLaunchTool],
   );
 
   if (!open) return null;
+  const activeName = activeLaunched ? expandedToolName(activeLaunched.card.command) : null;
+  const activeLabel = activeName ? bt(activeName.ko, activeName.en) : "";
+  // 검색 중에는 정확히 일치한 도구를 앞에 둔다. 둘러볼 때만 실제 패널부터 보여 준다.
+  const sections = normalizedQuery
+    ? [{ id: "matches", title: "", tools: filteredTools }]
+    : [
+        { id: "panels", title: bt("작업 패널", "Tool panels"), tools: filteredTools.filter((card) => card.status === "ui-ready") },
+        { id: "samples", title: bt("예시 보기 · 원고는 바뀌지 않아요", "Samples · Your work stays unchanged"), tools: filteredTools.filter((card) => card.status === "engine-ready") },
+        { id: "planned", title: bt("준비 중", "Coming soon"), tools: filteredTools.filter((card) => card.status === "planned") },
+      ].filter((section) => section.tools.length > 0);
+
   const Container = embeddedInModal ? "div" : "aside";
 
   return (
@@ -302,7 +312,7 @@ export function StudioExpandedToolsDrawer({
       {activeLaunched ? (
         <>
           <h2 id={titleId} className="sr-only">
-            확장 전문 도구 — {activeLaunched.card.command.koreanLabel}
+            {bt("확장 전문 도구", "Expanded tools")} · {activeLabel}
           </h2>
           <Suspense
             fallback={(
@@ -310,7 +320,7 @@ export function StudioExpandedToolsDrawer({
                 data-testid="expanded-tool-runner-loading"
                 className="flex flex-1 items-center justify-center p-6 text-xs text-fg-2"
               >
-                {activeLaunched.card.command.koreanLabel} 실행 화면을 불러오는 중이에요...
+                {bt(`${activeLabel} 여는 중`, `Opening ${activeLabel}`)}
               </div>
             )}
           >
@@ -333,7 +343,7 @@ export function StudioExpandedToolsDrawer({
                 {bt("확장 전문 도구", "Expanded tools")}
               </h2>
               {!embeddedInModal && <p className="mt-0.5 text-xs text-fg-2">
-                {bt(`${commands.length}종 · 엔진 카드는 예시 실행`, `${commands.length} tools · engine cards run as samples`)}
+                {bt("예전에 쓰던 도구 이름으로도 찾을 수 있어요.", "You can search using names from other apps.")}
               </p>}
             </div>
 
@@ -377,6 +387,13 @@ export function StudioExpandedToolsDrawer({
                 type="search"
                 value={query}
                 onChange={(event) => handleFilterChange(selectedCategory, event.currentTarget.value)}
+                onKeyDown={(event) => {
+                  if (event.key !== "ArrowDown" || studioQuickAccessKeyboardClaimed(event.nativeEvent)) return;
+                  const first = gridRef.current?.querySelector<HTMLButtonElement>("button");
+                  if (!first) return;
+                  event.preventDefault();
+                  first.focus();
+                }}
                 data-testid="expanded-tools-search-input"
                 placeholder={bt("도구 이름으로 찾기", "Search by tool name")}
                 className="min-h-11 w-full rounded-lg border border-line bg-card py-2 pl-9 pr-3 text-sm text-fg placeholder:text-fg-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
@@ -447,86 +464,70 @@ export function StudioExpandedToolsDrawer({
             role="region"
             aria-label={bt("확장 도구 검색 결과", "Expanded tool results")}
             data-testid="expanded-tools-grid"
-            className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain p-4"
+            className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain p-3"
           >
             {filteredTools.length === 0 ? (
-              <div
-                data-testid="expanded-tools-empty"
-                className="rounded-xl border border-line bg-panel p-6 text-center text-sm text-fg-2"
-              >
-                검색어와 일치하는 도구가 없어요. 다른 한국어 이름이나 기존 툴 별칭으로 찾아보세요.
+              <div data-testid="expanded-tools-empty" className="py-8 text-center text-sm text-fg-2">
+                {bt("찾는 도구가 없어요. 다른 이름으로 검색해 보세요.", "No tools found. Try another name.")}
               </div>
-            ) : (
-              <div className={cn("grid grid-cols-1 gap-2.5", !embeddedInModal && "sm:grid-cols-2")}>
-                {filteredTools.map((card) => {
-                  const isBusy = loadingId === card.command.id;
-                  const isPlanned = card.status === "planned";
-                  return (
-                    <button
-                      key={card.command.id}
-                      ref={(node) => {
-                        if (node) cardButtonRefs.current.set(card.command.id, node);
-                        else cardButtonRefs.current.delete(card.command.id);
-                      }}
-                      type="button"
-                      data-testid={`expanded-tool-card-${card.command.id}`}
-                      data-tool-category={card.categoryId}
-                      data-tool-status={card.status}
-                      aria-busy={isBusy}
-                      title={
-                        card.command.unavailableReason
-                        ?? (card.status === "engine-ready"
-                          ? `${card.command.koreanLabel} (예시 체험 전용 — 원고에는 반영되지 않아요)`
-                          : `${card.command.koreanLabel} 실행 (실제 작업 패널 열기)`)
-                      }
-                      onMouseEnter={() => preloadEcosystemLoader(card.command.panelLoaderId)}
-                      onFocus={() => preloadEcosystemLoader(card.command.panelLoaderId)}
-                      onClick={() => void handleLaunchCard(card)}
-                      className={cn(
-                        "group flex min-h-11 min-w-0 flex-col items-start justify-between gap-2 rounded-xl border border-line bg-card p-3 text-left transition-colors hover:border-accent/60 hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
-                        isPlanned && "opacity-80",
-                      )}
-                    >
-                      <div className="flex w-full min-w-0 items-start justify-between gap-2">
-                        <span className="min-w-0 text-sm font-medium leading-snug text-fg">
-                          {card.command.koreanLabel}
+            ) : sections.map((section) => (
+              <section key={section.id} className="mb-5 last:mb-0">
+                {section.title && (
+                  <h3 className="mb-2 px-1 text-xs font-semibold text-fg-2">{section.title}</h3>
+                )}
+                <div className={cn("grid grid-cols-1 gap-x-3 gap-y-1", !embeddedInModal && "sm:grid-cols-2")}>
+                  {section.tools.map((card) => {
+                    const { command, status } = card;
+                    const isBusy = loadingId === command.id;
+                    const { ko, en, glyph } = expandedToolName(command);
+                    const name = bt(ko, en);
+                    const kind = status === "ui-ready" ? bt("패널 열기", "Open panel")
+                      : status === "engine-ready" ? bt("예시 보기 · 원고는 그대로", "Sample only · No edits")
+                      : bt("준비 중", "Coming soon");
+                    const action = isBusy ? bt("여는 중", "Opening") : kind;
+                    return (
+                      <button
+                        key={command.id}
+                        ref={(node) => {
+                          if (node) cardButtonRefs.current.set(command.id, node);
+                          else cardButtonRefs.current.delete(command.id);
+                        }}
+                        type="button"
+                        data-testid={`expanded-tool-card-${command.id}`}
+                        data-tool-category={card.categoryId}
+                        data-tool-status={status}
+                        aria-busy={isBusy}
+                        aria-label={`${name}, ${action}`}
+                        title={`${name} · ${kind}`}
+                        onMouseEnter={() => preloadEcosystemLoader(command.panelLoaderId)}
+                        onFocus={() => preloadEcosystemLoader(command.panelLoaderId)}
+                        onClick={() => void handleLaunchCard(card)}
+                        className="group flex min-h-12 min-w-0 items-center gap-3 rounded-lg border border-line bg-card px-3 py-2 text-left transition-colors hover:border-accent/60 hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent motion-reduce:transition-none"
+                      >
+                        <ActionIcon icon={CATEGORY_GLYPHS[card.categoryId]} glyph={glyph} size={27} className="shrink-0" />
+                        <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                          <span className="block text-sm font-medium leading-snug text-fg">{name}</span>
+                          {(normalizedQuery || isBusy) && <span className="mt-0.5 block text-xs text-fg-2">{action}</span>}
                         </span>
-                        <span
-                          className={cn(
-                            "shrink-0 rounded-md border px-1.5 py-0.5 text-xs font-medium",
-                            card.status === "ui-ready"
-                              ? "border-line-strong bg-panel text-fg"
-                              : card.status === "engine-ready"
-                                ? "border-line bg-panel text-fg"
-                                : "border-line bg-panel text-fg-2",
-                          )}
-                        >
-                          {isBusy ? "불러오는 중" : card.statusBadgeKo}
-                        </span>
-                      </div>
-
-                      <span className="w-full min-w-0 truncate text-xs text-fg-2">
-                        {query.trim() && (card.matchedField === "alias" || card.matchedField === "product")
-                          ? `별칭 일치 · ${card.command.competitorAliases[0]?.conceptNote ?? ""}`
-                          : card.command.competitorAliases[0]?.conceptNote ?? ""}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
+                        <ChevronRight size={16} aria-hidden className="shrink-0 text-fg-2 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" />
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            ))}
           </div>
         </>
       )}
 
       {/* 하단 상태바 */}
-      <footer className="flex items-center justify-between gap-2 border-t border-line bg-panel px-4 py-2 text-xs text-fg-2">
-        <p role="status" aria-live="polite" data-testid="expanded-tools-status" className="min-w-0 truncate">
-          {statusMessage}
+      <footer className={activeLaunched ? "sr-only" : "flex items-center justify-between gap-2 border-t border-line bg-panel px-4 py-2 text-xs text-fg-2"}>
+        <p role="status" aria-live="polite" data-testid="expanded-tools-status" className="min-w-0 [overflow-wrap:anywhere]">
+          {statusMessage || (normalizedQuery ? bt("전체 도구에서 검색", "Searching all tools") : bt("분류를 고르거나 검색하세요.", "Pick a category or search."))}
         </p>
-        <span className="shrink-0 tabular-nums">
-          {activeLaunched ? bt("도구 실행 중", "Tool running") : bt(`표시 ${filteredTools.length}종`, `${filteredTools.length} shown`)}
-        </span>
+        {!activeLaunched && <span className="shrink-0 tabular-nums">
+          {bt(`표시 ${filteredTools.length}종`, `${filteredTools.length} shown`)}
+        </span>}
       </footer>
     </Container>
   );

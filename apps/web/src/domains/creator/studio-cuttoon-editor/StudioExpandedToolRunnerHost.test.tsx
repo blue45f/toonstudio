@@ -155,13 +155,17 @@ describe("StudioExpandedToolRunnerHost", () => {
     );
 
     expect(screen.getByTestId("expanded-tool-engine-stage")).toBeTruthy();
-    expect(screen.getByTestId("expanded-tool-engine-stage").textContent).toContain("createGridArtMesh");
+    const details = screen.getByTestId<HTMLDetailsElement>("expanded-tool-technical-details");
+    expect(details.open).toBe(false);
+    expect(details.textContent).toContain("createGridArtMesh");
+    expect(screen.getByTestId("expanded-tool-engine-stage").textContent).not.toMatch(/내보내기 [0-9]+건/u);
+    expect(details.contains(screen.getByTestId("expanded-tool-engine-run-sample"))).toBe(false);
 
     fireEvent.click(screen.getByTestId("expanded-tool-engine-run-sample"));
     const result = screen.getByTestId("expanded-tool-engine-result");
     expect(result.getAttribute("data-execution-status")).toBe("ok");
     expect(result.textContent).toContain("createGridArtMesh");
-    expect(result.textContent).toContain("예시 데이터로 모듈을 실행했어요 · 문서에는 반영하지 않아요");
+    expect(result.textContent).toContain("예시를 실행했어요. 원고는 그대로예요.");
     expect(result.textContent).not.toMatch(CLAIMS_APPLIED);
   });
 
@@ -289,7 +293,7 @@ describe("StudioExpandedToolRunnerHost", () => {
       />,
     );
     const panel = screen.getByTestId("expanded-tool-live-adapter-panel");
-    expect(screen.getByTestId("expanded-tool-document-apply-status").textContent).toBe("문서 반영: 아직 지원하지 않아요");
+    expect(screen.getByTestId("expanded-tool-document-apply-status").textContent).toBe("이 예시는 원고를 바꾸지 않아요.");
     expect(panel.textContent).not.toContain("대상:");
     expect(screen.queryByRole("button", { name: /작업공간에 적용/u })).toBeNull();
     expect(screen.queryByTestId("expanded-tool-engine-apply-live")).toBeNull();
@@ -308,7 +312,7 @@ describe("StudioExpandedToolRunnerHost", () => {
 
     const result = screen.getByTestId("expanded-tool-engine-result");
     expect(result.getAttribute("data-execution-status")).toBe("ok");
-    expect(result.textContent).toContain("예시 데이터로 모듈을 실행했어요 · 문서에는 반영하지 않아요");
+    expect(result.textContent).toContain("예시를 실행했어요. 원고는 그대로예요.");
     expect(result.textContent).toContain("SFX sparkle_sfx");
     expect(screen.getByTestId("studio-expanded-tool-runner").textContent).not.toMatch(CLAIMS_APPLIED);
     expect(screen.queryByTestId("expanded-tool-live-commit-badge")).toBeNull();
@@ -452,10 +456,10 @@ describe("StudioExpandedToolRunnerHost", () => {
     const card = getCardForLoader("planned-rive-state-machine");
     const loaded = await loadEcosystemModule("planned-rive-state-machine");
     render(<StudioExpandedToolRunnerHost command={card.command} card={card} loadedModule={loaded} projectId="proj-runner-en" onBack={vi.fn()} />);
-    expect(screen.getByTestId("expanded-tool-document-apply-status").textContent).toBe("Apply to document: not supported yet");
+    expect(screen.getByTestId("expanded-tool-document-apply-status").textContent).toBe("This sample leaves your work unchanged.");
     fireEvent.click(screen.getByRole("button", { name: "Try it with sample data" }));
     const result = screen.getByTestId("expanded-tool-engine-result");
-    expect(result.textContent).toContain("Ran the module on sample data · nothing is applied to your document");
+    expect(result.textContent).toContain("Sample complete. Your work is unchanged.");
     expect(result.textContent).toContain("Computed one frame of the sample state machine");
   });
 });
