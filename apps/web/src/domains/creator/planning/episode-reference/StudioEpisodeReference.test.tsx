@@ -500,6 +500,57 @@ describe("이미지 분석 경계", () => {
     expect(JSON.stringify([localStorage, sessionStorage])).not.toContain("취소할 문장");
   });
 
+  it("여러 장에서 한 줄이 나뉘어 있으면 컷 번호를 이어서 보여 주고 복원 대본에는 말풍선을 각각 남긴다", async () => {
+    await images();
+    fill("이미지와 대조할 대본", "paste");
+    fill("대조할 대본 본문", "1컷 예진: 두고 온 반지를 찾았어?\n2컷 진우: 안을 봐!");
+    fireEvent.click(field("기기에서 말풍선 글자도 읽기"));
+    fireEvent.click(field("읽은 대사를 컷별 대본으로 정리"));
+    const speech = (text: string, y: number) => ({
+      kind: "bubble-text", confidence: 0.98, text, textBox: { x1: 5, x2: 76, y1: y, y2: y + 28 },
+    });
+    const ocr = { width: 100, height: 400, skippedVertical: 0, skippedEmpty: 0 };
+    device.ocr.mockResolvedValueOnce({ ...ocr, bubbles: 1, blocks: [speech("안을 봐", 116)] })
+      .mockResolvedValueOnce({ ...ocr, bubbles: 2, blocks: [speech("두고 온 반지를", 8), speech("찾았어?", 53)] });
+    click("원고 분석하기");
+    await reportReady(1);
+    expect(screen.getByText("대사 1줄 연결 · 컷 번호가 다른 대사 0줄")).toBeTruthy();
+    expect(screen.getByText("확인할 대사 중 말풍선이 나뉜 후보 1줄")).toBeTruthy();
+    expect(screen.getByText("대본 1컷 → 이미지 3컷 · 말풍선 2개")).toBeTruthy();
+    expect(field("컷별로 정리한 대본").value).toContain("3컷\n“두고 온 반지를”\n“찾았어?”\n4컷");
+    expect(device.ocr).toHaveBeenCalledTimes(2);
+    fireEvent.click(field("읽은 대사를 컷별 대본으로 정리"));
+    expect(screen.queryByRole("list", { name: "나뉜 대사 후보" })).toBeNull();
+    expect(screen.queryByLabelText("컷별로 정리한 대본")).toBeNull();
+    expect(JSON.stringify([localStorage, sessionStorage])).not.toMatch(/찾았어|반지를/u);
+  });
+
+  it("컷 번호 없는 대사의 분리 후보는 순번으로 보이고 더 보기로 마지막 줄까지 확인한다", async () => {
+    await images();
+    pick(first);
+    fireEvent.click(rights());
+    fill("이미지와 대조할 대본", "paste");
+    fill("대조할 대본 본문", Array.from({ length: 10 }, (_, i) => `은우: 남겨진 봉투${i + 1}`).join("\n"));
+    fireEvent.click(field("기기에서 말풍선 글자도 읽기"));
+    const contents = page(10);
+    device.detect.mockResolvedValueOnce({ ...contents, height: 1000 });
+    device.ocr.mockResolvedValueOnce({ width: 100, height: 1000, bubbles: 20, skippedVertical: 0, skippedEmpty: 0,
+      blocks: contents.panels.flatMap(panel => ["남겨진", `봉투${panel.order}`].map((text, i) => ({
+        kind: "bubble-text", text, confidence: 0.9,
+        textBox: { x1: 5, x2: 80, y1: panel.y + 10 + 40 * i, y2: panel.y + 40 + 40 * i },
+      }))),
+    });
+    click("원고 분석하기");
+    await reportReady(1);
+    const list = within(screen.getByRole("list", { name: "나뉜 대사 후보" }));
+    expect(list.getAllByRole("listitem")).toHaveLength(8);
+    click("나뉜 대사 더 보기");
+    expect(list.getAllByRole("listitem")).toHaveLength(10);
+    expect(list.getByText("대본 10번째 대사 → 이미지 10컷 · 말풍선 2개")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "나뉜 대사 더 보기" })).toBeNull();
+    expect(screen.queryByLabelText("컷별로 정리한 대본")).toBeNull();
+  });
+
   it("여러 장의 컷 번호를 이은 뒤 같은 대사 위치만 보여 주고 선택한 분량을 가져온다", async () => {
     await images();
     fill("이미지와 대조할 대본", "paste");

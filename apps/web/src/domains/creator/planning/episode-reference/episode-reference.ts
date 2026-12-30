@@ -37,12 +37,20 @@ export interface ScriptPanelMatch {
   readonly lines: number;
 }
 
+export interface SplitDialogueCandidate {
+  readonly script: number;
+  readonly image: number;
+  readonly bubbles: number;
+}
+
 /** 비교 결과에 대사, OCR 원문 또는 대조용 문자열을 넣지 않는다. */
 export interface ScriptComparison {
   readonly unit: "panel" | "line";
   readonly count: number;
   readonly dialogue?: {
     readonly matches: readonly ScriptPanelMatch[];
+    /** 확정한 대사 수에 더하지 않고, 검토할 대사 안에서 따로 표시한다. */
+    readonly splits?: readonly SplitDialogueCandidate[];
     readonly repeated: number;
     readonly unmatched: number;
     readonly excluded: number;

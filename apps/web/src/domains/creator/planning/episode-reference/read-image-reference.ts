@@ -68,7 +68,7 @@ export async function readImageReference(files: readonly File[], options: ReadOp
     const page = measurePage(file.name, layout, read, comparison || onDialogue ? (panel, text) => {
       comparison?.read(episode, offset + panel, text);
       onDialogue?.(episode, offset + panel, text);
-    } : undefined);
+    } : undefined, comparison && ((panel, bubbles) => comparison.readGroup(episode, offset + panel, bubbles)));
     pages.push(page);
     if (combine) offset += page.panels.length;
   }
