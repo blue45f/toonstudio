@@ -916,6 +916,7 @@ apps/web/src/domains/creator/brush/studio-oil-ribbon-carrier.pixel.test.ts
 apps/web/src/domains/creator/brush/studio-oil-ribbon-carrier.relief-field.test.ts
 apps/web/src/domains/creator/brush/studio-oil-ribbon-carrier.relief-tile.test.ts
 apps/web/src/domains/creator/brush/studio-oil-ribbon-carrier.test.ts
+apps/web/src/domains/creator/brush/studio-oil-ribbon-incremental-paint.test.ts
 apps/web/src/domains/creator/brush/studio-oil-ribbon-paint.test.ts
 apps/web/src/domains/creator/brush/studio-oss-brush-kernels.test.ts
 apps/web/src/domains/creator/brush/studio-paper-texture.test.ts
@@ -929,6 +930,7 @@ apps/web/src/domains/creator/brush/studio-tactile-physical-relief-runtime.test.t
 apps/web/src/domains/creator/brush/studio-watercolor-and-bristle-enhancements.test.ts
 apps/web/src/domains/creator/brush/studio-wet-ink-brush-runtime.test.ts
 apps/web/src/domains/creator/brush/studio-wet-mix-latent.test.ts
+apps/web/src/domains/creator/brush/studio-wet-mix-wasm-session.test.ts
 apps/web/src/domains/creator/brush/studio-wet-mix.test.ts
 apps/web/src/domains/creator/brush/studio-wet-wash-live-pipeline.test.ts
 apps/web/src/domains/creator/brush/wasm64-glow-bloom-bridge.test.ts

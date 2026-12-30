@@ -20,6 +20,7 @@ import {
 } from "./studio-oil-ribbon-carrier";
 import type { StudioOilRibbonNativeReadback } from "./studio-oil-ribbon-carrier-types";
 import { applyStudioOilWetIntoWetStroke } from "./studio-oil-wet-into-wet";
+import { isWetMixWasmSessionError } from "./studio-wet-mix-wasm-session";
 
 export const STUDIO_OIL_RIBBON_TILE_SIZE = 256;
 const MAX_CACHES = 4;
@@ -552,8 +553,9 @@ export function paintStudioOilRibbonCarrierIncremental(
     remember(cache);
     paintStudioOilRibbonCarrierOverlay(context, input, true);
     return { wetIntoWetApplied: true, usedLiveDestination: true, hitPass: false };
-  } catch {
+  } catch (error) {
     caches.delete(input.incrementalKey);
+    if (isWetMixWasmSessionError(error)) throw error;
     return paintStudioOilRibbonCarrier(context, input);
   }
 }

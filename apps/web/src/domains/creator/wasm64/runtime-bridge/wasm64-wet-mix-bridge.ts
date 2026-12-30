@@ -10,6 +10,10 @@
  */
 
 import { fetchAndInstantiateWasmUrl } from "./wasm64-fetch-instance";
+import {
+  setCachedWetMixRuntimeSlot,
+  type WetMixWasmCachedSlot,
+} from "./wasm64-cached-runtime-slots";
 
 export type WetMixWasmMixModel = "lerp" | "km7" | "ryb";
 export type WetMixWasmSessionMode = "single-roi" | "sparse-tiles";
@@ -311,11 +315,20 @@ function mixModelIdOf(model: WetMixWasmMixModel): number {
   return 0;
 }
 
+function toCachedWetMixSlot(runtime: WetMixWasmRuntime): WetMixWasmCachedSlot {
+  return {
+    runtime,
+    createSession: (width, height, mode = "single-roi") =>
+      tryCreateWetMixWasmSession(width, height, mode, runtime),
+  };
+}
+
 export function setCachedWetMixWasmRuntimeForTests(runtime: WetMixWasmRuntime | null): void {
   if (cachedWetMixRuntime && cachedWetMixRuntime !== runtime) {
     teardownRawExports(cachedWetMixRuntime.getRawExports());
   }
   cachedWetMixRuntime = runtime;
+  setCachedWetMixRuntimeSlot(runtime ? toCachedWetMixSlot(runtime) : null);
   if (!runtime) loadPromise = null;
 }
 
@@ -367,10 +380,12 @@ export async function loadWetMixWasmRuntime(options: {
             if (cachedWetMixRuntime === runtime) {
               cachedWetMixRuntime = null;
               loadPromise = null;
+              setCachedWetMixRuntimeSlot(null);
             }
           },
         };
         cachedWetMixRuntime = runtime;
+        setCachedWetMixRuntimeSlot(toCachedWetMixSlot(runtime));
         return runtime;
       } catch {
         continue;
