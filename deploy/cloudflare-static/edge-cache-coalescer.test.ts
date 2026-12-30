@@ -5,7 +5,11 @@ import {
   EDGE_CACHE_HEADER,
   EDGE_FALLBACK_HEADER,
 } from "./edge-api-lane-router.mjs";
-import { createEdgeApiCacheCoalescer, createMemoryEdgeCache } from "./edge-cache-coalescer.mjs";
+import {
+  DEFAULT_MAX_INFLIGHT_BUFFERED_BYTES,
+  createEdgeApiCacheCoalescer,
+  createMemoryEdgeCache,
+} from "./edge-cache-coalescer.mjs";
 
 const URL = "https://www.toonstudio.cloud/api/catalog/brushes";
 const ORIGINAL_VARY_HEADER = "x-toonstudio-cache-original-vary";
@@ -603,5 +607,107 @@ describe("workerd caches.default Vary 정규화 및 원본 Vary 복원", () => {
       expect(res.headers.get("content-encoding")).toBe("br");
       expect(new Uint8Array(await res.arrayBuffer())).toEqual(rawCompressed);
     }
+  });
+});
+
+describe("엣지 캐시 코얼레서 글로벌 inFlightBufferedBytes 워터마크", () => {
+  it("기본 상한은 24 MiB이며 정상 미스 후 예약 바이트가 0으로 해제된다", async () => {
+    expect(DEFAULT_MAX_INFLIGHT_BUFFERED_BYTES).toBe(24 * 1024 * 1024);
+    const cache = createMemoryEdgeCache();
+    const shield = createEdgeApiCacheCoalescer({ cache, maxCacheableBytes: 4096, maxInFlightBufferedBytes: 8192 });
+    const res = await shield.handle(
+      new Request("https://www.toonstudio.cloud/api/home"),
+      async () => new Response("ok", {
+        status: 200,
+        headers: { "content-length": "2", "cache-control": "public, max-age=60, s-maxage=60" },
+      }),
+    );
+    expect(res.headers.get(EDGE_CACHE_HEADER)).toBe("MISS");
+    expect(await res.text()).toBe("ok");
+    expect(shield.getStats().inFlightBufferedBytes).toBe(0);
+  });
+
+  it("동시 미스 예약이 상한을 채우면 추가 미스는 스트리밍 BYPASS되고 SWR 재검증도 건너뛴다", async () => {
+    let currentTime = 1_700_000_000_000;
+    const cache = createMemoryEdgeCache();
+    const shield = createEdgeApiCacheCoalescer({
+      cache,
+      now: () => currentTime,
+      maxCacheableBytes: 1024,
+      maxInFlightBufferedBytes: 1024,
+    });
+    // 먼저 SWR 대상 엔트리를 캐시에 채운다.
+    const staleKey = "https://www.toonstudio.cloud/api/ranking";
+    await shield.handle(new Request(staleKey), async () => new Response("v1", {
+      status: 200,
+      headers: { "content-length": "2", "cache-control": "public, max-age=120, s-maxage=600" },
+    }));
+    currentTime += 601_000;
+
+    // 진행 중 본문 읽기를 붙잡아 1024B 전량을 예약 상태로 고정한다.
+    const bodyGate = createGate();
+    const bodyStarted = createGate();
+    const slowBody = new ReadableStream<Uint8Array>({
+      async start(controller) {
+        bodyStarted.release();
+        await bodyGate.promise;
+        controller.enqueue(new Uint8Array(1024));
+        controller.close();
+      },
+    });
+    const slowUrl = "https://www.toonstudio.cloud/api/titles?sort=popular&limit=8";
+    const slowOrigin = vi.fn(async () => new Response(slowBody, {
+      status: 200,
+      headers: { "content-length": "1024", "cache-control": "public, max-age=60, s-maxage=60" },
+    }));
+    const slowPromise = shield.handle(new Request(slowUrl), slowOrigin);
+    await bodyStarted.promise;
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(shield.getStats().inFlightBufferedBytes).toBe(1024);
+
+    // 다른 키 미스 -> 스트리밍 BYPASS (originFetch 즉시 1회 호출, 버퍼 예약 증가 없음)
+    const overflowUrl = "https://www.toonstudio.cloud/api/explore";
+    const overflowOrigin = vi.fn(async () => new Response("streamed", { status: 200 }));
+    const overflowRes = await shield.handle(new Request(overflowUrl), overflowOrigin);
+    expect(overflowRes.headers.get(EDGE_CACHE_HEADER)).toBe("BYPASS");
+    expect(await overflowRes.text()).toBe("streamed");
+    expect(overflowOrigin).toHaveBeenCalledTimes(1);
+
+    // 만료 직후 SWR 엔트리 -> STALE 반환하되 재검증은 건너뜀(origin 호출 0회)
+    const revalidateOrigin = vi.fn(async () => new Response("v2", { status: 200 }));
+    const bgTasks: Promise<unknown>[] = [];
+    const staleRes = await shield.handle(new Request(staleKey), revalidateOrigin, {
+      waitUntil: (p) => { bgTasks.push(p); },
+    });
+    expect(staleRes.headers.get(EDGE_CACHE_HEADER)).toBe("STALE");
+    expect(bgTasks).toHaveLength(0);
+    expect(revalidateOrigin).toHaveBeenCalledTimes(0);
+
+    bodyGate.release();
+    const slowRes = await slowPromise;
+    expect(slowRes.headers.get(EDGE_CACHE_HEADER)).toBe("MISS");
+    expect(shield.getStats().inFlightBufferedBytes).toBe(0);
+  });
+
+  it("본문 스트림 예외 후에도 inFlightBufferedBytes가 0으로 복구된다", async () => {
+    const cache = createMemoryEdgeCache();
+    const shield = createEdgeApiCacheCoalescer({
+      cache,
+      maxCacheableBytes: 1024,
+      maxInFlightBufferedBytes: 1024,
+    });
+    const broken = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.error(new Error("boom"));
+      },
+    });
+    await expect(
+      shield.handle(new Request("https://www.toonstudio.cloud/api/home"), async () => new Response(broken, {
+        status: 200,
+        headers: { "content-length": "512", "cache-control": "public, max-age=60, s-maxage=60" },
+      })),
+    ).rejects.toThrow("boom");
+    expect(shield.getStats().inFlightBufferedBytes).toBe(0);
+    expect(shield.getStats().inFlightMisses).toBe(0);
   });
 });

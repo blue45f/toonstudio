@@ -28,6 +28,7 @@ export const EDGE_CACHE_STATUS = Object.freeze({
 });
 
 export const DEFAULT_MAX_CACHEABLE_BYTES = 2 * 1024 * 1024;
+export const DEFAULT_MAX_INFLIGHT_BUFFERED_BYTES = 24 * 1024 * 1024;
 
 const STORED_AT_HEADER = "x-toonstudio-cache-stored-at";
 const FRESH_UNTIL_HEADER = "x-toonstudio-cache-fresh-until";
@@ -357,22 +358,39 @@ function buildClientResponse(
   });
 }
 
-async function readBoundedSnapshot(response, maxCacheableBytes) {
-  const declaredBytes = parseContentLength(response.headers);
-  if (declaredBytes !== null && declaredBytes > maxCacheableBytes) return null;
-  const meta = await captureSnapshot(response);
-  return { ...meta, oversized: meta.bodyBytes.byteLength > maxCacheableBytes };
-}
-
 /** 4-Lane 분류 + Singleflight 요청 병합 + SWR 엣지 캐시 실드 핸들러를 생성한다. */
 export function createEdgeApiCacheCoalescer(options = {}) {
   const now = typeof options.now === "function" ? options.now : () => Date.now();
   const maxCacheableBytes = Number.isInteger(options.maxCacheableBytes) && options.maxCacheableBytes > 0
     ? options.maxCacheableBytes
     : DEFAULT_MAX_CACHEABLE_BYTES;
+  const maxInFlightBufferedBytes = Number.isInteger(options.maxInFlightBufferedBytes) && options.maxInFlightBufferedBytes > 0
+    ? options.maxInFlightBufferedBytes
+    : DEFAULT_MAX_INFLIGHT_BUFFERED_BYTES;
   const cacheOption = options.cache;
   const inFlightMisses = new Map();
   const inFlightRevalidations = new Map();
+  let inFlightBufferedBytes = 0;
+
+  function releaseReservation(reservation) {
+    if (reservation.bytes > 0) {
+      inFlightBufferedBytes = Math.max(0, inFlightBufferedBytes - reservation.bytes);
+      reservation.bytes = 0;
+    }
+  }
+
+  async function readBoundedSnapshot(response, reservation) {
+    const declaredBytes = parseContentLength(response.headers);
+    if (declaredBytes !== null && declaredBytes > maxCacheableBytes) return null;
+    const estimate = declaredBytes !== null ? declaredBytes : maxCacheableBytes;
+    if (inFlightBufferedBytes + estimate > maxInFlightBufferedBytes) {
+      return { kind: "watermark-exceeded" };
+    }
+    inFlightBufferedBytes += estimate;
+    reservation.bytes = estimate;
+    const meta = await captureSnapshot(response);
+    return { ...meta, oversized: meta.bodyBytes.byteLength > maxCacheableBytes };
+  }
 
   function createDetachedOriginRequest(request, method = request.method) {
     return new Request(request.url, {
@@ -382,6 +400,7 @@ export function createEdgeApiCacheCoalescer(options = {}) {
   }
 
   async function executeOriginFlight(request, classification, flightKey, cacheKeyRequest, keyedByAccept, keyedByOrigin, cacheStore, originFetch) {
+    const reservation = { bytes: 0 };
     try {
       // 선두 탭이 요청 도중 닫혀 request.signal이 취소되더라도 병합 대기 중인 팔로워와 엣지 캐시 채우기는 중단되지 않도록 분리한다.
       const sharedRequest = createDetachedOriginRequest(request);
@@ -390,8 +409,10 @@ export function createEdgeApiCacheCoalescer(options = {}) {
         return { kind: "private-unshareable", leaderResponse: originResponse };
       }
       const cacheable = isEdgeCacheablePublicRead(sharedRequest, originResponse);
-      const snapshot = await readBoundedSnapshot(originResponse, maxCacheableBytes);
-      if (!snapshot) return { kind: "private-unshareable", leaderResponse: originResponse };
+      const snapshot = await readBoundedSnapshot(originResponse, reservation);
+      if (!snapshot || snapshot.kind === "watermark-exceeded") {
+        return { kind: "private-unshareable", leaderResponse: originResponse };
+      }
       if (!cacheable || snapshot.oversized) return { kind: "shared-uncacheable-safe", snapshot };
 
       if (cacheStore) {
@@ -399,27 +420,34 @@ export function createEdgeApiCacheCoalescer(options = {}) {
       }
       return { kind: "shared-cacheable", snapshot };
     } finally {
+      releaseReservation(reservation);
       inFlightMisses.delete(flightKey);
     }
   }
 
   function triggerBackgroundRevalidate(request, classification, flightKey, cacheKeyRequest, keyedByAccept, keyedByOrigin, cacheStore, originFetch, ctx) {
-    if (inFlightRevalidations.has(flightKey)) return;
+    if (inFlightRevalidations.has(flightKey) || inFlightBufferedBytes >= maxInFlightBufferedBytes) return;
     const refreshRequest = createDetachedOriginRequest(request, "GET");
 
     const refreshPromise = (async () => {
+      const reservation = { bytes: 0 };
       try {
         const refreshed = await originFetch(refreshRequest);
         if (isUnshareableOriginResponse(refreshed, keyedByAccept, keyedByOrigin) || !isEdgeCacheablePublicRead(refreshRequest, refreshed)) {
           await cancelBodySafely(refreshed);
           return;
         }
-        const snapshot = await readBoundedSnapshot(refreshed, maxCacheableBytes);
-        if (!snapshot || snapshot.oversized) return;
+        const snapshot = await readBoundedSnapshot(refreshed, reservation);
+        if (!snapshot || snapshot.kind === "watermark-exceeded") {
+          await cancelBodySafely(refreshed);
+          return;
+        }
+        if (snapshot.oversized) return;
         await safeCachePut(cacheStore, cacheKeyRequest, buildStoredCacheEntry(snapshot, classification, now()));
       } catch {
         // 백그라운드 재검증 실패는 이미 반환된 STALE 응답을 깨뜨리지 않는다.
       } finally {
+        releaseReservation(reservation);
         inFlightRevalidations.delete(flightKey);
       }
     })();
@@ -582,6 +610,9 @@ export function createEdgeApiCacheCoalescer(options = {}) {
 
       // await 이후 동기 구간에서 즉시 inFlightMisses를 확인·등록해 N건 동시 미스를 정확히 1건으로 병합한다.
       const existingFlight = inFlightMisses.get(flightKey);
+      if (!existingFlight && inFlightBufferedBytes >= maxInFlightBufferedBytes) {
+        return buildBypassResponse(await originFetch(request), classification, false);
+      }
       const isLeader = !existingFlight;
       const flightPromise = existingFlight ?? (() => {
         const created = executeOriginFlight(request, classification, flightKey, cacheKeyRequest, keyedByAccept, keyedByOrigin, cacheStore, originFetch);
@@ -610,7 +641,11 @@ export function createEdgeApiCacheCoalescer(options = {}) {
   return {
     handle,
     getStats() {
-      return Object.freeze({ inFlightMisses: inFlightMisses.size, inFlightRevalidations: inFlightRevalidations.size });
+      return Object.freeze({
+        inFlightMisses: inFlightMisses.size,
+        inFlightRevalidations: inFlightRevalidations.size,
+        inFlightBufferedBytes,
+      });
     },
   };
 }

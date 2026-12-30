@@ -24,11 +24,13 @@ export interface EdgeCacheCoalescerOptions {
   readonly cache?: EdgeCacheInput;
   readonly now?: () => number;
   readonly maxCacheableBytes?: number;
+  readonly maxInFlightBufferedBytes?: number;
 }
 
 export interface EdgeCacheCoalescerStats {
   readonly inFlightMisses: number;
   readonly inFlightRevalidations: number;
+  readonly inFlightBufferedBytes: number;
 }
 
 export interface EdgeApiCacheCoalescer {
@@ -48,6 +50,7 @@ export interface MemoryEdgeCache extends EdgeCacheStore {
 
 export const EDGE_CACHE_STATUS: Readonly<EdgeCacheStatusMap>;
 export const DEFAULT_MAX_CACHEABLE_BYTES: number;
+export const DEFAULT_MAX_INFLIGHT_BUFFERED_BYTES: number;
 
 export function resolveEdgeCacheStore(cacheOption: EdgeCacheInput): EdgeCacheStore | null;
 export function createMemoryEdgeCache(options?: { readonly maxEntries?: number }): MemoryEdgeCache;
