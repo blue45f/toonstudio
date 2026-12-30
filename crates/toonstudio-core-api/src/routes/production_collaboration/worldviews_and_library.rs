@@ -1,5 +1,5 @@
 #![forbid(unsafe_code)]
-//! 조직 세계관 및 공용 라이브러리(`OrgWorldviewController`, 8개 HTTP 라우트: 세계관 5 + 공용 라이브러리 3).
+//! 조직 세계관 및 공용 라이브러리(`OrgWorldviewController`, 9개 HTTP 라우트: 세계관 6 + 공용 라이브러리 3).
 
 use std::collections::BTreeMap;
 use std::sync::Mutex;
@@ -44,6 +44,12 @@ pub(crate) fn handle(
             (HttpMethod::Post, 2) if segs[1].eq_ignore_ascii_case("commands") => command_shared_library(state, ledger, req, ctx).map(Some),
             _ => Ok(None),
         };
+    }
+    if segs.len() == 3 && segs[0].eq_ignore_ascii_case("works")
+        && segs[2].eq_ignore_ascii_case("worldviews")
+        && matches!(req.method, HttpMethod::Get | HttpMethod::Head)
+    {
+        return list_worldviews_by_work(state, ledger, ctx, &require_identity(segs[1], "workId")?).map(Some);
     }
     if segs.len() >= 3 && segs[0].eq_ignore_ascii_case("organizations") && segs[2].eq_ignore_ascii_case("worldviews") {
         let org_id = require_identity(segs[1], "organizationId")?;
@@ -283,30 +289,73 @@ fn create_worldview(state: &CoreState, ledger: &Mutex<ProductionCollaborationLed
     Ok(no_store_json(201, &payload))
 }
 
+fn worldview_detail_json(
+    state: &CoreState, data: &ProductionCollaborationLedger, wv: &OrgWorldviewRecord, perm: &str, change_limit: usize,
+) -> Value {
+    let wv_id = wv.id.as_str();
+    let mut chars: Vec<&WorldviewCharacterRecord> = data.worldview_characters.get(wv_id).map(|v| v.iter().collect()).unwrap_or_default();
+    chars.sort_by(|a, b| a.created_at.cmp(&b.created_at).then_with(|| a.id.cmp(&b.id)));
+    let characters: Vec<Value> = chars.into_iter().map(|c| json!({
+        "id": c.id, "worldviewId": c.worldview_id, "name": c.name, "roleTitle": c.role_title,
+        "faction": c.faction, "description": c.description, "revision": 0, "createdBy": wv.created_by,
+        "createdAt": c.created_at, "updatedAt": c.updated_at,
+    })).collect();
+    let mut links_raw: Vec<&WorldviewWorkLinkRecord> = data.worldview_links.get(wv_id).map(|v| v.iter().collect()).unwrap_or_default();
+    links_raw.sort_by(|a, b| a.linked_at.cmp(&b.linked_at).then_with(|| a.work_id.cmp(&b.work_id)));
+    let works_guard = state.creator_studio.inner.read().ok();
+    let links: Vec<Value> = links_raw.into_iter().map(|l| {
+        let work_title = works_guard.as_ref().and_then(|g| g.works.get(&l.work_id)).map(|w| w.title.as_str()).filter(|s| !s.is_empty()).unwrap_or("작품");
+        json!({ "worldviewId": l.worldview_id, "workId": l.work_id, "workTitle": work_title, "permission": l.permission, "linkedBy": l.linked_by, "linkedAt": l.linked_at })
+    }).collect();
+    json!({
+        "worldview": worldview_json(wv), "myPermission": perm, "characters": characters,
+        "links": links, "changes": change_list_json(state, data, wv_id, None, change_limit),
+    })
+}
+
+pub(super) fn linked_worldview_rows<'a>(
+    data: &'a ProductionCollaborationLedger, actor_id: &str, work_id: &str, is_owner: bool,
+) -> Vec<(&'a OrgWorldviewRecord, &'a WorldviewWorkLinkRecord, &'static str)> {
+    let mut rows = Vec::new();
+    for wv in data.worldviews.values() {
+        let Some(link) = data.worldview_links.get(&wv.id).and_then(|links| links.iter().find(|link| link.work_id == work_id)) else { continue; };
+        let role = data.org_members.get(&format!("{}:{}", wv.organization_id, actor_id)).map(|m| m.role.as_str());
+        // Only this work's link can grant the work-owner permission.
+        if let Some(perm) = resolve_worldview_permission(role, is_owner.then_some(link.permission.as_str())) {
+            rows.push((wv, link, perm));
+        }
+    }
+    rows.sort_by(|(a, al, _), (b, bl, _)| al.linked_at.cmp(&bl.linked_at).then_with(|| a.id.cmp(&b.id)));
+    rows
+}
+
+fn list_worldviews_by_work(
+    state: &CoreState, ledger: &Mutex<ProductionCollaborationLedger>, ctx: &RequestContext, work_id: &str,
+) -> Result<HttpResponse, ApiError> {
+    let result = (|| {
+        let actor = resolve_production_actor(state, ctx, "로그인이 필요합니다.")?;
+        let payload = run_ledger(state, ledger, true, |data| {
+            let is_owner = {
+                let guard = state.creator_studio.inner.read().map_err(|_| ApiError::not_found("작품을 찾을 수 없습니다."))?;
+                let work = guard.works.get(work_id).ok_or_else(|| ApiError::not_found("작품을 찾을 수 없습니다."))?;
+                work.author_id == actor.id
+            };
+            let rows = linked_worldview_rows(data, &actor.id, work_id, is_owner);
+            if !is_owner && rows.is_empty() { return Err(ApiError::not_found("작품을 찾을 수 없습니다.")); }
+            Ok(json!({ "worldviews": rows.into_iter().map(|(wv, _, perm)| worldview_detail_json(state, data, wv, perm, 100)).collect::<Vec<_>>() }))
+        })?;
+        Ok(super::pg17::private_no_store_json(200, &payload))
+    })();
+    result.map_err(super::pg17::private_no_store_err)
+}
+
 fn worldview_detail(state: &CoreState, ledger: &Mutex<ProductionCollaborationLedger>, ctx: &RequestContext, org_id: &str, wv_id: &str) -> Result<HttpResponse, ApiError> {
     let actor = resolve_production_actor(state, ctx, "로그인이 필요합니다.")?;
     let payload = run_ledger(state, ledger, true, |data| {
         let wv = data.worldviews.get(wv_id).filter(|w| w.organization_id == org_id).ok_or_else(|| ApiError::not_found("세계관을 찾을 수 없습니다."))?;
         let org_role = data.org_members.get(&format!("{org_id}:{}", actor.id)).map(|m| m.role.as_str());
         let perm = resolve_worldview_permission(org_role, owned_work_perm(state, data, &actor.id, wv_id)).ok_or_else(|| ApiError::not_found("세계관을 찾을 수 없습니다."))?;
-        let mut chars: Vec<&WorldviewCharacterRecord> = data.worldview_characters.get(wv_id).map(|v| v.iter().collect()).unwrap_or_default();
-        chars.sort_by(|a, b| a.created_at.cmp(&b.created_at).then_with(|| a.id.cmp(&b.id)));
-        let characters: Vec<Value> = chars.into_iter().map(|c| json!({
-            "id": c.id, "worldviewId": c.worldview_id, "name": c.name, "roleTitle": c.role_title,
-            "faction": c.faction, "description": c.description, "revision": 0, "createdBy": wv.created_by,
-            "createdAt": c.created_at, "updatedAt": c.updated_at,
-        })).collect();
-        let mut links_raw: Vec<&WorldviewWorkLinkRecord> = data.worldview_links.get(wv_id).map(|v| v.iter().collect()).unwrap_or_default();
-        links_raw.sort_by(|a, b| a.linked_at.cmp(&b.linked_at).then_with(|| a.work_id.cmp(&b.work_id)));
-        let works_guard = state.creator_studio.inner.read().ok();
-        let links: Vec<Value> = links_raw.into_iter().map(|l| {
-            let work_title = works_guard.as_ref().and_then(|g| g.works.get(&l.work_id)).map(|w| w.title.as_str()).filter(|s| !s.is_empty()).unwrap_or("작품");
-            json!({ "worldviewId": l.worldview_id, "workId": l.work_id, "workTitle": work_title, "permission": l.permission, "linkedBy": l.linked_by, "linkedAt": l.linked_at })
-        }).collect();
-        Ok(json!({
-            "worldview": worldview_json(wv), "myPermission": perm, "characters": characters,
-            "links": links, "changes": change_list_json(state, data, wv_id, None, 50),
-        }))
+        Ok(worldview_detail_json(state, data, wv, perm, 50))
     })?;
     Ok(no_store_json(200, &payload))
 }
