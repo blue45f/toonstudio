@@ -320,7 +320,9 @@ export function StudioAi3dGenerationPanel({
   const listRequestRef = useRef<{
     readonly client: Studio3dGenerationHttpClient;
     readonly attempt: number;
+    readonly controller: AbortController;
     readonly promise: Promise<readonly Studio3dGenerationJob[]>;
+    attached: boolean;
   } | null>(null);
   const operationRef = useRef(0);
   const mountedRef = useRef(false);
@@ -365,13 +367,17 @@ export function StudioAi3dGenerationPanel({
     mountedRef.current = true;
     let alive = true;
     const operation = operationRef.current;
-    // StrictMode 이중 마운트에서 같은 목록 요청을 두 번 보내지 않도록 (client, attempt) 단위로 재사용한다.
-    const cached = listRequestRef.current;
-    const request = cached && cached.client === client && cached.attempt === listAttempt
-      ? cached.promise
-      : client.list();
-    listRequestRef.current = { client, attempt: listAttempt, promise: request };
-    void request.then((items) => {
+    // StrictMode의 같은 커밋 안 재연결만 한 요청을 공유한다. 다른 계정/재시도는 앞 요청을 중단한다.
+    let cached = listRequestRef.current;
+    if (!cached || cached.client !== client || cached.attempt !== listAttempt || cached.controller.signal.aborted) {
+      cached?.controller.abort();
+      const controller = new AbortController();
+      cached = { client, attempt: listAttempt, controller, promise: client.list(controller.signal), attached: false };
+      listRequestRef.current = cached;
+    }
+    const request = cached;
+    request.attached = true;
+    void request.promise.then((items) => {
       if (!alive) return;
       setHistory((current) => [...current, ...items.filter((item) => !current.some((saved) => saved.id === item.id))]);
       setListStatus("ready");
@@ -382,6 +388,13 @@ export function StudioAi3dGenerationPanel({
       alive = false;
       mountedRef.current = false;
       operationRef.current += 1;
+      request.attached = false;
+      // 개발 모드에서는 teardown 직후 같은 turn에 다시 연결된다. 실제로 닫히면 목록 읽기도 해제한다.
+      queueMicrotask(() => {
+        if (request.attached) return;
+        request.controller.abort();
+        if (listRequestRef.current === request) listRequestRef.current = null;
+      });
       abortRef.current?.abort();
       pollAbortRef.current?.abort();
     };
