@@ -3,6 +3,8 @@ import type { StudioStageLike } from "../canvas/studio-stage-handle-types";
 import type { StudioLiquifyPointerSession } from "../filter/liquify-pointer";
 import type { StudioNodeEditPointerSession } from "../vector/studio-node-edit-pointer-session";
 import type { StudioPixelBrushContact } from "./studio-cuttoon-pixel-brush-contact";
+import type { PixelSelectionSlice } from "../cuttoon-editor/slices/usePixelSelectionSlice";
+import type { RasterRetouchGestureSlice } from "../cuttoon-editor/slices/useRasterRetouchGestureSlice";
 
 export type PixelSelectionActivationKind = string;
 export type StudioHokusaiPinnedLiveStroke = any;
@@ -286,8 +288,9 @@ export type StudioCuttoonStagePointersHost = {
   runAdvancedFillAt: any;
   runAdvancedFillLassoPath: any;
   runColorRangeSample: any;
-  runMagicWandSelect: any;
-  runQuickSelectionStroke: any;
+  runMagicWandSelect: PixelSelectionSlice["runMagicWandSelect"];
+  runQuickSelectionStroke: PixelSelectionSlice["runQuickSelectionStroke"];
+  resetPixelSelectionHistoryState: RasterRetouchGestureSlice["resetPixelSelectionHistoryState"];
   quickSelectDragRef: any;
   scheduleQuickSelectionStrokeScan: any;
   finishQuickSelectionStroke: any;

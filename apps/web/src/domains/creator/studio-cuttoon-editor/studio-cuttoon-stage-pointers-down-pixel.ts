@@ -226,9 +226,16 @@ import type { PageState } from "../project/page-state";
 import type { StudioKonvaEventLike } from "../canvas/studio-stage-handle-types";
 
 import { isStudioInkInputContractV2 } from "@/shared/lib/studio-ink-input-contract";
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
 import type { PixelSelectionActivationKind, StudioCuttoonStagePointersHost } from "./studio-cuttoon-stage-pointers-types";
 import type { StudioCuttoonStagePointersApi } from "./studio-cuttoon-stage-pointers-api";
+
+function selectionTargetHint(locked: boolean) {
+  return locked
+    ? translateBilingualPair("studio.selection", "이 위치의 이미지 레이어는 편집이 잠겨 있어요. 잠금을 먼저 해제하세요.", "Unlock the image layer here before selecting.")
+    : translateBilingualPair("studio.selection", "픽셀을 고를 이미지가 이 위치에 없어요. 이미지 레이어 위에서 다시 시작하세요.", "Start on the image you want to select from.");
+}
 
 export function bindStudioCuttoonStagePointersDownPixel(
   h: StudioCuttoonStagePointersHost,
@@ -245,6 +252,7 @@ export function bindStudioCuttoonStagePointersDownPixel(
     pixelMarqueeRasterPreparationAbortRef,
     pixelSelRef,
     pixelSelectionAutoTargetRef,
+    resetPixelSelectionHistoryState,
     pixelSelectionCaptureTargetRef,
     pixelTool,
     polyLassoOperationRef,
@@ -317,24 +325,25 @@ export function bindStudioCuttoonStagePointersDownPixel(
         });
         if (local.x < 0 || local.x > 1 || local.y < 0 || local.y > 1) {
           const under = acquirePixelSelectionAutoTarget(pos);
-          const retarget = under.kind === "target" && under.id !== pixelTarget.id
+          const retarget: El | null = under.kind === "target" && under.id !== pixelTarget.id
             ? elementById.get(under.id) ?? null
             : null;
           if (retarget?.type === "image") {
             pixelTarget = retarget;
-            pixelSelectionAutoTargetRef.current = retarget.id;
-            setMarqueeIds([]);
-            setSelectedId(retarget.id);
+          } else if (pixelTool === "wand" || pixelTool === "quick-select") {
+            // 이미지 밖의 색을 읽으면 스캔이 끝 픽셀로 보정되어 엉뚱한 색을 고른다.
+            setError(selectionTargetHint(under.kind === "locked"));
+            return true;
           }
         }
       }
       if (!pixelTarget) {
         const resolution = acquirePixelSelectionAutoTarget(pos);
         if (resolution.kind === "locked") {
-          setError("이 위치의 이미지 레이어는 편집이 잠겨 있어요. 잠금을 먼저 해제하세요.");
+          setError(selectionTargetHint(true));
           return true;
         }
-        const acquired =
+        const acquired: El | null =
           resolution.kind === "target" ? elementById.get(resolution.id) ?? null : null;
         if (!acquired || acquired.type !== "image") {
           const editableRasterCount = elements.filter(
@@ -367,15 +376,18 @@ export function bindStudioCuttoonStagePointersDownPixel(
               return true;
             }
           }
-          setError("픽셀을 고를 이미지가 이 위치에 없어요. 이미지 레이어 위에서 다시 시작하세요.");
+          setError(selectionTargetHint(false));
           return true;
         }
         pixelTarget = acquired;
-        pixelSelectionAutoTargetRef.current = acquired.id;
-        setMarqueeIds([]);
-        setSelectedId(acquired.id);
       }
-      if (!pixelTarget) return true;
+      if (pixelTarget.id !== selected?.id) {
+        // 새 그림에서 시작한 첫 입력에는 이전 그림의 선택 영역을 섞지 않는다.
+        pixelSelectionAutoTargetRef.current = pixelTarget.id;
+        resetPixelSelectionHistoryState(pixelTarget.id, null);
+        setMarqueeIds([]);
+        setSelectedId(pixelTarget.id);
+      }
       const frame: SelectionFrame = {
         x: pixelTarget.x,
         y: pixelTarget.y,
@@ -384,11 +396,11 @@ export function bindStudioCuttoonStagePointersDownPixel(
         rotation: pixelTarget.rotation,
       };
       if (pixelTool === "wand") {
-        void runMagicWandSelect(pos, frame);
+        void runMagicWandSelect(pixelTarget, pos, frame);
         return true;
       }
       if (pixelTool === "quick-select") {
-        void runQuickSelectionStroke(pos, frame);
+        void runQuickSelectionStroke(pixelTarget, pos, frame);
         return true;
       }
       // 제스처 시작 결합 모드 — 기존 선택이 있을 때만 Shift=합치기/Alt=빼기/둘 다=교집합으로

@@ -182,7 +182,7 @@ export function useStagePointerBindingSlice({
   const {
     smudgeCursorRef, schedulePaintRetouchStrokePreview, clearPaintRetouchStrokePreview, dodgeBurnActive,
     dodgeBurnRadius, dodgeBurnDragRef, wetMixActive, wetMixRadius, wetMixDragRef, pixelDragRef,
-    pixelBrushContactRef, pixelSelectionAutoTargetRef, pixelSelectionCaptureTargetRef,
+    pixelBrushContactRef, pixelSelectionAutoTargetRef, pixelSelectionCaptureTargetRef, resetPixelSelectionHistoryState,
     pixelSelectionHandledNativeEndEventsRef,
     polyLassoSessionRef, polyLassoOperationRef, setPolyLassoSession, setPolyLassoHover,
     schedulePixelDragPreview
@@ -522,6 +522,7 @@ export function useStagePointerBindingSlice({
     pixelMarqueeRasterPreparationActivationRef,
     pixelSelRef,
     pixelSelectionAutoTargetRef,
+    resetPixelSelectionHistoryState,
     pixelBrushContactRef,
     pixelSelectionCaptureTargetRef,
     pixelSelectionHandledNativeEndEventsRef,

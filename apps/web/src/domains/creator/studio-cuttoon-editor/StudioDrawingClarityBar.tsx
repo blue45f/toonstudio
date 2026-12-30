@@ -1,11 +1,14 @@
 import { useStudioImageToolInspectorWake } from "../inspector/useStudioImageToolInspectorWake";
-import { X } from "lucide-react";
+import { MousePointer2, X } from "lucide-react";
 import { Suspense, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
+import { ActionIcon } from "@/shared/components/icons/ActionIcon";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useIsTablet } from "@/shared/hooks/use-media-query";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { StudioObjectLassoToggle } from "../selection/StudioObjectLassoToggle";
+import { resolveStudioFocusActiveTool } from "../studio-shell/studio-focus-quick-controls-bridge";
+import { focusToolIndicator } from "../studio-shell/studio-focus-tool-indicators";
 import { StudioToolArtwork } from "../tool-artwork/StudioToolArtwork";
 import { StudioMainMenu } from "../workspace/StudioMainMenu";
 import { projectStudioMainMenuToSevenStandardGroups } from "../studio-main-menu-group-spec";
@@ -74,6 +77,7 @@ const LazyStudioDrawingQuickErgonomicsBar = lazyRetry(
   () => import("./StudioDrawingQuickErgonomicsBar").then((module) => ({ default: module.StudioDrawingQuickErgonomicsBar })),
   "StudioDrawingQuickErgonomicsBar",
 );
+const LazySelectionOptions = lazyRetry(() => import("./StudioDrawingSelectionOptions"), "StudioDrawingSelectionOptions");
 
 const LazyStudioShareAndInviteDialog = lazyRetry(
   () => import("./StudioShareAndInviteDialog"),
@@ -306,6 +310,22 @@ function StudioDrawingClarityDesktopBar({
   // 간단히: 상시 보조 버튼(미리보기·수정이력·저장·더보기·페이지 칩)은 제목 팝오버·메뉴·검색으로. 집중: 메뉴·검색·옵션 줄까지 접는다.
   const extras = studioUiDensityAllows(s.uiDensityMode, "chrome-extras");
   const working = studioUiDensityAllows(s.uiDensityMode, "working-rows");
+  // 도구를 고른 직후에는 다음 입력에서 대상 그림을 찾는다. 그때도 지금 쥔 도구를 보인다.
+  const selection = s.tool === "select" && s.pixelTool
+    ? focusToolIndicator(resolveStudioFocusActiveTool({
+        tool: s.tool, drawMode: s.drawMode, pixelTool: s.pixelTool, pixelForceCircle: s.pixelForceCircle, pixelToolArmed: true,
+      }))
+    : null;
+  const selectionButton = selection && (
+    <button type="button" data-studio-active-selection={s.pixelTool}
+      className={working ? "studio-drawing-ergonomics-chip" : "studio-drawing-clarity-button"}
+      aria-pressed="true" aria-label={bt(`${selection[1]} 끝내기`, `Exit ${selection[2]}`)}
+      title={bt("일반 선택으로 돌아가기", "Return to object selection")}
+      onClick={() => s.activatePrimaryCanvasTool("select")}>
+      <ActionIcon icon={MousePointer2} glyph={selection[0]} size={19} />
+      <span>{bt(selection[1], selection[2])}</span><X aria-hidden size={13} />
+    </button>
+  );
   const stagesInHeader = studioUiDensityAllows(s.uiDensityMode, "workflow-stages");
   // 7메뉴 펼침은 '전체'만. 간단히는 `메뉴` 하나(같은 메뉴를 팝오버로), 집중은 메뉴 없음.
   const menusInline = working && studioUiDensityAllows(s.uiDensityMode, "header-menus-inline");
@@ -453,7 +473,7 @@ function StudioDrawingClarityDesktopBar({
         {/* 집중 화면은 옵션 줄이 접히므로, 일반 모드로 돌아가는 단추는 늘 보이는 머리줄에 둔다. */}
         {working ? null : <span id="studio-document-quick-mode-slot" className="shrink-0 empty:hidden" />}
         {/* 옵션 줄이 접힌 화면에서도 켜 둔 올가미를 끌 수 있게 한다. 줄이 펴져 있으면 CSS가 숨긴다. */}
-        {s.tool === "select" ? <StudioObjectLassoToggle whileOn className="studio-drawing-clarity-button studio-lasso-while-on" /> : null}
+        {selection ? !working && selectionButton : s.tool === "select" && <StudioObjectLassoToggle whileOn className="studio-drawing-clarity-button studio-lasso-while-on" />}
         <button type="button" data-studio-clarity-export-btn="true" className="studio-drawing-clarity-button studio-drawing-clarity-export" onClick={(event) => { onExportTrigger(event.currentTarget); s.setExportMenuOpen(true); }}
           data-tooltip={bt("내보내기", "Export")}>
           <StudioToolArtwork tool="export" /><span>{bt("내보내기", "Export")}</span>
@@ -481,13 +501,15 @@ function StudioDrawingClarityDesktopBar({
         {pageLabel}<span aria-hidden>⌄</span>
       </button> : null}
       {working ? <span id="studio-document-quick-mode-slot" className="shrink-0 empty:hidden" /> : null}
-      {working && s.tool === "select" ? <StudioObjectLassoToggle className="studio-drawing-ergonomics-chip" /> : null}
+      {working && s.tool === "select" ? selectionButton ?? <StudioObjectLassoToggle className="studio-drawing-ergonomics-chip" /> : null}
       <div className="studio-drawing-selected-tools">
         <button type="button" className="studio-drawing-ergonomics-chip" onClick={event => clarity.open("brush", event.currentTarget)}>
           <StudioToolArtwork tool="brush" /><span>{bt("브러시", "Brushes")}</span>
         </button>
       </div>
-      <div ref={clarity.setSelectionHost} className="studio-drawing-selection-slot" />
+      <div ref={selection ? null : clarity.setSelectionHost} className="studio-drawing-selection-slot">
+        {working && selection && <Suspense fallback={null}><LazySelectionOptions session={s} /></Suspense>}
+      </div>
       {working ? <Suspense fallback={null}><LazyStudioDrawingQuickErgonomicsBar session={s} onOptionActions={setOptionActions} hidePreviewToggle={extras} /></Suspense> : null}
     </div>
     {searchOrigin === documentScope && inspectorVisible ? <p role="status" className="px-3 py-1 text-xs text-fg-2">{bt("검색을 여는 중", "Opening search")}</p> : null}
