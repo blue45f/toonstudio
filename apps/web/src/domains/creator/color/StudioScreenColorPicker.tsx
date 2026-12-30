@@ -5,8 +5,10 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import type { StudioColorSession } from "./studio-color-session";
 import { pickStudioScreenColor, supportsStudioScreenColor } from "./studio-screen-color";
 
+type ColorDraft = StudioColorSession | string;
+
 interface ScreenColorProps {
-  readonly session: StudioColorSession;
+  readonly session: ColorDraft;
   readonly onPick: (color: string) => void;
 }
 
@@ -14,7 +16,7 @@ export function StudioScreenColorPicker({ session, onPick }: ScreenColorProps) {
   const bt = useBilingual("StudioScreenColorPicker");
   const request = useRef<AbortController | null>(null);
   const [feedback, setFeedback] = useState<{
-    session: StudioColorSession;
+    session: ColorDraft;
     state: "picking" | "failed";
   } | null>(null);
   const state = feedback?.session === session ? feedback.state : null;
