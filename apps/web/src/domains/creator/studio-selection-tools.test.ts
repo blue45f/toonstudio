@@ -169,22 +169,12 @@ function fakeFactory(log: string[], failAt = Infinity): SelectionCanvasFactory {
 
 /** 단위 사각형 절반(왼쪽) 선택 — 여러 테스트의 기본 픽스처. */
 function leftHalfSelection(over: Partial<PixelSelection> = {}): PixelSelection {
-  return {
-    subpaths: [
-      {
-        mode: "add",
-        points: [
-          { x: 0, y: 0 },
-          { x: 0.5, y: 0 },
-          { x: 0.5, y: 1 },
-          { x: 0, y: 1 },
-        ],
-      },
-    ],
-    featherPx: 0,
-    invert: false,
-    ...over,
-  };
+  const points = rectSelectionPolygon({ x: 0, y: 0 }, { x: 0.5, y: 1 });
+  return { ...emptyPixelSelection(), subpaths: [{ mode: "add", points }], ...over };
+}
+
+function fullSelection(inverted: boolean) {
+  return inverted ? selectAllPixels() : addSelectionSubpath(null, "add", rectSelectionPolygon({ x: 0, y: 0 }, { x: 1, y: 1 }));
 }
 
 // ---------------------------------------------------------------------------
@@ -449,9 +439,9 @@ describe("selectAllPixels / expandContractSelection", () => {
   it("전체 선택 — 빈 서브패스 + 반전, 페더 유지", () => {
     const base = setSelectionFeather(leftHalfSelection(), 8);
     const all = selectAllPixels(base);
-    expect(all.subpaths).toHaveLength(0);
-    expect(all.invert).toBe(true);
-    expect(all.featherPx).toBe(8);
+    expect(all).toEqual({ subpaths: [], invert: true, featherPx: 8 });
+    expect(expandContractSelection(all, 0.05)).toBe(all);
+    expect(expandContractSelection(addBrushSubpath(all, "add", [{ x: 0.5, y: 0.5 }], 0.1), -0.1)).toEqual(expandContractSelection(all, -0.1));
     expect(isSelectionUsable(all)).toBe(true);
     expect(pointInSelection(all, { x: 0.9, y: 0.9 })).toBe(true);
     expect(selectAllPixels(null).invert).toBe(true);
@@ -466,9 +456,147 @@ describe("selectAllPixels / expandContractSelection", () => {
     );
   });
 
+  it("반전 선택을 넓히면 제외한 사각형은 좁아지고 다시 더한 브러시 획은 넓어진다", () => {
+    const points = rectSelectionPolygon({ x: 0.2, y: 0.2 }, { x: 0.8, y: 0.8 });
+    const hole = toggleSelectionInvert({ invert: false, featherPx: 5, subpaths: [{ mode: "add", points }] });
+    const source = addBrushSubpath(hole, "add", [{ x: 0.35, y: 0.5 }], 0.08);
+    const selectedX = (sel: PixelSelection | null) =>
+      [0.1, 0.18, 0.21, 0.35, 0.41, 0.45, 0.5].filter((x) => pointInSelection(sel, { x, y: 0.5 }));
+    const expanded = expandContractSelection(source, 0.05);
+    const contracted = expandContractSelection(source, -0.05);
+    expect(selectedX(expanded)).toEqual([0.1, 0.18, 0.21, 0.35, 0.41, 0.45]);
+    expect(selectedX(contracted)).toEqual([0.1, 0.35]);
+    expect(selectedX(source)).toEqual([0.1, 0.18, 0.35, 0.41]);
+    expect(buildSelectionMaskPlan(contracted, 100, 100)).toMatchObject({
+      invert: true, featherPx: 5, steps: [{ op: "fill" }, { op: "erase" }, ...Array.from({ length: 4 }, () => ({ op: "fill" }))],
+    });
+  });
+
+  it("반전 선택 축소는 중앙 구멍과 이미지 네 가장자리를 모두 제외한다", () => {
+    const hole = toggleSelectionInvert(addSelectionSubpath(null, "add",
+      rectSelectionPolygon({ x: 0.35, y: 0.35 }, { x: 0.65, y: 0.65 }))!);
+    const source = addBrushSubpath(hole, "add", [{ x: 0.02, y: 0.5 }], 0.15);
+    const contracted = expandContractSelection(source, -0.1);
+    expect(pointInSelection(contracted, { x: 0.5, y: 0.5 })).toBe(false);
+    for (const point of [{ x: 0.01, y: 0.5 }, { x: 0.99, y: 0.5 }, { x: 0.5, y: 0.01 }, { x: 0.5, y: 0.99 }]) {
+      expect(pointInSelection(source, point)).toBe(true);
+      expect(pointInSelection(contracted, point)).toBe(false);
+    }
+    expect(pointInSelection(contracted, { x: 0.18, y: 0.5 })).toBe(true);
+    expect(pointInSelection(contracted, { x: 0.5, y: 0.18 })).toBe(true);
+    expect(buildSelectionMaskPlan(contracted, 100, 100)?.steps.slice(-4)).toMatchObject(
+      Array.from({ length: 4 }, () => ({ op: "fill" })),
+    );
+  });
+
+  it("반전 경계의 반복 축소와 재확장은 네 가장자리를 정확하게 이동한다", () => {
+    const hole = toggleSelectionInvert(addSelectionSubpath(null, "add",
+      rectSelectionPolygon({ x: 0.35, y: 0.35 }, { x: 0.65, y: 0.65 }))!);
+    const contracted = expandContractSelection(hole, -0.1);
+    const twice = expandContractSelection(contracted, -0.1);
+    const restored = expandContractSelection(contracted, 0.1);
+    for (const point of [{ x: 0.05, y: 0.5 }, { x: 0.95, y: 0.5 }, { x: 0.5, y: 0.05 }, { x: 0.5, y: 0.95 }]) {
+      expect(pointInSelection(contracted, point)).toBe(false);
+      expect(pointInSelection(restored, point)).toBe(true);
+    }
+    for (const point of [{ x: 0.15, y: 0.5 }, { x: 0.85, y: 0.5 }, { x: 0.5, y: 0.15 }, { x: 0.5, y: 0.85 }]) {
+      expect(pointInSelection(contracted, point)).toBe(true);
+      expect(pointInSelection(twice, point)).toBe(false);
+    }
+    expect(twice?.subpaths).toHaveLength(5);
+    expect(restored?.subpaths).toHaveLength(1);
+    expect(pointInSelection(restored, { x: 0.5, y: 0.5 })).toBe(false);
+  });
+
+  it.each(["x", "y", "rotate"] as const)("반전 경계를 %s 변환한 뒤 재확장해도 네 가장자리가 복원된다", (transform) => {
+    const hole = toggleSelectionInvert(addSelectionSubpath(null, "add",
+      rectSelectionPolygon({ x: 0.35, y: 0.35 }, { x: 0.65, y: 0.65 }))!);
+    const contracted = expandContractSelection(hole, -0.1);
+    const transformed = transform === "rotate" ? rotateSelection(contracted, 90) : flipSelection(contracted, transform);
+    const restored = expandContractSelection(transformed, 0.1);
+    const twice = expandContractSelection(transformed, -0.1);
+    for (const point of [{ x: 0.05, y: 0.5 }, { x: 0.95, y: 0.5 }, { x: 0.5, y: 0.05 }, { x: 0.5, y: 0.95 }]) {
+      expect(pointInSelection(transformed, point)).toBe(false);
+      expect(pointInSelection(restored, point)).toBe(true);
+    }
+    for (const point of [{ x: 0.15, y: 0.5 }, { x: 0.85, y: 0.5 }, { x: 0.5, y: 0.15 }, { x: 0.5, y: 0.85 }]) {
+      expect(pointInSelection(transformed, point)).toBe(true);
+      expect(pointInSelection(twice, point)).toBe(false);
+    }
+    expect(restored?.subpaths).toHaveLength(1);
+    expect(twice?.subpaths).toHaveLength(5);
+    expect(pointInSelection(restored, { x: 0.5, y: 0.5 })).toBe(false);
+  });
+
+  it("크기를 줄인 반전 경계도 화면 거리만큼 재확장하면 띠가 사라진다", () => {
+    const hole = toggleSelectionInvert(addSelectionSubpath(null, "add",
+      rectSelectionPolygon({ x: 0.35, y: 0.35 }, { x: 0.65, y: 0.65 }))!);
+    const contracted = expandContractSelection(hole, -0.1);
+    const scaled = scaleSelection(contracted, 0.5);
+    const point = { x: 0.5, y: 0.28 };
+    expect(pointInSelection(scaled, point)).toBe(false);
+    expect(pointInSelection(expandContractSelection(scaled, 0.1), point)).toBe(true);
+    expect(expandContractSelection(scaled, 0.1)?.subpaths).toHaveLength(1);
+    expect(pointInSelection(expandContractSelection(scaled, -0.05), { x: 0.01, y: 0.5 })).toBe(false);
+  });
+
+  it("이동하거나 직각이 아닌 회전을 한 경계도 같은 거리로 재확장한다", () => {
+    const hole = toggleSelectionInvert(addSelectionSubpath(null, "add",
+      rectSelectionPolygon({ x: 0.35, y: 0.35 }, { x: 0.65, y: 0.65 }))!);
+    const contracted = expandContractSelection(hole, -0.1);
+    const moved = translateSelection(contracted, 0.05, 0);
+    const rotated = rotateSelection(contracted, 15);
+    const movedPoint = { x: 0.10, y: 0.5 };
+    const angle = Math.PI / 12;
+    const rotatedPoint = { x: 0.5 - 0.45 * Math.cos(angle), y: 0.5 - 0.45 * Math.sin(angle) };
+    expect(pointInSelection(moved, movedPoint)).toBe(false);
+    expect(pointInSelection(rotated, rotatedPoint)).toBe(false);
+    expect(pointInSelection(expandContractSelection(moved, 0.1), movedPoint)).toBe(true);
+    expect(pointInSelection(expandContractSelection(rotated, 0.1), rotatedPoint)).toBe(true);
+  });
+
+  it("이미지 안으로 옮긴 양의 경계 띠를 확대하면 바깥쪽도 선택된다", () => {
+    const hole = toggleSelectionInvert(addSelectionSubpath(null, "add",
+      rectSelectionPolygon({ x: 0.35, y: 0.35 }, { x: 0.65, y: 0.65 }))!);
+    const contracted = expandContractSelection(hole, -0.1);
+    if (!contracted) throw new Error("경계 축소 실패");
+    const scaled = scaleSelection(toggleSelectionInvert(contracted), 0.5);
+    const point = { x: 0.248, y: 0.5 };
+    expect(pointInSelection(scaled, point)).toBe(false);
+    expect(pointInSelection(expandContractSelection(scaled, 0.05), point)).toBe(true);
+  });
+
+  it("마지막 작성 영역 제거는 생성된 네 경계 띠 대신 원래 작성 경로를 제거한다", () => {
+    const hole = toggleSelectionInvert(addSelectionSubpath(null, "add",
+      rectSelectionPolygon({ x: 0.35, y: 0.35 }, { x: 0.65, y: 0.65 }))!);
+    const contracted = expandContractSelection(hole, -0.1);
+    if (!contracted) throw new Error("경계 축소 실패");
+    const removed = removeLastSubpath(contracted);
+    expect(removed?.subpaths).toHaveLength(4);
+    expect(pointInSelection(removed, { x: 0.5, y: 0.5 })).toBe(true);
+    for (const point of [{ x: 0.05, y: 0.5 }, { x: 0.95, y: 0.5 }, { x: 0.5, y: 0.05 }, { x: 0.5, y: 0.95 }])
+      expect(pointInSelection(removed, point)).toBe(false);
+    if (!removed) throw new Error("경계 제거 실패");
+    expect(removeLastSubpath(removed)).toBe(removed);
+    expect(pointInSelection(expandContractSelection(removed, 0.1), { x: 0.5, y: 0.95 })).toBe(true);
+  });
+
+  it("경계 축소 뒤 덮어쓴 경로도 다음 축소에서 이미지 가장자리를 제외한다", () => {
+    const hole = toggleSelectionInvert(addSelectionSubpath(null, "add",
+      rectSelectionPolygon({ x: 0.35, y: 0.35 }, { x: 0.65, y: 0.65 }))!);
+    const contracted = expandContractSelection(hole, -0.1);
+    const edited = addBrushSubpath(contracted, "add", [{ x: 0.02, y: 0.5 }], 0.15);
+    expect(pointInSelection(edited, { x: 0.03, y: 0.5 })).toBe(true);
+    const twice = expandContractSelection(edited, -0.05);
+    expect(pointInSelection(twice, { x: 0.03, y: 0.5 })).toBe(false);
+    expect(pointInSelection(twice, { x: 0.1, y: 0.5 })).toBe(true);
+    expect(pointInSelection(twice, { x: 0.19, y: 0.5 })).toBe(true);
+  });
+
   it("축소 — 너무 작아지면 null, 전체 선택 축소는 안쪽 박스로", () => {
     const tiny = addSelectionSubpath(null, "add", rectSelectionPolygon({ x: 0.48, y: 0.48 }, { x: 0.52, y: 0.52 }))!;
     expect(expandContractSelection(tiny, -0.4)).toBeNull();
+    expect(expandContractSelection(toggleSelectionInvert(tiny), 0.4)).toEqual(selectAllPixels());
     const all = selectAllPixels();
     const inset = expandContractSelection(all, -0.1);
     expect(inset).not.toBeNull();
@@ -637,9 +765,10 @@ describe("setSelectionFeather / toggleSelectionInvert / isSelectionUsable", () =
 });
 
 describe("pointInSelection — 래스터와 같은 순차 덮어쓰기 의미론", () => {
-  it("합치기 → 빼기 → 다시 합치기 순서가 그대로 반영된다", () => {
-    let sel = addSelectionSubpath(null, "add", rectSelectionPolygon({ x: 0, y: 0 }, { x: 1, y: 1 }));
-    sel = addSelectionSubpath(sel, "subtract", rectSelectionPolygon({ x: 0.4, y: 0.4 }, { x: 0.6, y: 0.6 }));
+  it.each([false, true])("사각형을 뺀 뒤 다시 더한다 (반전 %s)", (inverted) => {
+    const hole = rectSelectionPolygon({ x: 0.4, y: 0.4 }, { x: 0.6, y: 0.6 });
+    let sel = addSelectionSubpath(fullSelection(inverted), "subtract", hole);
+    expect(pointInSelection(expandContractSelection(sel, 0.05), { x: 0.42, y: 0.5 })).toBe(true);
     expect(pointInSelection(sel, { x: 0.5, y: 0.5 })).toBe(false); // 뺀 구멍
     expect(pointInSelection(sel, { x: 0.1, y: 0.1 })).toBe(true);
     sel = addSelectionSubpath(sel, "add", rectSelectionPolygon({ x: 0.45, y: 0.45 }, { x: 0.55, y: 0.55 }));
@@ -697,18 +826,10 @@ describe("브러시 서브패스 — addBrushSubpath / pointOnBrushSubpath", () 
     expect(pointOnBrushSubpath({ x: 0.5, y: 0.5 }, { ...dot, radius: 0 })).toBe(false);
   });
 
-  it("pointInSelection — 브러시도 '마지막 덮는 서브패스' 의미론에 참여한다", () => {
-    // 전체 폴리곤 add → 가운데 가로 획 brush subtract → 획 위 다시 brush add.
-    let sel = addSelectionSubpath(null, "add", rectSelectionPolygon({ x: 0, y: 0 }, { x: 1, y: 1 }));
-    sel = addBrushSubpath(
-      sel,
-      "subtract",
-      [
-        { x: 0.1, y: 0.5 },
-        { x: 0.9, y: 0.5 },
-      ],
-      0.05
-    );
+  it.each([false, true])("브러시로 가로 획을 뺀 뒤 가운데를 다시 더한다 (반전 %s)", (inverted) => {
+    const stroke = [{ x: 0.1, y: 0.5 }, { x: 0.9, y: 0.5 }];
+    let sel = addBrushSubpath(fullSelection(inverted), "subtract", stroke, 0.05);
+    expect(pointInSelection(expandContractSelection(sel, 0.06), { x: 0.5, y: 0.5 })).toBe(true);
     expect(pointInSelection(sel, { x: 0.5, y: 0.5 })).toBe(false); // 긁어낸 띠
     expect(pointInSelection(sel, { x: 0.5, y: 0.1 })).toBe(true);
     sel = addBrushSubpath(sel, "add", [{ x: 0.5, y: 0.5 }], 0.02);

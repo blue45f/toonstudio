@@ -26,6 +26,8 @@
  * 모두 결정적(랜덤·Date 없음) — 마칭앤츠도 경과시간을 인자로 받는다.
  */
 
+import { lastDrawnSelectionPathIndex, readSelectionEdgeFrame, resizeSelectionEdgeFrame, resizeSelectionPolygon, selectionEdgeStrips } from "./studio-selection-resize";
+
 // ---------------------------------------------------------------------------
 // 타입·상수
 // ---------------------------------------------------------------------------
@@ -457,6 +459,12 @@ export function emptyPixelSelection(): PixelSelection {
   return { subpaths: [], featherPx: 0, invert: false };
 }
 
+/** 마스크는 마지막에 반전한다. 화면의 작업과 저장한 경로 사이를 오갈 때 추가와 빼기를 맞바꾼다. */
+function selectionPathMode(mode: SelectionCombineMode, inverted: boolean): SelectionCombineMode {
+  if (!inverted || mode === "intersect") return mode;
+  return mode === "add" ? "subtract" : "add";
+}
+
 /**
  * 서브패스 추가(합치기/빼기/교집합 결합) — 점 위생 처리 후 면적이 무의미하면 기존 선택을 그대로 반환.
  * sel 이 null 이면 빈 선택에서 시작한다.
@@ -473,7 +481,7 @@ export function addSelectionSubpath(
     return intersectSelectionWithPolygon(sel, clean);
   }
   const base = sel ?? emptyPixelSelection();
-  return { ...base, subpaths: [...base.subpaths, { mode, points: clean }] };
+  return { ...base, subpaths: [...base.subpaths, { mode: selectionPathMode(mode, base.invert), points: clean }] };
 }
 
 /**
@@ -543,57 +551,42 @@ export function expandContractSelection(
   sel: PixelSelection | null,
   amountNorm: number
 ): PixelSelection | null {
-  if (!isSelectionUsable(sel)) return null;
+  if (!sel || !isSelectionUsable(sel)) return null;
   const amount = clampNum(amountNorm, -0.5, 0.5, 0);
   if (amount === 0) return sel;
-  if (sel!.invert && amount > 0) return sel; // 이미 전체 선택이면 확장 의미 없음
-  if (sel!.invert && amount < 0) {
-    // 전체 선택 축소 ≈ 가장자리 inset 박스 선택(반전 해제 + 안쪽 사각형)
-    const inset = Math.min(0.45, Math.abs(amount));
-    return {
-      featherPx: sel!.featherPx,
-      invert: false,
-      subpaths: [
-        {
-          mode: "add",
-          points: rectSelectionPolygon({ x: inset, y: inset }, { x: 1 - inset, y: 1 - inset }),
-        },
-      ],
-    };
+  if (sel.invert && !sel.subpaths.some((sp) => sp.mode === "add")) {
+    if (amount > 0) return sel;
+    const inset = Math.min(0.45, -amount);
+    const points = rectSelectionPolygon({ x: inset, y: inset }, { x: 1 - inset, y: 1 - inset });
+    return { ...sel, invert: false, subpaths: [{ mode: "add", points }] };
   }
   const nextSubs: SelectionSubpath[] = [];
-  for (const sp of sel!.subpaths) {
-    if (sp.kind === "brush") {
-      const radius = clampNum(sp.radius + amount, 0, MAX_BRUSH_RADIUS_NORM);
-      // 축소로 반경이 사실상 0 이 되면 그 획은 제거한다.
-      if (radius < 0.001) continue;
-      nextSubs.push({ ...sp, radius });
+  let trailingEdges = false;
+  for (let i = 0; i < sel.subpaths.length; i++) {
+    const sp = sel.subpaths[i];
+    if (!sp) continue;
+    const frame = readSelectionEdgeFrame(sel.subpaths, i);
+    if (frame) {
+      nextSubs.push(...resizeSelectionEdgeFrame(frame, sel.invert ? -amount : amount));
+      i += 3;
+      trailingEdges = frame.imageAligned && i === sel.subpaths.length - 1;
       continue;
     }
-    const cx = sp.points.reduce((s, p) => s + p.x, 0) / sp.points.length;
-    const cy = sp.points.reduce((s, p) => s + p.y, 0) / sp.points.length;
-    // 축소 시 꼭짓점이 중심을 지나 뒤집히면(newLen≤0) 영역이 커지거나 뒤집히므로 서브패스를 폐기한다.
-    let collapsed = false;
-    const scaled: SelPoint[] = [];
-    for (const p of sp.points) {
-      const dx = p.x - cx;
-      const dy = p.y - cy;
-      const len = Math.hypot(dx, dy) || 1e-6;
-      const newLen = len + amount;
-      if (newLen <= 1e-6) {
-        collapsed = true;
-        break;
-      }
-      const scale = newLen / len;
-      scaled.push(sanitizePoint({ x: cx + dx * scale, y: cy + dy * scale }, SEL_POINT_MIN, SEL_POINT_MAX));
+    const delta = selectionPathMode(sp.mode, sel.invert) === "add" ? amount : -amount;
+    if (sp.kind === "brush") {
+      const radius = clampNum(sp.radius + delta, 0, MAX_BRUSH_RADIUS_NORM);
+      if (radius >= 0.001) nextSubs.push({ ...sp, radius });
+      continue;
     }
-    if (collapsed) continue;
-    if (scaled.length >= 3 && polygonAreaNorm(scaled) >= MIN_SELECTION_SUBPATH_AREA) {
+    const scaled = resizeSelectionPolygon(sp.points, delta, (p) => sanitizePoint(p, SEL_POINT_MIN, SEL_POINT_MAX));
+    if (scaled && scaled.length >= 3 && polygonAreaNorm(scaled) >= MIN_SELECTION_SUBPATH_AREA) {
       nextSubs.push({ mode: sp.mode, points: scaled });
     }
   }
-  if (nextSubs.length === 0 && !sel!.invert) return null;
-  return { ...sel!, subpaths: nextSubs };
+  // 뒤에 새로 더한 경로가 있으면 마지막에 경계를 다시 적용한다.
+  if (sel.invert && amount < 0 && !trailingEdges) nextSubs.push(...selectionEdgeStrips(Math.min(0.45, -amount)));
+  const next = { ...sel, subpaths: nextSubs };
+  return isSelectionUsable(next) ? next : null;
 }
 
 /** 선택 마퀴 회전 각도 슬라이더 범위(도). */
@@ -948,13 +941,15 @@ export function addBrushSubpath(
     return intersectSelectionWithPolygon(sel, hull);
   }
   const base = sel ?? emptyPixelSelection();
-  return { ...base, subpaths: [...base.subpaths, { mode, kind: "brush", points: clean, radius }] };
+  const stroke: SelectionBrushSubpath = { mode: selectionPathMode(mode, base.invert), kind: "brush", points: clean, radius };
+  return { ...base, subpaths: [...base.subpaths, stroke] };
 }
 
 /** 마지막 서브패스 한 단계 되돌리기 — 남는 게 없고 반전도 없으면 null(선택 해제). */
 export function removeLastSubpath(sel: PixelSelection): PixelSelection | null {
-  if (sel.subpaths.length === 0) return sel.invert ? sel : null;
-  const subpaths = sel.subpaths.slice(0, -1);
+  const index = lastDrawnSelectionPathIndex(sel.subpaths);
+  if (index < 0) return sel.invert || sel.subpaths.length > 0 ? sel : null;
+  const subpaths = sel.subpaths.filter((_, i) => i !== index);
   if (subpaths.length === 0 && !sel.invert) return null;
   return { ...sel, subpaths };
 }
