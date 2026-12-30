@@ -227,6 +227,27 @@ describe("원고 인물과 장면을 함께 복구하는 미적용 초안", () =
       .toEqual(moved[0]?.stageTransform);
   });
 
+  it("머리와 소품만 바꾼 장면 초안은 다시 읽은 궤도 좌표 대신 저장했던 카메라를 유지한다", () => {
+    const { host, scopeKey, draft } = prepareModelDraft();
+    const camera = draft.document.camera;
+    const [x, y, z] = camera.position;
+    const persist = (observed: typeof camera) => {
+      const result = persistStudioBg3dUnappliedDraftFromHost({
+        ...host, sceneBaseDocument: { ...host.sceneBaseDocument, camera },
+        viewportApiRef: { current: { readView: () => observed } },
+      });
+      expect(result).toBe("saved");
+      return readStudioBg3dUnappliedDraft(scopeKey)?.document.camera;
+    };
+    for (const drift of [1.2878587085651816e-14, -1e-11, 1e-10]) {
+      expect(persist({ ...camera, position: [x, y, z + drift] })).toEqual(camera);
+    }
+    const moved = { ...camera, position: [x, y, z + 1e-7] as const };
+    expect(persist(moved)).toEqual(moved);
+    const lens = { ...camera, fovDegrees: camera.fovDegrees + 1e-10 };
+    expect(persist(lens)).toEqual(lens);
+  });
+
   it("첫 전신 구도는 빈 원고 초안을 만들지 않지만 같은 렌즈를 직접 고르거나 미세하게 조절하면 보존한다", () => {
     const { host, session, scopeKey } = castDraft();
     const camera = { ...host.sceneBaseDocument.camera, fovDegrees: 40 };

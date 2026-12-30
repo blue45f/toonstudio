@@ -309,6 +309,21 @@ describe("캐릭터 작업실의 부위 임시 확대", () => {
     expect(inspect).toHaveBeenCalledOnce();
   });
 
+  it("손끝 보기의 노출이 바뀌어도 확대와 복귀는 같은 첫 버튼에 남는다", () => {
+    setup("hand-pose");
+    const toggle = button("손 잠깐 확대");
+    const row = toggle.closest("[data-character-shaper-camera-pill-bar]");
+    expect(row?.firstElementChild).toBe(toggle);
+    fireEvent.click(toggle);
+    expect(button("원래 구도로 돌아가기")).toBe(toggle);
+    expect(row?.firstElementChild).toBe(toggle);
+    expect(row?.querySelector("[data-character-grip-angle]")).toBeTruthy();
+    fireEvent.click(toggle);
+    expect(button("손 잠깐 확대")).toBe(toggle);
+    expect(row?.firstElementChild).toBe(toggle);
+    expect(row?.querySelector("[data-character-grip-angle]")).toBeNull();
+  });
+
   it("일반 작업실의 손 포즈 진입은 편집 손만 한 번 비추고 양손과 수동 복귀를 존중한다", () => {
     const { inspect, restore, refresh, h } = setup("pose");
     refresh("pose", { handSide: "right" });

@@ -1,6 +1,7 @@
 import { createPortal, getRootState } from "@react-three/fiber";
 import { Fragment, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { applyStudioRuntimeTextureSampling } from "../bg3d/studio-bg3d-runtime-asset-quality";
 
 import {
   createStudioVrmAuthoredHairGeometry,
@@ -24,6 +25,7 @@ import {
 } from "./studio-vrm-avatar-forge-hair-object";
 import { isStudioVrmCustomPart } from "./studio-vrm-authored-attachment";
 import { classifyMeshName } from "./studio-vrm-costume";
+import { studioVrmCostumeBaseVisibility } from "./studio-vrm-costume-runtime";
 import {
   createStudioVrmFeatheredDiscAlphaTexture,
   createStudioVrmHairPreviewMaterials,
@@ -443,7 +445,7 @@ export function StudioVrmAvatarForge({
     ? null : JSON.stringify(studioVrmHairMaterialInputs(stableHair)), [stableHair]);
   // 교체한 원래 머리도 최초 장착 때와 같은 가시성으로 읽어 첫 염색 때 명암이 바뀌지 않게 한다.
   const profile = useMemo(() => fit && profileKey !== null
-    ? sampleStudioVrmBodyMtoonProfile(vrm, mesh => HAIR_VISIBILITY_LEASES.get(mesh)?.visible ?? mesh.visible)
+    ? sampleStudioVrmBodyMtoonProfile(vrm, mesh => HAIR_VISIBILITY_LEASES.get(mesh)?.visible ?? studioVrmCostumeBaseVisibility(mesh))
     : null, [fit, profileKey, vrm]);
   const stableProfile = useStudioVrmStableSnapshot(profile, JSON.stringify(profile));
   const hairMaterials = useMemo(() => stableProfile ? createStudioVrmHairPreviewMaterials(vrm, stableProfile) : null,
@@ -454,6 +456,7 @@ export function StudioVrmAvatarForge({
     void shapeKey;
     return fit ? createHairSurface(fit) : null;
   }, [fit, shapeKey]);
+  const portal = useRef<THREE.Group>(null);
   const hairObject = hairSurface?.hairObject ?? null;
   const faceObject = useMemo(() => {
     if (!fit || !faceDecoration.faceAccents?.some(accent => accent.enabled && accent.intensity > 0)) return null;
@@ -467,7 +470,12 @@ export function StudioVrmAvatarForge({
   useLayoutEffect(() => () => hairSurface?.release(), [hairSurface]);
   useLayoutEffect(() => () => hairMaterials?.dispose(), [hairMaterials]);
   useLayoutEffect(() => {
-    if (hairMaterials) hairSurface?.update(stableHair, hairParts, hairMaterials.update(stableHair));
+    if (!hairMaterials || !hairSurface) return;
+    const bundle = hairMaterials.update(stableHair);
+    // 소품을 장착할 때만 전체 모델의 필터가 바뀌면 같은 머리를 재촬영해도 빛 반사가 달라진다.
+    const view = portal.current && getRootState(portal.current);
+    if (view) applyStudioRuntimeTextureSampling(bundle.ownedTextures, view.gl);
+    hairSurface.update(stableHair, hairParts, bundle);
   }, [hairSurface, stableHair, hairParts, hairMaterials]);
   useLayoutEffect(() => fitStudioVrmTiara(vrm.scene, hairSurface?.geometry), [vrm, hairSurface]);
   useLayoutEffect(() => {
@@ -518,7 +526,6 @@ export function StudioVrmAvatarForge({
   }), [vrm, normalizedHead, hairObject, faceObject, safeState, faceController, rigRevision]);
 
   // 패널만 바뀌었을 때 같은 포털에 새 userData를 주면 R3F가 화면 전체를 다시 그린다.
-  const portal = useRef<THREE.Group>(null);
   const portalData = useMemo(() => ({
     [AVATAR_FORGE_MARKER]: true,
     [AVATAR_FORGE_HEAD_FIT]: fit,

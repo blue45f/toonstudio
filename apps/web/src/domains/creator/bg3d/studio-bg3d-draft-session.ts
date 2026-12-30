@@ -1,5 +1,5 @@
 import type { BgViewportApi } from "./studio-bg3d-camera-application";
-import { isStillStudioBg3dNavigationView } from "./studio-bg3d-camera-navigation-history";
+import { isStillStudioBg3dNavigationView, studioBg3dCameraForSave } from "./studio-bg3d-camera-navigation-history";
 import {
   DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT,
   normalizeStudioBg3dSceneDocument,
@@ -297,7 +297,7 @@ export function persistStudioBg3dUnappliedDraftFromHost(
     || (previous?.cast && !restoreCast(scope, previous.cast))) return "blocked";
   if (host.attachmentByStorageModelIdRef && hasTemporaryStudioModels(customModels, host.attachmentByStorageModelIdRef.current)) return "blocked";
   const lineArtPreview = Boolean(host.lineArtPreview);
-  const currentView = host.viewportApiRef?.current?.readView() ?? host.sceneBaseDocument.camera;
+  const currentView = studioBg3dCameraForSave(host.sceneBaseDocument.camera, host.viewportApiRef?.current?.readView());
   const opening = host.readOpeningCamera?.();
   // 대화 컷은 화면이나 배우를 움직이지 않고도 저장되므로 빈 배경으로 간주하면 안 된다.
   const hasFraming = Boolean(host.sceneBaseDocument.shots?.length) || (

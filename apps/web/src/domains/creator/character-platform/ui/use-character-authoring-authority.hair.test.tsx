@@ -51,13 +51,51 @@ function fixture() {
 
 afterEach(cleanup);
 
-describe("연결 컷의 머리만 갱신", () => {
+describe("연결 컷의 부위별 갱신", () => {
+  it("옷만 입혔다가 머리로 범위를 바꾸면 같은 컷의 원래 옷을 복원하고 원본은 쓰지 않는다", async () => {
+    const { repository, scene, saved, projection, cut } = fixture();
+    await repository.save(saved);
+    const save = vi.spyOn(repository, "save");
+    const prepareOutfit = vi.fn((_: CharacterDocumentV3, source: CharacterDocumentV3) => source);
+    const { result, rerender } = renderHook((outfit: boolean) => useCharacterAuthoringAuthority(
+      projection, "cut", { repository, placementScene: scene,
+        capturePart: outfit ? { part: "outfit", prepareOutfit } : { part: "hair" } },
+    ), { initialProps: true });
+    await waitFor(() => expect(result.current.hydrated).toBe(true));
+    const dressed = result.current.snapshot.document;
+    expect(prepareOutfit).toHaveBeenCalledOnce();
+    expect(dressed.recipe.slots).toEqual({ ...cut.recipe.slots, top: saved.recipe.slots.top });
+    expect(dressed.recipe.accessories).toEqual(cut.recipe.accessories);
+    expect(dressed.groom).toEqual(cut.groom);
+    expect(dressed.look.colors).toMatchObject({ top: "#229988", iris: "#524633" });
+    expect(dressed.surfaceInk).toEqual(cut.surfaceInk);
+    expect(dressed.expression.weights).toEqual(scene.expressions);
+    expect(await result.current.saveNow()).toBe(false);
+    rerender(false);
+    await waitFor(() => expect(result.current.snapshot.document.recipe.slots.hair).toEqual(saved.recipe.slots.hair));
+    expect(result.current.snapshot.document.recipe.slots.top).toEqual(cut.recipe.slots.top);
+    expect(prepareOutfit).toHaveBeenCalledOnce();
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("현재 모델과 겹쳐 입은 옷을 대조할 수 없으면 원본 외형으로 대체하지 않는다", async () => {
+    const { repository, scene, saved, projection } = fixture();
+    await repository.save(saved);
+    const { result } = renderHook(() => useCharacterAuthoringAuthority(
+      projection, "cut", { repository, placementScene: scene,
+        capturePart: { part: "outfit", prepareOutfit: () => { throw new Error("의상 구성이 달라요."); } } },
+    ));
+    await waitFor(() => expect(result.current.persistenceStatus).toBe("error"));
+    expect(result.current.hydrated).toBe(false);
+    expect(await result.current.saveNow()).toBe(false);
+  });
+
   it("원본의 커트·색·가닥 재질만 입히고 컷의 옷·장식·펜선·홍채·연기를 보존하며 원본에 저장하지 않는다", async () => {
     const { repository, scene, saved, projection, cut } = fixture();
     await repository.save(saved);
     const save = vi.spyOn(repository, "save");
     const { result, rerender } = renderHook((fingerprint: string) => useCharacterAuthoringAuthority(
-      projection, fingerprint, { repository, placementScene: scene, captureHairOnly: true },
+      projection, fingerprint, { repository, placementScene: scene, capturePart: { part: "hair" } },
     ), { initialProps: "cut" });
     await waitFor(() => expect(result.current.hydrated).toBe(true));
     const actual = result.current.snapshot.document;
@@ -82,7 +120,7 @@ describe("연결 컷의 머리만 갱신", () => {
     const { repository, scene, saved, projection } = fixture();
     await repository.save(saved);
     const { result, rerender } = renderHook((placementScene: typeof scene) => useCharacterAuthoringAuthority(
-      projection, "cut", { repository, placementScene, captureHairOnly: true },
+      projection, "cut", { repository, placementScene, capturePart: { part: "hair" } },
     ), { initialProps: scene });
     await waitFor(() => expect(result.current.hydrated).toBe(true));
     const first = result.current.authority;
@@ -103,7 +141,7 @@ describe("연결 컷의 머리만 갱신", () => {
         documentId, { outline: null, originalHair: null }, ko => ko)
       : reason === "다른 캐릭터" ? { ...scene, characterDocumentId: "character:other" } : scene;
     const { result } = renderHook(() => useCharacterAuthoringAuthority(
-      projection, "cut", { repository, placementScene, captureHairOnly: true },
+      projection, "cut", { repository, placementScene, capturePart: { part: "hair" } },
     ));
     await waitFor(() => expect(result.current.persistenceStatus).toBe("error"));
     expect(result.current.hydrated).toBe(false);

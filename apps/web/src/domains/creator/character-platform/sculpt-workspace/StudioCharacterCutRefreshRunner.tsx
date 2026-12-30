@@ -139,8 +139,11 @@ export default function StudioCharacterCutRefreshRunner({ request, session, onCl
         }
         const { result } = captured;
         const checked = resolveStudioCharacterCutCapture(target, result);
-        if (!checked && target.scope === "hair") {
-          failures.push({ elementId: target.elementId, reason: t(
+        if (!checked && target.scope !== "appearance") {
+          failures.push({ elementId: target.elementId, reason: target.scope === "outfit" ? t(
+            "의상과 신발 외에 바뀐 부분이 없는지 확인할 수 없어 기존 컷을 유지했어요.",
+            "Could not verify that only the outfit and shoes changed. The original cut was kept.",
+          ) : t(
             "머리 외에 바뀐 부분이 없는지 확인할 수 없어 기존 컷을 유지했어요.",
             "Could not verify that only the hair changed. The original cut was kept.",
           ) });
@@ -178,6 +181,7 @@ export default function StudioCharacterCutRefreshRunner({ request, session, onCl
   };
   const title = request.scope === "hair"
     ? bt("머리 모양·색만 갱신", "Update hair style and color only")
+    : request.scope === "outfit" ? bt("의상·신발만 갱신", "Update outfit and shoes only")
     : bt("캐릭터 컷 갱신", "Refresh character cuts");
   return <>
     {job && <StudioSurfaceErrorBoundary key={job.target.elementId} resetKey={job.target.elementId}
@@ -196,6 +200,10 @@ export default function StudioCharacterCutRefreshRunner({ request, session, onCl
       {request.scope === "hair" && <p className="mb-2 text-sm [word-break:keep-all]">
         {bt("캐릭터 랩에 저장한 머리만 적용하고 각 컷의 옷과 포즈는 유지해요.",
           "Use the hair saved in Character Lab and keep each cut’s outfit and pose.")}
+      </p>}
+      {request.scope === "outfit" && <p className="mb-2 text-sm [word-break:keep-all]">
+        {bt("캐릭터 랩에 저장한 옷과 신발만 적용하고 각 컷의 머리와 포즈는 유지해요.",
+          "Use the outfit and shoes saved in Character Lab and keep each cut’s hair and pose.")}
       </p>}
       <div role="status" aria-live="polite" className="text-sm">
         {summary ? <>

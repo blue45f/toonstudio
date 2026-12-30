@@ -11,7 +11,7 @@ import * as THREE from "three";
 
 import { DEFAULT_AVATAR_FORGE_STATE } from "../../vrm/studio-vrm-avatar-forge";
 import { classifyMeshName } from "../../vrm/studio-vrm-costume";
-import { isStudioVrmCustomPart } from "../../vrm/studio-vrm-authored-attachment";
+import { isStudioVrmCustomPart, STUDIO_VRM_CUSTOM_PART_OUTLINE_KEY } from "../../vrm/studio-vrm-authored-attachment";
 import { isStudioVrmMtoonMaterial } from "../../vrm/studio-vrm-mtoon-brand";
 
 import type { CharacterOriginalHairColors } from "./character-sculpt-contract";
@@ -98,9 +98,11 @@ export function syncCustomAttachmentQuality(
       if (!mesh.isMesh || !mesh.material) return;
       const meshName = typeof mesh.name === "string" ? mesh.name : "";
       if (!isStudioVrmCustomPart(node) && !LEGACY_FORGE_MESH.test(meshName)) return;
-      if (!mesh.castShadow || !mesh.receiveShadow) {
-        mesh.castShadow = true;
-        mesh.receiveShadow = true;
+      // 역면 외곽선은 윤곽만 그린다. 그림자에 포함하면 실제 표면까지 어두워진다.
+      const shadow = node.userData[STUDIO_VRM_CUSTOM_PART_OUTLINE_KEY] !== true;
+      if (mesh.castShadow !== shadow || mesh.receiveShadow !== shadow) {
+        mesh.castShadow = shadow;
+        mesh.receiveShadow = shadow;
         changed = true;
       }
       const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];

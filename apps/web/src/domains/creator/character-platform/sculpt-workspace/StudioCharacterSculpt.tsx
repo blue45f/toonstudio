@@ -49,7 +49,7 @@ import { ExpressionActor, hasOriginalExpressionLook, useExpressionActor } from "
 import { CharacterFaceRenderSourceBridge } from "./character-face-render-source";
 import { canOrbitCharacterWithLeftMouse } from "./character-sculpt-camera-runtime";
 import { applyCharacterSavedPose, type ApplyCharacterSavedPose } from "./character-saved-pose";
-import { applyCharacterLibraryPart, applySavedAppearance, createCharacterVariantRequests, type RecallSavedAppearance } from "./character-saved-appearance";
+import { applyCharacterLibraryPart, applySavedAppearance, createCharacterVariantRequests, prepareCharacterOutfit, type RecallSavedAppearance } from "./character-saved-appearance";
 import { characterVariantView, prepareSavedCharacterEdit } from "./character-saved-stage";
 import { useCharacterHandItemCommand } from "./character-hand-item-command";
 import { characterForgeMaterialKey, syncCharacterShaperMaterials } from "./character-sculpt-material-sync";
@@ -278,18 +278,21 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
     setOutline(characterSurfaceInkSessionOutlineColor(value));
   }, []);
   const runtimeBinding = useCharacterShaperBinding(h, { runtimeOnly: true });
-  // 전체 갱신에서만 원본 그림으로 바꾼다. 머리만 바꿀 때도 컷의 펜선과 눈 설정이 필요하다.
-  const captureHairOnly = linkedCutCapture?.scope === "hair";
+  // 전체 갱신에서만 원본 그림으로 바꾼다. 부위별 갱신에는 컷의 펜선과 눈 설정이 필요하다.
+  const capturePart = linkedCutCapture?.scope === "appearance" ? undefined : linkedCutCapture?.scope;
   const initialPlacement = useMemo(() => {
     if (!placement || placement.characterDocumentId !== documentId) return;
-    if (!linkedCutCapture || captureHairOnly || !placement.characterDrawing) return placement;
+    if (!linkedCutCapture || capturePart || !placement.characterDrawing) return placement;
     const { characterDrawing: _previous, ...current } = placement;
     return current;
-  }, [placement, documentId, linkedCutCapture, captureHairOnly]);
+  }, [placement, documentId, linkedCutCapture, capturePart]);
   const controller = useCharacterPlatformWorkbench(h, runtimeBinding, {
     // 장면에서 편집할 때는 원본과 배경을 확인한 뒤 승인된 캡처에서만 문서를 저장한다.
     documentAuthority: true, legacyEditing: advanced, readOnlyCapture: Boolean(linkedCutCapture || stageReturn), documentId,
-    placementScene: initialPlacement, captureHairOnly, surfaceInkOutline: outline,
+    placementScene: initialPlacement, surfaceInkOutline: outline,
+    capturePart: capturePart === "outfit"
+      ? { part: "outfit", prepareOutfit: (cut, saved) => prepareCharacterOutfit(h, cut, saved) }
+      : capturePart ? { part: capturePart } : undefined,
   });
   const linked = useLinkedCutCapture({ request: linkedCutCapture, scene: props.initialScene, src: props.initialDataUrl, documentId, h, controller });
   const assets = useStudioCharacterAssets(h, controller.authoring, documentId, setSelected, open);
@@ -349,7 +352,9 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
         if (issue) throw placementError(issue);
         let applied: boolean | void;
         try {
-          applied = await deliver(output);
+          // 원고가 동기적으로 컷을 교체하면 다음 렌더에 새 장면이 들어온다. 그전에 같은 요청의 승인을 마친다.
+          const response = deliver(output);
+          applied = typeof response === "object" ? await response : response;
         } catch (cause) {
           if (!sourceSaved) throw cause;
           if (!current()) return false;

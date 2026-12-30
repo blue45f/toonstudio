@@ -8,6 +8,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { characterSurfacePointerIntersection } from "../character-platform/surface-ink/character-surface-ink-pointer";
+import { StudioVrmDemandShadowController } from "./StudioVrmDemandShadowController";
 import { StudioVrmViewportLighting, type LightingTone } from "./StudioVrmLighting";
 import { StudioVrmStillInk } from "./StudioVrmStillInk";
 
@@ -35,6 +36,12 @@ function Postprocess() {
   return null;
 }
 
+/** 실제 그림자 제어기가 매 프레임 새 자세를 받는다. 화면 제출을 미뤄도 뼈는 계속 움직여야 한다. */
+function MovingHead({ head, active }: { head: Bone; active: boolean }) {
+  useFrame(() => { if (active) head.position.x += 1; }, -3);
+  return <StudioVrmDemandShadowController activeMotion={active} sceneDeps={[head]} />;
+}
+
 function context(name: string | null = "ANGLE (Google, SwiftShader Device)") {
   return {
     getExtension: vi.fn(() => name ? { UNMASKED_RENDERER_WEBGL: 0x9246 } : null),
@@ -46,7 +53,7 @@ function context(name: string | null = "ANGLE (Google, SwiftShader Device)") {
 }
 
 /** R3F가 직접 구독 순서와 기본 렌더를 관리한다. GPU에 제출되는 순간의 유니폼만 읽는다. */
-async function workbench(materials: MToonMaterial[], gpu?: ReturnType<typeof context>) {
+async function workbench(materials: MToonMaterial[], gpu?: ReturnType<typeof context>, animateShadows = false) {
   const canvas = document.createElement("canvas");
   canvas.height = 1000;
   const scene = new Scene(), camera = new PerspectiveCamera(90, 1, 0.01, 100);
@@ -57,14 +64,20 @@ async function workbench(materials: MToonMaterial[], gpu?: ReturnType<typeof con
   const vrm = { scene: actor, materials, humanoid: { getRawBoneNode: () => head } };
   const widths: number[][] = [];
   const maps: MToonMaterial["map"][] = [];
+  const shadowMap = { enabled: false, needsUpdate: false };
+  const shadowPoses: number[] = [];
   const info = { render: { frame: 0 } };
   const noop = () => undefined;
   const captureOperationRef: { current: string | null } = { current: null };
   const gl = {
     isWebGLRenderer: true, getContext: vi.fn(() => gpu),
-    info, shadowMap: { enabled: false, needsUpdate: false },
+    info, shadowMap,
     domElement: canvas, render: vi.fn((_scene: Scene, _camera: Camera) => {
       info.render.frame++;
+      if (animateShadows && shadowMap.enabled && shadowMap.needsUpdate) {
+        shadowPoses.push(head.position.x);
+        shadowMap.needsUpdate = false;
+      }
       maps.push(materials[0].map);
       widths.push(materials.map(item => item.outlineWidthFactor));
     }),
@@ -72,11 +85,13 @@ async function workbench(materials: MToonMaterial[], gpu?: ReturnType<typeof con
     xr: { enabled: false, isPresenting: false, addEventListener: noop, removeEventListener: noop, setAnimationLoop: noop },
   };
   await root.configure({ scene, camera, gl, frameloop: "demand", dpr: 2, size: { width: 500, height: 500, top: 0, left: 0 } });
+  if (animateShadows) shadowMap.enabled = true;
   async function show(mode: boolean | "moving" | "preview" = true, postprocess = false, tone?: LightingTone) {
     const result: { store?: ReturnType<typeof root.render> } = {};
     await act(async () => {
       result.store = root.render(<>
         <primitive object={actor} />
+        {animateShadows && <MovingHead head={head} active={mode === "moving"} />}
         {mode && <StudioVrmStillInk vrm={vrm} captureOperationRef={captureOperationRef}
           refineInk={mode === true} movingPreview={mode === "moving"} />}
         {tone && <StudioVrmViewportLighting tone={tone} />}
@@ -89,7 +104,7 @@ async function workbench(materials: MToonMaterial[], gpu?: ReturnType<typeof con
   const state = await show();
   let time = 0;
   const draw = () => state.advance(time += 16);
-  return { scene, camera, actor, geometry, head, gl, widths, maps, show, state, draw, captureOperationRef };
+  return { scene, camera, actor, geometry, head, gl, widths, maps, show, state, draw, captureOperationRef, shadowPoses };
 }
 
 describe("정지한 캐릭터 작업실의 외곽선", () => {
@@ -361,6 +376,87 @@ describe("소프트웨어 WebGL 작업실의 편집 화면", () => {
     vi.advanceTimersByTime(16);
     expect(state.internal.frames).toBe(0);
     expect(widths).toHaveLength(2);
+  });
+
+  it("관절 계산은 계속하고 소프트웨어 화면이 준비되면 최신 자세와 그림자를 함께 그린다", async () => {
+    const gpu = context();
+    gpu.clientWaitSync.mockReturnValueOnce(gpu.TIMEOUT_EXPIRED);
+    const { draw, gl, head, show, state, shadowPoses, widths } = await workbench([outline()], gpu, true);
+    await show("moving");
+    state.setFrameloop("always");
+    draw();
+    await Promise.resolve();
+    for (let i = 0; i < 12; i++) draw();
+    expect(head.position.x).toBe(13);
+    expect(shadowPoses).toEqual([1]);
+    expect(gl.shadowMap.needsUpdate).toBe(true);
+    expect(gpu.deleteSync).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(16);
+    expect(gl.render).toHaveBeenCalledOnce();
+    vi.advanceTimersByTime(16);
+    await Promise.resolve();
+    draw();
+    expect(shadowPoses).toHaveLength(2);
+    expect(shadowPoses[1]).toBeGreaterThan(13);
+    expect(widths).toEqual([[0.0008], [0.0008]]);
+
+    // 마지막 동작 직후 멈추면 대기 중인 연속 미리보기보다 새 정지 화면의 그림자가 우선한다.
+    await Promise.resolve();
+    draw();
+    const lastPose = head.position.x;
+    expect(gl.shadowMap.needsUpdate).toBe(true);
+    state.setFrameloop("demand");
+    await show();
+    draw();
+    expect(shadowPoses).toHaveLength(3);
+    expect(shadowPoses[2]).toBe(lastPose);
+    expect(gl.shadowMap.needsUpdate).toBe(false);
+    expect(widths[2][0]).toBeGreaterThan(0.0008);
+    await Promise.resolve();
+    vi.advanceTimersByTime(16);
+    expect(state.internal.frames).toBe(0);
+    expect(gl.render).toHaveBeenCalledTimes(3);
+  });
+
+  it("연속 그림자 대기 중에도 원고 촬영과 화면 크기 변경, 별도 렌더 뒤에는 즉시 그린다", async () => {
+    const { draw, gl, show, state, captureOperationRef, shadowPoses } = await workbench([outline()], context(), true);
+    await show("moving");
+    state.setFrameloop("always");
+    draw();
+    await Promise.resolve();
+    draw();
+    expect(shadowPoses).toEqual([1]);
+    captureOperationRef.current = "insert";
+    draw();
+    expect(shadowPoses).toEqual([1, 3]);
+    captureOperationRef.current = null;
+    draw();
+    await Promise.resolve();
+    draw();
+    expect(shadowPoses).toEqual([1, 3, 4]);
+    gl.domElement.width += 1;
+    draw();
+    await Promise.resolve();
+    draw();
+    expect(shadowPoses).toEqual([1, 3, 4, 6]);
+    gl.info.render.frame++;
+    draw();
+    expect(shadowPoses).toEqual([1, 3, 4, 6, 8]);
+    state.setFrameloop("demand");
+  });
+
+  it("하드웨어에서는 그림자가 매번 바뀌는 연속 화면을 그대로 그린다", async () => {
+    const gpu = context("ANGLE (Apple M2)");
+    const { draw, show, state, shadowPoses } = await workbench([outline()], gpu, true);
+    await show("moving");
+    state.setFrameloop("always");
+    for (let i = 0; i < 3; i++) {
+      draw();
+      await Promise.resolve();
+    }
+    expect(shadowPoses).toEqual([1, 2, 3]);
+    expect(gpu.fenceSync).not.toHaveBeenCalled();
+    state.setFrameloop("demand");
   });
 
   it("버퍼·외부 제출이나 그림자 갱신이 바뀌면 새 프레임을 즉시 그린다", async () => {

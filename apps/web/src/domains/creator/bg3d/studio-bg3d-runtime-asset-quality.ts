@@ -58,15 +58,18 @@ function collectMaterialTextures(material: THREE.Material): THREE.Texture[] {
   return textures;
 }
 
-/** The importer owns color space, filters, and mip levels, including compressed and NPOT maps. */
-function improveTextureAnisotropyForRuntime(
-  texture: THREE.Texture,
-  qualityBudget: number,
-  maxAnisotropy: number,
+/** 원본의 색 공간·보간·밉맵은 유지하고, 나중에 만든 재질까지 같은 기기 기준을 적용한다. */
+export function applyStudioRuntimeTextureSampling(
+  textures: Iterable<THREE.Texture>,
+  renderer: StudioBg3dRuntimeAssetQualityInput["renderer"],
+  qualityBudget?: number,
 ): void {
-  const effectiveAnisotropy = Math.max(1, Math.floor(maxAnisotropy * qualityBudget));
-  if (texture.anisotropy !== effectiveAnisotropy) {
-    texture.anisotropy = effectiveAnisotropy;
+  const deviceMax = renderer?.capabilities?.getMaxAnisotropy?.() ?? renderer?.getMaxAnisotropy?.() ?? 1;
+  const limit = Number.isFinite(deviceMax) ? Math.min(STUDIO_BG3D_RUNTIME_MAX_ANISOTROPY, deviceMax) : 1;
+  const effective = Math.max(1, Math.floor(limit * clampQualityBudget(qualityBudget)));
+  for (const texture of textures) {
+    if (texture.anisotropy === effective) continue;
+    texture.anisotropy = effective;
     texture.needsUpdate = true;
   }
 }
@@ -76,13 +79,6 @@ export function applyStudioBg3dRuntimeAssetQuality(
   quality: StudioBg3dRuntimeAssetQualityInput
 ): void {
   repairStagePatisserieSurface(root, quality.verifiedModel?.contentHash);
-  const qualityBudget = clampQualityBudget(quality.qualityBudget);
-  const rendererMaxAnisotropy = quality.renderer?.capabilities?.getMaxAnisotropy?.()
-    ?? quality.renderer?.getMaxAnisotropy?.()
-    ?? 1;
-  const maxAnisotropy = Number.isFinite(rendererMaxAnisotropy)
-    ? Math.max(1, Math.min(STUDIO_BG3D_RUNTIME_MAX_ANISOTROPY, rendererMaxAnisotropy))
-    : 1;
   const repairAtlases = quality.verifiedModel !== undefined
     && DAMAGED_HERO_ATLAS_HASHES.get(quality.verifiedModel.id) === quality.verifiedModel.contentHash;
   const visitedTextures = new Set<THREE.Texture>();
@@ -115,12 +111,9 @@ export function applyStudioBg3dRuntimeAssetQuality(
           material.roughness = 1;
           material.metalness = 0;
         }
-        for (const texture of collectMaterialTextures(material)) {
-          if (visitedTextures.has(texture)) continue;
-          visitedTextures.add(texture);
-          improveTextureAnisotropyForRuntime(texture, qualityBudget, maxAnisotropy);
-        }
+        for (const texture of collectMaterialTextures(material)) visitedTextures.add(texture);
       }
     }
   });
+  applyStudioRuntimeTextureSampling(visitedTextures, quality.renderer, quality.qualityBudget);
 }

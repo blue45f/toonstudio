@@ -808,7 +808,15 @@ describe("StudioCharacterShaperDialog shell", () => {
     expect(panel?.querySelector("[data-character-shaper-search]")).toBeTruthy();
     fireEvent.click(shortcut);
     expect(sheet.getAttribute("data-character-shaper-sheet")).toBe("collapsed");
+    fireEvent.click(categoryButton("face"));
+    fireEvent.click(shortcut);
+    fireEvent.click(shortcut);
+    expect(sheet.getAttribute("data-character-shaper-sheet")).toBe("half");
+    expect(sheet.querySelector('[data-character-slot="face-shape"]')?.getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(screen.getByRole("tab", { name: "정밀 조절" }));
+    fireEvent.click(shortcut);
+    fireEvent.click(shortcut);
+    expect(screen.getByRole("tab", { name: "정밀 조절" }).getAttribute("aria-selected")).toBe("true");
     fireEvent.click(shortcut);
     expect(screen.getByRole("tab", { name: "프리셋" }).getAttribute("aria-selected")).toBe("true");
     fireEvent.click(categoryButton("hair"));

@@ -90,6 +90,30 @@ it("각 컷의 포즈·카메라·PNG를 순서대로 전달하고 성공한 컷
   expect(next[1]).toBe(elements[1]);
 });
 
+it("의상만 갱신할 때 머리가 바뀐 결과를 제외하고 올바른 옷을 입힌 컷만 재사용한다", async () => {
+  const original = frame(0);
+  const { session, elements } = mount(3, () => original, () => red, "outfit");
+  const first = await currentJob(1, 3);
+  expect(first.guard.scope).toBe("outfit");
+  expect(screen.getByRole("dialog", { name: /의상·신발만 갱신|Update outfit and shoes/ })).toBeTruthy();
+  const appearance = { ...original.appearance, wardrobe: { top: "jacket", shoes: "loafers" } };
+  await act(async () => {
+    await first.props.onInsert({ pngDataUrl: green, width: 64, height: 64,
+      scene: { ...original, appearance: { ...appearance, customColors: { hair: "#552211" } } } });
+    first.props.onClose();
+  });
+  const second = await currentJob(2, 3, 35);
+  expect(second.guard.scope).toBe("outfit");
+  await act(async () => {
+    await second.props.onInsert({ pngDataUrl: green, width: 64, height: 64, scene: { ...original, appearance } });
+    second.props.onClose();
+  });
+  await screen.findByText(/(갱신|Updated) 2 · (건너뜀|Skipped) 0 · (실패|Failed) 1/);
+  expect(session.commit).toHaveBeenCalledOnce();
+  expect(session.commit.mock.calls[0]?.[0]).toEqual(elements.map((layer, index) => index === 0 ? layer
+    : { ...layer, src: green, vrmScene: { ...original, appearance } }));
+});
+
 it("머리만 갱신하면 잘못 바뀐 옷은 재사용하지 않고 검증된 반복 컷만 한 번에 반영한다", async () => {
   const original = frame(0);
   const { session, elements } = mount(3, () => original, () => red, "hair");

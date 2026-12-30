@@ -41,11 +41,17 @@ export type CharacterAuthoringPersistenceStatus =
   | "saved"
   | "error";
 
+/** 캡처용 조합은 원본을 읽기만 한다. 의상은 현재 모델의 장식과 겹쳐 입은 옷을 먼저 검사한다. */
+export type CharacterPartCapture = { readonly part: "hair" } | {
+  readonly part: "outfit";
+  readonly prepareOutfit: (cut: CharacterDocumentV3, saved: CharacterDocumentV3) => CharacterDocumentV3;
+};
+
 export interface UseCharacterAuthoringAuthorityOptions {
   readonly repository?: CharacterDocumentV3Repository;
   readonly autosave?: boolean;
   readonly placementScene?: CharacterPlacementScene;
-  readonly captureHairOnly?: boolean;
+  readonly capturePart?: CharacterPartCapture;
   readonly projectPlacementFingers?: ProjectPlacementFingers;
   readonly modelBaseYaw?: number;
   readonly enabled?: boolean;
@@ -134,12 +140,13 @@ export function useCharacterAuthoringAuthority(
   const user = useApp(state => state.userId);
   const authGeneration = useApp(state => state.authGeneration);
   const linkedCut = options.placementScene?.characterDocumentId === projection.documentId;
-  const hairOnly = options.captureHairOnly === true;
+  const part = options.capturePart?.part;
+  const partial = part !== undefined;
   // 같은 원본에서 복제한 컷도 그림이나 손의 출처가 다르면 편집 세션을 분리한다.
   const placement = linkedCut ? options.placementScene : undefined;
-  const placementKey = useMemo(() => hairOnly ? JSON.stringify(["hair", placement]) : placement && JSON.stringify([
+  const placementKey = useMemo(() => part ? JSON.stringify([part, placement]) : placement && JSON.stringify([
     placement.characterDrawing, placement.presetHands, placement.pose?.fingerOverrides,
-  ]), [placement, hairOnly]);
+  ]), [placement, part]);
   const placed = useRef(options);
   placed.current = options;
   const enabled = options.enabled !== false;
@@ -283,7 +290,7 @@ export function useCharacterAuthoringAuthority(
     };
 
     // 연결된 컷은 원본 캐릭터에 다시 저장하므로 저장소의 복원 결과를 기다린다.
-    const fallbackTimer = !linkedCut && !hairOnly && typeof window !== "undefined"
+    const fallbackTimer = !linkedCut && !partial && typeof window !== "undefined"
       ? window.setTimeout(() => {
         if (!active || settled || generation !== generationRef.current) return;
         provisionalHydration = hydrateSessionOnly("ready", STUDIO_LOCAL_DATABASE_OWNERSHIP_BUSY_SESSION_HINT);
@@ -298,12 +305,16 @@ export function useCharacterAuthoringAuthority(
 
     const reconnect = (seed: CharacterDocumentV3, stored: CharacterDocumentV3 | null) => {
       openingCut = linkedCut;
-      // 머리 갱신은 컷의 옷·표정·펜선을 먼저 복원한 뒤 저장한 머리만 입힌다.
+      // 부위별 갱신은 컷의 외형·표정·펜선을 먼저 복원한 뒤 선택한 부분만 입힌다.
       // 원본 수정 번호는 캡처 승인에만 쓰고 이 임시 합성본에는 저장 권한을 주지 않는다.
-      const placement = openPlacement(hairOnly ? projectionRef.current : seed, !hairOnly && stored !== null);
-      const initial = hairOnly && placement
-        ? recallCharacterAppearance({ ...placement.document, revision: seed.revision }, seed, "hair")
-        : placement?.document ?? seed;
+      const placement = openPlacement(partial ? projectionRef.current : seed, !partial && stored !== null);
+      let initial = placement?.document ?? seed;
+      if (part) {
+        const capture = placed.current.capturePart;
+        if (!placement || capture?.part !== part) throw new Error("갱신할 컷의 연결을 확인해 주세요.");
+        const saved = capture.part === "outfit" ? capture.prepareOutfit(placement.document, seed) : seed;
+        initial = recallCharacterAppearance({ ...placement.document, revision: seed.revision }, saved, part);
+      }
       const fingerprint = fingerprintRef.current;
       authority.replaceDocument(!stored && lastCompatibilityFingerprint(initial) !== fingerprint
         ? { ...initial, sourceReceipts: [
@@ -313,14 +324,14 @@ export function useCharacterAuthoringAuthority(
         : initial);
       synchronizedFingerprintRef.current = fingerprint;
       synchronizedProjectionRef.current = projectionRef.current;
-      persistedDocumentRef.current = stored && !hairOnly ? authority.getSnapshot().document : null;
+      persistedDocumentRef.current = stored && !partial ? authority.getSnapshot().document : null;
       const writer = placement ?? createCharacterDocumentSave(repository, stored, initial, undefined, current);
-      const owner = { authority, repository, placement, writer, sessionOnly: hairOnly, reconnect };
+      const owner = { authority, repository, placement, writer, sessionOnly: partial, reconnect };
       retrySaveRef.current = false;
       conflictingOwnerRef.current = null;
       setConflictingOwner(null);
       settled = true;
-      hydrationRef.current = hairOnly ? null : owner;
+      hydrationRef.current = partial ? null : owner;
       setHydrationOwner(owner);
       // 저장 요청을 예약한 것과 실제로 저장된 것을 구분한다.
       setPersistenceStatus("ready");
@@ -329,7 +340,7 @@ export function useCharacterAuthoringAuthority(
 
     void repository.load(projection.documentId).then(async (stored) => {
       if (!active || settled || generation !== generationRef.current) return;
-      if (hairOnly && (!stored || !linkedCut)) throw new Error("머리를 불러올 캐릭터 원본과 컷의 연결을 확인해 주세요.");
+      if (partial && (!stored || !linkedCut)) throw new Error("외형을 불러올 캐릭터 원본과 컷의 연결을 확인해 주세요.");
       const seed = stored ?? (await resolveSeedDocument(projectionRef.current));
       if (provisionalHydration) {
         await provisionalHydration;
@@ -345,7 +356,7 @@ export function useCharacterAuthoringAuthority(
       settled = true;
       clearFallbackTimer();
       if (provisionalHydration) return;
-      if (openingCut || hairOnly) {
+      if (openingCut || partial) {
         // 저장된 원본과 맞지 않는 컷을 임시 모델로 대체하면 복구할 그림이 유실된다.
         setPersistenceStatus("error");
         setPersistenceError(error instanceof Error ? error.message : "이 컷의 헤어와 펜선을 복원하지 못했어요.");
@@ -368,10 +379,10 @@ export function useCharacterAuthoringAuthority(
       // 소유권을 해제하면 이전 저장 결과가 현재 화면에 반영되지 않는다.
       hydrationRef.current = null;
     };
-  }, [authority, enabled, linkedCut, hairOnly, projection.documentId, repository, restoreAttempt]);
+  }, [authority, enabled, linkedCut, partial, part, projection.documentId, repository, restoreAttempt]);
 
   useEffect(() => {
-    if (hairOnly || options.synchronizeProjection === false || !hydrated || snapshot.previewCommandId !== null || runtimeSyncOwners.current.size > 0) return;
+    if (partial || options.synchronizeProjection === false || !hydrated || snapshot.previewCommandId !== null || runtimeSyncOwners.current.size > 0) return;
     const fingerprint = fingerprintRef.current;
     if (synchronizedFingerprintRef.current === fingerprint) return;
     const current = authority.getSnapshot().document;
@@ -384,7 +395,7 @@ export function useCharacterAuthoringAuthority(
       synchronizedFingerprintRef.current = fingerprint;
       synchronizedProjectionRef.current = projectionRef.current;
     }
-  }, [authority, hydrated, hairOnly, sourceFingerprint, projection, snapshot.previewCommandId, options.synchronizeProjection, options.lockedPoseBones]);
+  }, [authority, hydrated, partial, sourceFingerprint, projection, snapshot.previewCommandId, options.synchronizeProjection, options.lockedPoseBones]);
 
   const saveDocument = useCallback(async (
     owner: NonNullable<typeof hydrationOwner>,
@@ -512,7 +523,7 @@ export function useCharacterAuthoringAuthority(
 
   const saveNow = useCallback(() => persist(true), [persist]);
   const retryRestore = useCallback(() => {
-    if (hairOnly && hydrated) return;
+    if (partial && hydrated) return;
     // 저장 실패 후에는 원본 다시 읽기로 방금 한 편집을 버리지 않는다.
     if (hydrationRef.current?.authority === authority) {
       void saveNow();
@@ -539,7 +550,7 @@ export function useCharacterAuthoringAuthority(
       setPersistenceStatus("error");
       setPersistenceError(cause instanceof Error ? cause.message : "캐릭터 저장소를 다시 열지 못했어요.");
     });
-  }, [authority, hairOnly, hydrated, hydrationOwner, repository, saveNow]);
+  }, [authority, partial, hydrated, hydrationOwner, repository, saveNow]);
   const setRuntimeSyncPending = useCallback((owner: string, pending: boolean) => {
     if (pending) runtimeSyncOwners.current.add(owner);
     else {

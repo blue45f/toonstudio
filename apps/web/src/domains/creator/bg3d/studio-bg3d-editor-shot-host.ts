@@ -1,4 +1,5 @@
 "use no memo";
+import { studioBg3dCameraForSave } from "./studio-bg3d-camera-navigation-history";
 import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 import { createStudioBg3dPerspectiveLockCommands } from "./studio-bg3d-perspective-lock-commands";
 import { constrainStudioBg3dPerspectiveCameraForEdit } from "../contracts/studio-bg3d-camera-perspective-lock";
@@ -196,7 +197,7 @@ export function attachStudioBg3dEditorShotHost(h: StudioBg3dEditorHostBag) {
     ) {
       return null;
     }
-    const currentView = viewportApiRef.current?.readView() ?? sceneBaseDocument.camera;
+    const currentView = studioBg3dCameraForSave(sceneBaseDocument.camera, viewportApiRef.current?.readView());
     const adaptation = tryAdaptStudioBg3dRuntimeToDocument({
       primitives,
       customModels,

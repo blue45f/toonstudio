@@ -7,6 +7,7 @@
 import * as THREE from "three";
 import type { StudioVrmCharacterTone } from "@toonstudio/contracts/studio-vrm-scene-fields";
 
+import { takeStudioVrmPartRepaint } from "../../vrm/studio-vrm-authored-attachment";
 import { classifyMeshName } from "../../vrm/studio-vrm-costume";
 import { isStudioVrmMtoonMaterial } from "../../vrm/studio-vrm-mtoon-brand";
 
@@ -184,20 +185,26 @@ function nearlyEqual(a: number | undefined, b: number | undefined, eps = 1e-7): 
 
 function captureBaseline(mat: MtoonMaterialLike): MtoonBaselineSnapshot {
   const existing = baselineStore.get(mat);
-  if (existing) return existing;
-  const snap: MtoonBaselineSnapshot = Object.freeze({
+  const repaint = takeStudioVrmPartRepaint(mat);
+  if (existing && !repaint) return existing;
+  // 옷은 원단과 무늬를 포함해 재질 전체를 다시 만든다. 염색과 역면에는 직전 톤의 선폭이 남아 있다.
+  const surface = existing && repaint !== "garment" ? existing : {
     shadingToonyFactor: mat.shadingToonyFactor,
     shadingShiftFactor: mat.shadingShiftFactor,
-    parametricRimLiftFactor: mat.parametricRimLiftFactor,
     parametricRimFresnelPowerFactor: mat.parametricRimFresnelPowerFactor,
     rimLightingMixFactor: mat.rimLightingMixFactor,
     outlineWidthFactor: mat.outlineWidthFactor,
     outlineLightingMixFactor: mat.outlineLightingMixFactor,
+    hairInline: existing ? existing.hairInline : mat.userData?.shaperHairInlineSuppressed,
+  };
+  const snap: MtoonBaselineSnapshot = Object.freeze({
+    ...surface,
+    // 역면은 선색과 음영만 바뀌므로 화면에서 지정한 림라이트를 원색으로 저장하지 않는다.
+    parametricRimLiftFactor: existing && repaint === "outline" ? existing.parametricRimLiftFactor : mat.parametricRimLiftFactor,
+    rimColor: existing && repaint === "outline" ? existing.rimColor : mat.parametricRimColorFactor?.clone() ?? null,
     // 장면에서 동일한 모델로 배역을 바꿔도 선형 색을 8비트로 반올림하지 않는다.
     shadeColor: mat.shadeColorFactor?.clone() ?? null,
-    rimColor: mat.parametricRimColorFactor?.clone() ?? null,
     outlineColor: mat.outlineColorFactor?.clone() ?? null,
-    hairInline: mat.userData?.shaperHairInlineSuppressed,
   });
   baselineStore.set(mat, snap);
   return snap;
@@ -302,7 +309,9 @@ function syncToonMaterials(
       if (candidate.outlineColorFactor && targetOutline) candidate.outlineColorFactor.copy(targetOutline);
 
       if (candidate.userData?.shaperHairInlineSuppressed !== hairSuppressed) {
-        candidate.userData = { ...candidate.userData, shaperHairInlineSuppressed: hairSuppressed };
+        // 재질 효과 해제에 쓰는 열거 불가 원색 정보가 사라지지 않도록 같은 객체를 유지한다.
+        candidate.userData ??= {};
+        candidate.userData.shaperHairInlineSuppressed = hairSuppressed;
       }
       if (hairSuppressed) hairSuppressedMaterials += 1;
 
@@ -321,7 +330,7 @@ function syncToonMaterials(
 }
 
 function restoreMaterial(candidate: MtoonMaterialLike, release: boolean) {
-  const baseline = baselineStore.get(candidate);
+  const baseline = baselineStore.has(candidate) ? captureBaseline(candidate) : undefined;
   if (baseline) {
     if (baseline.shadingToonyFactor !== undefined) candidate.shadingToonyFactor = baseline.shadingToonyFactor;
     if (baseline.shadingShiftFactor !== undefined) candidate.shadingShiftFactor = baseline.shadingShiftFactor;

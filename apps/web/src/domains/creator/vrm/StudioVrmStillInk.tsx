@@ -69,7 +69,7 @@ export function StudioVrmStillInk({ vrm, captureOperationRef, refineInk = true, 
   const scene = useThree(state => state.scene);
   const invalidate = useThree(state => state.invalidate);
   const targets = useRef<Target[] | null>(null);
-  const submitted = useRef<{ width: number; height: number; frame: number } | null>(null);
+  const submitted = useRef<{ width: number; height: number; frame: number; movingActor?: Actor } | null>(null);
   const [softwareRenderer, setSoftwareRenderer] = useState<typeof renderer | null>(null);
   const ownsFrame = refineInk || renderer === softwareRenderer;
   const point = useMemo(() => new Vector3(), []);
@@ -117,7 +117,8 @@ export function StudioVrmStillInk({ vrm, captureOperationRef, refineInk = true, 
       if (view) view.frame = -1;
       return;
     }
-    const preview = frameloop === "demand" || (movingPreview && frameloop === "always");
+    const moving = movingPreview && frameloop === "always";
+    const preview = frameloop === "demand" || moving;
     if (!preview || !anchor || !vrm.scene.visible || vrm.scene.parent !== scene
       || gl.getRenderTarget() || gl.xr.isPresenting
       || !(camera instanceof PerspectiveCamera || camera instanceof OrthographicCamera)) {
@@ -126,10 +127,13 @@ export function StudioVrmStillInk({ vrm, captureOperationRef, refineInk = true, 
       return;
     }
     const independentPass = Boolean(captureOperationRef?.current || scene.overrideMaterial);
+    const dirtyShadow = Boolean(view && !independentPass && gl.shadowMap.enabled && gl.shadowMap.needsUpdate);
     if (view && !independentPass) {
-      // 이동·확대·카메라 전환은 마지막 상태를 그린다. 버퍼 재할당과 별도 촬영 뒤에는 즉시 채운다.
+      // 물리·관절 조작은 매 프레임 그림자 갱신을 요청한다. 같은 배우의 연속 미리보기만
+      // 기존 제출을 기다리고, 다음 실제 그리기에서 최신 자세와 함께 굽도록 needsUpdate를 유지한다.
+      const refreshShadow = dirtyShadow && (!moving || view.movingActor !== vrm);
       const refresh = view.width !== gl.domElement.width || view.height !== gl.domElement.height
-        || view.frame !== gl.info.render.frame || (gl.shadowMap.enabled && gl.shadowMap.needsUpdate);
+        || view.frame !== gl.info.render.frame || refreshShadow;
       if (deferBusyStageDisplay(gl, refresh)) {
         // 화면 제출을 미뤄도 다음 펜 표본의 광선과 화면 좌표에는 방금 돌린 카메라를 쓴다.
         camera.updateWorldMatrix(true, false);
@@ -153,6 +157,7 @@ export function StudioVrmStillInk({ vrm, captureOperationRef, refineInk = true, 
         view.width = gl.domElement.width;
         view.height = gl.domElement.height;
         view.frame = gl.info.render.frame;
+        view.movingActor = moving && dirtyShadow ? vrm : undefined;
       }
     } finally {
       restoreInk(entries);

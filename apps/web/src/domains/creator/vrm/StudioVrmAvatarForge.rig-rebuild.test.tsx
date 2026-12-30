@@ -14,6 +14,7 @@ import { createAuthoringPoseVrm } from "../character-platform/runtime/__fixtures
 import { StudioVrmAvatarForge } from "./StudioVrmAvatarForge";
 import { createAvatarForgeState, type AvatarForgeState } from "./studio-vrm-avatar-forge";
 import { createStudioVrmAvatarForgeFaceController } from "./studio-vrm-avatar-forge-face-controller";
+import { applyStudioVrmCostumeState } from "./studio-vrm-costume-runtime";
 import * as partMaterials from "./studio-vrm-custom-part-material";
 import { rebuildStudioVrmNormalizedHumanoid } from "./studio-vrm-proportion-vrm-adapter";
 
@@ -39,7 +40,7 @@ function fakeRenderer(canvas: HTMLCanvasElement): never {
     setAnimationLoop: noop,
     shadowMap: { enabled: false, type: 0 },
     xr: { enabled: false, addEventListener: noop, removeEventListener: noop, setAnimationLoop: noop, isPresenting: false },
-    capabilities: {},
+    capabilities: { getMaxAnisotropy: () => 8 },
     info: { autoReset: true, reset: noop },
     outputColorSpace: "srgb",
     toneMapping: 0,
@@ -137,6 +138,67 @@ describe("StudioVrmAvatarForge after the proportion rig rebuilds the normalized 
       for (const mesh of [original, hidden, guide, outline]) {
         mesh.geometry.dispose();
         mesh.material.dispose();
+      }
+    }
+  });
+
+  it("상의와 신발을 숨겨도 같은 머리의 명암과 셀 경계를 유지한다", async () => {
+    const sample = vi.spyOn(partMaterials, "sampleStudioVrmBodyMtoonProfile");
+    const vrm = createAuthoringPoseVrm();
+    const panel = (name: string, color: string, toony: number) => {
+      const mat = Object.assign(new THREE.MeshBasicMaterial(), {
+        isMToonMaterial: true, shadeColorFactor: new THREE.Color(color), shadingToonyFactor: toony,
+      });
+      mat.name = name;
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(), mat);
+      mesh.name = name;
+      vrm.scene.add(mesh);
+      return mesh;
+    };
+    const body = panel("BaseSkin", "#ffede3", 0.75);
+    const top = panel("Tops_01_CLOTH", "#8a789a", 0.64);
+    const shoes = panel("Shoes_01_CLOTH", "#d7e8f2", 0.64);
+    const hidden = panel("alternate", "#000000", 0.4);
+    hidden.visible = false;
+    const entries = [top, shoes, hidden].map(mesh => ({
+      key: mesh.name, label: mesh.name, slot: "tops" as const, mesh,
+    }));
+    try {
+      const view = await mountForge(vrm);
+      await view.render(0);
+      const baseline = sample.mock.results.at(-1)?.value;
+      expect(baseline).toMatchObject({ hasMToon: true, shadingToonyFactor: 0.64 });
+      await view.unmount();
+      for (const mask of [[top.name, shoes.name], [shoes.name], [top.name, hidden.name]]) {
+        applyStudioVrmCostumeState(entries, { hidden: mask, recolor: {} });
+        const other = await mountForge(vrm);
+        await other.render(0);
+        expect(sample.mock.results.at(-1)?.value).toEqual(baseline);
+        expect(entries.map(entry => entry.mesh.visible)).toEqual(entries.map(entry => !mask.includes(entry.key)));
+        await other.unmount();
+      }
+    } finally {
+      for (const mesh of [top, shoes, body, hidden]) {
+        mesh.removeFromParent();
+        mesh.geometry.dispose();
+        mesh.material.dispose();
+      }
+    }
+  });
+
+  it("장착물을 추가하지 않아도 생성·광택 조절·복귀 시 모발 텍스처에 기기 품질을 적용한다", async () => {
+    const vrm = createAuthoringPoseVrm();
+    const { show, state } = await mountForge(vrm);
+    for (const shine of [state.hair.shine, 0.83, state.hair.shine]) {
+      await show({ ...state, hair: { ...state.hair, shine } });
+      const hair = attachedForgeGroups(vrm)[0]?.getObjectByName("ToonStudioAvatarForgeHair_AuthoredMerged");
+      if (!(hair instanceof THREE.Mesh) || !(hair.material instanceof THREE.ShaderMaterial)) {
+        throw new Error("모발 재질을 찾지 못했습니다.");
+      }
+      for (const key of ["map", "normalMap", "matcapTexture"]) {
+        const texture: unknown = hair.material.uniforms[key]?.value;
+        expect(texture).toBeInstanceOf(THREE.Texture);
+        expect(texture).toMatchObject({ anisotropy: 8 });
       }
     }
   });

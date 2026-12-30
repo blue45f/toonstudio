@@ -499,6 +499,7 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-camera-application.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-camera-framing.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-camera-history-transition.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-camera-navigation-controller.test.ts
+apps/web/src/domains/creator/bg3d/studio-bg3d-camera-navigation-history.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-camera-navigation-input.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-camera-navigation-shot-scope.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-camera-selection.test.ts
@@ -615,6 +616,7 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-room-build-host.test.tsx
 apps/web/src/domains/creator/bg3d/studio-bg3d-room-builder-cutaway.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-room-furniture.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-room-parts-canonical.test.ts
+apps/web/src/domains/creator/bg3d/studio-bg3d-runtime-asset-quality.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-runtime-organization.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-scene-document-line-output.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-scene-document-organization.test.ts
@@ -1035,12 +1037,14 @@ apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculp
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-catalog.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-cooperative-capture.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-cooperative-raster.test.ts
+apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-custom-quality.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-export.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-image-math.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-mask-scope.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-material-sync.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-psd-worker-client.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-semantic-psd.test.ts
+apps/web/src/domains/creator/character-platform/sculpt-workspace/character-toon-material-uniforms.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-viewport-input-guide.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/studio-character-asset-library.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/studio-character-linked-cut-refresh.test.ts
@@ -1937,6 +1941,7 @@ apps/web/src/domains/creator/vrm/studio-vrm-chair-balance.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-character-library-language.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-character-quality-closure.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-character-workshop-boundary.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-costume-runtime.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-document-round-trip.integration.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-dress-trim.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-export-hair-rest.test.ts

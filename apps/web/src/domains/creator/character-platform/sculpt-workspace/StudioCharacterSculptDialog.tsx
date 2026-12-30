@@ -118,6 +118,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
   const [mobileTab, setMobileTab] = useState<MobileSheetTab>("shelf");
   const [stageActionRoot, setStageActionRoot] = useState<HTMLDivElement | null>(null);
   const [compactLibraryOpen, setCompactLibraryOpen] = useState(false);
+  const beforeLibrary = useRef({ sheet: ui.mobileSheet, tab: mobileTab });
   const [compactExtrasOpen, setCompactExtrasOpen] = useState(false);
   const [compactToolsOpen, setCompactToolsOpen] = useState(false);
   const activeMobileTab = mobileTab === "view" && !touchLandscape ? "shelf" : mobileTab;
@@ -393,9 +394,10 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
 
   const toggleMobileLibrary = () => {
     binding.cancelPreview?.();
+    if (!libraryVisible) beforeLibrary.current = { sheet: ui.mobileSheet, tab: activeMobileTab };
     setCompactLibraryOpen(!libraryVisible);
-    setMobileTab("shelf");
-    changeMobileSheet(libraryVisible ? "collapsed" : "full");
+    setMobileTab(libraryVisible ? beforeLibrary.current.tab : "shelf");
+    changeMobileSheet(libraryVisible ? beforeLibrary.current.sheet : "full");
   };
   const showCreatedCharacter = () => {
     if (layout === "mobile") {

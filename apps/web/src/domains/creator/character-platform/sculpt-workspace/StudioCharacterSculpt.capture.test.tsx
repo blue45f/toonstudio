@@ -459,6 +459,7 @@ function savingCut(deliver: StudioVrmPoserProps["onInsert"] = () => true, check?
   const insert = fixture.capture.mock.lastCall?.[0].onInsert;
   if (!insert) throw new Error("촬영 요청이 필요합니다.");
   return { authority, insert, result, place, close, switchActor: () => view.rerender(editor({ ...scene, characterDocumentId: second.documentId })),
+    reflectPatch: () => view.rerender(editor({ ...scene })),
     switchImage: () => view.rerender(editor(scene, "new")), refreshView: () => view.rerender(editor()) };
 }
 
@@ -649,6 +650,23 @@ it("원본 저장 뒤 배치 결과를 받지 못하면 중복 삽입을 권하�
   const { insert, result, place } = savingCut(async () => { throw new Error("배치 응답 누락"); });
   await screen.findByRole("button", { name: "A" });
   await expect(insert(result)).rejects.toThrow(/원본을 저장했어요.*컷에 반영됐는지 확인/);
+  expect(fixture.saveNow).toHaveBeenCalledOnce();
+  expect(place).toHaveBeenCalledOnce();
+});
+
+it("원고가 교체를 승인하고 다음 렌더에 갱신된 컷을 돌려주면 저장 완료로 처리한다", async () => {
+  const { insert, result, place, reflectPatch } = savingCut();
+  await screen.findByRole("button", { name: "A" });
+  const reflected = vi.fn(reflectPatch);
+  place.mockImplementationOnce(() => {
+    queueMicrotask(reflected);
+    return true;
+  });
+  expect(await insert(result)).toBe(true);
+  expect(reflected).toHaveBeenCalledOnce();
+  const current = fixture.capture.mock.lastCall?.[0].onInsert;
+  if (!current) throw new Error("갱신된 컷이 필요합니다.");
+  expect(await current(result)).toBe(false);
   expect(fixture.saveNow).toHaveBeenCalledOnce();
   expect(place).toHaveBeenCalledOnce();
 });

@@ -7,6 +7,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
+import { studioVrmCostumeBaseVisibility } from "./studio-vrm-costume-runtime";
 import { isStudioAuthoredAttachment } from "./studio-vrm-authored-attachment";
 import {
   STUDIO_VRM_CUSTOM_PART_OUTLINE_KEY,
@@ -455,7 +456,7 @@ export function buildVroidHairGroupMeshBundle(
 ): VroidHairMeshBundle {
   const built = buildVroidHairStrandGroupGeometry(options);
   const palette = options.palette ?? DEFAULT_HAIR_PALETTE;
-  const profile = sampleStudioVrmBodyMtoonProfile(vrm);
+  const profile = sampleStudioVrmBodyMtoonProfile(vrm, studioVrmCostumeBaseVisibility);
 
   const materials = createStudioVrmHairMToonMaterials(
     {

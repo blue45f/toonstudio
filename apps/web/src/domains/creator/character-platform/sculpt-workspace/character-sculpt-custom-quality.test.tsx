@@ -27,6 +27,7 @@ import {
   resetToonMaterialUniformsOnVrm,
 } from "./character-toon-material-uniforms";
 import { applyVrmSpringBonePhysics, DEFAULT_VRM_PHYSICS } from "../../vrm/studio-vrm-physics";
+import { STUDIO_VRM_CUSTOM_PART_OUTLINE_KEY } from "../../vrm/studio-vrm-authored-attachment";
 import { poserTestHost } from "../../vrm/studio-vrm-poser-host.test-fixture";
 import { CharacterShaperCameraControls } from "./CharacterSculptCameraControls";
 import { CharacterShaperGenreStarters } from "./CharacterSculptGenreStarters";
@@ -234,6 +235,26 @@ describe("#236 커스텀 3D 품질 일관성 & #234 SHAPER REA 완전 내재화 
     expect(sync().changed).toBe(true);
     expect(hairMat.roughness).toBeGreaterThanOrEqual(0.58);
     expect(sync().changed).toBe(false);
+  });
+
+  it("생성한 머리의 본체만 그림자에 참여하고 역면 윤곽은 다시 동기화해도 참여하지 않는다", () => {
+    const geometry = new THREE.BoxGeometry();
+    const main = new THREE.Mesh(geometry, makeFakeMtoonMaterial("Hair"));
+    main.userData.toonSpectrumAvatarForge = true;
+    const outline = new THREE.Mesh(geometry, makeFakeMtoonMaterial("HairOutline"));
+    outline.userData[STUDIO_VRM_CUSTOM_PART_OUTLINE_KEY] = true;
+    main.add(outline);
+    const sync = () => syncCustomAttachmentQuality([main], DEFAULT_TOON_MATERIAL_SETTINGS);
+    expect(sync().changed).toBe(true);
+    expect([main.castShadow, main.receiveShadow]).toEqual([true, true]);
+    expect([outline.castShadow, outline.receiveShadow]).toEqual([false, false]);
+    outline.castShadow = true;
+    expect(sync().changed).toBe(true);
+    expect([outline.castShadow, outline.receiveShadow]).toEqual([false, false]);
+    expect(sync().changed).toBe(false);
+    main.material.dispose();
+    outline.material.dispose();
+    geometry.dispose();
   });
 
   it("SHAPER Toon ↔ Modeling 셰이더 토글, _ShadeColor/_RLightColor/외곽선 배율 적용과 원복, SpringBone 충돌 반경 보존을 검증한다", () => {

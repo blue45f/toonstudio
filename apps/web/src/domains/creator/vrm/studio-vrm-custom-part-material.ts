@@ -13,6 +13,7 @@ import * as THREE from "three";
 
 import {
   isStudioVrmCustomPart,
+  markStudioVrmPartRepaint,
   STUDIO_VRM_CUSTOM_PART_MATERIAL_KEY,
   STUDIO_VRM_CUSTOM_PART_OUTLINE_KEY,
 } from "./studio-vrm-authored-attachment";
@@ -515,6 +516,8 @@ export function createStudioVrmHairPreviewMaterials(vrm: VRM, profile: StudioVrm
         bundle.main.matcapFactor.copy(paint.matcapFactor);
         bundle.main.parametricRimColorFactor.copy(paint.rimColor);
         bundle.main.parametricRimLiftFactor = paint.hairRimLift;
+        markStudioVrmPartRepaint(bundle.main, "hair");
+        markStudioVrmPartRepaint(bundle.outline, "outline");
       } else {
         bundle = createStudioVrmHairMToonMaterials(hair, profile);
       }
@@ -636,6 +639,7 @@ export function applyStudioVrmGarmentMToonStyle(
   if (part) material.userData.studioVrmGarmentPart = part;
   material.userData.studioVrmGarmentFabricId = fabricId;
   material.userData[STUDIO_VRM_CUSTOM_PART_MATERIAL_KEY] = { role: "garment", profile };
+  markStudioVrmPartRepaint(material, "garment");
   material.uniformsNeedUpdate = true;
 
   if (previousOwnedMatcap && previousOwnedMatcap !== nextMatcap) {
@@ -714,6 +718,7 @@ export function syncStudioVrmGarmentOutlineColor(host: THREE.Object3D, baseMater
     if (!mat || !isStudioVrmMtoonMaterial(mat)) return;
     mat.outlineColorFactor.copy(baseMaterial.outlineColorFactor);
     mat.shadeColorFactor.copy(baseMaterial.shadeColorFactor);
+    markStudioVrmPartRepaint(mat, "outline");
     mat.uniformsNeedUpdate = true;
   });
 }

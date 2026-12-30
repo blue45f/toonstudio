@@ -38,6 +38,13 @@ export function isStillStudioBg3dNavigationView(a: StudioBg3dCameraSettings, b: 
     && sameStudioBg3dNavigationView(a, { ...b, position: a.position, target: a.target }, 0);
 }
 
+/** 다른 요소만 고쳐 원고·원본 컷을 다시 저장할 때 가만히 있던 궤도 카메라의 반올림 오차를 누적시키지 않는다. */
+export function studioBg3dCameraForSave(
+  stored: StudioBg3dCameraSettings, live: StudioBg3dCameraSettings | null | undefined,
+): StudioBg3dCameraSettings {
+  return !live || isStillStudioBg3dNavigationView(live, stored) ? stored : live;
+}
+
 export function isFiniteStudioBg3dNavigationView(view: StudioBg3dCameraSettings): boolean {
   if (!hasNavigationFrame(view)) return false;
   return [...view.position, ...view.target, ...(view.up ?? []), ...(view.lensShift ?? []), view.zoom ?? 1, view.fovDegrees,

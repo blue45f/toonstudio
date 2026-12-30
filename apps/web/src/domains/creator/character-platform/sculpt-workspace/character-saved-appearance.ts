@@ -61,7 +61,7 @@ function sameStoredValues(raw: unknown, checked: unknown): boolean {
 }
 
 /** 원본 모델 의상에 딸린 장식도 의상 색상 표에 들어 있으므로 별도로 보호한다. */
-function prepareOutfit(
+export function prepareCharacterOutfit(
   h: StudioVrmPoserHost, current: CharacterDocumentV3, saved: CharacterDocumentV3, wardrobeData?: SavedAppearance["wardrobe"],
 ): CharacterDocumentV3 {
   const equipped = new Map<string, string>();
@@ -210,7 +210,7 @@ export function applyCharacterLibraryPart(
     || asset.modelId !== h.activeModelId || source.model.assetId !== asset.modelId
     || (scope === "hair" && source.groom.groups.length && !groomSupported)) return "incompatible";
   try {
-    const selected = scope === "outfit" ? prepareOutfit(h, document, source) : source;
+    const selected = scope === "outfit" ? prepareCharacterOutfit(h, document, source) : source;
     return commitAppearance(h, owner, binding, reuseCharacterPart(document, selected, scope), label, scope);
   } catch {
     return "incompatible";
@@ -238,7 +238,7 @@ export function applySavedAppearance(
       && typeof raw.look === "object" && raw.look && "garments" in raw.look
       && !sameStoredValues(raw.look.garments, variant.look.garments)) return "incompatible";
     if (scope === "hair" && variant.groom.groups.length && !groomSupported) return "incompatible";
-    const selected = scope === "outfit" ? prepareOutfit(h, document, variant, source.wardrobe) : variant;
+    const selected = scope === "outfit" ? prepareCharacterOutfit(h, document, variant, source.wardrobe) : variant;
     const target = recallCharacterAppearance(document, selected, scope);
     return commitAppearance(h, owner, binding, target, label, scope);
   } catch {
