@@ -1,0 +1,83 @@
+import {
+  STUDIO_COMIC_OCR_LIMITS,
+  type StudioComicOcrBlock, type StudioComicOcrBox, type StudioComicOcrResult,
+} from "../../onnx-comic-ocr/studio-comic-ocr-types";
+import type { DetectedPanel, PanelDetectResult, PanelRect } from "../../panel-detect/panel-detect-types";
+import type { ReferenceEpisode, ReferencePage, ReferencePanel } from "./episode-reference";
+
+type Frame = Pick<DetectedPanel, "order" | "level" | "warnings" | keyof PanelRect>;
+type Layout = Pick<PanelDetectResult, "width" | "height" | "level" | "undetectable"> & { readonly panels: readonly Frame[] };
+export type ReadBubbles = Pick<StudioComicOcrResult, "width" | "height" | "bubbles" | "skippedEmpty" | "skippedVertical"> & {
+  readonly blocks: readonly Pick<StudioComicOcrBlock, "kind" | "text" | "textBox" | "confidence">[];
+};
+
+function locateBox(box: StudioComicOcrBox, frames: readonly Frame[]) {
+  const width = box.x2 - box.x1;
+  const height = box.y2 - box.y1;
+  if (width <= 0 || height <= 0) return -1;
+  let found = -1;
+  for (let i = 0; i < frames.length; i++) {
+    const frame = frames[i];
+    if (!frame) continue;
+    const w = Math.min(frame.x + frame.width, box.x2) - Math.max(frame.x, box.x1);
+    const h = Math.min(frame.y + frame.height, box.y2) - Math.max(frame.y, box.y1);
+    if (w <= 0 || h <= 0) continue;
+    // 한 컷에 70% 이상 들어가고, 다른 컷에 15% 넘게 걸치지 않아야 한다.
+    const coverage = w * h / (width * height);
+    if (coverage <= 0.15) continue;
+    if (coverage < 0.7 || found !== -1) return -1;
+    found = i;
+  }
+  return found;
+}
+
+export interface PageAnalysis {
+  readonly page: ReferencePage;
+  readonly panels: readonly ReferencePanel[];
+  readonly check: boolean;
+}
+
+export function measurePage(name: string, layout: Layout, read?: ReadBubbles | "failed"): PageAnalysis {
+  const frames = [...layout.panels].sort((a, b) => a.order - b.order);
+  const counts = frames.map(() => ({ dialogue: 0, characters: 0 }));
+  let ocr: ReferencePage["ocr"];
+  if (!read || read === "failed") ocr = read;
+  else if (read.width !== layout.width || read.height !== layout.height) ocr = "dimensions";
+  else {
+    let weak = 0, unplaced = 0, freeText = 0;
+    for (const block of read.blocks) {
+      if (block.kind !== "bubble-text") { freeText++; continue; }
+      if (block.confidence < STUDIO_COMIC_OCR_LIMITS.lowConfidence || !block.text.trim()) { weak++; continue; }
+      const tally = counts[locateBox(block.textBox, frames)];
+      if (!tally) { unplaced++; continue; }
+      tally.dialogue++;
+      tally.characters += Array.from(block.text.replace(/\s/gu, "")).length;
+    }
+    ocr = { bubbles: read.bubbles, weak, unplaced, freeText, skippedEmpty: read.skippedEmpty, skippedVertical: read.skippedVertical };
+  }
+  let bottom = 0;
+  const panels = frames.map((frame, i) => {
+    // 나란한 칸 다음의 여백은 앞줄에서 가장 아래까지 내려온 칸을 기준으로 잰다.
+    const gap = i ? Math.max(0, frame.y - bottom) : undefined;
+    bottom = Math.max(bottom, frame.y + frame.height);
+    return {
+      number: i + 1,
+      height: frame.height,
+      gap,
+      uncertain: frame.level === "low" || frame.warnings.length > 0,
+      ...(typeof ocr === "object" ? counts[i] : {}),
+    };
+  });
+  const uncertain = panels.filter(panel => panel.uncertain).length;
+  const unresolved = layout.undetectable.length;
+  return {
+    page: { name, count: panels.length, uncertain, unresolved, ocr },
+    panels,
+    check: !panels.length || !!uncertain || !!unresolved || layout.level === "low",
+  };
+}
+
+export function combinePages(title: string, pages: readonly PageAnalysis[]): ReferenceEpisode {
+  const panels = pages.flatMap(item => item.panels).map((panel, i) => ({ ...panel, number: i + 1 }));
+  return { title, panels, count: panels.length, check: pages.some(item => item.check), pages: pages.map(item => item.page) };
+}

@@ -35,6 +35,95 @@ export async function checkPage(page: Page, info: TestInfo, name: string, select
 
 const surface = '[aria-label="여러 화 미리 짜기"]';
 
+export async function checkReferenceSequence(page: Page, info: TestInfo) {
+  await page.goto("/studio/p/episode-reference/story?view=script&uiMode=focus", { waitUntil: "domcontentloaded" });
+  const editor = page.getByRole("region", { name: "내 대본" });
+  const script = editor.getByRole("textbox", { name: "대본", exact: true });
+  const original = "장면 1 — 승강장\n지우: 막차가 벌써 떠났어?";
+  await script.fill(original);
+  await editor.getByRole("combobox", { name: "회차 상태" }).selectOption("locked");
+  await editor.getByRole("button", { name: "여러 화 미리 짜기" }).click();
+  const planner = editor.getByRole("region", { name: "여러 화 미리 짜기" });
+  await planner.getByRole("button", { name: "웹툰·대본 분석" }).click();
+  const analysis = planner.getByRole("region", { name: "원고 분석" });
+  await analysis.getByRole("button", { name: "웹툰 이미지" }).click();
+  const png = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 230;
+    canvas.height = 800;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("합성 원고를 그릴 수 없어요.");
+    const pixels = ctx.createImageData(230, 800);
+    pixels.data.fill(255);
+    for (const top of [15, 240, 540]) {
+      for (let y = top; y < top + 190; y++) for (let x = 14; x < 216; x++) {
+        const i = (y * 230 + x) * 4;
+        pixels.data[i] = pixels.data[i + 1] = pixels.data[i + 2] = (y * 5 + x * 3) % 130;
+      }
+    }
+    ctx.putImageData(pixels, 0, 0);
+    ctx.fillStyle = "white";
+    ctx.beginPath();
+    ctx.ellipse(115, 93, 78, 48, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "black";
+    ctx.font = "bold 24px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("Hello!", 115, 100);
+    return canvas.toDataURL().slice("data:image/png;base64,".length);
+  });
+  await analysis.getByLabel("원고 이미지 선택").setInputFiles({
+    name: "승강장-01.png", mimeType: "image/png", buffer: Buffer.from(png, "base64"),
+  });
+  const read = analysis.getByRole("button", { name: "원고 분석하기" });
+  await expect(read).toBeDisabled();
+  await analysis.getByRole("checkbox", { name: /내가 권리를 가진/ }).check();
+  // 넓은 화면에서는 번들 모델까지 실제로 실행하고, 좁은 화면에서는 선택하지 않은 상태를 검증한다.
+  const recognize = (page.viewportSize()?.width ?? 0) >= 1000;
+  const option = analysis.getByRole("checkbox", { name: /말풍선 글자도 읽기/ });
+  await expect(option).not.toBeChecked();
+  if (recognize) await option.check();
+  await read.click();
+  const peak = analysis.getByText(/가장 긴 세로 여백 · 3컷 앞/u);
+  await expect(peak).toBeVisible({ timeout: 45_000 });
+  const textSummary = analysis.getByText(/말풍선 \d+개 감지/u);
+  if (recognize) await expect(textSummary).toBeVisible();
+  else await expect(textSummary).toHaveCount(0);
+  await expect(analysis.getByText(/글자를 읽지 못해|크기가 달라/u)).toHaveCount(0);
+  const reference = analysis.getByRole("spinbutton", { name: "1번째 원고 참고할 컷 수" });
+  await expect(reference).toHaveValue("3");
+  await analysis.locator("summary", { hasText: "컷별로 확인" }).click();
+  await expect(analysis.getByRole("list", { name: "컷별 분석" }).getByRole("listitem")).toHaveCount(3);
+  await peak.evaluate(el => el.scrollIntoView({ block: "center" }));
+  await checkPage(page, info, "웹툰 컷과 여백 분석", surface);
+  await analysis.getByRole("button", { name: "여러 화 붙여넣기" }).click();
+  await analysis.getByRole("textbox", { name: "분석할 대본", exact: true })
+    .fill("1화 원고\n컷 1 빗소리.\n컷 2 다리 위.\n컷 3 그림자가 달린다.\n2화 원고\n1컷 빗방울이 떨어진다.\n2컷 외부화자: 누구야?");
+  await read.click();
+  await expect(reference).toHaveValue("3");
+  await analysis.getByRole("button", { name: "2화의 빈 사건에 넣기" }).click();
+  await expect(planner.getByRole("textbox", { name: "회차별 사건" })).toHaveValue(/먼저 손을 든다/u);
+  await analysis.getByRole("button", { name: "총 컷 수 나누기" }).click();
+  await analysis.getByRole("spinbutton", { name: "새 대본에 쓸 총 컷 수" }).fill("24");
+  const preview = analysis.getByRole("button", { name: "이 분량으로 3편 미리보기" });
+  await expect(analysis.getByText("새 대본 합계 24컷")).toBeVisible();
+  await preview.evaluate(el => el.scrollIntoView({ block: "center" }));
+  await checkPage(page, info, "분석한 분량으로 세 화 배분", surface);
+  await preview.click();
+  await expect(planner.getByText("3편 · 총 24컷")).toBeVisible();
+  await planner.getByRole("button", { name: "초안 3개 모아 보기" }).click();
+  const all = await planner.getByRole("textbox", { name: "모아 둔 초안" }).inputValue();
+  expect(all).not.toMatch(/외부화자|그림자가 달린다/u);
+  expect(all).toContain("먼저 손을 든다.");
+  await planner.getByRole("button", { name: "대본 3편 추가" }).click();
+  await expect(editor.getByRole("button", { name: "3편 · 24컷을 계획에 추가" })).toBeVisible();
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await editor.getByRole("button", { name: /^1화\s*확정/u }).click();
+  await expect(script).toHaveValue(original);
+  await editor.getByRole("button", { name: /^2화 · /u }).click();
+  await expect(script).toHaveValue(/먼저 손을 든다/u);
+}
+
 export async function checkScriptPicker(page: Page, info: TestInfo) {
   const values = new Map<string, string>();
   const storage = { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value); } };
