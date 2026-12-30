@@ -243,10 +243,12 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
     `${asset}3d/scifi_laser_gun.glb`,
     `${asset}3d/tactical_helmet.glb`,
     `${asset}3d/wizard_hat.glb`,
+    `${asset}3d/toonstudio-props/reviewed-v1/study-desk-desktop.glb`,
+    `${asset}3d/toonstudio-props/reviewed-v1/study-desk-mobile.glb`,
     `${asset}studio/cc0-20260906/manifest.json`,
   ];
   const stageSet = new Set(stageInputs);
-  assert.equal(stageSet.size, 258 + sceneProps.length);
+  assert.equal(stageSet.size, 260 + sceneProps.length);
   // 대화 구도 시험은 actor-marks의 모든 현재 장소를 실제 GLB로 연다.
   // authored-v1은 이미 소유한 디렉터리 projection을 그대로 사용한다.
   const marksPath = "apps/web/src/domains/creator/bg3d/studio-stage-actor-marks.ts";
@@ -391,8 +393,11 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
       `컷 불러오기 자료는 foundation에서 한 번씩만 받습니다. ${path}`);
   }
   for (const path of characterOnly) {
-    assert.deepEqual(declarations.filter((match) => match[2] === path).map((match) => match[1]), ["studio-character"],
-      `책상 배치 자료는 character에서 한 번씩만 받습니다. ${path}`);
+    const owners = path.endsWith("/reviewed-v1/study-desk-mobile.glb")
+      ? ["studio-3d", "studio-character"]
+      : ["studio-character"];
+    assert.deepEqual(declarations.filter((match) => match[2] === path).map((match) => match[1]).sort(), owners,
+      `책상 배치 자료는 허용된 회귀 shard에서 한 번씩만 받습니다. ${path}`);
   }
   for (const path of wearableInputs) {
     assert.deepEqual(declarations.filter((match) => match[2] === path).map((match) => match[1]).sort(), ["studio-3d", "studio-character"],
@@ -406,7 +411,7 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
   assert.equal(existing.length, 164, "3D 번들 스냅샷 패턴과 모든 기존 shard 입력을 보존합니다.");
   assert.equal(new Set(existing.map((match) => match[2])).size, 163, "기존 공유 선언을 한 번씩 계산한 경로 수가 일치해야 합니다.");
   assert.equal(declarations.length, 164 + foundationOnly.length + sharedFoundation.length + characterOnly.length + wearableInputs.length + stageInputs.length);
-  assert.equal(new Set(declarations.map((match) => match[2])).size, 163 + foundationOnly.length + characterOnly.length + wearableInputs.length + stageSet.size - 17, "hero 9종·AliciaSolid/Erika/Rose/Sendagaya_Shibu/Avatar_Orion·3d/LICENSES.md·refined-v8/LICENSES.md·everyday_backpack.glb는 기존 검사와 공유합니다.");
+  assert.equal(new Set(declarations.map((match) => match[2])).size, 163 + foundationOnly.length + characterOnly.length + wearableInputs.length + stageSet.size - 18, "hero 9종·AliciaSolid/Erika/Rose/Sendagaya_Shibu/Avatar_Orion·3d/LICENSES.md·refined-v8/LICENSES.md·everyday_backpack.glb·study-desk-mobile.glb는 기존 검사와 공유합니다.");
   for (const [shard, paths] of Object.entries(owned)) {
     assert.deepEqual(declarations.filter((match) => match[1] === shard).map((match) => match[2]).sort(), [...paths].sort(), shard);
   }
@@ -439,7 +444,7 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
     "apps/web/public/vrm/toonstudio-hero-v1/unrelated.vrm",
     "apps/web/public/assets/3d/characters/thumbnails/toonstudio-hero-v1/unrelated.png",
     "apps/web/public/assets/studio/cc0-20260906/assets/kenney-furniture/unrelated.glb",
-    "apps/web/public/assets/3d/toonstudio-props/reviewed-v1/study-desk-desktop.glb",
+    "apps/web/public/assets/3d/toonstudio-props/reviewed-v1/neighborhood-bench-desktop.glb",
     "apps/web/public/assets/3d/webtoon-scenes/unrelated-desktop.glb",
     "apps/web/public/assets/3d/webtoon-scenes/catalog/unrelated.glb",
     "apps/web/public/assets/3d/webtoon-scenes/previews/unrelated.glb",
