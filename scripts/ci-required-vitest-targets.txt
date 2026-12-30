@@ -499,6 +499,7 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-camera-application.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-camera-framing.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-camera-history-transition.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-camera-navigation-controller.test.ts
+apps/web/src/domains/creator/bg3d/studio-bg3d-camera-navigation-history.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-camera-navigation-input.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-camera-navigation-shot-scope.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-camera-selection.test.ts
