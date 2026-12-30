@@ -1066,10 +1066,21 @@ dependencies = [
  "tokio",
  "tokio-postgres",
  "tokio-postgres-rustls",
+ "toonstudio-crypto-tls",
  "toonstudio-outbound-http",
  "toonstudio-rust-db",
  "toonstudio-yjs-wire",
  "unicode-normalization",
+ "url",
+ "webpki-roots",
+]
+
+[[package]]
+name = "toonstudio-crypto-tls"
+version = "0.1.0"
+dependencies = [
+ "rustls",
+ "rustls-pki-types",
  "url",
  "webpki-roots",
 ]

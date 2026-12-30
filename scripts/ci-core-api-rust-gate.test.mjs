@@ -86,7 +86,7 @@ test("scoped selector runs for source, transitive crates, contracts and test pol
   withRepository((f) => {
     for (const path of [
       "crates/toonstudio-core-api/tests/integration/main.rs", "crates/toonstudio-core-api/src/lib.rs",
-      "crates/toonstudio-outbound-http/src/lib.rs", "crates/toonstudio-rust-db/src/lib.rs", "crates/toonstudio-yjs-wire/src/lib.rs", "crates/studio-ai-stream-gateway/src/lib.rs",
+      "crates/toonstudio-crypto-tls/src/lib.rs", "crates/toonstudio-outbound-http/src/lib.rs", "crates/toonstudio-rust-db/src/lib.rs", "crates/toonstudio-yjs-wire/src/lib.rs", "crates/studio-ai-stream-gateway/src/lib.rs",
       "crates/studio-crdt-sync-kernel/src/lib.rs", "crates/studio-llm-hybrid-store/src/lib.rs",
       "crates/studio-realtime-data-plane/src/lib.rs", "crates/studio-unified-fabric/src/lib.rs",
       "crates/studio-glb-envelope/src/lib.rs", "crates/Cargo.lock", "crates/.cargo/config.toml",
