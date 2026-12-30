@@ -1483,6 +1483,7 @@ apps/web/src/domains/creator/production-workflow/StudioProductionHubPage.behavio
 apps/web/src/domains/creator/production-workflow/StudioProductionHubPage.scope.test.tsx
 apps/web/src/domains/creator/production-workflow/creator-role-production-bridge.test.ts
 apps/web/src/domains/creator/production-workflow/studio-production-scope.test.ts
+apps/web/src/domains/creator/production-workflow/studio-production-server-client.test.ts
 apps/web/src/domains/creator/project-graph/studio-project-graph-client.test.ts
 apps/web/src/domains/creator/project/archive/studio-project-archive-inline-budget.test.ts
 apps/web/src/domains/creator/project/document-workspace.test.ts
@@ -2250,9 +2251,11 @@ apps/web/src/domains/marketing/ReferenceCreatorDashboard.test.tsx
 apps/web/src/domains/marketing/home-editorial-redesign.test.tsx
 apps/web/src/domains/marketing/home-nav-create-vivid.contract.test.tsx
 apps/web/src/domains/marketing/home-scene-reel/HomeSceneReelHero.test.tsx
+apps/web/src/platform/api.test.ts
 apps/web/src/platform/creator-client.test.ts
 apps/web/src/platform/creator-role-workspace-client.test.ts
 apps/web/src/platform/creator-work-read-options.test.ts
+apps/web/src/platform/http-client.test.ts
 apps/web/src/platform/search-client.test.ts
 apps/web/src/platform/use-api-resource.test.ts
 apps/web/src/platform/use-paginated-search.test.tsx

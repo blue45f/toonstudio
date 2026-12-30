@@ -1,4 +1,4 @@
-import ky from "ky";
+import { defaultHttp as ky } from "@/platform/http-client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { setRuntimeApiBase } from "@/platform/runtime-api-base";

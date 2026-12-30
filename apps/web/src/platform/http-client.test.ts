@@ -1,0 +1,134 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { createHttpClient, HTTPError } from "./http-client";
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+describe("http-client retry safety", () => {
+  it("기본 maxRetryAfter(60초)로 과도한 Retry-After 헤더 대기를 제한한다", async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response("busy", { status: 503, headers: { "retry-after": "999999" } }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    const client = createHttpClient({ fetch: fetchMock });
+
+    const pending = client.get("https://example.test/items", { retry: 1 }).json<{ ok: boolean }>();
+    await vi.advanceTimersByTimeAsync(59_999);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(1);
+    await expect(pending).resolves.toEqual({ ok: true });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("명시한 maxRetryAfter가 32비트 타이머 한도를 넘어도 2_147_483_647ms로 제한한다", async () => {
+    vi.useFakeTimers();
+    const setTimeoutSpy = vi.spyOn(globalThis, "setTimeout");
+    const fetchMock = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response("busy", { status: 429, headers: { "retry-after": "9999999" } }))
+      .mockResolvedValueOnce(new Response("ok", { status: 200 }));
+    const client = createHttpClient({ fetch: fetchMock });
+
+    const controller = new AbortController();
+    const pending = client.get("https://example.test/limited", {
+      signal: controller.signal,
+      retry: { limit: 1, maxRetryAfter: 9_999_999_999 },
+    });
+    await vi.waitFor(() => {
+      expect(setTimeoutSpy).toHaveBeenCalled();
+    });
+    expect(setTimeoutSpy.mock.calls.at(-1)?.[1]).toBe(2_147_483_647);
+
+    controller.abort(new Error("stop"));
+    await expect(pending).rejects.toThrow("stop");
+  });
+
+  it("재시도 전 이전 429/503 응답 본문 스트림을 취소해 누수를 막는다", async () => {
+    const cancelSpy = vi.spyOn(ReadableStream.prototype, "cancel");
+    const firstResponse = new Response(
+      new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode("busy"));
+          controller.close();
+        },
+      }),
+      { status: 503, headers: { "retry-after": "0" } },
+    );
+    const fetchMock = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(firstResponse)
+      .mockResolvedValueOnce(new Response("recovered", { status: 200 }));
+    const client = createHttpClient({ fetch: fetchMock });
+
+    await expect(client.get("https://example.test/stream", { retry: { limit: 1, delay: () => 0 } }).text()).resolves.toBe("recovered");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(cancelSpy).toHaveBeenCalledTimes(1);
+    expect(cancelSpy.mock.instances[0]).toBe(firstResponse.body);
+  });
+
+  it("ReadableStream 본문을 쓰는 PUT 요청은 HTTP 503에서도 재시도하지 않는다", async () => {
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new Uint8Array([1, 2, 3]));
+        controller.close();
+      },
+    });
+    const fetchMock = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response("unavailable", { status: 503 }));
+    const client = createHttpClient({ fetch: fetchMock });
+
+    await expect(
+      client.put("https://example.test/upload", {
+        body,
+        duplex: "half",
+        retry: { limit: 2, delay: () => 0 },
+      } as Parameters<typeof client.put>[1]),
+    ).rejects.toBeInstanceOf(HTTPError);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("ReadableStream 본문을 쓰는 PUT 요청은 네트워크 TypeError에서도 재시도하지 않는다", async () => {
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new Uint8Array([4, 5, 6]));
+        controller.close();
+      },
+    });
+    const fetchMock = vi.fn<typeof fetch>()
+      .mockRejectedValueOnce(new TypeError("network down"));
+    const client = createHttpClient({ fetch: fetchMock });
+
+    await expect(
+      client.put("https://example.test/upload", {
+        body,
+        duplex: "half",
+        retry: { limit: 2, delay: () => 0 },
+      } as Parameters<typeof client.put>[1]),
+    ).rejects.toBeInstanceOf(TypeError);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("사전 중단된 호출부 signal을 결합 signal로 전파하고 타임아웃 리소스를 정리한다", async () => {
+    const clearTimeoutSpy = vi.spyOn(globalThis, "clearTimeout");
+    const fetchMock = vi.fn<typeof fetch>().mockImplementation(async (input) => {
+      const request = input instanceof Request ? input : new Request(input);
+      request.signal.throwIfAborted();
+      return new Response("unexpected", { status: 200 });
+    });
+    const preAborted = AbortSignal.abort(new Error("already aborted"));
+    const client = createHttpClient({ fetch: fetchMock, timeout: 1_000 });
+
+    await expect(
+      client.get("https://example.test/pre-aborted", {
+        signal: preAborted,
+        totalTimeout: 1_000,
+      }),
+    ).rejects.toThrow("already aborted");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const received = fetchMock.mock.calls[0]?.[0];
+    expect(received instanceof Request && received.signal.aborted).toBe(true);
+    expect(clearTimeoutSpy).toHaveBeenCalled();
+  });
+});

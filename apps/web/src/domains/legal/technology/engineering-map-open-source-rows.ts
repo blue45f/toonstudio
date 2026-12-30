@@ -138,8 +138,8 @@ const APP_AND_STORAGE_ROWS: readonly EngineeringMapRow[] = [
     asOf: AS_OF,
     cells: {
       role: t(
-        "스튜디오 실시간 협업의 서버 전송 통로. 브라우저(socket.io-client)와 NestJS 게이트웨이가 websocket으로 이어지고, 서버가 여러 대일 때 쓰는 PostgreSQL 어댑터도 있습니다.",
-        "The server transport for Studio realtime collaboration. The browser (socket.io-client) and a NestJS gateway talk over websocket, and a PostgreSQL adapter exists for multi-server setups.",
+        "스튜디오 실시간 협업의 서버 전송 통로. 웹 클라이언트는 네이티브 WebSocket(/studio-live)으로 전환했고, socket.io-client는 API 통합 테스트에만 남아 있습니다. 서버가 여러 대일 때 쓰는 PostgreSQL 어댑터도 있습니다.",
+        "The server transport for Studio realtime collaboration. The web client now uses native WebSocket (/studio-live), while socket.io-client remains only in API integration tests. A PostgreSQL adapter also exists for multi-server setups.",
       ),
       license: same("MIT"),
       mode: t("websocket · 서버/브라우저", "WebSocket · server and browser"),

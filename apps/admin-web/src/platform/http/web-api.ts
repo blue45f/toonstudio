@@ -3,10 +3,17 @@ import {
   TOONSPECTRUM_CSRF_HEADER,
   TOONSPECTRUM_CSRF_HEADER_VALUE,
 } from "@toonstudio/contracts/security/csrf";
-import ky, { HTTPError, TimeoutError, type Options, type ResponsePromise } from "ky";
 import { useEffect, useState } from "react";
 
 import { getAuthSessionRevision, persistSession } from "../auth/admin-session";
+
+import {
+  createHttpClient,
+  HTTPError,
+  TimeoutError,
+  type HttpClientOptions,
+  type HttpResponsePromise,
+} from "./http-client";
 
 export class AppApiError extends Error {
   readonly status: number | null;
@@ -100,7 +107,7 @@ export async function toAppApiError(error: unknown, fallback: string): Promise<A
 
 const requestAuthRevisions = new WeakMap<object, number>();
 
-const client = ky.create({
+const client = createHttpClient({
   baseUrl: resolveBaseUrl(),
   cache: "no-store",
   credentials: "include",
@@ -125,18 +132,18 @@ const client = ky.create({
   },
 });
 
-async function parseJsonOrThrow<T>(promise: ResponsePromise): Promise<T> {
+async function parseJsonOrThrow<T>(promise: HttpResponsePromise): Promise<T> {
   const response = await promise;
   if (response.status === 204) return undefined as T;
   const text = await response.text();
   return (text.trim() ? JSON.parse(text) : undefined) as T;
 }
 
-export type ApiOptions = Omit<Options, "method" | "json" | "body"> & {
+export type ApiOptions = Omit<HttpClientOptions, "method" | "json" | "body"> & {
   params?: Record<string, string | number | boolean | null | undefined>;
 };
 
-function toOptions(opts?: ApiOptions): Options {
+function toOptions(opts?: ApiOptions): HttpClientOptions {
   if (!opts) return {};
   const { params, ...rest } = opts;
   if (!params) return rest;
@@ -148,7 +155,7 @@ function toOptions(opts?: ApiOptions): Options {
   return { ...rest, searchParams };
 }
 
-function writeOptions(options?: ApiOptions): Options {
+function writeOptions(options?: ApiOptions): HttpClientOptions {
   return { timeout: 75_000, totalTimeout: 90_000, ...toOptions(options), retry: 0 };
 }
 

@@ -356,14 +356,6 @@ export const ENGINEERING_LIBRARY_LICENSES: readonly EngineeringLibraryLicense[] 
     role: { ko: "KTX2 텍스처 인코딩", en: "KTX2 texture encoding" },
   },
   {
-    name: "ky",
-    version: "2.0.2",
-    license: "MIT",
-    url: "https://github.com/sindresorhus/ky",
-    surface: "web",
-    role: { ko: "HTTP 클라이언트", en: "HTTP client" },
-  },
-  {
     name: "lazy-brush",
     version: "2.0.2",
     license: "MIT",
@@ -588,14 +580,6 @@ export const ENGINEERING_LIBRARY_LICENSES: readonly EngineeringLibraryLicense[] 
     url: "https://mourner.github.io/simplify-js/",
     surface: "web",
     role: { ko: "경로 단순화", en: "Path simplification" },
-  },
-  {
-    name: "socket.io-client",
-    version: "4.8.3",
-    license: "MIT",
-    url: "https://github.com/socketio/socket.io/tree/main/packages/socket.io-client#readme",
-    surface: "web",
-    role: { ko: "실시간 협업 소켓 클라이언트", en: "Realtime collaboration socket client" },
   },
   {
     name: "spectral.js",
