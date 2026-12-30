@@ -76,9 +76,13 @@ export function StudioColorHarmoniesPanel({
       mask: activeGamutMask,
       luminosityLocked,
     }).hex;
-  const selectedIndex = selectedHarmony.colors.findIndex(
-    (hex) => adjustPick(hex).toLowerCase() === currentColor,
-  );
+  const matchesCurrent = (hex: string): boolean => adjustPick(hex).toLowerCase() === currentColor;
+  const focusedColor = swatchIndex === null ? undefined : selectedHarmony.colors[swatchIndex];
+  // Equal-color slots remain distinct radio choices. Prefer the user's focused matching slot,
+  // but never mark a slot checked when its applied color no longer matches the controlled value.
+  const selectedIndex = swatchIndex !== null && focusedColor !== undefined && matchesCurrent(focusedColor)
+    ? swatchIndex
+    : selectedHarmony.colors.findIndex(matchesCurrent);
   const baseIndex = selectedHarmony.colors.findIndex((hex) => hex.toLowerCase() === baseColor);
   const focusIndex = Math.min(swatchIndex ?? Math.max(0, selectedIndex), selectedHarmony.colors.length - 1);
 
