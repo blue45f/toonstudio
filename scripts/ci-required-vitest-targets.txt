@@ -1161,6 +1161,7 @@ apps/web/src/domains/creator/cuttoon-editor/slices/useBrushSymmetrySlice.test.ts
 apps/web/src/domains/creator/cuttoon-editor/studio-artwork-prop-source.test.ts
 apps/web/src/domains/creator/cuttoon-editor/use-studio-drawing-intent.test.ts
 apps/web/src/domains/creator/cuttoon-editor/useStudioSavedClipLibrary.test.tsx
+apps/web/src/domains/creator/drawing/__tests__/StudioIllustrationUnifiedUxPanel.test.tsx
 apps/web/src/domains/creator/drawing/__tests__/studio-illustration-benchmark-scorecard.test.ts
 apps/web/src/domains/creator/drawing/offscreen-input-pipeline/studio-offscreen-wgsl-cow-render-loop.test.ts
 apps/web/src/domains/creator/drawing/vector-erase-english.test.tsx

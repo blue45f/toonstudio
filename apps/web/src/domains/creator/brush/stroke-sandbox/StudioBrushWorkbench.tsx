@@ -4,6 +4,7 @@ import { downloadBrushStudioSource } from "./brush-studio-source-download";
 import { migrateBrushStudioV6LegacyMixboxAuthoring, serializeBrushStudioV6Authoring, type BrushStudioV6LegacyPigmentAuthoringMigration } from "./brush-studio-authoring-document";
 import {
   formatI18nTemplate,
+  useBilingual,
   translateCurrentStaticSourceText,
 } from "@/shared/lib/i18n-bilingual-copy";
 import { translateNow, useT } from "@/shared/lib/i18n";
@@ -18,6 +19,7 @@ import { brushStudioV6Topology } from "./brush-studio-topology-catalog";
 import { isBrushStudioV6TopologyNodeCompatible } from "./brush-studio-topology-material";
 import {
   useEffect,
+  useId,
   useReducer,
   useRef,
   useState,
@@ -72,7 +74,7 @@ import {
 } from "./brush-studio-preview-lab";
 import { estimateBrushStudioV6MotionResponseLength } from "./brush-studio-motion-runtime";
 import { StudioClipStudioUnifiedUxPanel } from "../../drawing/StudioIllustrationUnifiedUxPanel";
-import { evaluateStudioCspBenchmarkScorecard } from "../../drawing/studio-illustration-benchmark-scorecard";
+import { ChevronDown } from "lucide-react";
 
 const CARD = "rounded-2xl border border-line bg-card/60 p-4 shadow-sm";
 const SUB = "rounded-xl border border-line bg-raised/55 p-3";
@@ -330,6 +332,8 @@ function StudioBrushV6Editor({ scope, initialProgram, preserveInitialDraft }: {
   readonly scope: string; readonly initialProgram: BrushStudioV6Program; readonly preserveInitialDraft: boolean;
 }) {
   const t = useT();
+  const bt = useBilingual("studio.brushColors");
+  const paintPanelId = useId();
   const storageKey = `toonstudio.brush-program-v6:${encodeURIComponent(scope)}`;
   const [history, dispatchHistory] = useReducer(reduceBrushStudioV6EditHistory, initialProgram, createBrushStudioV6EditHistory);
   const program = history.present;
@@ -354,21 +358,6 @@ function StudioBrushV6Editor({ scope, initialProgram, preserveInitialDraft }: {
   currentRef.current = program;
 
   const analysis = analyzeBrushStudioV6Program(program, capabilities);
-  const cspScorecard = evaluateStudioCspBenchmarkScorecard({
-    deviceFormFactor:
-      program.deviceProfile === "tablet-pen"
-        ? "tablet"
-        : program.deviceProfile === "touch-hybrid"
-          ? "compact"
-          : "desktop",
-    strokeWidthPx: program.tuning.size,
-    brushOpacity: program.tuning.opacity,
-    stabilizerLevel: Math.round(program.tuning.stabilization * 10),
-    wetMixEnabled: program.tuning.wetness > 0,
-    grainDepth: program.tuning.surfaceTooth,
-    bristleCount: program.tuning.bristleStrands,
-    colorMixingMode: "latent-pigment",
-  });
   const physicsNodes = brushStudioV6NodesForSlot("physics");
   const finishNodes = brushStudioV6NodesForSlot("finish");
   const activeTuning = brushStudioV6MaterialActiveTuningKeys(program);
@@ -591,6 +580,44 @@ function StudioBrushV6Editor({ scope, initialProgram, preserveInitialDraft }: {
         </div>
       </section> : null}
 
+      <div className="min-w-0 space-y-2">
+        <button type="button" aria-expanded={showCspUnifiedDock}
+          aria-controls={showCspUnifiedDock ? paintPanelId : undefined}
+          onClick={() => setShowCspUnifiedDock((open) => !open)}
+          className={`${BUTTON} w-full gap-2`}>
+          <span aria-hidden="true" className="size-6 shrink-0 rounded-full border border-line-strong"
+            style={{ backgroundColor: program.tuning.primaryColor, forcedColorAdjust: "none" }} />
+          <span className="min-w-0 flex-1 text-left">{bt("색 섞기와 그리기 도구", "Mix colors and drawing tools")}</span>
+          <span aria-hidden="true" className="font-mono text-xs font-normal text-fg-2">{program.tuning.primaryColor.toUpperCase()}</span>
+          <ChevronDown aria-hidden="true" size={18} className={showCspUnifiedDock ? "rotate-180" : undefined} />
+        </button>
+        {showCspUnifiedDock && <div id={paintPanelId}>
+          <StudioClipStudioUnifiedUxPanel
+            initialTab="color_palettes"
+            brushColorHex={program.tuning.primaryColor}
+            onSelectColorHex={(hex) =>
+              replace(
+                patchBrushStudioV6Tuning(program, { primaryColor: hex }),
+                bt(`브러시 색을 ${hex.toUpperCase()}로 바꿨어요.`, `Brush color set to ${hex.toUpperCase()}.`),
+              )
+            }
+            onSelectBrushShapePreset={(presetId) => {
+              const wet = presetId === "watercolor" || presetId === "rough_watercolor" || presetId === "gouache";
+              const dry = presetId === "chalk" || presetId === "pencil_v3_1" || presetId === "dry_india_ink";
+              const chisel = presetId === "flat_marker";
+              const nextTip = chisel ? "tip-chisel-sdf" : dry ? "tip-grain-exemplar" : "tip-round-sdf";
+              const nextDeposition = wet ? "deposit-wet" : dry ? "deposit-dry" : presetId === "flat_marker" ? "deposit-marker" : "deposit-ink";
+              const nextSpacing = presetId === "dotted_line" ? 0.55 : presetId === "dashed_line" ? 0.25 : 0.08;
+              const next = patchBrushStudioV6Tuning(
+                replaceBrushStudioV6Slot(replaceBrushStudioV6Slot(program, "tip", nextTip), "deposition", nextDeposition),
+                { spacing: nextSpacing, wetness: wet ? 0.68 : program.tuning.wetness, surfaceTooth: dry ? 0.58 : program.tuning.surfaceTooth },
+              );
+              replace(next, `브러시 모양 프리셋(${presetId})을 적용했어요.`);
+            }}
+          />
+        </div>}
+      </div>
+
       <nav aria-label="브러시 스튜디오 영역" className="flex gap-2 overflow-x-auto rounded-2xl border border-line bg-card/45 p-2">
         {tabs.map((item) => <button key={item.id} type="button" aria-pressed={tab === item.id} onClick={() => setTab(item.id)} className={`min-h-[44px] shrink-0 rounded-xl px-3 text-xs font-bold ${tab === item.id ? "bg-accent text-on-accent" : "text-fg-2 hover:bg-raised"} ${STUDIO_FOCUS_RING}`}>{item.label}</button>)}
       </nav>
@@ -601,61 +628,6 @@ function StudioBrushV6Editor({ scope, initialProgram, preserveInitialDraft }: {
           <Panel title={translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "결정적 질감 시험지")} description={translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "동일 seed로 종이·안료·입자·습식·강모·패턴 결과를 비교해요.")}><canvas ref={previewRef} role="img" aria-label={translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "현재 브러시의 결정적 질감 시험지")} className="h-64 w-full rounded-xl border border-line bg-card" /></Panel>
           <details className="rounded-2xl border border-line bg-card px-4"><summary className="min-h-12 cursor-pointer py-3 text-sm font-semibold text-fg-2">진단·비교 정보</summary>
           <Panel title={translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "조합 진단·품질 추정")} description={translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "설정에서 계산한 참고 점수예요. 오류와 경고는 조합의 제약을 알려주며 실제 속도와 결과는 직접 그려서 확인하세요.")}><div className="grid grid-cols-2 gap-2"><Metric label={translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "필기감")} value={analysis.metrics.handFeel} /><Metric label={translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "재료")} value={analysis.metrics.materialFidelity} /><Metric label={translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "색")} value={analysis.metrics.colorFidelity} /><Metric label={translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "시간 물리")} value={analysis.metrics.temporalFidelity} /><Metric label={translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "개성")} value={analysis.metrics.uniqueness} /><Metric label={translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "성능")} value={analysis.metrics.performance} /><Metric label={translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "결정성")} value={analysis.metrics.determinism} /></div><div className="mt-3 space-y-2">{analysis.issues.length ? analysis.issues.map((entry) => <Issue key={entry.id} issue={entry} />) : <p className="rounded-xl border border-accent/35 bg-accent/10 p-3 text-xs font-bold text-accent">{translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "그래프 조합 검사에서 확인할 사항이 없어요.")}</p>}</div></Panel>
-          <Panel
-            title="표준 기준선 대비 성능·품질 비교"
-            description="스튜디오 기본 기준선 대비 성능·품질·기능 배율 및 내재화 엔진 상태예요."
-          >
-            <div data-studio-csp-benchmark-card="true" className="space-y-3">
-              <div className="flex items-center justify-between rounded-xl border border-accent/40 bg-accent/10 px-3 py-2">
-                <span className="text-xs font-bold text-fg">
-                  종합 우위 {cspScorecard.compositeRatio.toFixed(2)}x
-                </span>
-                <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-bold text-on-accent">
-                  {cspScorecard.meetsTwoXTarget ? "2.0x 목표 달성" : "벤치마크 측정 중"}
-                </span>
-              </div>
-              <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                <div className={SUB}>
-                  <p className="text-xs font-bold text-fg-3">성능 배율</p>
-                  <p className="mt-1 font-bold tabular-nums text-fg">
-                    {cspScorecard.performanceRatio.toFixed(2)}x
-                  </p>
-                </div>
-                <div className={SUB}>
-                  <p className="text-xs font-bold text-fg-3">품질 배율</p>
-                  <p className="mt-1 font-bold tabular-nums text-fg">
-                    {cspScorecard.qualityRatio.toFixed(2)}x
-                  </p>
-                </div>
-                <div className={SUB}>
-                  <p className="text-xs font-bold text-fg-3">기능·UX 배율</p>
-                  <p className="mt-1 font-bold tabular-nums text-fg">
-                    {cspScorecard.featureRatio.toFixed(2)}x
-                  </p>
-                </div>
-              </div>
-              <ul className="space-y-1.5 text-xs text-fg-2">
-                {cspScorecard.internalizedEngines.map((engine) => (
-                  <li key={engine.id} className="rounded-lg border border-line bg-raised/55 px-2.5 py-1.5">
-                    <span className="font-bold text-fg">{engine.labelKo}</span>
-                    <span className="mt-0.5 block text-xs text-fg-3">
-                      {engine.highlightsKo}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              <button
-                type="button"
-                aria-expanded={showCspUnifiedDock}
-                onClick={() => setShowCspUnifiedDock((prev) => !prev)}
-                className={`${BUTTON} w-full text-xs`}
-              >
-                {showCspUnifiedDock
-                  ? "다중 도구 통합 작업 도크 닫기"
-                  : "다중 도구 통합 작업 도크 열기 (6탭 전체)"}
-              </button>
-            </div>
-          </Panel>
           {experience === "expert" ? <Panel title={translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "선택한 재료·엔진 구성")} description={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.brush.lab.StudioBrushV6Workbench", "ko", "{v0}/{v1}개 타입 노드가 현재 프로그램을 구성해요."), { v0: String(analysis.nodes.length), v1: String(BRUSH_STUDIO_V6_NODES.length) })}><div className="flex flex-wrap gap-1.5">{analysis.nodes.map((node) => <span key={node.id} title={node.description} className="rounded-full border border-line bg-raised px-2.5 py-1 text-xs font-bold text-fg-2">{node.label}</span>)}</div></Panel> : null}
           </details>
         </aside>
@@ -688,29 +660,6 @@ function StudioBrushV6Editor({ scope, initialProgram, preserveInitialDraft }: {
         </div>
 
       </div>
-      {showCspUnifiedDock ? (
-        <StudioClipStudioUnifiedUxPanel
-          onSelectColorHex={(hex) =>
-            replace(
-              patchBrushStudioV6Tuning(program, { primaryColor: hex }),
-              `통합 색상 팔레트에서 기본 색(${hex.toUpperCase()})을 적용했어요.`,
-            )
-          }
-          onSelectBrushShapePreset={(presetId) => {
-            const wet = presetId === "watercolor" || presetId === "rough_watercolor" || presetId === "gouache";
-            const dry = presetId === "chalk" || presetId === "pencil_v3_1" || presetId === "dry_india_ink";
-            const chisel = presetId === "flat_marker";
-            const nextTip = chisel ? "tip-chisel-sdf" : dry ? "tip-grain-exemplar" : "tip-round-sdf";
-            const nextDeposition = wet ? "deposit-wet" : dry ? "deposit-dry" : presetId === "flat_marker" ? "deposit-marker" : "deposit-ink";
-            const nextSpacing = presetId === "dotted_line" ? 0.55 : presetId === "dashed_line" ? 0.25 : 0.08;
-            const next = patchBrushStudioV6Tuning(
-              replaceBrushStudioV6Slot(replaceBrushStudioV6Slot(program, "tip", nextTip), "deposition", nextDeposition),
-              { spacing: nextSpacing, wetness: wet ? 0.68 : program.tuning.wetness, surfaceTooth: dry ? 0.58 : program.tuning.surfaceTooth },
-            );
-            replace(next, `브러시 모양 프리셋(${presetId})을 적용했어요.`);
-          }}
-        />
-      ) : null}
     </section>
   );
 }

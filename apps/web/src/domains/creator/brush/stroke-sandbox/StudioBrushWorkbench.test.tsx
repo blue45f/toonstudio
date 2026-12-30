@@ -471,22 +471,38 @@ describe("V6 brush experiments in the workbench", () => {
     expect(localStorage.getItem("toonstudio.brush-program-v6:another")).toBe(before);
   });
 
-  it("renders the live benchmark scorecard card with internalized engine badges", () => {
+  it("브러시를 바꾸지 않고 혼합을 시작한 뒤 색을 쓰거나 되돌리면 팔레트에도 반영한다", () => {
     render(<StudioBrushV6Workbench scope="test" />);
-    expect(screen.getByText("표준 기준선 대비 성능·품질 비교")).toBeTruthy();
-    expect(screen.getByText("2.0x 목표 달성")).toBeTruthy();
-    expect(screen.getByText(/7채널 잠재 안료 \+ Kubelka-Munk/u)).toBeTruthy();
+    const initial = stored().tuning.primaryColor;
+    const open = screen.getByRole("button", { name: "색 섞기와 그리기 도구" });
+    expect(open.getAttribute("aria-expanded")).toBe("false");
+    expect(open.closest("details")).toBeNull();
+    expect(screen.queryByText("2.0x 목표 달성")).toBeNull();
+    fireEvent.click(open);
+    expect(open.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("tab", { name: "색 섞기" }).getAttribute("aria-selected")).toBe("true");
+    const add = screen.getByRole("button", { name: /선택한 색 올리기/ });
+    const use = screen.getByRole("button", { name: /섞은 색 쓰기/ });
+    expect(add.textContent).toContain(initial.toUpperCase());
+    expect(use.textContent).toContain(initial.toUpperCase());
+    expect(stored().tuning.primaryColor).toBe(initial);
 
-    const openCspDockBtn = screen.getByRole("button", {
-      name: "다중 도구 통합 작업 도크 열기 (6탭 전체)",
-    });
-    expect(openCspDockBtn.getAttribute("aria-expanded")).toBe("false");
-    fireEvent.click(openCspDockBtn);
-    expect(
-      screen.getByRole("heading", {
-        name: /통합 드로잉 작업실 도크/,
-      }),
-    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^중간색 타일 5 / }));
+    expect(stored().tuning.primaryColor).toBe("#2ec4b6");
+    fireEvent.click(add);
+    fireEvent.click(screen.getByRole("button", { name: /붓에 남은 색 섞기/ }));
+    const mixed = use.textContent?.match(/#[0-9A-F]{6}/)?.[0].toLowerCase();
+    expect(mixed).toBeTruthy();
+    expect(mixed).not.toBe("#2ec4b6");
+    expect(stored().tuning.primaryColor).toBe("#2ec4b6");
+    fireEvent.click(use);
+    expect(stored().tuning.primaryColor).toBe(mixed);
+    fireEvent.click(screen.getByRole("button", { name: "실행 취소" }));
+    expect(stored().tuning.primaryColor).toBe("#2ec4b6");
+    expect(add.textContent).toContain("#2EC4B6");
+    fireEvent.click(screen.getByRole("button", { name: "다시 실행" }));
+    expect(stored().tuning.primaryColor).toBe(mixed);
+    expect(add.textContent).toContain(mixed?.toUpperCase());
   });
 
   it("슬라이더 드래그 중 수식키(Shift)를 떼어도 실행 취소 그룹이 분리되지 않고, 색상 피커 연속 변경도 하나의 실행 취소 단계로 묶인다", () => {
