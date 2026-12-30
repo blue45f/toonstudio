@@ -51,6 +51,7 @@ import { StudioStageLens } from "./StudioStageLens";
 import { useStudioProgressiveDisclosure } from "./useStudioProgressiveDisclosure";
 
 import "./StudioDrawingClarity.css";
+import "./StudioDrawingClarityMenuPopover.css";
 import "./StudioDrawingJewelChrome.css";
 import "./StudioDrawingClarityBarLook.css";
 

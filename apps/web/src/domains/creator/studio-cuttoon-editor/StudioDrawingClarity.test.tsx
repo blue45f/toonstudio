@@ -426,7 +426,8 @@ describe("기본 그리기 화면의 세션 선택과 도구함", () => {
   });
 
   it("T-UX-02 Unslop 계약: 단일 44px 헤더·48px 라벤더 레일을 유지하고 배경 아우라·블러·원시 색·호버 이동 슬롭이 없다", () => {
-    const css = readFileSync("apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarity.css", "utf8");
+    const css = ["StudioDrawingClarity.css", "StudioDrawingClarityMenuPopover.css"]
+      .map((file) => readFileSync(`apps/web/src/domains/creator/studio-cuttoon-editor/${file}`, "utf8")).join("\n");
     expect(css).not.toContain("scene-studio-canvas-aura.webp");
     expect(css).not.toContain("backdrop-filter");
     expect(css).not.toContain("radial-gradient");
