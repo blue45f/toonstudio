@@ -154,6 +154,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
       const id = "3djob_" + sha.slice(0, 24);
       const revision = "3drev_" + sha.slice(0, 24);
       const requests: string[] = [];
+      const rejectedRequests: string[] = [];
       const job = {
         id, state: "ready", generation: 5, estimatedCredits: 1, createdAtMs: 1, updatedAtMs: 3, deadlineAtMs: 100_000,
         request: {
@@ -168,7 +169,10 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         const request = route.request();
         const path = new URL(request.url()).pathname.split("/studio-ai/3d/")[1];
         requests.push(request.method() + " " + path);
-        if (request.method() !== "GET" || request.headers()["x-studio-3d-provider-key"]) {
+        const headers = request.headers();
+        if (request.method() !== "GET" || "x-studio-3d-provider-key" in headers
+          || request.postData() !== null || headers["x-user-id"] !== "123e4567-e89b-42d3-a456-000000000061") {
+          rejectedRequests.push(request.method() + " " + path);
           await route.fulfill({ status: 403 });
         } else if (path === "jobs") {
           await route.fulfill({ json: [job] });
@@ -180,9 +184,17 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
       });
       await openDrawingEditor(page);
       const advanced = await openModelPanel(page);
+      // 이전 완료 목록은 키 없이 사용자가 직접 요청한 뒤에만 읽는다.
+      expect(requests).toEqual([]);
       await activateDrawingControl(advanced.getByRole("button", { name: "내가 완성한 3D 모델 불러오기" }));
       await activateDrawingControl(advanced.getByRole("button", { name: /이미지 → 3D · 사용 준비 완료/u }));
-      expect(requests).toEqual(["GET jobs"]);
+      // 개발 서버의 StrictMode는 첫 목록 effect를 정리·중단한 뒤 한 번 재실행한다.
+      // 실제 서버는 한 번 읽는 것도 허용하지만, 목록 외 요청이나 세 번째 조회는 허용하지 않는다.
+      const historyReads = [...requests];
+      expect(historyReads.length).toBeGreaterThanOrEqual(1);
+      expect(historyReads.length).toBeLessThanOrEqual(2);
+      expect(historyReads).toEqual(historyReads.map(() => "GET jobs"));
+      expect(rejectedRequests).toEqual([]);
       await activateDrawingControl(advanced.getByRole("button", { name: "모델 미리보기" }));
       const views = new Set<string>();
       for (const angle of [0, 90, 180, -90]) {
@@ -205,7 +217,8 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         if (angle === 90) await page.screenshot({ path: info.outputPath("generated-side.png") });
       }
       expect(views.size).toBe(4);
-      expect(requests).toEqual(["GET jobs", "GET artifacts/" + revision]);
+      expect(requests).toEqual([...historyReads, "GET artifacts/" + revision]);
+      expect(rejectedRequests).toEqual([]);
       await activateDrawingControl(advanced.getByRole("button", { name: "원래 방향으로 되돌리기" }));
       await expect(advanced.getByRole("img", { name: "모델 배치 방향 0°" })).toBeVisible();
       await activateDrawingControl(advanced.getByRole("button", { name: "인물", exact: true }));
@@ -218,7 +231,8 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
       await page.screenshot({ path: info.outputPath("model-size.png") });
       await activateDrawingControl(insert);
       await expectStageHistory(page, info);
-      expect(requests).toEqual(["GET jobs", "GET artifacts/" + revision]);
+      expect(requests).toEqual([...historyReads, "GET artifacts/" + revision]);
+      expect(rejectedRequests).toEqual([]);
       expect(await page.evaluate(() => Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth))).toBe(0);
     });
   });

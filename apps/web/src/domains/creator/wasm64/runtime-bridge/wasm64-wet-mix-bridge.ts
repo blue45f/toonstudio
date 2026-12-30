@@ -339,6 +339,23 @@ export function getCachedWetMixWasmRuntime(): WetMixWasmRuntime | null {
   return cachedWetMixRuntime;
 }
 
+// ABI 1 이전 캐시도 같은 버전을 보고하므로 실제 획에 연결하기 전에 꼬리 도장 동작을 확인한다.
+function supportsTrailingLookahead(runtime: WetMixWasmRuntime): boolean {
+  const probe = tryCreateWetMixWasmSession(4, 4, "single-roi", runtime);
+  if (!probe) return false;
+  try {
+    probe.uploadTile(0, 0, 4, 4, new Uint8Array(4 * 4 * 4).fill(128));
+    const stamped = probe.stampDabs([{ x: 1, y: 1, size: 1, strength: 1 }], {
+      radiusPx: 1, hardness: 0.5, strength: 1, wetness: 0.5, pickup: 0.5,
+      paintR: 100, paintG: 80, paintB: 60, mixModel: "lerp", jitterSeed: 1,
+      resetWellAndLoad: true, bristleStreak: 0.3, lookaheadNext: { x: 2, y: 2 },
+    });
+    return stamped === 1 && probe.readState().totalDabsStamped === 1;
+  } finally {
+    probe.destroy();
+  }
+}
+
 /** `memory64` 우선으로 `studio-wasm64-wet-mix` 모듈을 지연 로드한다. */
 export async function loadWetMixWasmRuntime(options: {
   readonly wasm64Url?: string;
@@ -387,6 +404,9 @@ export async function loadWetMixWasmRuntime(options: {
             }
           },
         };
+        let supportsLookahead = false;
+        try { supportsLookahead = supportsTrailingLookahead(runtime); } catch { /* reject this candidate */ }
+        if (!supportsLookahead) { runtime.dispose(); continue; }
         cachedWetMixRuntime = runtime;
         setCachedWetMixRuntimeSlot(toCachedWetMixSlot(runtime));
         return runtime;

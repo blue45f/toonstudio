@@ -1,4 +1,11 @@
-import type { StudioBg3dSixPassBundleState } from "@toonstudio/contracts/studio-bg3d-six-pass-bundle";
+import {
+  hashStudioBg3dSixPassBundleManifest,
+  parseStudioBg3dSixPassBundleImageReference,
+  parseStudioBg3dSixPassBundleState,
+  studioBg3dSixPassArtifactSourceUri,
+  type StudioBg3dSixPassBundleState,
+} from "@toonstudio/contracts/studio-bg3d-six-pass-bundle";
+import { parseStudioLinked3dRenderDocument } from "../../../workspace/linked-3d-render-document";
 import type { StudioProjectFile } from "../../../project/project-file";
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -17,9 +24,6 @@ export async function collectStudioBg3dSixPassProjectBundles(project: StudioProj
   readonly pageIndex: number; readonly pageId: string; readonly state: StudioBg3dSixPassBundleState;
 }[]> {
   if (!hasStudioBg3dSixPassProjectBundles(project)) return [];
-  const { parseStudioBg3dSixPassBundleState, parseStudioBg3dSixPassBundleImageReference,
-    hashStudioBg3dSixPassBundleManifest, studioBg3dSixPassArtifactSourceUri } = await import("@toonstudio/contracts/studio-bg3d-six-pass-bundle");
-  const { parseStudioLinked3dRenderDocument } = await import("../../../workspace/linked-3d-render-document");
   return project.pagesList.flatMap((page, pageIndex) => {
     if (page.bg3dLtBundles === undefined) {
       if (page.elements.some(hasBundleImageMarker)) throw new Error("6패스 묶음 레이어에 보존 manifest가 없어요.");

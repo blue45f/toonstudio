@@ -1,5 +1,5 @@
 import { ScanLine } from "lucide-react";
-import { useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useApp } from "@/shared/lib/store";
@@ -77,6 +77,8 @@ export function useCharacterReferenceArtwork({ h, binding, mode }: Scope, resetI
     return false;
   }
 
+  const clearFromLayout = useEffectEvent(clear);
+
   useLayoutEffect(() => () => {
     active.current?.controller.abort();
     active.current = null;
@@ -87,17 +89,17 @@ export function useCharacterReferenceArtwork({ h, binding, mode }: Scope, resetI
     if (previous.session !== session) {
       // 같은 모델을 다른 문서로 연 경우에도 사진 스캐너가 이전 후보와 비동기 판독을 버려야 한다.
       setSessionKey(key => key + 1);
-      clear(artwork ? "changed" : null);
+      clearFromLayout(artwork ? "changed" : null);
     } else if (active.current && !active.current.current()) {
-      clear("changed");
+      clearFromLayout("changed");
     } else if (artwork && (mode === "webcam" || (mode === "photo" && !artwork.accepted))) {
-      clear();
+      clearFromLayout();
     }
     if (returnFocus.current && !artwork) {
       returnFocus.current = false;
       (trigger.current ?? fileTrigger.current)?.focus();
     }
-  });
+  }, [session, selection, artwork, mode]);
   useLayoutEffect(() => {
     if (mode !== "reference" || !artwork?.read) return;
     if (artwork?.preview) consent.current?.focus();

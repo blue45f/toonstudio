@@ -178,15 +178,23 @@ test("field notes expose workers, PWA, free-first AI, Blender, Open APIs and tro
 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("심화 노트");
   const fieldNotes = page.getByRole("region", { name: "심화 노트", exact: true });
-  const listedNotes = Number((await fieldNotes.locator("h2 + span").textContent())?.trim());
-  expect(listedNotes, "심화 노트 구역에 적힌 개수").toBeGreaterThan(0);
-  expect(listedNotes).toBe(await page.locator("[data-engineering-field-note]").count());
+  // 운영 빌드는 정적 JSON을 비동기로 읽는다. 제목이 보일 때의 초기 0을 노트 수로 확정하지 않는다.
+  const notesBadge = fieldNotes.locator("h2 + span");
+  await expect(notesBadge, "심화 노트 구역에 적힌 개수").toHaveText(/^[1-9]\d*$/u);
+  const listedNotes = Number((await notesBadge.textContent())?.trim());
+  expect(listedNotes).toBeGreaterThan(0);
+  await expect(fieldNotes.locator("[data-engineering-field-note]")).toHaveCount(listedNotes);
+  for (const category of ["workers-pwa", "ai-cost", "three-d-dcc", "open-data", "reliability"]) {
+    await expect(fieldNotes.locator(`[data-engineering-field-note="${category}"]`).first()).toBeAttached();
+  }
   // 장애·Open API 묶음은 접혀 있고, 펼치면 안의 글이 나온다. 심화 노트 목록은 접지 않고 바로 보인다.
   for (const name of ["장애와 교훈", "Open API 어댑터"]) {
     await page.getByRole("region", { name, exact: true }).locator("summary").first().press("Enter");
   }
   // 노트 수는 검색 결과 줄("N개 / 전체 M개 노트")의 전체 수와 같아야 한다.
   const totalNotes = await numberShownIn(page, /^\d+개 \/ 전체 \d+개 노트$/u, /전체 (\d+)개/u);
+  expect(totalNotes).toBe(listedNotes);
+  await expect(fieldNotes.getByRole("status")).toHaveText(`${listedNotes}개 / 전체 ${totalNotes}개 노트`);
   await expect(page.locator("[data-engineering-field-note]")).toHaveCount(totalNotes);
   await expect(page.locator("#open-api article").first()).toBeVisible();
   await expect(page.locator("#service-worker-update-race")).toBeVisible();

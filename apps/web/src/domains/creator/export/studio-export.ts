@@ -28,6 +28,7 @@ import {
   readStudioExportPerturbationShieldDraft,
 } from "./studio-export-perturbation-shield";
 import { assertExportRightsGateCleared, type ExportRightsGateInput } from "./studio-export-rights-gate";
+import { embedRightsBomIntoPngBytes } from "./studio-unified-preflight-contract";
 
 export const EXPORT_SCALES = [1, 2, 3] as const;
 export type ExportScale = (typeof EXPORT_SCALES)[number];
@@ -351,7 +352,6 @@ export async function canvasToBlobWithMetadata(
   const warnings: string[] = [];
   if (requestedMime === "image/png") {
     try {
-      const { embedRightsBomIntoPngBytes } = await import("./studio-unified-preflight-contract");
       const bytes = new Uint8Array(await taggedBlob.arrayBuffer());
       const embedded = embedRightsBomIntoPngBytes(bytes);
       rightsBomEmbedded = embedded.embedded;
