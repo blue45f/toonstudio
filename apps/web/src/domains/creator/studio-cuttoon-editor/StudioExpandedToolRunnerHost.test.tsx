@@ -13,6 +13,7 @@ import {
   takeStudioFreeLayerEditRequest,
 } from "../ai/studio-free-image-layer-edit-request";
 import { StudioExpandedToolRunnerHost } from "./StudioExpandedToolRunnerHost";
+import { StudioLiveCanvasBridgeContext } from "./studio-live-canvas-bridge-context";
 import {
   STUDIO_ECOSYSTEM_LAZY_ENTRIES,
   isDeferredEcosystemModule,
@@ -66,6 +67,38 @@ function getCardForLoader(loaderId: StudioEcosystemLoaderId) {
 }
 
 describe("StudioExpandedToolRunnerHost", () => {
+  it("현재 원고 타임라인을 열기와 예시 연습을 분리하고 문서를 바꾸지 않는다", async () => {
+    const card = getCardForLoader("anim-canvas-overlay");
+    const loadedModule = await loadEcosystemModule("anim-canvas-overlay");
+    const openAnimationTimeline = vi.fn(), commitPages = vi.fn(() => true), close = vi.fn();
+    const view = render(
+      <StudioLiveCanvasBridgeContext.Provider value={{ projectId: "motion", documentTitleKo: "원고", pages: [],
+        currentPageId: "page", commitPages, openAnimationTimeline }}>
+        <StudioExpandedToolRunnerHost command={card.command} card={card} loadedModule={loadedModule} onBack={vi.fn()} onCloseDrawer={close} />
+      </StudioLiveCanvasBridgeContext.Provider>,
+    );
+    const practice = screen.getByText("예시 애니메이션으로 연습하기");
+    expect(practice.closest("details")?.open).toBe(false);
+    expect(openAnimationTimeline).not.toHaveBeenCalled();
+    fireEvent.click(practice);
+    fireEvent.change(screen.getByRole("slider", { name: "예시 프레임 선택" }), { target: { value: "6" } });
+    expect(screen.getByText("예시 프레임 6 / 12")).toBeTruthy();
+    expect(openAnimationTimeline).not.toHaveBeenCalled();
+    expect(commitPages).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "현재 원고 타임라인 열기" }));
+    expect(openAnimationTimeline).toHaveBeenCalledOnce();
+    expect(close).toHaveBeenCalledOnce();
+    expect(commitPages).not.toHaveBeenCalled();
+    view.unmount();
+    useI18n.setState({ lang: "en" });
+    render(<StudioExpandedToolRunnerHost command={card.command} card={card} loadedModule={loadedModule} onBack={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: "Open this page’s timeline" })).toBeNull();
+    expect(screen.getByText("Practice with a sample animation").closest("details")?.open).toBe(true);
+    expect(screen.getByText("This example does not change your page.")).toBeTruthy();
+    const source = readFileSync(resolve(__dirname, "./StudioCuttoonEditorView.tsx"), "utf8");
+    expect(source).toContain("openAnimationTimeline: () => { setTimelinePlaying(false); setTimelineOpen(true); }");
+  });
+
   it("가져오기는 작업 패널로 안내하고 예시를 보려면 따로 펼친다", async () => {
     const card = getCardForLoader("clip-vector-sut-package");
     render(<StudioExpandedToolRunnerHost command={card.command} card={card} onBack={vi.fn()}
