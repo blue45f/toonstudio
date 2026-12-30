@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { parseEpisodeSourcesFromText } from "./reverse-episode-parser";
+import { parseEpisodeSourcesFromStoryworld, parseEpisodeSourcesFromText } from "./reverse-episode-parser";
+import { STORYWORLD_DEMO_PROJECT } from "../studio-storyworld-causality";
 import { foreshadowPosition } from "./reverse-foreshadows";
 import { extractReverseWorldviewCore } from "./reverse-worldview-extractor";
 
@@ -83,6 +84,48 @@ describe("복선과 회수 후보의 순서", () => {
     const item = find("1화\n1컷 " + setup + "\n2화\n1컷 " + answer, term);
     expect(item).toMatchObject({ status: "paid", openEpisodes: [1], payoffEpisodes: [2] });
     expect(find("1화\n1컷 " + alternate + "\n2화\n1컷 " + answer, term)?.status).toBe("paid");
+  });
+
+  it("대조절 바로 뒤의 명시적 완료 서술은 유일한 생략 목적어를 이어받는다", () => {
+    const item = find("1화\n1컷 편지를 찾는다.\n2화\n1컷 편지를 잃어버렸지만 돌려받았다.");
+    expect(item).toMatchObject({ status: "paid", payoffEpisodes: [2] });
+    expect(item?.evidence.at(-1)?.quote).toContain("편지를 잃어버렸지만 돌려받았다");
+  });
+
+  it.each([
+    "편지를 잃어버렸지만 지갑을 돌려받았다.",
+    "편지를 찾아서 지갑을 잃어버렸지만 돌려받았다.",
+    "편지와 열쇠를 잃어버렸지만 돌려받았다.",
+    "편지를 잃어버렸지만 돌려받았을까?",
+    "편지를 잃어버렸다. 돌려받았다.",
+  ])("다른 대상이나 추측에는 생략 목적어를 연결하지 않는다 · %s", answer => {
+    expect(find("1화\n1컷 편지를 찾는다.\n2화\n1컷 " + answer)).toMatchObject({ status: "open", payoffEpisodes: [] });
+  });
+
+  it("침묵 표지와 함께 적힌 시각적 지문은 읽고 표지 자체는 단서가 아니다", () => {
+    expect(find("1화\n1컷 [침묵] 편지를 줍는다.\n2화\n1컷 편지를 돌려받았다.")).toMatchObject({ status: "paid", openEpisodes: [1], payoffEpisodes: [2] });
+    expect(find("1화\n1컷 편지를 줍는다.\n2화\n1컷 [침묵] 편지를 돌려받았다.")).toMatchObject({ status: "paid", openEpisodes: [1], payoffEpisodes: [2] });
+    expect(find("1화\n1컷 [침묵]")).toBeUndefined();
+  });
+
+  it("실제 스토리월드 계약 ID와 회수 연결은 일반 대사와 구분된다", () => {
+    const project = {
+      ...STORYWORLD_DEMO_PROJECT,
+      setupContracts: [{ id: "letter-a", label: "편지" }, { id: "letter-b", label: "편지", requiredPayoffCount: 2 }],
+      scenes: [
+        { id: "before", title: "도입", order: 0, episodeNumber: 1, description: "행동\n두 번째 줄" },
+        { id: "s1", title: "시작", order: 1, episodeNumber: 1, setupIds: ["letter-a", "letter-b"] },
+        { id: "s2", title: "도착", order: 2, episodeNumber: 2, payoffIds: ["letter-a", "letter-b", "letter-b"] },
+      ],
+    };
+    const result = extractReverseWorldviewCore(parseEpisodeSourcesFromStoryworld(project));
+    expect(result.foreshadows.find(item => item.id === "foreshadow-contract-letter-a")).toMatchObject({
+      keyword: "편지", status: "paid", basis: "measured", openEpisodes: [1], payoffEpisodes: [2],
+      evidence: [{ episodeNumber: 1, cutNumber: 2, phase: "setup", basis: "measured" }, { episodeNumber: 2, cutNumber: 1, phase: "payoff", basis: "measured" }],
+    });
+    expect(result.foreshadows.find(item => item.id === "foreshadow-contract-letter-b")).toMatchObject({ status: "check-needed", payoffEpisodes: [2] });
+    expect(result.characters.some(item => item.name === "복선" || item.name === "회수")).toBe(false);
+    expect(find("1화\n1컷 복선: 편지\n2화\n1컷 회수: 편지")).toMatchObject({ basis: "inferred", status: "open", payoffEpisodes: [] });
   });
 
   it("인용문 주변의 발화자 이름과 서로 다른 문장의 단어는 단서로 만들지 않는다", () => {
