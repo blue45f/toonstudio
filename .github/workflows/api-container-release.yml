@@ -143,6 +143,7 @@ jobs:
           chmod 0755 .release/image/deploy/core-api/entrypoint.sh
           for crate in \
             toonstudio-core-api \
+            toonstudio-crypto-tls \
             toonstudio-outbound-http \
             toonstudio-rust-db \
             toonstudio-yjs-wire \

@@ -6,7 +6,7 @@
  * 4) 허브 UI 벤치마크용 결정론적 데모 픽스처 생성기
  */
 
-import { STUDIO_WASM32_ADDRESS_LIMIT_BYTES } from "../../studio-wasm64-memory-governor";
+import { STUDIO_WASM32_ADDRESS_LIMIT_BYTES } from "../core-runtime/studio-wasm64-memory-governor";
 
 export interface Wasm64AlgorithmAccelerator {
   readonly backendMode: "wasm64-native" | "wasm32-fallback" | "js-fallback";

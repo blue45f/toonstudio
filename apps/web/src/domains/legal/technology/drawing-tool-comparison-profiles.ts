@@ -324,7 +324,7 @@ export const TOONSTUDIO_HONEST_LIMITATIONS: readonly ToonStudioLimitationNote[] 
       "[Current Measured] Zero-install entry backed by a single-bootstrap WASM64 runtime (110 exports) cutting linear memory to 32.96 MiB extended / 4.46 MiB core via 16B SIMD scratch arenas, executing 1024px NoLum ColorBalance in 4.36ms and Clarity+Dehaze in 18.43ms (maxDiff=0) with LRU tile budgets.",
     ),
     repoPaths: [
-      "apps/web/src/domains/creator/studio-wasm64-memory-governor.ts",
+      "apps/web/src/domains/creator/wasm64/core-runtime/studio-wasm64-memory-governor.ts",
       "apps/web/src/domains/creator/wasm64/runtime-bridge/studio-wasm64-studio-bootstrap.ts",
       "apps/web/src/domains/creator/render/gpu-acceleration/gpu-frame-budget-and-lru-tiles.ts",
     ],

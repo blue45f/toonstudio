@@ -4,13 +4,13 @@ import {
   STUDIO_WEB_MEMORY64_ADDRESS_LIMIT_BYTES,
   STUDIO_WASM32_ADDRESS_LIMIT_BYTES,
   STUDIO_WASM_PAGE_BYTES,
-} from "../studio-wasm64-memory-governor";
+} from "../wasm64/core-runtime/studio-wasm64-memory-governor";
 
 import type {
   StudioWasm64CapabilityReport,
   StudioWasmAddressType,
   StudioWasmCapabilityCheckOptions,
-} from "../studio-wasm64-memory-governor";
+} from "../wasm64/core-runtime/studio-wasm64-memory-governor";
 
 /**
  * Memory64 is a disposable compute accelerator. It never becomes an authority

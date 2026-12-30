@@ -29,7 +29,7 @@ import {
   readStudio3dDeviceMemoryGb,
   resolveStudio3dUploadLimitPolicy,
 } from "./studio-3d-upload-limit-policy";
-import { STUDIO_WASM_PAGE_BYTES } from "../studio-wasm64-memory-governor";
+import { STUDIO_WASM_PAGE_BYTES } from "../wasm64/core-runtime/studio-wasm64-memory-governor";
 
 const MIB = 1024 * 1024;
 const ONE_PAGE = Number(STUDIO_WASM_PAGE_BYTES);

@@ -184,7 +184,7 @@ describe("V12 in-place cutover data-discard policy", () => {
     const savedClipLibrary = source("../cuttoon-editor/useStudioSavedClipLibrary.ts");
     expect(savedClipLibrary).toContain("getProductStudioSavedClipSqliteRepository");
     const persistenceSlice = source("../cuttoon-editor/slices/useWorkspacePersistenceSlice.ts");
-    expect(persistenceSlice).toContain("useStudioSavedClipLibrary");
+    expect(persistenceSlice).toContain("useStudioSavedClipLibrary({");
     const crdtOutbox = source("../live/studio-crdt-outbox.ts");
     expect(crdtOutbox).toContain("acquireStudioLocalDatabase");
     expect(crdtOutbox).toContain("LegacyIndexedDbStudioCrdtOutbox");

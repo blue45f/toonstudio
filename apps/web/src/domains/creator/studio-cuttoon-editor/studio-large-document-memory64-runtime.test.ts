@@ -9,7 +9,7 @@ import {
   checkStudioWasm64Capability,
   createStudioWasmMemoryRuntime,
   STUDIO_WASM_PAGE_BYTES,
-} from "../studio-wasm64-memory-governor";
+} from "../wasm64/core-runtime/studio-wasm64-memory-governor";
 
 import type {
   StudioLargeDocumentWorkingSetWindow,

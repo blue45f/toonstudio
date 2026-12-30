@@ -52,6 +52,7 @@ export interface WetMixWasmStampParams {
   readonly resetWellAndLoad?: boolean;
   readonly useSpeedLoad?: boolean;
   readonly familyOil?: boolean;
+  readonly lookaheadNext?: { readonly x: number; readonly y: number } | undefined;
 }
 
 export interface WetMixWasmDirtyRect {
@@ -148,6 +149,8 @@ const SCRATCH_SHRINK_THRESHOLD = 4 * 1024 * 1024;
 const FLAG_RESET_WELL_AND_LOAD = 1;
 const FLAG_USE_SPEED_LOAD = 2;
 const FLAG_FAMILY_OIL = 4;
+const FLAG_HAS_TRAILING_LOOKAHEAD = 8;
+const MAX_DABS_PER_CALL = 65_536;
 
 const DEFAULT_WASM64_URL = "/wasm/studio-wasm64-wet-mix-memory64.wasm";
 const DEFAULT_WASM32_URL = "/wasm/studio-wasm64-wet-mix.wasm";
@@ -584,7 +587,13 @@ export function tryCreateWetMixWasmSession(
         validateDirtyRect(initial, width, height);
         assertSparseCoverage(sparseStrokeBounds(initial, dabs, params, width, height));
       }
-      const dabBytes = dabs.length * 16;
+      const lookaheadNext = params.lookaheadNext;
+      const hasLookahead = lookaheadNext !== undefined;
+      const wireDabCount = dabs.length + (hasLookahead ? 1 : 0);
+      if (wireDabCount > MAX_DABS_PER_CALL) {
+        throw new RangeError(`WASM 유화 혼색 도장 호출 상한 초과: ${String(wireDabCount)} > ${String(MAX_DABS_PER_CALL)}`);
+      }
+      const dabBytes = wireDabCount * 16;
       const dabPtr = ensureSlot(pool, pool.dabsSlot, dabBytes, "dabs");
       const metaPtr = ensureSlot(pool, pool.metaSlot, META_BYTES, "meta");
       if (dabPtr % 4 !== 0 || metaPtr % 8 !== 0) {
@@ -600,6 +609,13 @@ export function tryCreateWetMixWasmSession(
         views.f32[dabBase + i * 4 + 1] = d.y;
         views.f32[dabBase + i * 4 + 2] = d.size;
         views.f32[dabBase + i * 4 + 3] = d.strength;
+      }
+      if (hasLookahead) {
+        const tail = dabBase + dabs.length * 4;
+        views.f32[tail] = lookaheadNext.x;
+        views.f32[tail + 1] = lookaheadNext.y;
+        views.f32[tail + 2] = 1;
+        views.f32[tail + 3] = 0;
       }
       const pfBase = pfPtr / 4;
       views.f32[pfBase] = params.radiusPx;
@@ -628,6 +644,7 @@ export function tryCreateWetMixWasmSession(
       if (params.resetWellAndLoad) flags |= FLAG_RESET_WELL_AND_LOAD;
       if (params.useSpeedLoad) flags |= FLAG_USE_SPEED_LOAD;
       if (params.familyOil) flags |= FLAG_FAMILY_OIL;
+      if (hasLookahead) flags |= FLAG_HAS_TRAILING_LOOKAHEAD;
       views.u32[puBase] = mixModelIdOf(params.mixModel);
       views.u32[puBase + 1] = params.jitterSeed >>> 0;
       views.u32[puBase + 2] = (params.dabIndexBase ?? 0) >>> 0;
@@ -637,7 +654,7 @@ export function tryCreateWetMixWasmSession(
         const stamped = Number(raw.wasm_wet_mix_session_stamp_dabs(
           handle >>> 0,
           ptrArgOf(pool.memory64Active, dabPtr),
-          dabs.length >>> 0,
+          wireDabCount >>> 0,
           ptrArgOf(pool.memory64Active, pfPtr),
           PARAMS_F32_LEN,
           ptrArgOf(pool.memory64Active, puPtr),

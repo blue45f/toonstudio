@@ -301,6 +301,7 @@ pub unsafe extern "C" fn wasm_wet_mix_session_stamp_dabs(
         jitter_seed: pu[1],
         dab_index_base: pu[2],
         flags: pu[3],
+        has_trailing_lookahead: (pu[3] & crate::session::FLAG_HAS_TRAILING_LOOKAHEAD) != 0,
     };
 
     let raw_dabs: &[f32] = if dab_count > 0 {
@@ -587,5 +588,76 @@ mod tests {
         assert_eq!(out_batch, out_chunk);
         assert_eq!(wasm_wet_mix_session_destroy(h_batch), 1);
         assert_eq!(wasm_wet_mix_session_destroy(h_chunk), 1);
+    }
+
+    #[test]
+    fn chunked_trailing_lookahead_matches_oneshot_byte_for_byte() {
+        use crate::session::FLAG_HAS_TRAILING_LOOKAHEAD;
+        let bg: alloc::vec::Vec<u8> = (0..(64 * 64 * 4))
+            .map(|i| match i % 4 { 0 => ((i * 3) & 255) as u8, 1 => ((i * 7) & 255) as u8, 2 => ((i * 11) & 255) as u8, _ => if i % 52 == 3 { 180 } else { 255 } })
+            .collect();
+        let dabs: [f32; 24] = [
+            12.0, 20.0, 1.0, 1.0,
+            20.0, 24.0, 0.95, 0.95,
+            29.0, 31.0, 1.0, 0.9,
+            37.0, 28.0, 0.9, 1.0,
+            45.0, 38.0, 1.0, 0.85,
+            51.0, 44.0, 0.88, 0.92,
+        ];
+        let dab_total = dabs.len() / 4;
+        for mix_model in [0u32, 1u32, 2u32] {
+            for blur in [0.0f32, 0.25f32] {
+                let pf = [
+                    10.0, 0.55, 0.78, 0.62, 0.5, 220.0, 55.0, 25.0,
+                    0.08, 0.35, 0.4, 0.0, blur, 0.0, 0.0,
+                    1.0, 1.0, 1.65, 0.35, 1.0,
+                ];
+                let h_once = wasm_wet_mix_session_create(64, 64, 0, 0);
+                let mut out_once = [0u8; 64 * 64 * 4];
+                let mut r_once = [0u32; 4];
+                unsafe {
+                    assert_eq!(wasm_wet_mix_session_upload_tile(h_once, 0, 0, 64, 64, bg.as_ptr(), bg.len()), 0);
+                    let pu_once = [mix_model, 42u32, 0u32, FLAG_RESET_WELL_AND_LOAD | FLAG_FAMILY_OIL];
+                    assert_eq!(wasm_wet_mix_session_stamp_dabs(h_once, dabs.as_ptr(), dab_total as u32, pf.as_ptr(), 20, pu_once.as_ptr(), 4), dab_total as i32);
+                    assert!(wasm_wet_mix_session_read_dirty_rgba(h_once, out_once.as_mut_ptr(), out_once.len(), r_once.as_mut_ptr()) > 0);
+                }
+                assert_eq!(wasm_wet_mix_session_destroy(h_once), 1);
+
+                for chunk in [1usize, 2, 3] {
+                    let h_chunk = wasm_wet_mix_session_create(64, 64, 0, 0);
+                    let mut out_chunk = [0u8; 64 * 64 * 4];
+                    let mut r_chunk = [0u32; 4];
+                    unsafe {
+                        assert_eq!(wasm_wet_mix_session_upload_tile(h_chunk, 0, 0, 64, 64, bg.as_ptr(), bg.len()), 0);
+                        // 단일 lookahead(1개만 전달) 시 0 반환·무변경 확인.
+                        let pu_short = [mix_model, 42u32, 0u32, FLAG_RESET_WELL_AND_LOAD | FLAG_FAMILY_OIL | FLAG_HAS_TRAILING_LOOKAHEAD];
+                        assert_eq!(wasm_wet_mix_session_stamp_dabs(h_chunk, dabs.as_ptr(), 1, pf.as_ptr(), 20, pu_short.as_ptr(), 4), 0);
+
+                        let mut pos = 0usize;
+                        while pos < dab_total {
+                            let end = (pos + chunk).min(dab_total);
+                            let has_la = end < dab_total;
+                            let wire_count = end - pos + usize::from(has_la);
+                            let mut flags = FLAG_FAMILY_OIL;
+                            if pos == 0 { flags |= FLAG_RESET_WELL_AND_LOAD; }
+                            if has_la { flags |= FLAG_HAS_TRAILING_LOOKAHEAD; }
+                            let pu = [mix_model, 42u32, pos as u32, flags];
+                            let rc = wasm_wet_mix_session_stamp_dabs(
+                                h_chunk,
+                                dabs[pos * 4..].as_ptr(),
+                                wire_count as u32,
+                                pf.as_ptr(), 20, pu.as_ptr(), 4,
+                            );
+                            assert_eq!(rc, (end - pos) as i32);
+                            pos = end;
+                        }
+                        assert!(wasm_wet_mix_session_read_dirty_rgba(h_chunk, out_chunk.as_mut_ptr(), out_chunk.len(), r_chunk.as_mut_ptr()) > 0);
+                    }
+                    assert_eq!(r_once, r_chunk, "rect mismatch model={mix_model} blur={blur} chunk={chunk}");
+                    assert_eq!(out_once, out_chunk, "pixel mismatch model={mix_model} blur={blur} chunk={chunk}");
+                    assert_eq!(wasm_wet_mix_session_destroy(h_chunk), 1);
+                }
+            }
+        }
     }
 }
