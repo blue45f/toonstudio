@@ -130,13 +130,18 @@ export function StudioStoryPlausibilityHub(props: StudioStoryPlausibilityHubProp
 
   // 점검을 마칠 때마다 한 번 알린다. 건수는 ref로 읽어서 처리 기록이 바뀔 때마다 다시 알리지 않는다.
   const generatedAtIso = check.report?.generatedAtIso ?? null;
+  const actionMessageIsoRef = useRef<string | null>(null);
+  const setActionMessage = (text: string) => {
+    actionMessageIsoRef.current = generatedAtIso;
+    setMessage(text);
+  };
   const countsRef = useRef(dispositionView?.summary.counts ?? null);
   useEffect(() => {
     countsRef.current = dispositionView?.summary.counts ?? null;
   }, [dispositionView]);
   useEffect(() => {
     const counts = countsRef.current;
-    if (generatedAtIso !== null && counts !== null) {
+    if (generatedAtIso !== null && counts !== null && actionMessageIsoRef.current !== generatedAtIso) {
       setMessage(translateNow("studio.storyworldStatus.hub.checkDone", { error: counts.error, warning: counts.warning, suggestion: counts.suggestion }, "점검을 마쳤어요. 오류 {error}, 경고 {warning}, 제안 {suggestion}."));
     }
   }, [generatedAtIso]);
@@ -164,20 +169,20 @@ export function StudioStoryPlausibilityHub(props: StudioStoryPlausibilityHubProp
     pushEntry({ kind: "disposition", label: `‘${finding.title}’ 처리 기록`, issueKey: finding.dispositionKey, previous });
     props.onSetDisposition(finding.dispositionKey, status, note);
     const label = PLAUSIBILITY_DISPOSITION_LABELS[status];
-    setMessage(`‘${finding.title}’ 항목을 ‘${label}’${directionSuffix(label)} 기록했어요. 처리한 항목은 목록 아래에 접혀 있어요.`);
+    setActionMessage(`‘${finding.title}’ 항목을 ‘${label}’${directionSuffix(label)} 기록했어요. 처리한 항목은 목록 아래에 접혀 있어요.`);
   };
   const clearDisposition = (finding: PlausibilityFinding) => {
     const previous = dispositions?.dispositions.find((item) => item.issueKey === finding.dispositionKey) ?? null;
     if (!previous) return;
     pushEntry({ kind: "disposition", label: `‘${finding.title}’ 처리 되돌리기`, issueKey: finding.dispositionKey, previous });
     props.onClearDisposition(finding.dispositionKey);
-    setMessage(`‘${finding.title}’ 항목의 처리 기록을 지웠어요. 다시 확인할 항목으로 돌아왔어요.`);
+    setActionMessage(`‘${finding.title}’ 항목의 처리 기록을 지웠어요. 다시 확인할 항목으로 돌아왔어요.`);
   };
 
   const applyProject = (next: StoryworldProject, label: string) => {
     pushEntry({ kind: "project", label, previous: project });
     props.onProjectChange(next, label);
-    setMessage(label);
+    setActionMessage(label);
   };
 
   const undo = () => {
@@ -190,7 +195,7 @@ export function StudioStoryPlausibilityHub(props: StudioStoryPlausibilityHubProp
     } else {
       props.onProjectChange(entry.previous, `되돌렸어요: ${entry.label}`, { restore: true });
     }
-    setMessage(`되돌렸어요: ${entry.label}`);
+    setActionMessage(`되돌렸어요: ${entry.label}`);
   };
   const lastUndo = undoStack.at(-1) ?? null;
 
@@ -221,7 +226,7 @@ export function StudioStoryPlausibilityHub(props: StudioStoryPlausibilityHubProp
     const ok = format === "md"
       ? downloadTextFile(filename, "text/markdown", plausibilityExportToMarkdown(doc))
       : downloadTextFile(filename, "application/json", plausibilityExportToJson(doc));
-    setMessage(ok
+    setActionMessage(ok
       ? `${filename} 파일을 저장했어요. 점수 계산식과 점검 가능 범위가 함께 들어 있어요.`
       : t("studio.storyworldStatus.hub.fileSaveFailed", "파일을 저장하지 못했어요. 브라우저의 다운로드 설정을 확인해 주세요."));
   };

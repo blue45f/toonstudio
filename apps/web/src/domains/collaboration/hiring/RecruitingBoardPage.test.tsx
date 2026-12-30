@@ -158,4 +158,21 @@ describe("RecruitingBoardPage", () => {
     await screen.findByRole("button", { name: "되돌리기" });
     expect(readCollaborationOnboarding(sessionStorage)?.applicationId).toBe("a2");
   });
+
+  it("clears the pending card settle timer when unmounting right after a move", async () => {
+    const clearSpy = vi.spyOn(window, "clearTimeout");
+    const setSpy = vi.spyOn(window, "setTimeout");
+    const { unmount } = renderAt();
+    const grip = await screen.findByRole("button", { name: /^가람 ·/ });
+    setSpy.mockClear();
+    clearSpy.mockClear();
+    fireEvent.keyDown(grip, { key: " " });
+    fireEvent.keyDown(grip, { key: "ArrowRight" });
+    fireEvent.keyDown(grip, { key: " " });
+    const settleCalls = setSpy.mock.calls.flatMap((call, idx) => (call[1] === 260 ? [setSpy.mock.results[idx]?.value] : []));
+    expect(settleCalls).toHaveLength(1);
+    const settleTimerId = settleCalls[0];
+    unmount();
+    expect(clearSpy).toHaveBeenCalledWith(settleTimerId);
+  });
 });

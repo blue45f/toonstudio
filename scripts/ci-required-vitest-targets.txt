@@ -221,6 +221,7 @@ apps/web/src/domains/character-chat/character-chat-voice.test.ts
 apps/web/src/domains/character-chat/character-classroom-share.test.ts
 apps/web/src/domains/character-chat/use-character-conversation-generation.test.ts
 apps/web/src/domains/collaboration/hiring/HiringDiscovery.test.tsx
+apps/web/src/domains/collaboration/hiring/RecruitingBoardPage.test.tsx
 apps/web/src/domains/collaboration/hiring/plaza/PlazaTalkComposer.test.tsx
 apps/web/src/domains/collaboration/hiring/plaza/floor/PlazaFloorStage.test.tsx
 apps/web/src/domains/collaboration/hiring/plaza/plaza-accessibility-interactions.test.tsx
@@ -1547,6 +1548,7 @@ apps/web/src/domains/creator/storyworld/StoryworldCausalityVisualHud.test.tsx
 apps/web/src/domains/creator/storyworld/StudioStoryPreRenderContiGate.test.tsx
 apps/web/src/domains/creator/storyworld/StudioStoryworldLabPage.plausibility.test.tsx
 apps/web/src/domains/creator/storyworld/StudioStoryworldLabPage.test.tsx
+apps/web/src/domains/creator/storyworld/plausibility/StudioStoryPlausibilityHub.test.tsx
 apps/web/src/domains/creator/storyworld/reverse-analysis/StudioReverseWorldviewPanel.test.tsx
 apps/web/src/domains/creator/storyworld/studio-storyworld-lab.css.test.ts
 apps/web/src/domains/creator/studio-blend-preview.test.ts
@@ -1788,6 +1790,7 @@ apps/web/src/domains/creator/wasm64/runtime-bridge/studio-inkwash-fluid-wasm-bri
 apps/web/src/domains/creator/wasm64/runtime-bridge/studio-wasm64-drawing-hotpath-accelerators.test.ts
 apps/web/src/domains/creator/wasm64/runtime-bridge/studio-wasm64-drawing-tools-bridge.test.ts
 apps/web/src/domains/creator/wasm64/runtime-bridge/studio-wasm64-production-drawing-bridge.test.ts
+apps/web/src/domains/creator/wasm64/runtime-bridge/wasm64-extended-suite-loader.test.ts
 apps/web/src/domains/creator/wasm64/runtime-bridge/wasm64-memory64-binary-contract.test.ts
 apps/web/src/domains/creator/wasm64/voice-lipsync-viseme-cut-rig/voice-lipsync-viseme-cut-rig.test.ts
 apps/web/src/domains/creator/work-session

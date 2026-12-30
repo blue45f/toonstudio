@@ -30,6 +30,7 @@ async function renderExample(extra: Partial<HubHarnessProps> = {}) {
   const deps = extra.deps ?? makeHubDeps();
   render(<HubHarness deps={deps} initialProject={PLAUSIBILITY_EXAMPLE_PROJECT} {...extra} />);
   await screen.findByRole("heading", { name: "점검 범위" });
+  await screen.findByText(/점검을 마쳤어요/u);
 }
 
 function readBlob(blob: Blob): Promise<string> {
@@ -41,12 +42,23 @@ function readBlob(blob: Blob): Promise<string> {
   });
 }
 
+const originalCreateObjectURLDescriptor = Object.getOwnPropertyDescriptor(URL, "createObjectURL");
+const originalRevokeObjectURLDescriptor = Object.getOwnPropertyDescriptor(URL, "revokeObjectURL");
+
+function restoreUrlObjectMethods() {
+  if (originalCreateObjectURLDescriptor) Object.defineProperty(URL, "createObjectURL", originalCreateObjectURLDescriptor);
+  else delete (URL as Partial<typeof URL>).createObjectURL;
+  if (originalRevokeObjectURLDescriptor) Object.defineProperty(URL, "revokeObjectURL", originalRevokeObjectURLDescriptor);
+  else delete (URL as Partial<typeof URL>).revokeObjectURL;
+}
+
 beforeEach(() => {
   window.localStorage.clear();
 });
 
 afterEach(() => {
   cleanup();
+  restoreUrlObjectMethods();
   vi.restoreAllMocks();
 });
 

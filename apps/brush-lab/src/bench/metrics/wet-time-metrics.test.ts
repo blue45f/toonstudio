@@ -214,7 +214,22 @@ describe("습식 시간축 지표: 엔진 장면(설계 §4 임계)", () => {
         const last = frames[frames.length - 1];
         if (!first || !last) throw new Error("프레임 없음");
         const measured = fiberAnisotropyRatioOf(first, last);
-        expect(anisotropyWithinTolerance(measured, aniso), `${medium} θ=${angle} 이방비 ${measured}`).toBe(true);
+        const covFirst = fieldCovariance(first);
+        const covLast = fieldCovariance(last);
+        const lMax = covFirst && covLast
+          ? (() => {
+            const a = covLast.sxx - covFirst.sxx;
+            const b = covLast.sxy - covFirst.sxy;
+            const d = covLast.syy - covFirst.syy;
+            return (a + d) / 2 + Math.sqrt(Math.max(0, ((a - d) * (a - d)) / 4 + b * b));
+          })()
+          : null;
+        const formatCov = (c: ReturnType<typeof fieldCovariance>) =>
+          c ? `m=${c.mass.toExponential(3)},sxx=${c.sxx.toExponential(3)},syy=${c.syy.toExponential(3)},sxy=${c.sxy.toExponential(3)}` : "null";
+        expect(
+          anisotropyWithinTolerance(measured, aniso),
+          `${medium} θ=${angle} 이방비 ${measured} (first=${formatCov(covFirst)}, last=${formatCov(covLast)}, lMax=${lMax})`,
+        ).toBe(true);
       }
     }
     // 거칠기 0이면 닫힌 형식대로 정확히 aniso(1 % 이내).

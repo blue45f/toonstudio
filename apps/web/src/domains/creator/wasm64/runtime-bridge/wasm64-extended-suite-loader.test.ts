@@ -49,6 +49,15 @@ function packRgbaLe(r: number, g: number, b: number, a: number): number {
   return ((r & 0xff) | ((g & 0xff) << 8) | ((b & 0xff) << 16) | ((a & 0xff) << 24)) >>> 0;
 }
 
+function maxPackedRgbaDiff(a: number, b: number): number {
+  let maxDiff = 0;
+  for (let shift = 0; shift <= 24; shift += 8) {
+    const diff = Math.abs(((a >>> shift) & 0xff) - ((b >>> shift) & 0xff));
+    if (diff > maxDiff) maxDiff = diff;
+  }
+  return maxDiff;
+}
+
 function maxChannelDiff(a: Uint8Array, b: Uint8Array): number {
   expect(a.length).toBe(b.length);
   let maxDiff = 0;
@@ -238,15 +247,20 @@ describe("실물 3종 코어 바이너리(scalar · simd · relaxed-simd) vs JS 
         expect(meta.capabilitiesMask).toBe(0x7f);
 
         // 1) km (3채널 Kubelka-Munk 감산 혼색)
+        // wasm-scalar는 48 KiB 예산 때문에 다항 근사(km_poly, 최대 <= 1 LSB)를 사용한다.
         const kmPairs: readonly [number, number, number][] = [
           [packRgbaLe(24, 92, 214, 255), packRgbaLe(245, 212, 28, 255), 0.5],
           [packRgbaLe(220, 40, 60, 200), packRgbaLe(30, 180, 210, 255), 0.35],
           [packRgbaLe(10, 20, 30, 128), packRgbaLe(250, 240, 230, 255), 0.75],
         ];
         for (const [a, b, ratio] of kmPairs) {
-          expect(runtime.mixPigmentsKmPacked(a, b, ratio, "rust-wasm")).toBe(
-            runtime.mixPigmentsKmPacked(a, b, ratio, "js-fallback"),
-          );
+          const wasmPacked = runtime.mixPigmentsKmPacked(a, b, ratio, "rust-wasm");
+          const jsPacked = runtime.mixPigmentsKmPacked(a, b, ratio, "js-fallback");
+          if (variant.expectedTier === "wasm-scalar") {
+            expect(maxPackedRgbaDiff(wasmPacked, jsPacked)).toBeLessThanOrEqual(1);
+          } else {
+            expect(wasmPacked).toBe(jsPacked);
+          }
         }
 
         // 2) km16 (16파장 분광 혼색 스칼라 + 스트립)
