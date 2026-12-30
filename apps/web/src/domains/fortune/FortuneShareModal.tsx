@@ -1,7 +1,7 @@
-import { toPng } from "html-to-image";
 import { Download, Share2, Link2, X, Check } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { renderFortuneShareCardPng } from "./fortune-share-card-canvas";
 import { FortuneShareCard } from "./FortuneShareCard";
 import { fortuneStatusText } from "./fortune-status-i18n";
 
@@ -111,12 +111,15 @@ export function FortuneShareModal({
 
   async function renderPng(): Promise<string | null> {
     if (!cardRef.current) return null;
-    // skipFonts: 크로스도메인 폰트(Google/Pretendard CDN)는 CORS로 cssRules를 못 읽어
-    // 임베딩이 실패하며 콘솔 에러만 남긴다. 어차피 시스템 폰트로 렌더되므로 건너뛴다.
-    return toPng(cardRef.current, {
+    // 외부 DOM 캡처 라이브러리 대신 Canvas 2D로 직접 그려 크로스도메인 폰트/CORS 오염을 피한다.
+    return renderFortuneShareCardPng({
+      result,
+      character,
+      tab,
+      dateLabel,
+      cardElement: cardRef.current,
       pixelRatio: 3,
       cacheBust: true,
-      skipFonts: true,
     });
   }
 

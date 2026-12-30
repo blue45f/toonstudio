@@ -2088,10 +2088,14 @@ apps/web/src/domains/creator/workspace/world-wiki.test.ts
 apps/web/src/domains/creator/workspace/writer-room-review-boundary.test.ts
 apps/web/src/domains/creator/writer-room/buildStudioWriterRoomCanvasPages.test.ts
 apps/web/src/domains/creator/writer-room/studio-writer-room-capture-client.test.ts
+apps/web/src/domains/fortune/FortunePage.period.test.tsx
 apps/web/src/domains/fortune/fortune-observatory-storage.test.ts
+apps/web/src/domains/fortune/fortune-share-card-canvas.test.ts
 apps/web/src/domains/integrations/AutomationHubPage.owner-scope.test.tsx
 apps/web/src/domains/integrations/AutomationHubPage.tools.test.tsx
+apps/web/src/domains/integrations/IpfsContentAddressPanel.test.tsx
 apps/web/src/domains/integrations/PublishCenterPage.test.tsx
+apps/web/src/domains/integrations/ipfs-content-address.test.ts
 apps/web/src/domains/learn/AccessibleWebtoonGuidePage.test.tsx
 apps/web/src/domains/learn/EducationConversationSection.test.tsx
 apps/web/src/domains/learn/EducationConversationShareDialog.test.tsx
@@ -2162,6 +2166,8 @@ apps/web/src/shared/components/SiteMenuDestinations.test.tsx
 apps/web/src/shared/components/SiteMenuUtilities.test.tsx
 apps/web/src/shared/components/SurfaceTelemetryAudioHud.test.tsx
 apps/web/src/shared/components/accessible-tooltip-placement.test.ts
+apps/web/src/shared/components/ad-slot-autoplay.test.tsx
+apps/web/src/shared/components/ad-slot.test.tsx
 apps/web/src/shared/components/atelier-surface-tactile.contract.test.ts
 apps/web/src/shared/components/command-palette-data.test.ts
 apps/web/src/shared/components/comments/threaded-comment-section.hash.test.tsx

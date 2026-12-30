@@ -183,7 +183,7 @@ flowchart TB
     L4["큰 파일과 복구 기록<br/>OPFS · SHA-256 창고 · 자동저장 저널"]
     L5["작은 앱 상태<br/>IndexedDB · Zustand"]
   end
-  L6["기기 밖에서 온 파일 확인<br/>multiformats (CID) · IPFS 게이트웨이"]
+  L6["기기 밖에서 온 파일 확인<br/>Web Crypto SHA-256 (CID) · IPFS 게이트웨이"]
   L1 --> L2 --> L3 --> L4 --> L5 --> L6
 ```
 
@@ -201,7 +201,7 @@ flowchart TB
 | Service Worker | 오프라인에서도 앱이 열리게 앱 셸을 캐시 | 서버가 잠들어도 열려야 한다. 라우팅·버전 판단이 순수 함수라 브라우저 없이 테스트 | Background Sync는 DB 손상 위험으로 안 씀. Workbox 같은 라이브러리를 고르지 않은 이유를 적은 문서는 못 찾음 | Web standard | 운영 경로 |
 | IndexedDB | 컷츠 피드(조회·좋아요)·참여 같은 앱 상태(Zustand)와 캐릭터 캐논 시트·작품별 용어집 영속화 | localStorage는 작고 동기식. 옮길 때 읽고·쓰고·다시 읽어 같을 때만 옛 키 삭제 | 창작 문서의 원본 저장소는 아님(ADR-0014). 첫 화면에 동기로 필요한 값은 localStorage에 남김 | Web standard | 운영 경로 |
 | Web Locks | 탭이 여럿이어도 쓰는 주인 한 명 | 시각 기록은 시계 오차에, 메시지 선출은 유실에 약해 브라우저가 보장하는 락으로 | 협조적 락이라 확인하지 않는 코드는 못 막고 다른 기기와는 조율 못 함 | Web standard | 운영 경로 |
-| multiformats | 내용 지문(CID)으로 IPFS에서 받은 파일 검증 | Helia(`@helia/verified-fetch`)는 보안 권고 미해소로 제외, CID 계산·검증만 하는 multiformats + 게이트웨이 fetch | 게이트웨이 3곳(ipfs.io·dweb.link·trustless-gateway.link)은 운영 CSP connect-src에 없어 운영 브라우저에서 막힐 가능성이 큼(실브라우저 미검증) | Apache-2.0 OR MIT | 운영 경로 |
+| multiformats (제거됨) | 내용 지문(CID)으로 IPFS에서 받은 파일 검증 | Helia(`@helia/verified-fetch`)는 보안 권고 미해소로 제외, 단일 호출처 `multiformats`도 제로 의존성 Web Crypto SHA-256 · Base32/Base58btc 구현으로 교체해 제거 | 게이트웨이 3곳(ipfs.io·dweb.link·trustless-gateway.link)은 운영 CSP connect-src에 없어 운영 브라우저에서 막힐 가능성이 큼(실브라우저 미검증) | Apache-2.0 OR MIT | 제거됨(웹 표준 대체) |
 
 오해하기 쉬운 점: '저장됨'은 이 기기 안에 저장됐다는 뜻이다. 사이트 데이터를 지우거나 기기를 잃으면 함께 사라지므로 내보내기·클라우드 사본이 따로 필요하고, Safari·Firefox 실측은 없다.
 

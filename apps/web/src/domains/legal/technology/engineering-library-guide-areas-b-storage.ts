@@ -62,8 +62,8 @@ export const LIBRARY_AREA_LOCAL_STORAGE_PWA: LibraryGuideArea = {
       "Screens, ownership, data and files are split into layers on the device so the app opens and keeps work without a server.",
     ),
     alt: t(
-      "위에서 아래로 여섯 층입니다. 앱 화면은 Service Worker가 캐시에서 내주고, Web Locks가 쓰는 주인을 한 명으로 정합니다. 찾고 정렬할 데이터는 전용 Worker 안의 SQLite가, 큰 파일과 복구 기록은 OPFS가, 작은 앱 상태는 IndexedDB가 보관합니다. 맨 아래 층은 기기 밖(IPFS)에서 받은 파일을 multiformats로 확인하는 단계이고, 위 다섯 층은 서버 없이 기기 안에서 일합니다.",
-      "Six layers from top to bottom. A Service Worker serves the app screens from its cache, and Web Locks decide the single writer. SQLite inside a dedicated Worker holds data to search and sort, OPFS holds big files and recovery records, and IndexedDB holds small app state. The bottom layer checks files received from outside (IPFS) with multiformats, while the five layers above work on the device without a server.",
+      "위에서 아래로 여섯 층입니다. 앱 화면은 Service Worker가 캐시에서 내주고, Web Locks가 쓰는 주인을 한 명으로 정합니다. 찾고 정렬할 데이터는 전용 Worker 안의 SQLite가, 큰 파일과 복구 기록은 OPFS가, 작은 앱 상태는 IndexedDB가 보관합니다. 맨 아래 층은 기기 밖(IPFS)에서 받은 파일을 Web Crypto SHA-256과 Base32/Base58(CID)로 확인하는 단계이고, 위 다섯 층은 서버 없이 기기 안에서 일합니다.",
+      "Six layers from top to bottom. A Service Worker serves the app screens from its cache, and Web Locks decide the single writer. SQLite inside a dedicated Worker holds data to search and sort, OPFS holds big files and recovery records, and IndexedDB holds small app state. The bottom layer checks files received from outside (IPFS) with Web Crypto SHA-256 and Base32/Base58 (CID), while the five layers above work on the device without a server.",
     ),
     layers: [
       {
@@ -106,7 +106,7 @@ export const LIBRARY_AREA_LOCAL_STORAGE_PWA: LibraryGuideArea = {
         label: t("기기 밖에서 온 파일 확인", "Checking files from outside"),
         sub: t("받은 바이트를 내용 지문(CID)과 직접 대조", "Received bytes are compared with their CID"),
         tone: "external",
-        chips: ["multiformats", "IPFS gateway"],
+        chips: ["Web Crypto (CID)", "IPFS gateway"],
       },
     ],
     brackets: [
@@ -270,15 +270,14 @@ export const LIBRARY_AREA_LOCAL_STORAGE_PWA: LibraryGuideArea = {
       id: "multiformats",
       name: "multiformats",
       kind: "library",
-      package: "multiformats",
-      oneLine: t("파일의 '내용 지문'(CID)을 만들고 대조하는 작은 도구", "A small tool that makes and checks a file's content fingerprint (CID)"),
+      oneLine: t("이전에 파일의 '내용 지문'(CID)을 만들고 대조하던 도구(현재 Web Crypto로 대체됨)", "Former helper for creating and checking a file's content fingerprint (CID; replaced by Web Crypto)"),
       usedFor: t(
-        "파일의 CID를 기기 안에서 계산하고, 공개 게이트웨이가 준 바이트가 지문과 같은지 대조합니다(게이트웨이 접속은 운영 CSP에 막힐 수 있음). 저장 경로와는 별개입니다.",
-        "Computes a file's CID on the device and checks that bytes from a public gateway match the fingerprint (the gateway request may be blocked by the production CSP). It is separate from the artwork save path.",
+        "현재는 Web Crypto SHA-256·Base32/Base58btc 구현으로 CID를 계산하고, 공개 게이트웨이 바이트를 지문과 대조합니다(운영 CSP에 막힐 수 있음).",
+        "Previously computed and checked CIDs with multiformats; now a zero-dependency Web Crypto SHA-256 and Base32/Base58btc helper verifies bytes from public gateways against the fingerprint (gateway requests may be blocked by the production CSP).",
       ),
       why: t(
-        "Helia(@helia/verified-fetch)는 전이 의존성 보안 권고가 풀리지 않아 쓰지 않고, CID 계산·검증만 하는 multiformats와 게이트웨이 fetch로 닫히는 범위를 구현했습니다(코드 주석, 2026-10-06 실측).",
-        "Helia (@helia/verified-fetch) is not used because its transitive security advisories were unresolved, so the scope that can be closed is built with multiformats, which only computes and verifies CIDs, plus a gateway fetch (code comment, measured 2026-10-06).",
+        "Helia(@helia/verified-fetch)는 전이 의존성 보안 권고가 풀리지 않아 제외했고, 단일 호출처만 쓰던 multiformats도 Web Crypto 기반 직접 구현으로 단순화해 제거했습니다.",
+        "Helia (@helia/verified-fetch) stayed excluded due to unresolved transitive advisories, and the single-use multiformats dependency was later replaced with a direct Web Crypto implementation and removed.",
       ),
       alternatives: t(
         "js-ipfs는 저장소가 보관(archived)되고 지원이 끝나 어떤 경우에도 넣지 않고, 후계 Helia 생태계는 UnixFS 파일 단위 CID 호환이나 브라우저 노드 제공이 필요해지면 같은 자리에서 다시 검토합니다.",
@@ -293,7 +292,8 @@ export const LIBRARY_AREA_LOCAL_STORAGE_PWA: LibraryGuideArea = {
         "apps/web/src/domains/integrations/IpfsContentAddressPanel.tsx",
       ],
       license: "Apache-2.0 OR MIT",
-      status: "live",
+      licenseSource: "docs/technology/engineering-libraries.md",
+      status: "retired",
       mapRowId: "multiformats",
       atlasIds: ["ipfs-content-address-verification"],
     },
