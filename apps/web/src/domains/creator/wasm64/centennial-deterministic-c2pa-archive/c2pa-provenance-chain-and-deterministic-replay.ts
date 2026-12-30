@@ -19,6 +19,7 @@ import {
 } from "./centennial-archive-container-and-crypto";
 import {
   C2PA_GENESIS_PREVIOUS_HASH,
+  appendC2paAssertion,
   verifyC2paProvenanceChain,
   type C2paAssertionLabel,
   type C2paChainVerificationResult,
@@ -145,6 +146,20 @@ export interface CreateSealedCentennialEpisodeInput {
   readonly rightsBom: RightsBomArchivalSnapshot;
   readonly c2paChain: C2paProvenanceChain;
   readonly includeParityEcc?: boolean;
+}
+
+/**
+ * Canonical signed content commitment: include every semantic chunk in archive order, its
+ * type/identity/encoding and actual payload bytes' hash. The signed ledger and derived parity
+ * are excluded to avoid a circular signature dependency.
+ */
+function archiveContentManifestSha256(chunks: readonly CentennialArchiveChunkInput[]): string {
+  return sha256CentennialHex(canonicalSerializeCentennial({
+    schema: "toonstudio.archive-content/v1",
+    chunks: chunks.filter((chunk) => chunk.kind !== "c2pa-provenance-ledger" && chunk.kind !== "parity-ecc-block")
+      .map((chunk) => ({ kind: chunk.kind, chunkId: chunk.chunkId, mediaType: chunk.mediaType,
+        encoding: chunk.encoding, payloadLength: chunk.payload.byteLength, sha256: sha256CentennialHex(chunk.payload) })),
+  }));
 }
 
 /** 100년 보존 아카이브 전수 준비도 감사(글리프 100%, 외부 URL 0건, ICC·WASM 핀, Rights BOM, C2PA, 2126 재생). */
@@ -292,12 +307,23 @@ export function auditCentennialPreservationReadiness(
     blockers.push({ code: "RIGHTS_BOM_MISSING", severity: "blocker", messageKo: "Rights BOM 스냅샷 청크가 누락됐어요." });
   }
 
-  const c2paChunk = decodedArchive.chunks.find((c) => c.kind === "c2pa-provenance-ledger");
+  const c2paChunks = decodedArchive.chunks.filter((c) => c.kind === "c2pa-provenance-ledger");
+  const c2paChunk = c2paChunks[0];
   let c2paAudit: CentennialPreservationAuditReport["c2paAudit"];
   if (c2paChunk) {
     const chain = parseDecodedChunkJson<C2paProvenanceChain>(c2paChunk);
+    const rightsEpisodeMatches = Boolean(rightsChunk) && episodeId === chain.episodeId;
     episodeId = chain.episodeId;
-    const verification = verifyC2paProvenanceChain(chain, signingKey);
+    let verification = verifyC2paProvenanceChain(chain, signingKey);
+    const contentClaim = chain.entries[chain.entries.length - 1];
+    if (verification.valid && (c2paChunks.length !== 1 || !rightsEpisodeMatches
+      || contentClaim?.label !== "toonstudio.archive-content.v1"
+      || typeof contentClaim.data.contentManifestSha256 !== "string"
+      || !constantTimeEqualHex(contentClaim.data.contentManifestSha256, archiveContentManifestSha256(decodedArchive.chunks)))) {
+      verification = { ...verification, valid: false, failureIndex: contentClaim?.index ?? null,
+        failureReasonCode: "CONTENT_MANIFEST_MISMATCH",
+        failureMessageKo: "서명된 출처와 현재 에피소드 아카이브 내용이 일치하지 않아요." };
+    }
     if (!verification.valid) {
       blockers.push({
         code: `C2PA_${verification.failureReasonCode ?? "INVALID"}`,
@@ -380,7 +406,13 @@ export function auditCentennialPreservationReadiness(
 /** 에피소드 패널·내장 폰트·ICC·WASM 핀·Rights BOM·C2PA 원장·XOR ECC를 TSVA v1 바이너리로 일괄 봉인. */
 export function createSealedCentennialEpisodeArchive(
   input: CreateSealedCentennialEpisodeInput,
+  signing: { readonly signingKey: string; readonly sealTimestampIso: string },
 ): { readonly archiveBytes: Uint8Array; readonly renderedPanels: readonly DeterministicPanelRenderResult[] } {
+  if (!signing.signingKey.trim() || !Number.isFinite(Date.parse(signing.sealTimestampIso))
+    || input.c2paChain.episodeId !== input.rightsBom.episodeId
+    || !verifyC2paProvenanceChain(input.c2paChain, signing.signingKey).valid) {
+    throw new Error("아카이브 봉인 전 서명 키·시각·현재 에피소드 출처를 확인해야 해요.");
+  }
   const chunks: CentennialArchiveChunkInput[] = [];
   const renderedPanels: DeterministicPanelRenderResult[] = [];
   const pushJson = (kind: CentennialArchiveChunkInput["kind"], chunkId: string, mediaType: string, value: unknown): void => {
@@ -405,7 +437,14 @@ export function createSealedCentennialEpisodeArchive(
   pushJson("icc-color-profile", `icc/${input.iccProfile.profileId}`, "application/vnd.toonstudio.icc-q8+json", input.iccProfile);
   pushJson("wasm-renderer-pin", `renderer/${input.wasmRendererPin.engineName}`, "application/vnd.toonstudio.wasm-pin+json", input.wasmRendererPin);
   pushJson("rights-bom-snapshot", `rights/${input.rightsBom.snapshotId}`, "application/vnd.toonstudio.rights-bom+json", input.rightsBom);
-  pushJson("c2pa-provenance-ledger", `c2pa/${input.c2paChain.episodeId}`, "application/vnd.toonstudio.c2pa-chain+json", input.c2paChain);
+  const signedChain = appendC2paAssertion(input.c2paChain, {
+    label: "toonstudio.archive-content.v1",
+    timestampIso: signing.sealTimestampIso,
+    softwareAgent: "ToonStudio/CentennialArchive",
+    summaryKo: "현재 아카이브 콘텐츠 매니페스트 봉인",
+    data: { contentManifestSha256: archiveContentManifestSha256(chunks) },
+  }, signing.signingKey);
+  pushJson("c2pa-provenance-ledger", `c2pa/${signedChain.episodeId}`, "application/vnd.toonstudio.c2pa-chain+json", signedChain);
 
   if (input.includeParityEcc !== false) {
     chunks.push({
