@@ -19,7 +19,7 @@ pub(crate) struct SsrfPolicy {
 }
 
 #[derive(Debug, Clone)]
-pub(crate) struct ParsedTarget {
+pub struct ParsedTarget {
     pub is_https: bool,
     pub host: String,
     pub host_header: String,
@@ -108,7 +108,7 @@ impl ParsedTarget {
     }
 }
 
-pub(crate) fn has_ctl(s: &str) -> bool {
+pub fn has_ctl(s: &str) -> bool {
     s.bytes().any(|b| b < 0x20 || b == 0x7f)
 }
 
@@ -124,7 +124,7 @@ pub(crate) fn validate_method(method: &str) -> Result<(), OutboundError> {
     Ok(())
 }
 
-pub(crate) fn parse_and_validate_url(raw_url: &str) -> Result<ParsedTarget, OutboundError> {
+pub fn parse_and_validate_url(raw_url: &str) -> Result<ParsedTarget, OutboundError> {
     if has_ctl(raw_url) || raw_url.is_empty() {
         return Err(OutboundError::InvalidUrl("control character in request"));
     }
@@ -188,7 +188,7 @@ fn parse_origin_only(raw_url: &str) -> Result<TrustedOrigin, OutboundError> {
     })
 }
 
-pub(crate) fn is_forbidden_hostname(host: &str) -> bool {
+pub fn is_forbidden_hostname(host: &str) -> bool {
     let lower = host.trim_end_matches('.').to_ascii_lowercase();
     lower == "localhost"
         || lower.ends_with(".localhost")
@@ -201,7 +201,7 @@ pub(crate) fn is_forbidden_hostname(host: &str) -> bool {
         || lower == "metadata.goog"
 }
 
-pub(crate) fn is_forbidden_ip(ip: IpAddr) -> bool {
+pub fn is_forbidden_ip(ip: IpAddr) -> bool {
     match ip {
         IpAddr::V4(v4) => is_forbidden_ipv4(v4),
         IpAddr::V6(v6) => is_forbidden_ipv6(v6),

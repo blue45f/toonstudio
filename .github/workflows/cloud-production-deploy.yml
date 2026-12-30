@@ -677,6 +677,7 @@ jobs:
           chmod 0755 .release/image/deploy/core-api/entrypoint.sh
           for crate in \
             toonstudio-core-api \
+            toonstudio-outbound-http \
             toonstudio-rust-db \
             toonstudio-yjs-wire \
             studio-ai-stream-gateway \

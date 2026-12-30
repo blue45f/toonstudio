@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fixtureGitEnvironment } from "./ci-checkout-test-helpers.mjs";
 import { verifyIntegrationInventory } from "./verify-core-api-integration-inventory.mjs";
+import { coreApiRustTestPackages } from "./core-api-rust-test-packages.mjs";
 
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 const workflow = readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
@@ -81,14 +82,14 @@ test("scoped selector runs for source, transitive crates, contracts and test pol
   withRepository((f) => {
     for (const path of [
       "crates/toonstudio-core-api/tests/integration/main.rs", "crates/toonstudio-core-api/src/lib.rs",
-      "crates/toonstudio-rust-db/src/lib.rs", "crates/toonstudio-yjs-wire/src/lib.rs", "crates/studio-ai-stream-gateway/src/lib.rs",
+      "crates/toonstudio-outbound-http/src/lib.rs", "crates/toonstudio-rust-db/src/lib.rs", "crates/toonstudio-yjs-wire/src/lib.rs", "crates/studio-ai-stream-gateway/src/lib.rs",
       "crates/studio-crdt-sync-kernel/src/lib.rs", "crates/studio-llm-hybrid-store/src/lib.rs",
       "crates/studio-realtime-data-plane/src/lib.rs", "crates/studio-unified-fabric/src/lib.rs",
       "crates/studio-glb-envelope/src/lib.rs", "crates/Cargo.lock", "crates/.cargo/config.toml",
       "apps/api/src/modules/production-collaboration/fixture.ts", "packages/contracts/src/fixture.ts",
       "deploy/core-api/entrypoint.sh", "deploy/trust/supabase-prod-ca-2021.crt",
       "apps/api/src/platform/database/migrations/fixture.sql", "scripts/replay-api-contract-diff.mjs", "pnpm-lock.yaml",
-      "scripts/verify-core-api-integration-inventory.mjs", ".github/workflows/ci.yml",
+      "scripts/verify-core-api-integration-inventory.mjs", "scripts/core-api-rust-test-packages.mjs", ".github/workflows/ci.yml",
     ]) {
       const base = f.git("rev-parse", "HEAD");
       f.write(path); f.commit();
@@ -140,12 +141,26 @@ test("compiled listing verifies qualified module names, duplicate leaves, includ
   });
 });
 
-test("actual execution lists the integration binary and runs the complete lib/integration targets once, with honest failures", () => {
+test("local test packages follow direct and transitive Cargo path dependencies automatically", () => {
+  const pkg = (name, deps = []) => ({ name, manifest_path: `/repo/crates/${name}/Cargo.toml`, dependencies: deps.map((dep) => ({ name: dep, path: `/repo/crates/${dep}` })) });
+  const root = pkg("toonstudio-core-api", ["toonstudio-outbound-http", "existing-leaf"]);
+  const outbound = pkg("toonstudio-outbound-http", ["existing-leaf", "future-leaf"]);
+  const existing = pkg("existing-leaf");
+  existing.dependencies.push({ name: "registry-dep", path: null });
+  const future = pkg("future-leaf");
+  const unrelated = pkg("unrelated-wasm");
+  const metadata = { packages: [root, outbound, existing, future, unrelated] };
+  assert.deepEqual(coreApiRustTestPackages(metadata), ["existing-leaf", "future-leaf", "toonstudio-core-api", "toonstudio-outbound-http"]);
+  assert.throws(() => coreApiRustTestPackages({ packages: [root, outbound, existing] }), /Missing local Cargo dependency: future-leaf/u);
+  assert.throws(() => coreApiRustTestPackages({ packages: [existing] }), /Core API package is missing/u);
+});
+
+test("actual execution lists integration and runs every discovered library once, with honest failures", () => {
   withRepository((f) => {
     const args = join(f.runner, "args"), cargo = join(f.runner, "cargo"), node = join(f.runner, "node");
-    writeFileSync(cargo, '#!/bin/sh\nprintf "%s\\n" "$*" >> "$FIXTURE_ARGS"\ncase "$*" in *"--list") printf "alpha::same: test\\n"; [ "$FIXTURE_FAIL" != "list" ];; *) [ "$FIXTURE_FAIL" != "run" ];; esac\n', { mode: 0o755 });
-    writeFileSync(node, '#!/bin/sh\nprintf "%s\\n" "$*" >> "$FIXTURE_ARGS"\n[ "$FIXTURE_FAIL" != "verify" ]\n', { mode: 0o755 });
-    for (const [fail, count, success] of [["", 3, true], ["list", 1, false], ["verify", 2, false], ["run", 3, false]]) {
+    writeFileSync(cargo, '#!/bin/sh\nprintf "%s\\n" "$*" >> "$FIXTURE_ARGS"\ncase "$*" in *"--list") printf "alpha::same: test\\n"; [ "$FIXTURE_FAIL" != "list" ];; *" metadata "*) printf "{}"; [ "$FIXTURE_FAIL" != "metadata" ];; *) [ "$FIXTURE_FAIL" != "run" ];; esac\n', { mode: 0o755 });
+    writeFileSync(node, '#!/bin/sh\nprintf "%s\\n" "$*" >> "$FIXTURE_ARGS"\ncase "$*" in *"core-api-rust-test-packages.mjs"*) printf "future-leaf\\ntoonstudio-core-api\\ntoonstudio-outbound-http\\n"; [ "$FIXTURE_FAIL" != "packages" ];; *) [ "$FIXTURE_FAIL" != "verify" ];; esac\n', { mode: 0o755 });
+    for (const [fail, count, success] of [["", 5, true], ["list", 1, false], ["verify", 2, false], ["metadata", 3, false], ["packages", 4, false], ["run", 5, false]]) {
       writeFileSync(args, "");
       const r = spawnSync("bash", ["-c", command("Core API Rust integration inventory and tests")], {
         cwd: f.repository, env: { ...f.env, RUNNER_TEMP: f.runner, PATH: f.runner + ":" + process.env.PATH, FIXTURE_ARGS: args, FIXTURE_FAIL: fail },
@@ -156,7 +171,9 @@ test("actual execution lists the integration binary and runs the complete lib/in
       assert.equal(calls.length, count, fail);
       assert.match(calls[0], /--test integration -- --list$/u);
       if (count >= 2) assert.match(calls[1], /verify-core-api-integration-inventory\.mjs/u);
-      if (count === 3) assert.match(calls[2], /--lib --test integration$/u);
+      if (count >= 3) assert.match(calls[2], /metadata --locked .*--no-deps --format-version 1$/u);
+      if (count >= 4) assert.match(calls[3], /core-api-rust-test-packages\.mjs/u);
+      if (count === 5) assert.match(calls[4], /-p future-leaf -p toonstudio-core-api -p toonstudio-outbound-http --lib --test integration$/u);
     }
   });
 });

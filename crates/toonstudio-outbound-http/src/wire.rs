@@ -252,7 +252,7 @@ fn is_valid_header_name(name: &str) -> bool {
     !name.is_empty() && name.bytes().all(is_tchar)
 }
 
-pub(crate) fn is_chunked_transfer_encoding(val: &str) -> bool {
+pub fn is_chunked_transfer_encoding(val: &str) -> bool {
     val.split(',')
         .map(str::trim)
         .rfind(|tok| !tok.is_empty())
@@ -343,13 +343,22 @@ pub(crate) fn write_all_with_deadline(
     conn.transport.flush().map_err(map_io_err)
 }
 
+/// Read directly into the growable wire buffer. Restore its length on all errors.
+fn read_into_buffer(reader: &mut impl std::io::Read, buf: &mut BytesMut) -> std::io::Result<usize> {
+    let offset = buf.len();
+    buf.resize(offset + 8192, 0);
+    let result = reader.read(&mut buf[offset..]);
+    buf.truncate(offset + result.as_ref().copied().unwrap_or(0));
+    result
+}
+
 pub(crate) fn read_some_into_buf(
     conn: &mut PooledConn,
     deadline: Instant,
 ) -> Result<usize, OutboundError> {
     loop {
         conn.apply_deadline(deadline)?;
-        match crate::http_types::read_into_buffer(&mut conn.transport, &mut conn.read_buf) {
+        match read_into_buffer(&mut conn.transport, &mut conn.read_buf) {
             Ok(n) => return Ok(n),
             Err(e) if e.kind() == ErrorKind::Interrupted => continue,
             Err(e) => return Err(map_io_err(e)),
