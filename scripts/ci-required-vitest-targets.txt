@@ -338,6 +338,8 @@ apps/web/src/domains/creator/bg3d/StudioBackground3D.lifecycle.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dAdvancedWorkbenchHub.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dAssetLibraryPanel.names.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dAssetLibraryPanel.rights.test.tsx
+apps/web/src/domains/creator/bg3d/StudioBg3dAssetLibraryPanel.skp.test.tsx
+apps/web/src/domains/creator/bg3d/StudioBg3dAssetLibraryPanel.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dAssetLibraryPanelWithPresets.blender.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dAttachedTransformControls.lifecycle.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dBundleThemePackPanel.test.tsx
@@ -583,6 +585,7 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-placement-session.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-portrait-visibility.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-pose-grounding.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-pose-grounding.test.tsx
+apps/web/src/domains/creator/bg3d/studio-bg3d-prop-import-layout.test.tsx
 apps/web/src/domains/creator/bg3d/studio-bg3d-recovery-capture.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-recovery-quality.integration.test.tsx
 apps/web/src/domains/creator/bg3d/studio-bg3d-recovery-quality.test.ts
