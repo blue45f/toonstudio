@@ -863,6 +863,7 @@ apps/web/src/domains/creator/brush/studio-tactile-physical-relief-runtime.test.t
 apps/web/src/domains/creator/brush/studio-watercolor-and-bristle-enhancements.test.ts
 apps/web/src/domains/creator/brush/studio-wet-ink-brush-runtime.test.ts
 apps/web/src/domains/creator/brush/studio-wet-mix-latent.test.ts
+apps/web/src/domains/creator/brush/studio-wet-mix.test.ts
 apps/web/src/domains/creator/brush/studio-wet-wash-live-pipeline.test.ts
 apps/web/src/domains/creator/brush/wet-paper/StudioDrawNode.wet-live.test.tsx
 apps/web/src/domains/creator/brush/wet-paper/studio-wet-live-host.test.ts
@@ -1789,6 +1790,7 @@ apps/web/src/domains/creator/wasm64/runtime-bridge/studio-wasm64-drawing-hotpath
 apps/web/src/domains/creator/wasm64/runtime-bridge/studio-wasm64-drawing-tools-bridge.test.ts
 apps/web/src/domains/creator/wasm64/runtime-bridge/studio-wasm64-production-drawing-bridge.test.ts
 apps/web/src/domains/creator/wasm64/runtime-bridge/wasm64-memory64-binary-contract.test.ts
+apps/web/src/domains/creator/wasm64/runtime-bridge/wasm64-watercolor-edge-bridge.test.ts
 apps/web/src/domains/creator/wasm64/voice-lipsync-viseme-cut-rig/voice-lipsync-viseme-cut-rig.test.ts
 apps/web/src/domains/creator/work-session
 apps/web/src/domains/creator/work-session/StudioSessionEvidencePanel.test.tsx
