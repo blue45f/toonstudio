@@ -48,7 +48,7 @@ export function WorkspaceContextPanel({ open, title, onClose, children, initialF
         ? invoker
         : document.activeElement instanceof HTMLElement ? document.activeElement : null;
       if (nonModal) dialog.show(); else dialog.showModal();
-      initialFocusRef?.current?.focus();
+      if (!dialog.contains(document.activeElement)) initialFocusRef?.current?.focus();
     } else if (!open) close();
     return close;
   }, [open, initialFocusRef, returnFocusRef, nonModal]);
