@@ -65,7 +65,7 @@ describe("빠른 액세스 명령 번역", () => {
       const original = catalog.find(({ id }) => id === command.id);
       expect(command.available).toBe(original?.available);
       expect(command.shortcut).toBe(original?.shortcut);
-      expect(command.keywords).toEqual(expect.arrayContaining(original?.keywords ?? []));
+      expect(command.keywords).toEqual(expect.arrayContaining([...(original?.keywords ?? [])]));
       for (const text of [command.label, command.description, command.category]) {
         expect(text).toMatch(/[a-z]/iu);
         expect(text).not.toMatch(/[가-힣]/u);
