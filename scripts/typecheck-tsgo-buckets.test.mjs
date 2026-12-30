@@ -83,6 +83,48 @@ test("runTsgoBucketedTypecheck는 6개 버킷을 순차 실행하고 중복 진�
   assert.equal(report.buckets[5].diagnosticCount, 1);
 });
 
+test("runTsgoBucketedTypecheck는 tsconfig.workspace-packages.json이 있으면 버킷 실행 전에 tsc -b를 선행하고 실패 시 중단한다", (t) => {
+  const root = createBucketFixture(t);
+  writeFileSync(join(root, "tsconfig.workspace-packages.json"), '{"files":[],"references":[]}\n');
+  const buckets = resolveTsgoFullBucketProjects(root);
+  const steps = [];
+  const report = runTsgoBucketedTypecheck(
+    { repositoryRoot: root, buckets },
+    {
+      executable: "/bin/echo",
+      useLock: false,
+      spawnSyncFn: (_cmd, args) => {
+        if (args.includes("-b")) {
+          steps.push("tsc-b");
+          return { status: 0, stdout: "", stderr: "" };
+        }
+        steps.push(args[args.indexOf("--project") + 1].split("/").at(-1));
+        return { status: 0, stdout: "", stderr: "" };
+      },
+    },
+  );
+  assert.equal(steps[0], "tsc-b");
+  assert.equal(steps[1], "tsconfig.web-prod.json");
+  assert.equal(steps.length, 7);
+  assert.equal(report.complete, true);
+
+  assert.throws(
+    () => runTsgoBucketedTypecheck(
+      { repositoryRoot: root, buckets },
+      {
+        executable: "/bin/echo",
+        useLock: false,
+        spawnSyncFn: (_cmd, args) => (
+          args.includes("-b")
+            ? { status: 2, stdout: "error TS2550: boom\n", stderr: "" }
+            : { status: 0, stdout: "", stderr: "" }
+        ),
+      },
+    ),
+    /워크스페이스 프로젝트 참조 빌드[\s\S]*TS2550/u,
+  );
+});
+
 
 // Use the tracked tree and TypeScript's own include/exclude matcher, not six
 // compiler programs or a scan of build caches/untracked worktrees. This proves
