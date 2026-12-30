@@ -406,7 +406,7 @@ pub fn base64url_encode(input: &[u8]) -> String {
     out
 }
 
-pub(crate) fn base64_encode(input: &[u8]) -> String {
+pub fn base64_encode(input: &[u8]) -> String {
     let mut out = base64url_encode(input).replace('-', "+").replace('_', "/");
     while !out.len().is_multiple_of(4) {
         out.push('=')
@@ -504,7 +504,7 @@ pub fn random_bytes(len: usize) -> std::io::Result<Vec<u8>> {
 }
 
 #[inline]
-pub(crate) fn write_uuid_v4_bytes(out: &mut [u8; 36]) {
+pub fn write_uuid_v4_bytes(out: &mut [u8; 36]) {
     const HEX: &[u8; 16] = b"0123456789abcdef";
     let mut bytes = [0_u8; 16];
     if random_bytes_into(&mut bytes).is_err() {
@@ -593,7 +593,7 @@ pub fn next_utc_midnight_ms(ms: u64) -> u64 {
 
 // 다음 달 같은 날짜로 옮기되, 그 날짜가 없는 달(1월 31일 → 2월)은 말일로 맞춘다.
 // 현재 달 일수를 그대로 더하면 1월 31일이 3월 3일로 넘어가 2월 청구가 사라진다.
-pub(crate) fn next_month_ms(ms: u64) -> u64 {
+pub fn next_month_ms(ms: u64) -> u64 {
     const DAY_MS: u64 = 86_400_000;
     let (year, month, day) = civil_from_days((ms / DAY_MS) as i64);
     let (next_year, next_month) = if month == 12 {
@@ -678,7 +678,6 @@ fn parse_tz_offset(tz: &str) -> Option<i64> {
     }
     Some(sign * (oh * 3_600 + om * 60))
 }
-#[cfg(test)]
 fn decode_test_hex_nibble(b: u8) -> u8 {
     match b {
         b'0'..=b'9' => b - b'0',
@@ -688,8 +687,7 @@ fn decode_test_hex_nibble(b: u8) -> u8 {
     }
 }
 
-#[cfg(test)]
-pub(crate) fn decode_test_hex(hex: &str) -> Vec<u8> {
+pub fn decode_test_hex(hex: &str) -> Vec<u8> {
     assert!(hex.len().is_multiple_of(2), "odd test hex length");
     hex.as_bytes()
         .as_chunks::<2>()

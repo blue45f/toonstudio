@@ -1,0 +1,20 @@
+[package]
+name = "toonstudio-crypto-tls"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "순수 안전 Rust 암호·해시·시간 유틸리티 및 PostgreSQL TLS 구성 리프 크레이트"
+publish = false
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lib]
+name = "toonstudio_crypto_tls"
+path = "src/lib.rs"
+
+[dependencies]
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+rustls-pki-types = "1"
+url = "2"
+webpki-roots = "1"
