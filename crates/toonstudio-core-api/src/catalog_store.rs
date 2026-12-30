@@ -3,7 +3,7 @@
 use bytes::Bytes;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::collections::{BTreeSet, HashMap};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::RwLock;
 
@@ -77,6 +77,14 @@ pub struct TitleStats {
     #[serde(default)]
     pub popularity_rank: Option<u32>,
 }
+/// 작품 표지 표현 — 실측 60,234건 전량이 `[String; 2]` 그라데이션 쌍이므로 `Value::Array` 힙 할당을 제거한다.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum TitleCover {
+    Pair([Box<str>; 2]),
+    Raw(Box<Value>),
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CatalogTitle {
@@ -96,7 +104,7 @@ pub struct CatalogTitle {
     #[serde(default)]
     pub synopsis: String,
     #[serde(default)]
-    pub cover: Option<Value>,
+    pub cover: Option<TitleCover>,
     #[serde(default)]
     pub cover_image: Option<String>,
     #[serde(default = "default_status")]
@@ -283,7 +291,8 @@ pub struct CatalogSnapshot {
     pub by_title: Vec<usize>,
     pub static_platform_coverage: Value,
     pub available_platforms: Vec<String>,
-    pub search_haystack_lower: Vec<String>,
+    pub search_haystack_data: String,
+    pub search_haystack_offsets: Vec<u32>,
     pub generation: u64,
     pub cached_home: PinnedCatalogSlot<HomeCacheKey>,
     pub cached_explore_default: PinnedCatalogSlot<()>,
@@ -300,6 +309,18 @@ pub struct CatalogSnapshot {
 }
 
 impl CatalogSnapshot {
+    pub fn search_haystack(&self, idx: usize) -> &str {
+        let (Some(&start), Some(&end)) = (
+            self.search_haystack_offsets.get(idx),
+            self.search_haystack_offsets.get(idx + 1),
+        ) else {
+            return "";
+        };
+        self.search_haystack_data
+            .get(start as usize..end as usize)
+            .unwrap_or("")
+    }
+
     pub fn sorted_indices(&self, sort: &str) -> Option<&[usize]> {
         match sort {
             "rating" => Some(&self.by_rating),
@@ -372,7 +393,7 @@ fn build_snapshot(
     source: String,
     source_version: Option<String>,
 ) -> CatalogSnapshot {
-    let mut by_id = HashMap::with_capacity(titles.len() * 2);
+    let mut by_id = HashMap::with_capacity(titles.len() + titles.len() / 20);
     let mut adaptations_by_original: HashMap<String, Vec<u32>> = HashMap::new();
     let mut by_author: HashMap<String, Vec<u32>> = HashMap::new();
     let mut by_genre: HashMap<String, Vec<u32>> = HashMap::new();
@@ -381,10 +402,9 @@ fn build_snapshot(
     let mut by_work_type: HashMap<String, Vec<u32>> = HashMap::new();
     let mut by_status: HashMap<String, Vec<u32>> = HashMap::new();
     let mut by_age: HashMap<String, Vec<u32>> = HashMap::new();
-    let mut tag_counts: HashMap<String, usize> = HashMap::new();
-    let mut plat_counts: HashMap<String, usize> = HashMap::new();
-    let mut available_set: BTreeSet<String> = BTreeSet::new();
-    let mut search_haystack_lower = Vec::with_capacity(titles.len());
+    let mut search_haystack_data = String::new();
+    let mut search_haystack_offsets = Vec::with_capacity(titles.len() + 1);
+    search_haystack_offsets.push(0);
     let mut seen_plat: Vec<&str> = Vec::with_capacity(8);
 
     for (idx, t) in titles.iter().enumerate() {
@@ -411,33 +431,32 @@ fn build_snapshot(
             by_genre.entry(g.clone()).or_default().push(idx_u32);
         }
         for tag in &t.tags {
-            *tag_counts.entry(tag.clone()).or_insert(0) += 1;
             by_tag.entry(tag.clone()).or_default().push(idx_u32);
         }
         seen_plat.clear();
         for av in &t.availability {
             if !seen_plat.contains(&av.platform_id.as_str()) {
                 seen_plat.push(av.platform_id.as_str());
-                *plat_counts.entry(av.platform_id.clone()).or_insert(0) += 1;
-                available_set.insert(av.platform_id.clone());
                 by_platform.entry(av.platform_id.clone()).or_default().push(idx_u32);
             }
         }
-        let mut hay = String::with_capacity(t.title.len() + t.author.len() + 32);
-        hay.push_str(&t.title.to_ascii_lowercase());
-        hay.push('\x1f');
-        hay.push_str(&t.author.to_ascii_lowercase());
+        search_haystack_data.push_str(&t.title.to_ascii_lowercase());
+        search_haystack_data.push('\x1f');
+        search_haystack_data.push_str(&t.author.to_ascii_lowercase());
         for g in &t.genres {
-            hay.push('\x1f');
-            hay.push_str(&g.to_ascii_lowercase());
+            search_haystack_data.push('\x1f');
+            search_haystack_data.push_str(&g.to_ascii_lowercase());
         }
         for tag in &t.tags {
-            hay.push('\x1f');
-            hay.push_str(&tag.to_ascii_lowercase());
+            search_haystack_data.push('\x1f');
+            search_haystack_data.push_str(&tag.to_ascii_lowercase());
         }
-        search_haystack_lower.push(hay);
+        let end = u32::try_from(search_haystack_data.len()).expect("카탈로그 검색 색인 u32 범위 초과");
+        search_haystack_offsets.push(end);
     }
-    let available_platforms: Vec<String> = available_set.into_iter().collect();
+    search_haystack_data.shrink_to_fit();
+    let mut available_platforms: Vec<String> = by_platform.keys().cloned().collect();
+    available_platforms.sort();
     let title_platform_masks = if available_platforms.len() <= 64 {
         let slot_map: HashMap<&str, u32> = available_platforms
             .iter()
@@ -459,8 +478,17 @@ fn build_snapshot(
     } else {
         Vec::new()
     };
-    let mut active_tags: Vec<(String, usize)> = tag_counts.into_iter().collect();
+    let mut active_tags: Vec<(String, usize)> = by_tag
+        .iter()
+        .map(|(tag, idxs)| (tag.clone(), idxs.len()))
+        .collect();
     active_tags.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+    let static_platform_coverage = Value::Object(
+        by_platform
+            .iter()
+            .map(|(plat, idxs)| (plat.clone(), json!(idxs.len())))
+            .collect(),
+    );
 
     let sort_indices = |sort_key: &str| -> Vec<usize> {
         let mut idxs: Vec<usize> = (0..titles.len()).collect();
@@ -502,9 +530,10 @@ fn build_snapshot(
         by_trending,
         by_newest,
         by_title,
-        static_platform_coverage: json!(plat_counts),
+        static_platform_coverage,
         available_platforms,
-        search_haystack_lower,
+        search_haystack_data,
+        search_haystack_offsets,
         generation: next_catalog_generation(),
         cached_home: PinnedCatalogSlot::new(),
         cached_explore_default: PinnedCatalogSlot::new(),
@@ -552,7 +581,13 @@ fn load_catalog_from_disk(
     let path = resolve_catalog_path(explicit_file)?;
     let raw = std::fs::read(&path).ok()?;
     let is_gz = Path::new(&path).extension().and_then(|s| s.to_str()) == Some("gz");
-    let json_bytes = if is_gz { inflate_gzip(&raw).ok()? } else { raw };
+    let json_bytes = if is_gz {
+        let inflated = inflate_gzip(&raw).ok()?;
+        drop(raw);
+        inflated
+    } else {
+        raw
+    };
     if let Ok(wrapper) = serde_json::from_slice::<CatalogWrapper>(&json_bytes) {
         return Some((
             wrapper.titles,
@@ -660,8 +695,23 @@ mod tests {
             assert_eq!(snap.by_title, vec![1, 0, 2]);
             assert_eq!(snap.available_platforms, vec!["naver".to_string()]);
             assert_eq!(snap.static_platform_coverage["naver"], json!(3));
-            assert!(snap.search_haystack_lower[1].contains("alpha"));
+            assert!(snap.search_haystack(1).contains("alpha"));
+            assert!(!snap.search_haystack(0).contains("alpha"));
+            assert_eq!(snap.search_haystack(999), "");
+            assert_eq!(snap.active_tags.len(), 2);
+            assert_eq!(snap.active_tags[0].1, 3);
         });
+
+        let pair_json = json!({"id":"p1","slug":"p1","type":"webtoon","title":"표지","cover":["oklch(0.45 0.14 35)","oklch(0.28 0.1 75)"]});
+        let pair_title: CatalogTitle = serde_json::from_value(pair_json.clone()).unwrap();
+        assert!(matches!(pair_title.cover, Some(TitleCover::Pair(_))));
+        let ser_pair = serde_json::to_value(&pair_title).unwrap();
+        assert_eq!(ser_pair["cover"], pair_json["cover"]);
+
+        let raw_json = json!({"id":"p2","slug":"p2","type":"webtoon","title":"원본","cover":{"url":"https://example.invalid/c.png"}});
+        let raw_title: CatalogTitle = serde_json::from_value(raw_json.clone()).unwrap();
+        assert!(matches!(raw_title.cover, Some(TitleCover::Raw(_))));
+        assert_eq!(serde_json::to_value(&raw_title).unwrap()["cover"], raw_json["cover"]);
 
         let raw = serde_json::to_vec(&json!({
             "items": (0..40).map(|i| json!({"id": format!("t-{i}"), "title": "웹툰 캐시 페이로드 테스트"})).collect::<Vec<_>>()

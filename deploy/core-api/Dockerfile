@@ -73,8 +73,7 @@ RUN --mount=type=cache,id=core-api-cargo-reg,target=/usr/local/cargo/registry \
 
 COPY crates /build/crates
 RUN --mount=type=cache,id=core-api-cargo-reg,target=/usr/local/cargo/registry \
-    find /build/crates -name '*.rs' -exec touch {} + \
-  && CARGO_TARGET_DIR=/build/target \
+    CARGO_TARGET_DIR=/build/target \
     cargo build --release --locked \
       --manifest-path /build/crates/toonstudio-core-api/Cargo.toml \
       --bin toonstudio-core-api-server \
