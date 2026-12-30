@@ -49,6 +49,33 @@ describe("확장 도구의 컷 나누기", () => {
     });
   });
 
+  it("같은 ID의 컷을 이동·크기 조정하면 이전 칼선을 폐기하고 새 프레임에서만 적용한다", async () => {
+    const selected = target();
+    const { rerender } = render(<StudioExpandedKnife target={selected} />);
+    const button = await splitButton();
+    const pad = screen.getByRole("application");
+    vi.spyOn(pad, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 512, 824));
+    fireEvent.pointerDown(pad, { pointerId: 3, clientX: 20, clientY: 362 });
+    fireEvent.pointerMove(pad, { pointerId: 3, clientX: 492, clientY: 362 });
+    fireEvent.pointerUp(pad, { pointerId: 3, clientX: 492, clientY: 362 });
+    expect(button.disabled).toBe(false);
+    const moved = target({ ...cut, x: 240, width: 500 });
+    rerender(<StudioExpandedKnife target={moved} />);
+    expect(button.disabled).toBe(true);
+    expect(screen.getByText(/컷이 바뀌었어요/u)).toBeTruthy();
+    fireEvent.click(button);
+    expect(moved.onCommitKnifeSplit).not.toHaveBeenCalled();
+    expect(selected.onCommitKnifeSplit).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "0°" }));
+    expect(button.disabled).toBe(false);
+    fireEvent.click(button);
+    await waitFor(() => expect(moved.onCommitKnifeSplit).toHaveBeenCalledOnce());
+    expect(moved.onCommitKnifeSplit.mock.calls[0]?.[0]).toMatchObject({
+      targetFrameId: cut.id,
+      frames: [{ x: 240, y: 60, width: 500, height: 138 }, { x: 240, y: 222, width: 500, height: 138 }],
+    });
+  });
+
   it("원고에 선택한 컷이 없으면 돌아가는 길과 접힌 예시만 보여 준다", async () => {
     const close = vi.fn();
     render(<StudioExpandedKnife onCloseDrawer={close} />);

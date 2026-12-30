@@ -77,9 +77,9 @@ export function StudioPanelKnifeControlSection({
   const offsetRatio = Math.max(0.15, Math.min(0.85, panelSplitRatio / 100));
   const canApply = Boolean(onCommitKnifeSplit || onReplaceSplitFrames);
 
-  // 선택 프레임이 바뀌면 이전 컷 기준 드래그 초안은 무시한다.
-  const activeDragSession =
-    dragSession && dragSession.targetFrame.id === frame.id ? dragSession : null;
+  // 같은 ID라도 프레임 참조가 바뀌면 이전 위치·크기에서 그은 칼선은 적용할 수 없다.
+  const outdatedDragSession = dragSession !== null && dragSession.targetFrame !== frame;
+  const activeDragSession = outdatedDragSession ? null : dragSession;
 
   const anglePlan = planDiagonalAnglePanelSplit({
     targetFrame: frame,
@@ -237,7 +237,7 @@ export function StudioPanelKnifeControlSection({
   };
 
   const handleApplySplit = (): void => {
-    if (!canApply) return;
+    if (!canApply || outdatedDragSession) return;
     if (activeDragSession) {
       const outcome = commitPanelKnifePointerSession(activeDragSession, {
         gutterPx,
@@ -417,7 +417,7 @@ export function StudioPanelKnifeControlSection({
               : "border-warn/45 bg-warn/10 text-warn",
           )}
         >
-          <span className="min-w-0 [overflow-wrap:anywhere]">{feedback ?? panelKnifeStatus(activePreview, bt)}</span>
+          <span className="min-w-0 [overflow-wrap:anywhere]">{outdatedDragSession ? bt("컷이 바뀌었어요. 새로 칼선을 긋거나 각도를 고르세요.", "The cut changed. Draw a new line or choose an angle.") : feedback ?? panelKnifeStatus(activePreview, bt)}</span>
           {!compact && <span className="shrink-0 font-semibold text-fg-2">{bt("여백", "Gutter")} {gutterPx}px</span>}
         </div>
       </div>
@@ -469,7 +469,7 @@ export function StudioPanelKnifeControlSection({
       <div className={cn("grid grid-cols-[minmax(0,1fr)_auto] gap-1.5 pt-0.5", compact && "sticky bottom-0 bg-card")}>
         <button
           type="button"
-          disabled={!activePreview.valid || !canApply}
+          disabled={outdatedDragSession || !activePreview.valid || !canApply}
           onClick={handleApplySplit}
           className={cn(
             INTERACTIVE_BUTTON_BASE,
