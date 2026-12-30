@@ -1,7 +1,7 @@
 import { resolveJosa } from "@/shared/lib/resolve-josa";
 import { handDetail } from "./script-word-cues";
 import type { StoryDirection } from "./story-continuation";
-import { availableSubplots, fillIntervals, matchSubplot, type SceneTurn, type StoryThread } from "./story-subplots";
+import { availableSubplots, fillIntervals, matchSubplot, placeStoryThread, type SceneTurn, type StoryThread } from "./story-subplots";
 
 const korean: Record<StoryDirection, StoryThread> = {
   clue: [
@@ -386,6 +386,7 @@ export function sceneReaction(opening: string, position: number, ko: boolean): s
 }
 
 interface StoryTurnsInput {
+  readonly selectedThread?: StoryThread;
   readonly direction: StoryDirection;
   readonly ko: boolean;
   readonly guided: boolean;
@@ -402,6 +403,12 @@ export function storyTurns(input: StoryTurnsInput): SceneTurn[] {
   const gaps = (ko ? intervals : englishIntervals)[direction];
   const stories = availableSubplots(direction, ko);
   const slots = Array.from<SceneTurn | undefined>({ length: count });
+  if (input.selectedThread) {
+    const anchors = placeStoryThread(input.selectedThread, count, input.reserved);
+    if (!anchors.size) return [];
+    for (const [index, turn] of anchors) slots[index] = turn;
+    return fillIntervals(slots, input, gaps, stories.filter(story => story !== input.selectedThread));
+  }
   const lastCue = guided ? undefined : matchSubplot(direction, ko, [opening]);
   if (!guided) {
     const routes = (ko ? sequels : englishSequels)[direction].map(([thread, a, b]) => [...thread, a, b]);
@@ -421,9 +428,6 @@ export function storyTurns(input: StoryTurnsInput): SceneTurn[] {
   const match = lastCue ?? (!guided && main === fallback ? matchSubplot(direction, ko, clues) : undefined);
   // 소재를 따라 쓴 세 화를 다섯 화로 늘리면 중간을 건너뛰지 않고 같은 사건을 마무리한다.
   if (match && count <= match.length) return match.slice(0, count);
-  const anchors = [[0], [0, 4], [0, 2, 4], [0, 2, 3, 4]][count - 1] ?? [0, 1, 2, 3, 4];
-  anchors.forEach((anchor, i) => {
-    slots[count <= 5 ? i : Math.round(i * (count - 1) / 4)] = (match ?? main)[anchor];
-  });
+  for (const [index, turn] of placeStoryThread(match ?? main, count, new Set())) slots[index] = turn;
   return fillIntervals(slots, input, gaps, stories);
 }

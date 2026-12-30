@@ -1,8 +1,11 @@
-import { useId, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { MAX_STORY_PANELS } from "../story-panel-count";
-import { referenceTargets, type ReferenceEpisode, type ReferenceMethod } from "./episode-reference";
+import type { StoryDirection } from "../story-continuation";
+import { referenceTargets, type ReferenceEpisode, type ReferenceMethod, type ReferenceSelection } from "./episode-reference";
+import { motifsForDirection, referenceMotifs } from "./reference-motifs";
+import { StudioReferenceMotifs } from "./StudioReferenceMotifs";
 import { ReferenceCheck } from "./ReferenceCheck";
 import { referenceButton, referenceField } from "./reference-styles";
 import { referenceTurn } from "./reference-turn";
@@ -14,11 +17,15 @@ export interface ReferenceDestination {
   readonly reserved: ReadonlySet<number>;
   readonly manual: boolean;
   readonly problem: string;
-  readonly onPreview: (targets: readonly number[]) => void;
+  readonly settingsProblem: string;
+  readonly written: readonly number[];
+  readonly direction: StoryDirection;
+  readonly ko: boolean;
+  readonly onPreview: (selection: ReferenceSelection) => void;
   readonly onSuggest?: (idea: string) => void;
 }
 
-export function StudioReferencePlan({ episodes, start, count, reserved, manual, problem, onPreview, onSuggest }:
+export function StudioReferencePlan({ episodes, start, count, reserved, manual, problem, settingsProblem, direction, written, ko, onPreview, onSuggest }:
   ReferenceDestination & { readonly episodes: readonly ReferenceEpisode[] }) {
   const t = useBilingual("StudioEpisodeSequence");
   const [values, setValues] = useState(() => episodes.map(item => item.count ? String(item.count) : ""));
@@ -27,12 +34,20 @@ export function StudioReferencePlan({ episodes, start, count, reserved, manual, 
   const [budget, setBudget] = useState("");
   const budgetHint = useId();
   const [inserted, setInserted] = useState(false);
+  const [word, setWord] = useState("");
+  const occupied = new Set([...reserved, ...written]);
+  const motifs = useMemo(() => referenceMotifs(episodes), [episodes]);
+  const selected = occupied.size < count && word ? motifsForDirection(motifs, direction).find(item => item.word === word) : undefined;
+  if (word && !selected) setWord("");
+  const blocked = selected ? settingsProblem : problem;
   const needsCheck = episodes.some(item => item.check);
   const free = count - reserved.size;
   const max = free * MAX_STORY_PANELS;
   const valid = values.map(value => Number.isSafeInteger(Number(value)) && Number(value) > 0 && Number(value) <= MAX_STORY_PANELS);
   const validBudget = Number.isSafeInteger(Number(budget)) && Number(budget) >= free && Number(budget) <= max;
   const targets = referenceTargets(values.map(Number), count, reserved, method, Number(budget));
+  const sameCount = targets?.find(n => n > 0);
+  const repeat = method === "cycle" ? values.map(Number) : method === "median" && sameCount ? [sameCount] : undefined;
   const last = episodes.at(-1);
   const turn = last && referenceTurn(last);
   const idea = turn && t(turn.text[0], turn.text[1]);
@@ -63,9 +78,11 @@ export function StudioReferencePlan({ episodes, start, count, reserved, manual, 
         {!valid[i] && <p role="alert">{t(`1~${MAX_STORY_PANELS}컷 사이로 적어 주세요.`, `Enter 1–${MAX_STORY_PANELS} panels.`)}</p>}
       </li>)}
     </ol>
-    {needsCheck && <ReferenceCheck checked={confirmed} onChange={setConfirmed}
+    {!manual && needsCheck && <ReferenceCheck checked={confirmed} onChange={setConfirmed}
       label={t("추정치와 경계가 불분명한 컷을 확인했어요.", "I reviewed estimated counts and uncertain borders.")} />}
-    {turn && idea && (onSuggest || inserted) && <div className="space-y-2 border-s-2 border-line-strong ps-3">
+    <StudioReferenceMotifs episodes={episodes} motifs={motifs} occupied={occupied} direction={direction}
+      ko={ko} start={start} count={count} selected={selected} onChange={setWord} />
+    {!selected && turn && idea && (onSuggest || inserted) && <div className="space-y-2 border-s-2 border-line-strong ps-3">
       <h5 className="font-semibold">{cue[turn.cue]}</h5>
       <p className="leading-6">{idea}</p>
       {onSuggest
@@ -75,8 +92,13 @@ export function StudioReferencePlan({ episodes, start, count, reserved, manual, 
         }}>{t(`${start}화의 빈 사건에 넣기`, `Use in the empty event for episode ${start}`)}</button>
         : <p role="status">{t("회차별 사건에서 바로 고칠 수 있어요.", "Edit it in Events by episode.")}</p>}
     </div>}
-    {manual ? <p role="status">{t("직접 정한 한 화 기본 컷 수를 유지해요. 분석한 분량을 쓰려면 기본 컷 수를 비워 주세요.",
+    {manual ? <><p role="status">{t("직접 정한 한 화 기본 컷 수를 유지해요. 분석한 분량을 쓰려면 기본 컷 수를 비워 주세요.",
       "Keeping your default panel count. Clear it to use the reference counts.")}</p>
+      {selected && <button type="button" className={referenceButton} disabled={Boolean(blocked)}
+        onClick={() => onPreview({ motif: selected.word })}>
+        {t(`이 소재로 ${count}편 미리보기`, `Preview ${count} episodes with this motif`)}
+      </button>}
+    </>
       : !count || !free ? <p>{count
         ? t("모든 회차에 저장한 기획이 있어요. 새로 짜는 화에만 분량을 적용해요.", "All episodes use saved plans. Only new drafts can use these counts.")
         : t("미리 짤 회차 수를 먼저 정해 주세요.", "Choose the number of upcoming episodes first.")}</p>
@@ -107,11 +129,12 @@ export function StudioReferencePlan({ episodes, start, count, reserved, manual, 
                 : t(`${start + i}화 기획 유지`, `Ep. ${start + i} · Keep plan`)}</li>)}
             </ol>
           </div>}
-          {problem && <p>{problem}</p>}
+          {blocked && <p>{blocked}</p>}
           <button type="button" className={buttonClass({ className: "min-h-11 h-auto whitespace-normal py-2" })}
-            disabled={!targets || Boolean(problem) || (needsCheck && !confirmed)}
-            onClick={() => { if (targets && !problem && (!needsCheck || confirmed)) onPreview(targets); }}>
-            {t(`이 분량으로 ${count}편 미리보기`, `Preview ${count} episodes at this pace`)}
+            disabled={!targets || Boolean(blocked) || (needsCheck && !confirmed)}
+            onClick={() => { if (targets && !blocked && (!needsCheck || confirmed)) onPreview({ targets, repeat, motif: selected?.word }); }}>
+            {selected ? t(`이 소재와 분량으로 ${count}편 미리보기`, `Preview ${count} episodes with this motif and pace`)
+              : t(`이 분량으로 ${count}편 미리보기`, `Preview ${count} episodes at this pace`)}
           </button>
         </fieldset>}
   </div>;

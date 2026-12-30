@@ -2,13 +2,14 @@ import type { EpisodeSource } from "../../storyworld/reverse-analysis/reverse-an
 import { extractEpisodeLines, parseEpisodeSourcesFromText } from "../../storyworld/reverse-analysis/reverse-episode-parser";
 import { detectCliffhangerKind } from "../../storyworld/reverse-analysis/reverse-style-dna-extractor";
 import { buildStudioStoryAdaptationPlan, incompleteStoryPlan, MAX_STORY_CHAPTERS, MAX_STORY_SCRIPT_CHARS } from "../story-adaptation";
+import { readSubplotCues } from "../story-subplots";
 import type { ReferenceEpisode } from "./episode-reference";
 
 const cut = /^(?:\[\s*)?(?:(?:컷|CUT|PANEL)\s*#?(\d{1,4})|(\d{1,4})\s*컷)(?=$|[\]\s:：.\-–—])\s*\]?(?:\s*[:：.\-–—])?\s*(.*)$/iu;
 const scene = /^(?:\[\s*)?(?:장면|씬|S#|SCENE)\s*\d{1,4}(?=$|[\]\s:：.\-–—])/iu;
 
 function scriptMetrics(episode: EpisodeSource): ReferenceEpisode {
-  const panels: { number: number; dialogue: number; characters: number }[] = [];
+  const panels: { number: number; dialogue: number; characters: number; cues: string[] }[] = [];
   const indexByLine: number[] = [];
   let numberingIssue = false;
   let scenes = 0;
@@ -19,7 +20,7 @@ function scriptMetrics(episode: EpisodeSource): ReferenceEpisode {
       const number = Number(marker[1] ?? marker[2]);
       const last = panels.at(-1);
       if (!number || (last && last.number + 1 !== number)) numberingIssue = true;
-      panels.push({ number, dialogue: 0, characters: 0 });
+      panels.push({ number, dialogue: 0, characters: 0, cues: [] });
     }
     indexByLine.push(panels.length - 1);
     if (scene.test(line)) {
@@ -30,12 +31,18 @@ function scriptMetrics(episode: EpisodeSource): ReferenceEpisode {
   });
   const { lines } = extractEpisodeLines({ ...episode, rawText: content.join("\n") });
   const speakers = new Set<string>();
+  const unnumberedCues = new Set<string>();
   let dialogue = 0;
   for (const line of lines) {
+    if (line.kind === "blank" || line.kind === "header") continue;
+    const panel = panels[indexByLine[line.lineIndex] ?? -1];
+    for (const cue of readSubplotCues(line.text)) {
+      if (!panel) unnumberedCues.add(cue);
+      else if (!panel.cues.includes(cue)) panel.cues.push(cue);
+    }
     if (line.kind !== "dialogue") continue;
     dialogue++;
     if (line.speakerName) speakers.add(line.speakerName);
-    const panel = panels[indexByLine[line.lineIndex] ?? -1];
     if (panel) {
       panel.dialogue++;
       panel.characters += Array.from(line.text.replace(/\s/gu, "")).length;
@@ -51,7 +58,7 @@ function scriptMetrics(episode: EpisodeSource): ReferenceEpisode {
     panels,
     count: omitted ? 0 : plan?.beats.length ?? panels.length,
     check: !marked || numberingIssue,
-    script: { marked, scenes, dialogue, speakers: speakers.size, ending, omitted, numberingIssue },
+    script: { marked, scenes, dialogue, speakers: speakers.size, ending, omitted, numberingIssue, unnumberedCues: [...unnumberedCues] },
   };
 }
 

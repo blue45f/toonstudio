@@ -3,6 +3,7 @@ import {
   type StudioComicOcrBlock, type StudioComicOcrBox, type StudioComicOcrResult,
 } from "../../onnx-comic-ocr/studio-comic-ocr-types";
 import type { DetectedPanel, PanelDetectResult, PanelRect } from "../../panel-detect/panel-detect-types";
+import { readSubplotCues } from "../story-subplots";
 import type { ReferenceEpisode, ReferencePage, ReferencePanel } from "./episode-reference";
 
 type Frame = Pick<DetectedPanel, "order" | "level" | "warnings" | keyof PanelRect>;
@@ -39,7 +40,7 @@ export interface PageAnalysis {
 
 export function measurePage(name: string, layout: Layout, read?: ReadBubbles | "failed"): PageAnalysis {
   const frames = [...layout.panels].sort((a, b) => a.order - b.order);
-  const counts = frames.map(() => ({ dialogue: 0, characters: 0 }));
+  const counts = frames.map(() => ({ dialogue: 0, characters: 0, cues: new Set<string>() }));
   let ocr: ReferencePage["ocr"];
   if (!read || read === "failed") ocr = read;
   else if (read.width !== layout.width || read.height !== layout.height) ocr = "dimensions";
@@ -52,6 +53,7 @@ export function measurePage(name: string, layout: Layout, read?: ReadBubbles | "
       if (!tally) { unplaced++; continue; }
       tally.dialogue++;
       tally.characters += Array.from(block.text.replace(/\s/gu, "")).length;
+      for (const word of readSubplotCues(block.text)) tally.cues.add(word);
     }
     ocr = { bubbles: read.bubbles, weak, unplaced, freeText, skippedEmpty: read.skippedEmpty, skippedVertical: read.skippedVertical };
   }
@@ -60,12 +62,16 @@ export function measurePage(name: string, layout: Layout, read?: ReadBubbles | "
     // 나란한 칸 다음의 여백은 앞줄에서 가장 아래까지 내려온 칸을 기준으로 잰다.
     const gap = i ? Math.max(0, frame.y - bottom) : undefined;
     bottom = Math.max(bottom, frame.y + frame.height);
+    const uncertain = frame.level === "low" || frame.warnings.length > 0;
+    const tally = typeof ocr === "object" ? counts[i] : undefined;
     return {
       number: i + 1,
       height: frame.height,
       gap,
-      uncertain: frame.level === "low" || frame.warnings.length > 0,
-      ...(typeof ocr === "object" ? counts[i] : {}),
+      uncertain,
+      dialogue: tally?.dialogue,
+      characters: tally?.characters,
+      cues: tally && !uncertain ? [...tally.cues] : undefined,
     };
   });
   const uncertain = panels.filter(panel => panel.uncertain).length;
