@@ -4,12 +4,17 @@ import { readScriptReference } from "./read-script-reference";
 
 interface Line {
   readonly script: number;
+  readonly speaker?: string;
   occurrences: number;
+  readings: number;
   image?: number | "multiple";
   split?: SplitDialogueCandidate | "multiple";
 }
 
+export type SpeakerLookup = (episode: number, panel: number, text: string) => string | undefined;
+
 export interface ComparisonSession {
+  readonly speakerFor?: SpeakerLookup;
   read: (episode: number, panel: number, text: string) => void;
   readGroup: (episode: number, panel: number, bubbles: readonly string[]) => void;
   report: (episode: number) => ScriptComparison;
@@ -45,10 +50,10 @@ function collectMatches(lines: Iterable<Line>, excluded: number) {
 type Result = { readonly error: "script" | "count" | "numbering" | "size" } | { readonly session: ComparisonSession };
 
 /** 이미지 처리 중에만 유지하는 대조표다. 대본에 없는 인식 문장은 보관하지 않는다. */
-export function prepareScriptComparison(text: string, count: number, recognize: boolean): Result {
+export function prepareScriptComparison(text: string, count: number, recognize: boolean, recover = false): Result {
   if (!Number.isSafeInteger(count) || count < 1 || count > MAX_STORY_CHAPTERS) return { error: "count" };
   const entries = Array.from({ length: count }, () => ({ lines: new Map<string, Line>(), short: new Set<string>(), excluded: 0 }));
-  const result = readScriptReference(text, "", true, recognize ? (i, panel, line) => {
+  const result = readScriptReference(text, "", true, recognize ? (i, panel, line, speaker) => {
     const entry = entries[i];
     if (!entry) return;
     const key = lineKey(line);
@@ -60,7 +65,7 @@ export function prepareScriptComparison(text: string, count: number, recognize: 
     }
     const prior = entry.lines.get(key);
     if (prior) prior.occurrences++;
-    else entry.lines.set(key, { script: panel, occurrences: 1 });
+    else entry.lines.set(key, { script: panel, occurrences: 1, readings: 0, speaker: recover ? speaker : undefined });
   } : undefined);
   if ("error" in result) return { error: result.error === "size" ? "size" : "script" };
   if (result.episodes.length !== count) return { error: "count" };
@@ -72,10 +77,16 @@ export function prepareScriptComparison(text: string, count: number, recognize: 
     ? { unit: "panel" as const, count: episode.count }
     : { unit: "line" as const, count: episode.script?.dialogue ?? 0 });
   return { session: {
+    // 모든 페이지를 읽은 뒤에만 호출한다. 같은 컷에 말풍선이 반복돼도 이름은 붙이지 않는다.
+    speakerFor: recognize && recover ? (i, panel, text) => {
+      const line = entries[i]?.lines.get(lineKey(text));
+      return line?.occurrences === 1 && line.readings === 1 && line.image === panel && !line.split ? line.speaker : undefined;
+    } : undefined,
     read(i, panel, text) {
       if (!recognize || !Number.isSafeInteger(panel) || panel < 1) return;
       const line = entries[i]?.lines.get(lineKey(text));
       if (!line) return;
+      line.readings++;
       line.image = line.image === undefined || line.image === panel ? panel : "multiple";
     },
     readGroup(i, panel, bubbles) {
@@ -86,7 +97,7 @@ export function prepareScriptComparison(text: string, count: number, recognize: 
       const parts = bubbles.map(text => lineKey(text, 2));
       if (parts.some(part => !part || entry.lines.has(part) || entry.short.has(part)) || new Set(parts).size !== parts.length) return;
       const line = entry.lines.get(lineKey(bubbles.join(" "), 6));
-      if (!line || line.occurrences !== 1 || line.image !== undefined) return;
+      if (!line || line.occurrences !== 1) return;
       line.split = line.split ? "multiple" : { script: line.script, image: panel, bubbles: bubbles.length };
     },
     report(i) {

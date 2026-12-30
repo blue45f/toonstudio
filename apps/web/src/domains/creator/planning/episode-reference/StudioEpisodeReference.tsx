@@ -94,7 +94,7 @@ export function StudioEpisodeReference({ title, body, ...destination }: Props) {
         if (comparing) {
           const { prepareScriptComparison } = await import("./script-comparison");
           if (signal.aborted) return;
-          const result = prepareScriptComparison(script, combine ? 1 : files.length, recognize);
+          const result = prepareScriptComparison(script, combine ? 1 : files.length, recognize, recover);
           if ("error" in result) {
             setError({
               script: t("대조할 대본의 회차 구분과 본문을 확인해 주세요.", "Check the episode headings and text in your comparison script."),
@@ -127,7 +127,7 @@ export function StudioEpisodeReference({ title, body, ...destination }: Props) {
           if (!signal.aborted) {
             setEpisodes(result);
             setTracked(tracker?.result());
-            setTranscript(recovery?.finish(result.map(item => item.count), destination.ko));
+            setTranscript(recovery?.finish(result.map(item => item.count), destination.ko, comparison?.speakerFor));
           }
         } catch (cause) {
           if (signal.aborted) return;

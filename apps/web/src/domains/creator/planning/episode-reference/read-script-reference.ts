@@ -8,8 +8,16 @@ import { panelMarker } from "./script-markers";
 
 const scene = /^(?:\[\s*)?(?:장면|씬|S#|SCENE)\s*\d{1,4}(?=$|[\]\s:：.\-–—])/iu;
 
+// 따옴표 주변 지문에서 추정한 화자는 복원 대본에 옮기지 않는다.
+function explicitSpeaker(raw: string, name?: string) {
+  if (!name || panelMarker.test(name) || scene.test(name) || /^(?:ep|episode)\.?\s*\d/iu.test(name)) return;
+  const label = /^(?:\[([^\]]+)\]|([^:：]+)[:：])/u.exec(raw.trim());
+  const prefix = (label?.[1] ?? label?.[2])?.trim();
+  return prefix === name && /^[가-힣A-Za-z][가-힣A-Za-z0-9 ]{0,14}$/u.test(name) ? name : undefined;
+}
+
 function scriptMetrics(
-  episode: EpisodeSource, onDialogue?: (panel: number, text: string) => void,
+  episode: EpisodeSource, onDialogue?: (panel: number, text: string, speaker?: string) => void,
   onContent?: (panel: number | undefined, text: string) => void,
 ): ReferenceEpisode {
   const panels: { number: number; dialogue: number; characters: number; cues: string[]; written: boolean }[] = [];
@@ -55,7 +63,7 @@ function scriptMetrics(
     if (line.kind !== "dialogue") continue;
     dialogue++;
     if (line.speakerName) speakers.add(line.speakerName);
-    onDialogue?.(panel?.number ?? dialogue, line.text);
+    onDialogue?.(panel?.number ?? dialogue, line.text, explicitSpeaker(content[line.lineIndex] ?? "", line.speakerName));
     if (panel) {
       panel.dialogue++;
       panel.characters += Array.from(line.text.replace(/\s/gu, "")).length;
@@ -80,7 +88,7 @@ export type ScriptReferenceResult =
   | { readonly episodes: readonly ReferenceEpisode[] };
 
 export function readScriptReference(
-  text: string, title: string, split: boolean, onDialogue?: (index: number, position: number, text: string) => void,
+  text: string, title: string, split: boolean, onDialogue?: (index: number, position: number, text: string, speaker?: string) => void,
   onContent?: (index: number, panel: number | undefined, text: string) => void,
 ): ScriptReferenceResult {
   if (!text.trim()) return { error: "empty" };
@@ -95,6 +103,6 @@ export function readScriptReference(
     if (lines.length > 8000 || lines.some(line => line.length > 4096)) return { error: "size" };
   }
   return { episodes: sources.map((source, i) => scriptMetrics(source,
-    onDialogue && ((panel, line) => onDialogue(i, panel, line)),
+    onDialogue && ((panel, line, speaker) => onDialogue(i, panel, line, speaker)),
     onContent && ((panel, line) => onContent(i, panel, line)))) };
 }

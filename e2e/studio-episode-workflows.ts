@@ -115,10 +115,25 @@ export async function checkReferenceSequence(page: Page, info: TestInfo) {
   await analysis.getByRole("button", { name: "1번째 원고 이미지 3컷 참고하기" }).click();
   await expect(reference).toHaveValue("3");
   const transcript = analysis.getByRole("textbox", { name: "컷별로 정리한 대본" });
+  const names = analysis.getByRole("checkbox", { name: "대조한 대본의 화자 이름 붙이기" });
   if (recognize) {
     await expect(transcript).toHaveValue(/^1화\n1컷\n“[^\n]+”\n2컷\n3컷$/u);
+    const raw = await transcript.inputValue();
+    const words = raw.split("\n")[2]?.normalize("NFKC").toLowerCase().replace(/\s/gu, "");
+    // 테스트 기기의 글꼴에 따라 실제 모델이 Hello를 다르게 읽을 수 있다.
+    if (/^[“”‘’"'「」『』]+hello[“”‘’"'「」『』.?!…]*$/u.test(words ?? "")) {
+      await expect(names).not.toBeChecked();
+      await names.check();
+      await expect(transcript).toHaveValue(raw.replace("1컷\n", "1컷\n지우: "));
+      await names.uncheck();
+      await expect(transcript).toHaveValue(raw);
+    } else {
+      await expect(names).toHaveCount(0);
+      await expect(analysis.getByText(/화자를 연결할 대사가 없어요/u)).toBeVisible();
+    }
     await transcript.evaluate(el => el.scrollIntoView({ block: "center" }));
   } else {
+    await expect(names).toHaveCount(0);
     await expect(transcript).toHaveCount(0);
     await option.evaluate(el => el.scrollIntoView({ block: "center" }));
   }

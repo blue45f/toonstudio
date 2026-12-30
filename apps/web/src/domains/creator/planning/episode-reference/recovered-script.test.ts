@@ -6,6 +6,92 @@ import { createScriptRecovery } from "./recovered-script";
 import { prepareScriptComparison } from "./script-comparison";
 import { nextEmptyPanel } from "./script-markers";
 
+describe("작가가 대본에 적은 이름으로 말풍선의 화자 표시", () => {
+  function setup(script: string, count = 1) {
+    const comparison = prepareScriptComparison(script, count, true, true);
+    if ("error" in comparison) throw new Error(comparison.error);
+    const copy = createScriptRecovery();
+    const { session } = comparison;
+    const read = (episode: number, panel: number, text: string) => {
+      session.read(episode, panel, text);
+      copy.read(episode, panel, text);
+    };
+    const finish = (counts: readonly number[], ko = true) => copy.finish(counts, ko, session.speakerFor);
+    return { read, session, finish };
+  }
+
+  it("대사 순서가 바뀌어도 이미지 표기와 빈 컷을 유지하고, 같은 대사가 다른 화에 나오면 따로 연결한다", () => {
+    const { read, session, finish } = setup("8화\n1컷 소리: 기다려!\n2컷 [은우] 나침반\n9화\n지우： 나침반?", 2);
+    read(0, 1, "나침반.");
+    read(0, 3, "기 다려");
+    read(1, 1, "나침반");
+    const result = finish([3, 1]);
+    expect(result).toEqual({
+      text: "1화\n1컷\n“나침반.”\n2컷\n3컷\n“기 다려”\n2화\n1컷\n“나침반”", bubbles: 3, blankPanels: 1,
+      attributed: { count: 3, text: "1화\n1컷\n은우: “나침반.”\n2컷\n3컷\n소리: “기 다려”\n2화\n1컷\n지우: “나침반”" },
+    });
+    if (!("attributed" in result) || !result.attributed || !("text" in result.attributed)) throw new Error("화자 연결 누락");
+    expect(nextEmptyPanel(result.attributed.text, 0)).toMatchObject({ episode: 1, panel: 2, total: 1 });
+    expect(readScriptReference(result.attributed.text, "", true)).toMatchObject({ episodes: [
+      { count: 3, script: { speakers: 2, dialogue: 2 } }, { count: 1, script: { speakers: 1, dialogue: 1 } },
+    ] });
+    expect(session.speakerFor?.(0, 3, "나침반")).toBeUndefined();
+    expect(JSON.stringify([session.report(0), session.report(1)])).not.toMatch(/은우|소리|지우|나침반|기다려/u);
+  });
+
+  it("대본 또는 같은 컷에 반복된 말, 짧은 대사, 추정한 화자와 지문은 제외한다", () => {
+    const { read, finish } = setup([
+      "유리: 어디야?", "민아: 어디야!", "유리: 기다려!", "은우: 몰라.", "“보이잖아” 유리가 말했다.",
+      "효과음: 드르륵", "“괜찮아요”", "서우: 돌아가자.", "지우: 확인했어!",
+    ].join("\n"));
+    for (const line of ["어디야", "기다려", "기다려", "몰라", "보이잖아", "드르륵", "괜찮아요", "돌아가자", "확인했어"]) read(0, 1, line);
+    read(0, 2, "돌아가자");
+    const checked = finish([2]);
+    if (!("attributed" in checked) || !checked.attributed || !("text" in checked.attributed)) throw new Error("확실한 화자 누락");
+    expect(checked.attributed).toEqual({ count: 1, text: checked.text.replace("“확인했어”", "지우: “확인했어”") });
+  });
+
+  it.each([true, false])("일치하는 말풍선과 나뉜 대사가 모두 있으면 순서와 관계없이 이름을 붙이지 않는다 (%s)", early => {
+    const { read, session, finish } = setup("주영: 나침반 기다려!");
+    if (early) read(0, 1, "나침반 기다려");
+    read(0, 2, "나침반");
+    read(0, 2, "기다려");
+    session.readGroup(0, 2, ["나침반", "기다려"]);
+    if (!early) read(0, 1, "나침반 기다려");
+    expect(finish([2])).toMatchObject({ attributed: { error: "unmatched" }, bubbles: 3 });
+    expect(session.report(0).dialogue?.matches).toEqual([{ script: 1, image: 1, lines: 1 }]);
+  });
+
+  it("영어 대본의 화자만 옮긴다. 글자 인식과 복원 중 하나라도 끄면 이름을 조회할 수 없다", () => {
+    const script = "Ep. 1\nPanel 1 Nina: It's late.\nPanel 2 Jade: It's late at 10.";
+    const { read, finish } = setup(script);
+    read(0, 1, "IT'S LATE");
+    read(0, 1, "It's late at 11.");
+    expect(finish([1], false)).toMatchObject({
+      attributed: { count: 1, text: "Ep. 1\nPanel 1\nNina: “IT'S LATE”\n“It's late at 11.”" },
+    });
+    for (const [recognize, recover] of [[true, false], [false, true], [false, false]] as const) {
+      const result = prepareScriptComparison(script, 1, recognize, recover);
+      expect("session" in result && result.session.speakerFor).toBeUndefined();
+    }
+  });
+
+  it("화자를 붙이면 줄 길이나 총 글자 수 한도를 넘을 때는 대사 전체를 그대로 남긴다", () => {
+    const line = "가".repeat(4094);
+    const large = createScriptRecovery();
+    large.read(0, 1, line);
+    expect(large.finish([1], true, () => "지우")).toEqual({
+      text: "1화\n1컷\n“" + line + "”", bubbles: 1, blankPanels: 0, attributed: { error: "size" },
+    });
+    const full = createScriptRecovery();
+    for (let i = 0; i < 100; i++) full.read(0, 1, "가".repeat(1195));
+    const plain = full.finish([1]);
+    expect(plain).toMatchObject({ bubbles: 100 });
+    expect(full.finish([1], true, () => "하은")).toEqual({ ...plain, attributed: { error: "size" } });
+    expect(full.finish([1])).toEqual(plain);
+  });
+});
+
 describe("말풍선에서 검토용 대본 만들기", () => {
   it("여러 화의 빈 컷을 순환하고 지문이 있는 컷과 따옴표 속 번호는 건너뛴다", () => {
     const text = "제 7화 역에서\r\n컷 1 길을 걷는다.\n2컷\n“제 8화”\n [컷 3]  \n \nEp. 8\nPanel 1\n\nCUT #2\n“3컷”\n3컷";
