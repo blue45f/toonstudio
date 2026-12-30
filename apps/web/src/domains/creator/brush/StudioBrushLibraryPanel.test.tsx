@@ -579,9 +579,13 @@ describe("StudioBrushLibraryPanel", () => {
     expect(putMany.mock.calls[0]?.[0]).toHaveLength(3);
     await waitFor(() => expect(screen.getByText(/3개 · 이 기기에 저장/u)).toBeTruthy());
     const status = screen.getByRole("status").textContent ?? "";
-    expect(status).toContain("Krita 번들");
-    expect(status).toContain("CC0-1.0");
-    expect(status).toContain("미지원 항목");
+    expect(status).toContain("브러시 3개 추가");
+    expect(status).not.toMatch(/SQLite|CC0-1.0|미지원 항목/u);
+    const summary = screen.getByText(/Krita 번들 · 권리·호환 정보/u);
+    expect(summary.closest("details")?.open).toBe(false);
+    fireEvent.click(summary);
+    await waitFor(() => expect(summary.closest("details")?.textContent).toContain("CC0-1.0"));
+    expect(summary.closest("details")?.textContent).toContain("미지원 항목");
   });
 
   it("Worker 격리가 없으면 preserve-only SUT를 성공 처리하거나 putMany하지 않는다", async () => {

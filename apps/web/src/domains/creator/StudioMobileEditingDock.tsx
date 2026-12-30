@@ -126,6 +126,7 @@ const ZOOM_MIN = 0.2;
 const ZOOM_MAX = 5;
 const MOBILE_DRAW_SETTINGS_ID = "studio-mobile-draw-settings";
 const MOBILE_WORKSPACE_TOOLS_ID = "studio-mobile-workspace-tools";
+const MOBILE_POPOVER_CLASS = "absolute left-[max(6px,env(safe-area-inset-left))] right-[max(6px,env(safe-area-inset-right))] bottom-[calc(100%_+_0.5rem)] overflow-y-auto overscroll-contain rounded-2xl border border-line bg-panel shadow-xl";
 type StudioDrawSheetStyle = CSSProperties & {
   "--studio-draw-sheet-height": string;
   "--studio-draw-sheet-reserved-bottom": string;
@@ -171,6 +172,7 @@ export interface StudioBrushCatalogHandlers {
 }
 
 export interface StudioMobileEditingDockHandlers {
+  hasActiveDrawingPointerSession?: () => boolean;
   openSelectionTransform?: () => void;
   openFrameAnimationForSelected?: () => void;
   activateCanvasTool: (
@@ -281,15 +283,10 @@ export interface StudioMobileEditingDockProps {
     import("./brush/studio-brush-library-sqlite-repository").ProductBrushLibraryRepository
   >;
   selected: El | null;
-  /**
-   * 현재 선택이 (그룹 상속을 포함해) 잠겨 있는지. 빠른 작업 바의 잠금 버튼 라벨이
-   * 실제로 일어날 동작을 가리키게 하려면 토글 구현과 같은 판정을 써야 한다.
-   */
+  /** 잠금 해제는 모두 잠겼을 때, 순서 이동 제한은 하나라도 잠겼을 때 적용한다. */
   selectionLocked: boolean;
-  /**
-   * 말풍선이면 "대사 편집", 글자·스티커면 "글자 편집", 편집할 수 없으면 null.
-   * 데스크톱 선택 옵션 바와 같은 계산 결과를 그대로 받는다.
-   */
+  selectionReorderLocked?: boolean;
+  /** 데스크톱 선택 옵션과 같은 편집 동작. 편집할 수 없으면 null이다. */
   selectionTextEditLabel: "대사 편집" | "글자 편집" | null;
   setBrushDynamics: import("react").Dispatch<import("react").SetStateAction<NormalizedStudioBrushDynamicsSettings>>;
   setBrushOpacity: import("react").Dispatch<import("react").SetStateAction<number>>;
@@ -395,6 +392,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
   openBrushLibraryRepository,
   selected,
   selectionLocked,
+  selectionReorderLocked,
   selectionTextEditLabel,
   setBrushDynamics,
   setBrushOpacity,
@@ -601,6 +599,10 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
           ? bt("기본값 복원", "Restore defaults")
           : bt("기본값", "Defaults");
   const singleSelection = marqueeIds.length === 0 && selected !== null;
+  const reorderLocked = selectionLocked || selectionReorderLocked || activeSurfaceReviewLocked || collaborationDocumentLocked;
+  const reorderSelection = (direction: "front" | "back") => {
+    if (!reorderLocked && !stableHandlers.hasActiveDrawingPointerSession?.()) reorder(direction);
+  };
   const frameCount = singleSelection && selected?.type === "image" ? selected.frames?.length ?? 0 : 0;
   const editFrames = frameCount > 1 && !selectionLocked && !activeSurfaceReviewLocked
     ? openFrameAnimationForSelected : undefined;
@@ -733,7 +735,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
               setMarqueeIds([]);
             }}
             more={<>
-              {selected?.type === "image" && marqueeIds.length === 0 ? (
+              {singleSelection && selected.type === "image" ? (
                 <StudioContextActionButton
                   icon={PaintBucket}
                   label={bt("채우기", "Fill")}
@@ -745,14 +747,8 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                 />
               ) : null}
               <StudioContextActionButton icon={Copy} label={bt("복제", "Duplicate")} onClick={duplicateSelected} />
-              {selected && marqueeIds.length === 0 ? (
-                <>
-                  <StudioContextActionButton icon={ArrowUpToLine} label={bt("맨 앞으로", "To front")} onClick={() => reorder("front")} />
-                  <StudioContextActionButton icon={ArrowDownToLine} label={bt("맨 뒤로", "To back")} onClick={() => reorder("back")} />
-                </>
-              ) : null}
-              {/* 잠금은 상단 레인에만 있던 명령이라 모바일에서 사라지면 안 된다. 그룹 상속 잠금과
-                  다중 선택까지 데스크톱과 같은 구현으로 처리한다. */}
+              <StudioContextActionButton icon={ArrowUpToLine} label={bt("맨 앞으로", "To front")} disabled={reorderLocked} onClick={() => reorderSelection("front")} />
+              <StudioContextActionButton icon={ArrowDownToLine} label={bt("맨 뒤로", "To back")} disabled={reorderLocked} onClick={() => reorderSelection("back")} />
               <StudioContextActionButton
                 icon={selectionLocked ? LockOpen : Lock}
                 label={selectionLocked ? bt("잠금 해제", "Unlock") : bt("잠금", "Lock")}
@@ -777,11 +773,10 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
               label={bt("속성", "Details")}
               data-studio-selection-properties-trigger="true"
               onClick={() => {
+                if (stableHandlers.hasActiveDrawingPointerSession?.()) return;
+                if (tool === "draw") activateCanvasTool("select");
                 openInspectorRoute({ primary: "properties" }, "props");
-                // Keep the thumb-bar action responsive even when the shared route helper defers
-                // sheet presentation for desktop-to-mobile layout stabilization. The helper still
-                // records this button as the return-focus target; this immediate state write only
-                // removes the otherwise visible two-frame dead period.
+                // 경로에서 복귀할 버튼을 기억하고, 화면 전환 대기 없이 시트를 연다.
                 setMobileSheet("props");
               }}
             />
@@ -1392,7 +1387,11 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
             <section id={`${scrollDescriptionId}-colors`} ref={mobileColorControlsRef} hidden={!colorToolsOpen}
               aria-label={label.color} aria-hidden={!colorToolsOpen} data-studio-mobile-color-controls="true"
               data-studio-mobile-sheet="colors" data-studio-shortcut-boundary="true"
-              className="absolute left-[max(6px,env(safe-area-inset-left))] right-[max(6px,env(safe-area-inset-right))] bottom-[calc(100%_+_0.5rem)] rounded-2xl border border-line bg-panel p-3 shadow-xl"
+              className={cn(MOBILE_POPOVER_CLASS, "p-3")}
+              style={{
+                maxHeight: "var(--studio-color-sheet-height)",
+                "--studio-color-sheet-height": `calc(100dvh - 100% - ${safeMobileKeyboardInset}px - 1rem - env(safe-area-inset-top))`,
+              } as CSSProperties}
             >
               <div className="mb-2 flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-fg">{label.color}</span>
@@ -1407,7 +1406,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
             <section id={MOBILE_WORKSPACE_TOOLS_ID} ref={workspacePanelRef} hidden={!workspaceDockExpanded}
               aria-label={label.workspaceToggle} aria-hidden={!workspaceDockExpanded} data-studio-mobile-workspace-menu="true"
               data-studio-mobile-sheet="tools" data-studio-shortcut-boundary="true"
-              className="absolute left-[max(6px,env(safe-area-inset-left))] right-[max(6px,env(safe-area-inset-right))] bottom-[calc(100%_+_0.5rem)] max-h-[min(60dvh,420px)] overflow-y-auto overscroll-contain rounded-2xl border border-line bg-panel p-2 shadow-xl"
+              className={cn(MOBILE_POPOVER_CLASS, "max-h-[min(60dvh,420px)] p-2")}
             >
               <div className="mb-2 flex items-center justify-between gap-2 border-b border-line pb-1">
                 <div className="min-w-0 px-1"><p className="text-sm font-semibold text-fg">{label.workspaceToggle}</p><p aria-label={bt("현재 도구", "Current tool")} className="truncate text-xs text-fg-2">{currentBrushName}</p></div>
