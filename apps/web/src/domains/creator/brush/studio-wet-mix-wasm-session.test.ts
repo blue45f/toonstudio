@@ -120,7 +120,8 @@ describe("studio-wet-mix-wasm-session", () => {
     expect(resolveWetMixWasmMixModel(buf, 64, 64, { ...base, mixModel: "latent-pigment" }, true)).toBeNull();
     expect(resolveWetMixWasmMixModel(buf, 64, 64, { ...base, mixModel: "spectral-wgm", spectralBands: 38 }, true)).toBeNull();
     expect(resolveWetMixWasmMixModel(buf, 64, 64, { ...base, mixModel: "spectral-wgm", spectralBands: 10 }, true)).toBeNull();
-    expect(resolveWetMixWasmMixModel(buf, 64, 64, { ...base, loadDepletion: 0.08 }, true)).toBeNull();
+    expect(resolveWetMixWasmMixModel(buf, 64, 64, { ...base, loadDepletion: 0.08 }, true)).toBe("lerp");
+    expect(resolveWetMixWasmMixModel(buf, 64, 64, { ...base, loadDepletion: 0.08, mixModel: "spectral-wgm", spectralBands: 7 }, false)).toBe("km7");
     expect(resolveWetMixWasmMixModel(buf, 64, 64, { ...base, perBristleColorJitter: 0.2 }, true)).toBeNull();
     expect(resolveWetMixWasmMixModel(buf, 64, 64, { ...base, alphaThreshold: 0.25 }, true)).toBeNull();
     expect(resolveWetMixWasmMixModel(buf, 64, 64, { ...base, tip: {} as WetMixSettings["tip"] }, true)).toBeNull();
@@ -227,6 +228,69 @@ describe("studio-wet-mix-wasm-session", () => {
     expect(session.finish()).toBeNull();
     expect(createCalls).toBe(1);
     expect(maxLsbDiff(jsNoBristle, liveNoBristle)).toBeLessThanOrEqual(1);
+  });
+
+  it.each([
+    { label: "wasm32", path: WASM32_PATH, memory64: false },
+    { label: "memory64", path: WASM64_PATH, memory64: true },
+  ])("$label: loadDepletion 0.08(200+ 도장)·0.25·분할 호출에서 JS 대비 maxLsb <= 1", async ({ path, memory64 }) => {
+    const [w, h] = [512, 256];
+    const base = makeCanvas(w, h);
+    // radius=10 → step=3.5px; 총 길이 ~900px → 250+ 도장으로 누적 소모 오차를 확인한다.
+    const longPoints = Array.from({ length: 120 }, (_, i) => {
+      const t = i / 119;
+      return { x: 24 + 464 * t, y: 128 + Math.sin(t * Math.PI * 4) * 72 };
+    });
+    const rt = await loadLocalRuntime(path, memory64);
+    const oilBase = studioOilWetSettings({ radiusPx: 10, stroke: "#d9480f" });
+    const oneShotCases: readonly (readonly [string, WetMixSettings])[] = [
+      ["depletion=0.08 (long oil)", { ...oilBase, loadDepletion: 0.08, initialLoad: 1 }],
+      ["depletion=0.25 (strong oil)", { ...oilBase, loadDepletion: 0.25, initialLoad: 0.85 }],
+      ["depletion=0.08 (non-finite initialLoad)", { ...oilBase, loadDepletion: 0.08, initialLoad: Number.NaN }],
+    ];
+
+    for (const [name, settings] of oneShotCases) {
+      setCachedWetMixRuntimeSlot(null);
+      const jsOut = base.slice();
+      wetMixStroke(jsOut, w, h, longPoints, settings);
+
+      let created = 0;
+      setCachedWetMixRuntimeSlot({
+        runtime: rt,
+        createSession: (sw, sh, mode) => {
+          created += 1;
+          return tryCreateWetMixWasmSession(sw, sh, mode, rt);
+        },
+      });
+      const wasmOut = base.slice();
+      wetMixStroke(wasmOut, w, h, longPoints, settings);
+      expect(created, `${name}: WASM 진입`).toBe(1);
+      expect(maxLsbDiff(jsOut, wasmOut), `${name} maxLsb`).toBeLessThanOrEqual(1);
+    }
+
+    const chunkSettings: WetMixSettings = {
+      ...oilBase,
+      bristleStreak: 0,
+      paperGrainDepth: 0.14,
+      loadDepletion: 0.08,
+      initialLoad: 0.9,
+    };
+    setCachedWetMixRuntimeSlot(null);
+    const jsChunk = base.slice();
+    drive(createWetMixStrokeSession(jsChunk, w, h, chunkSettings), longPoints, 7);
+
+    let chunkCreated = 0;
+    setCachedWetMixRuntimeSlot({
+      runtime: rt,
+      createSession: (sw, sh, mode) => {
+        chunkCreated += 1;
+        return tryCreateWetMixWasmSession(sw, sh, mode, rt);
+      },
+    });
+    const wasmChunk = base.slice();
+    drive(createWetMixStrokeSession(wasmChunk, w, h, chunkSettings), longPoints, 7);
+    expect(chunkCreated).toBe(1);
+    expect(maxLsbDiff(jsChunk, wasmChunk), "chunked depletion=0.08 maxLsb").toBeLessThanOrEqual(1);
   });
 
   it("ADR-0018: WASM 세션 오류는 정리 후 incremental·one-shot 페인트 모두 재전파된다", async () => {

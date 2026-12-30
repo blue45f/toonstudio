@@ -77,7 +77,7 @@ export function resolveWetMixWasmMixModel(
   if (w > MAX_U32 || h > MAX_U32 || w * h > MAX_SINGLE_ROI_PIXELS || data.length < w * h * 4) return null;
   if (clamp01(settings.strength) <= 0 || settings.radiusPx > MAX_WASM_RADIUS_PX) return null;
   if (settings.tip || clamp01(settings.perBristleColorJitter ?? 0) > 0) return null;
-  if ((settings.alphaThreshold ?? 0) > 0 || clamp01(settings.loadDepletion ?? 0) > 0) return null;
+  if ((settings.alphaThreshold ?? 0) > 0) return null;
   if (!oneShot && clamp01(settings.bristleStreak ?? 0) > 0) return null;
   if (settings.kubelkaMunkFast) return getPhysicalMediaBridgeRuntime() === null ? "km7" : null;
   const model = settings.mixModel ?? "lerp";
@@ -114,7 +114,7 @@ function buildBaseParams(s: WetMixSettings, safeRadius: number, mixModel: WetMix
     radiusPx: safeRadius, hardness: clamp01(s.hardness), strength: clamp01(s.strength),
     wetness: clamp01(s.wetness), pickup: clamp01(s.pickup),
     paintR: clampCh(s.paintColor.r), paintG: clampCh(s.paintColor.g), paintB: clampCh(s.paintColor.b),
-    loadDepletion: 0, bristleStreak: clamp01(s.bristleStreak ?? 0),
+    loadDepletion: clamp01(s.loadDepletion ?? 0), bristleStreak: clamp01(s.bristleStreak ?? 0),
     paperGrainDepth: clamp01(s.paperGrainDepth ?? 0), solventDilution: clamp01(s.solventDilution ?? 0),
     blur: clamp01(s.blur ?? 0), blurJitter: clamp01(s.blurJitter ?? 0),
     wetnessJitter: clamp01(s.wetnessJitter ?? 0), initialLoad: clamp01(s.initialLoad ?? 1),
