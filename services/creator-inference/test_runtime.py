@@ -202,7 +202,7 @@ def _declared_requirements(manifest):
     ('requirements-models.txt', 'transformers', '5.27.1', '5.22.1'),
     ('requirements-models.txt', 'accelerate', '1.16.0', '1.14.0'),
     ('requirements-test.txt', 'pytest', '9.2.0', '9.0.2'),
-    ('requirements-core.txt', 'fastapi', '0.161.0', '0.128.2'),
+    ('requirements-core.txt', 'fastapi', '0.168.4', '0.128.2'),
     ('requirements-core.txt', 'starlette', '1.10.0', '1.3.0'),
 ])
 def test_dependency_security_floor(manifest, package, patched, vulnerable):
@@ -217,6 +217,7 @@ def test_dependency_security_floor(manifest, package, patched, vulnerable):
     ('requirements-models.txt', 'transformers', '5.22.2'),
     ('requirements-models.txt', 'transformers', '5.26.0'),
     ('requirements-models.txt', 'accelerate', '1.15.0'),
+    ('requirements-core.txt', 'fastapi', '0.161.0'),
     ('requirements-core.txt', 'starlette', '1.3.1'),
 ])
 def test_dependency_current_floor_excludes_previous_allowed_examples(manifest, package, below_current_floor):
