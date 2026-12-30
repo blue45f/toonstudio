@@ -351,6 +351,33 @@ describe("Studio BG3D Quad View shared single-scene", () => {
     mat.dispose();
   });
 
+  it("picks objects within the signed orthographic clip volume and rejects clipped geometry", () => {
+    const scene = new Scene();
+    const portal = new Scene();
+    const camera = new OrthographicCamera(-5, 5, 5, -5, -100, 100);
+    camera.position.set(0, 0, 15);
+    portal.add(camera);
+    const geometry = new BoxGeometry(1, 1, 1);
+    const material = new MeshBasicMaterial();
+    const addBox = (id: string, x: number, z: number) => {
+      const mesh = new Mesh(geometry, material);
+      mesh.userData = { studioBg3dEntityId: id };
+      mesh.position.set(x, 0, z);
+      scene.add(mesh);
+    };
+    // Negative near plane includes geometry behind the camera position.
+    addBox("behind-camera-visible", 0, 25);
+    addBox("in-front-visible", 0, 0);
+    // These are wholly outside the rendered [-100, 100] clip interval.
+    addBox("past-near", 0, 120);
+    addBox("past-far", 3, -90);
+    scene.updateMatrixWorld(true);
+    expect(pickStudioBg3dEntityInSharedScene(scene, camera, 0, 0)).toBe("behind-camera-visible");
+    expect(pickStudioBg3dEntityInSharedScene(scene, camera, 0.6, 0)).toBeNull();
+    geometry.dispose();
+    material.dispose();
+  });
+
   it("skips rendering and avoids touching viewport/scissor/shadow/clear state while sharedSceneRef is null", () => {
     const rootScene = new Scene();
     const renderer = createRenderer(new DOMRect(0, 0, 800, 600));
