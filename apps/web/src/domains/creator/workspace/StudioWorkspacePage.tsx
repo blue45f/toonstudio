@@ -112,7 +112,9 @@ export function StudioWorkspacePage({ surface = "home" }: { readonly surface?: W
   };
 
   const links = workspaceProjectLinks(project, resume);
-  const panel = workspacePanel(params.get("panel"));
+  const choosingScript = surface === "home" && params.get("scope") === "personal"
+    && !params.has("project") && params.get("panel") === "episode-script";
+  const panel = choosingScript ? "projects" : workspacePanel(params.get("panel"));
   const projectSearchRef = useRef<HTMLInputElement>(null);
   const panelReturnFocusRef = useRef<HTMLElement | null>(null);
   const characterPreference = useMemo(() => readStudioVirtualSpaceEntryPreference(), []);
@@ -223,7 +225,7 @@ export function StudioWorkspacePage({ surface = "home" }: { readonly surface?: W
             open
             returnFocusRef={panelReturnFocusRef}
             initialFocusRef={panel === "projects" ? projectSearchRef : undefined}
-            title={panel === "projects"
+            title={choosingScript ? bt("대본을 쓸 작품 선택", "Choose a work to write for") : panel === "projects"
               ? bt("작품 찾아 전환", "Find and switch work")
               : panel === "work"
                 ? bt("작업 바로가기", "Work shortcuts")
@@ -233,6 +235,7 @@ export function StudioWorkspacePage({ surface = "home" }: { readonly surface?: W
             onClose={() => setPanel(null)}
           >
             {panel === "projects" ? <StudioWorkspaceProjectPicker
+              openScript={choosingScript}
               projects={context.projects}
               selectedId={project?.id ?? null}
               personal={!blocked && !project}

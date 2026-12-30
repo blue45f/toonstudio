@@ -17,6 +17,15 @@ function CurrentPath() {
 }
 
 describe("목적별 메뉴 검색", () => {
+  it("이미 다른 작품을 보고 있어도 집필 검색 결과에 작품 번호를 미리 넣지 않는다", () => {
+    render(<MemoryRouter initialEntries={["/home?project=older"]}>
+      <SiteMenuDestinations locale="ko" currentGroupId="create" isActive={() => false} menuId="episode-search" />
+    </MemoryRouter>);
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "다음 화 초안" } });
+    const link = screen.getByRole("link", { name: /여러 화 미리 짜기/u });
+    expect(link.getAttribute("href")).toBe("/home?scope=personal&panel=episode-script");
+  });
+
   it("한영 이름·설명·주소를 같은 정본에서 검색하고 공백과 대소문자를 정규화한다", () => {
     expect(searchSiteMenu("  ")).toEqual([]);
     expect(searchSiteMenu("/STUDIO/BG3D").some((item) => item.href === "/studio/bg3d")).toBe(true);
@@ -39,6 +48,10 @@ describe("목적별 메뉴 검색", () => {
 
   it.each([
     ["콘티 쓰기", "/studio/story-tools"], ["말풍선", "/studio/comic"],
+    ["다음 화", "/production"], ["다음 화 초안", "/home?scope=personal&panel=episode-script"],
+    ["내 대본", "/home?scope=personal&panel=episode-script"], ["3화 미리 짜기", "/home?scope=personal&panel=episode-script"],
+    ["5화 미리 짜기", "/home?scope=personal&panel=episode-script"], ["목표 컷 수", "/home?scope=personal&panel=episode-script"],
+    ["Draft next episode", "/home?scope=personal&panel=episode-script"],
     ["ㅁ ㅍ ㅅ", "/studio/comic"], ["ㅂㄹㅅ", "/studio/brushes"],
     ["글쓰기", "/studio/stories"], ["소설 쓰기", "/studio/stories"],
     ["브러시", "/studio/brushes"], ["브러시 만들기", "/studio/assets/brushes/new"],
