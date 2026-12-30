@@ -2,12 +2,10 @@
 //! 순수 Rust 졸업 도메인(`studio_scenario_node` 13개 · `studio_ai_extended` 전체 22개 신규 라우트)
 //! 실TCP · AES-256-GCM WAL 재기동 · MockR2Outbound 외부 아티팩트 통합 테스트.
 
-mod common;
-mod graduated_support;
 
 use bytes::Bytes;
-use common::{KeepAliveClient, RawHttpResponse};
-use graduated_support::{
+use crate::common::{KeepAliveClient, RawHttpResponse};
+use crate::graduated_support::{
     base64_encode, csrf_hdrs, enable_test_r2_env, lock_env, login_cookie, make_solid_png,
     read_wal_dir_lossy, start_wal_server, temp_db_path, EnvGuard, MockMotionOutbound,
     MockR2Outbound,

@@ -2,9 +2,8 @@
 
 #![forbid(unsafe_code)]
 
-mod common;
 
-use common::{base_config, signup_and_login, spawn_server, KeepAliveClient, TEST_EDGE_SECRET};
+use crate::common::{base_config, signup_and_login, spawn_server, KeepAliveClient, TEST_EDGE_SECRET};
 use serde_json::json;
 use toonstudio_core_api::catalog_store::CatalogTitle;
 use toonstudio_core_api::config::{ConfigError, ServerConfig};
@@ -688,7 +687,7 @@ fn studio_ai_sse_stream_quota_and_credits() {
     handle.shutdown();
 }
 
-fn send_raw_wire(addr: std::net::SocketAddr, wire: &[u8]) -> common::RawHttpResponse {
+fn send_raw_wire(addr: std::net::SocketAddr, wire: &[u8]) -> crate::common::RawHttpResponse {
     use std::io::{BufReader, Write};
     use std::net::TcpStream;
     let mut s = TcpStream::connect(addr).expect("connect raw wire");
@@ -696,7 +695,7 @@ fn send_raw_wire(addr: std::net::SocketAddr, wire: &[u8]) -> common::RawHttpResp
     s.flush().expect("flush wire");
     let _ = s.shutdown(std::net::Shutdown::Write);
     let mut r = BufReader::new(s);
-    common::read_http_response(&mut r, false)
+    crate::common::read_http_response(&mut r, false)
 }
 
 #[test]

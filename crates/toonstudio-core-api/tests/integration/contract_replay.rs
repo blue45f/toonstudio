@@ -1,9 +1,8 @@
 //! Exercise the real replay CLI with disposable HTTP peers. Smoke is never
 //! permission to remove the proxy: full mode requires fresh PG17 fixtures.
 #![forbid(unsafe_code)]
-mod common;
 
-use common::{base_config, spawn_server};
+use crate::common::{base_config, spawn_server};
 use serde_json::{json, Value};
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpListener};

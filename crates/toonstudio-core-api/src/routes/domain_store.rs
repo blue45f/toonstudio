@@ -263,14 +263,20 @@ pub(super) struct Journal {
     studio_scenario_node: RwLock<DomainSlot>,
 }
 impl Journal {
-    pub fn new(config: &crate::config::ServerConfig) -> Result<Self, String> {
+    pub(crate) fn new_with_pg_runtime(
+        config: &crate::config::ServerConfig,
+        pg_runtime: Option<std::sync::Arc<tokio::runtime::Runtime>>,
+    ) -> Result<Self, String> {
         if config.pg_write_settings.is_some() && config.legacy_api_upstream_url.is_some() {
             return Err("PG writes require standalone mode".into());
         }
         let pg = config
             .pg_write_settings
             .as_ref()
-            .map(PgWritePool::open)
+            .map(|settings| match pg_runtime {
+                Some(rt) => PgWritePool::open_with_runtime(settings, rt),
+                None => PgWritePool::open(settings),
+            })
             .transpose()
             .map_err(|_| "cannot open standalone PG domain store")?;
         Ok(Self {

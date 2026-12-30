@@ -2,10 +2,9 @@
 //! 단독 순수 Rust 전환 도메인(커머스 Admin, KMAS, 원점 공개 캐시, `studio_ai_extended`,
 //! `studio_project_graph`) 실TCP·WAL 재기동·AES-256-GCM 봉인·보안 경계 통합 테스트.
 
-mod common;
 
 use bytes::Bytes;
-use common::{base_config, KeepAliveClient};
+use crate::common::{base_config, KeepAliveClient};
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -164,6 +163,7 @@ fn raw_session_token(cookie_pair: &str) -> &str {
 
 #[test]
 fn commerce_admin_kmas_graduation_and_origin_public_cache_headers() {
+    let _env_lock = crate::common::lock_process_env();
     let _g_key = EnvGuard::set("KMAS_PRV_KEY", None);
     let _g_merge = EnvGuard::set("KMAS_MERGE_ON_ACCESS", None);
 

@@ -29,13 +29,8 @@ pub fn test_passphrase() -> &'static str {
     PASS.get_or_init(|| hex_encode(&random_bytes(16).expect("random bytes")))
 }
 
-static ENV_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
-
 pub fn lock_env() -> MutexGuard<'static, ()> {
-    ENV_LOCK
-        .get_or_init(|| Mutex::new(()))
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
+    crate::common::lock_process_env()
 }
 
 pub struct EnvGuard {

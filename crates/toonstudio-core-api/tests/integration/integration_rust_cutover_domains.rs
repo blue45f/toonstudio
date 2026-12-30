@@ -4,14 +4,13 @@
 
 #![forbid(unsafe_code)]
 
-mod common;
 
-use common::{base_config, signup_and_login, spawn_server, KeepAliveClient};
+use crate::common::{base_config, signup_and_login, spawn_server, KeepAliveClient};
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
 use std::fs;
 use std::process::Command;
-use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
+use std::sync::{Arc, MutexGuard, OnceLock};
 use toonstudio_core_api::crypto::random_uuid_v4;
 use toonstudio_core_api::http_server::start_server;
 use toonstudio_core_api::routes::domain_store::DomainStore;
@@ -22,8 +21,6 @@ use toonstudio_core_api::rust_db_adapter::RustDbStorage;
 use toonstudio_core_api::storage::CoreStorage;
 use toonstudio_core_api::storage_types::UserRecord;
 
-static ENV_LOCK: Mutex<()> = Mutex::new(());
-
 struct EnvRestore {
     // Drop 순서: Drop::drop이 saved를 먼저 원복한 뒤 빈 Vec이 drop되고 마지막에 _guard가 락을 해제한다.
     saved: Vec<(String, Option<String>)>,
@@ -32,7 +29,7 @@ struct EnvRestore {
 
 impl EnvRestore {
     fn set(pairs: &[(&str, Option<&str>)]) -> Self {
-        let guard = ENV_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+        let guard = crate::common::lock_process_env();
         let mut saved = Vec::with_capacity(pairs.len());
         for (k, v) in pairs {
             saved.push(((*k).to_string(), std::env::var(k).ok()));

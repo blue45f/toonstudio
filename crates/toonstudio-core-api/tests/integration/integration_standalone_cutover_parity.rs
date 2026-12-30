@@ -6,9 +6,8 @@
 
 #![forbid(unsafe_code)]
 
-mod common;
 
-use common::{base_config, KeepAliveClient};
+use crate::common::{base_config, KeepAliveClient};
 use serde_json::json;
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
@@ -21,9 +20,9 @@ use toonstudio_core_api::routes::shared_rate_limit::{RATE_LIMITED_CODE, RATE_LIM
 use toonstudio_core_api::routes::CoreState;
 
 const MANIFEST_BODY: &[u8] =
-    include_bytes!("../src/routes/fixtures/integrations-developer-manifest.json");
+    include_bytes!("../../src/routes/fixtures/integrations-developer-manifest.json");
 const MANIFEST_ETAG: &str =
-    include_str!("../src/routes/fixtures/integrations-developer-manifest.etag");
+    include_str!("../../src/routes/fixtures/integrations-developer-manifest.etag");
 const MANIFEST_CACHE_CONTROL: &str = "public, max-age=300, s-maxage=300";
 const FORTUNE_CACHE_CONTROL: &str = "private, no-store, max-age=0";
 

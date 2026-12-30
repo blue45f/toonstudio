@@ -113,7 +113,7 @@ fn quality_role_gate_and_immutable_revision_history() {
 #[test]
 fn submission_owner_isolation_conflict_and_export() {
     let board: Value =
-        serde_json::from_str(include_str!("../fixtures/final_submission.json")).unwrap();
+        serde_json::from_str(include_str!("../../fixtures/final_submission.json")).unwrap();
     let first = json!({"board":board,"mutationId":random_uuid_v4(),"expectedRevision":0,"summary":"initial"});
     with_restart(|c, db, admin, op, restart| {
         let view = request(c, op, SUBMISSION, None, 200);
@@ -599,7 +599,7 @@ fn submission_coordination_evidence_must_be_reconfirmed_after_source_change() {
     let mut c = KeepAliveClient::connect(handle.addr());
     let cookie = login_cookie(&mut c, "reviewer@boards.test");
     let mut board: Value =
-        serde_json::from_str(include_str!("../fixtures/final_submission.json")).unwrap();
+        serde_json::from_str(include_str!("../../fixtures/final_submission.json")).unwrap();
     board["coordination"] = json!([{
         "id":"proof", "title":"Release check", "project":"web", "status":"최종 확인",
         "priority":2, "blocking":false, "sourceTaskId":"DOC-01", "operationId":"",

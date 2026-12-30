@@ -2,9 +2,8 @@
 
 #![forbid(unsafe_code)]
 
-mod common;
 
-use common::{base_config, signup_and_login, spawn_server, KeepAliveClient};
+use crate::common::{base_config, signup_and_login, spawn_server, KeepAliveClient};
 use serde_json::json;
 use std::fs;
 use std::io::{Read, Write};
@@ -233,6 +232,7 @@ fn mixed_mode_forwards_every_crawler_page_to_the_nest_og_renderer() {
 
 #[test]
 fn developer_manifest_serves_natively_in_standalone_and_keeps_unmigrated_routes_501() {
+    let _env_lock = crate::common::lock_process_env();
     // Standalone cutover mode owns the unified Rust SharedRateLimiter: integration-platform
     // routes now serve natively (developer-manifest public 200, catalog/runtime auth-gated 401),
     // while genuinely unmigrated NestJS modules keep returning 501 NOT_MIGRATED_YET.

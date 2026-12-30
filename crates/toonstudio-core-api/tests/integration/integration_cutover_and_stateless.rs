@@ -3,9 +3,8 @@
 
 #![forbid(unsafe_code)]
 
-mod common;
 
-use common::{base_config, spawn_server, KeepAliveClient, TEST_SESSION_SECRET};
+use crate::common::{base_config, spawn_server, KeepAliveClient, TEST_SESSION_SECRET};
 use serde_json::json;
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};

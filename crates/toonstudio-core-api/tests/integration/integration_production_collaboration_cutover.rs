@@ -6,10 +6,9 @@
 
 #![forbid(unsafe_code)]
 
-mod common;
 
 use bytes::Bytes;
-use common::{base_config, KeepAliveClient};
+use crate::common::{base_config, KeepAliveClient};
 use serde_json::{json, Value};
 use std::collections::{BTreeSet, VecDeque};
 use std::fs;
@@ -34,7 +33,6 @@ use toonstudio_core_api::rust_db_adapter::RustDbStorage;
 use toonstudio_core_api::storage::CoreStorage;
 use toonstudio_core_api::storage_types::UserRecord;
 
-static ENV_LOCK: Mutex<()> = Mutex::new(());
 type CapturedReq = (String, String, Vec<(String, String)>, Vec<u8>);
 
 struct EnvRestore(Vec<(String, Option<String>)>);
@@ -160,7 +158,7 @@ fn start_wal_server(
 
 #[test]
 fn production_collaboration_all_controllers_gzip_web_push_and_sealed_wal_restart() {
-    let _guard = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let _guard = crate::common::lock_process_env();
     let mut vapid_priv = [0u8; 32];
     vapid_priv[31] = 7;
     let vapid_pub = public_key_from_private(&vapid_priv).expect("vapid pub");

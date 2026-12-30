@@ -4,14 +4,13 @@
 
 #![forbid(unsafe_code)]
 
-mod common;
 
-use common::{base_config, signup_and_login, KeepAliveClient};
+use crate::common::{base_config, signup_and_login, KeepAliveClient};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::process::Command;
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, OnceLock};
 use toonstudio_core_api::crypto::{
     format_iso8601_utc, random_uuid_v4, unix_timestamp_ms,
 };
@@ -23,8 +22,6 @@ use toonstudio_core_api::routes::CoreState;
 use toonstudio_core_api::rust_db_adapter::RustDbStorage;
 use toonstudio_core_api::storage::CoreStorage;
 use toonstudio_core_api::storage_types::{UploadSessionRecord, UserRecord};
-
-static ENV_LOCK: Mutex<()> = Mutex::new(());
 
 struct EnvRestore(Vec<(String, Option<String>)>);
 
@@ -488,7 +485,7 @@ fn corporate_b2b_sealed_journal_admin_guards_and_restart_end_to_end() {
 
 #[test]
 fn customer_support_messaging_upload_purge_and_webhooks_end_to_end() {
-    let _env_guard = ENV_LOCK.lock().unwrap();
+    let _env_guard = crate::common::lock_process_env();
     let _env = EnvRestore::set(&[
         ("KAKAO_ADMIN_KEY", Some("kakao-admin-test-key")),
         ("KAKAO_APP_ID", Some("123456")),

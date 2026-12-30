@@ -9,7 +9,7 @@ use serde_json::{json, Value};
 use std::collections::BTreeSet;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{SocketAddr, TcpStream};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::time::Duration;
 
 use toonstudio_core_api::config::{ApiRuntimeRole, ServerConfig};
@@ -18,6 +18,14 @@ use toonstudio_core_api::CoreApiApp;
 
 pub const TEST_SESSION_SECRET: &str = "toonstudio-integration-session-secret-0123456789abcdef";
 pub const TEST_EDGE_SECRET: &str = "toonstudio-edge-origin-secret-0123456789abcdef-valid";
+
+/// 단일 통합 테스트 바이너리에서 프로세스 환경 변수를 변경하는 테스트가 공유하는 직렬화 락.
+pub fn lock_process_env() -> MutexGuard<'static, ()> {
+    static LOCK: OnceLock<Mutex<()>> = OnceLock::new();
+    LOCK.get_or_init(|| Mutex::new(()))
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+}
 const MAX_TEST_RESPONSE_BYTES: usize = 4 * 1024 * 1024;
 
 pub struct RawHttpResponse {

@@ -4,10 +4,9 @@
 
 #![forbid(unsafe_code)]
 
-mod common;
 
 use bytes::Bytes;
-use common::{base_config, KeepAliveClient};
+use crate::common::{base_config, KeepAliveClient};
 use serde_json::{json, Value};
 use std::collections::{BTreeSet, VecDeque};
 use std::fs;
@@ -26,7 +25,6 @@ use toonstudio_core_api::rust_db_adapter::RustDbStorage;
 use toonstudio_core_api::storage::CoreStorage;
 use toonstudio_core_api::storage_types::UserRecord;
 
-static ENV_LOCK: Mutex<()> = Mutex::new(());
 type CapturedReq = (String, String, Vec<(String, String)>, Vec<u8>);
 
 struct EnvRestore(Vec<(String, Option<String>)>);
@@ -205,7 +203,7 @@ fn full_62_module_inventory_and_standalone_capabilities_authority() {
 
 #[test]
 fn education_lti_rs256_launch_deep_linking_ags_and_anti_takeover_over_wal() {
-    let _guard = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let _guard = crate::common::lock_process_env();
     let keys = node_crypto_json(
         r#"
           const c = require('node:crypto');
