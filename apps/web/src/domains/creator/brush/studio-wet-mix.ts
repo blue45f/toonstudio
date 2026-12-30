@@ -50,6 +50,7 @@ import {
   studioFluidPaintRybToRgb,
 } from "./studio-fluid-paint-reference";
 import { averageUnderWetMixTip, layWetMixTip, weightUnderWetMixTip } from "./studio-wet-mix-tip";
+import { tryCreateWetMixWasmStrokeSession, tryRunWetMixWasmOneShot } from "./studio-wet-mix-wasm-session";
 import {
   applyVividWatercolorEdgeRgbaInplace,
   computePerBristleColorVariant,
@@ -519,6 +520,8 @@ export function createWetMixStrokeSession(
 ): RetouchStrokeSession {
   const strength = clamp01(settings.strength);
   if (strength <= 0 || w <= 0 || h <= 0) return EMPTY_RETOUCH_STROKE_SESSION;
+  const wasmSession = tryCreateWetMixWasmStrokeSession(data, w, h, settings, { dabLimit, beforeDab }, applyVividWatercolorEdgeRgbaInplace);
+  if (wasmSession) return wasmSession;
   // sanitizePositive(studio-node-edit.ts)와 동일한 정신 — 비양수/NaN 반경은 최소 1px 로.
   const safeRadius = Number.isFinite(settings.radiusPx) ? Math.max(1, settings.radiusPx) : 1;
   const hardness = clamp01(settings.hardness);
@@ -783,6 +786,7 @@ export function wetMixStroke(
   settings: WetMixSettings,
   options?: RetouchStrokeSessionOptions,
 ): Uint8ClampedArray {
+  if (tryRunWetMixWasmOneShot(data, w, h, points, settings, options, applyVividWatercolorEdgeRgbaInplace)) return data;
   const session = createWetMixStrokeSession(data, w, h, settings, options);
   session.extend(points);
   session.finish();

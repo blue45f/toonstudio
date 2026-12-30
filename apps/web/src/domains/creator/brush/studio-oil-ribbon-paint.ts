@@ -5,6 +5,7 @@ import {
   STUDIO_OIL_IMPASTO_RELIEF_SHADOW_COLOR,
 } from "./studio-oil-ribbon-impasto-relief";
 import { applyStudioOilWetIntoWetStroke } from "./studio-oil-wet-into-wet";
+import { isWetMixWasmSessionError } from "./studio-wet-mix-wasm-session";
 
 import type {
   StudioOilRibbonCarrierPlan,
@@ -252,7 +253,8 @@ export function paintStudioOilRibbonCarrier(
           native.putImageData(image, devMinX, devMinY);
           usedLiveDestination = true;
         }
-      } catch {
+      } catch (error) {
+        if (isWetMixWasmSessionError(error)) throw error;
         usedLiveDestination = false;
       }
     }
