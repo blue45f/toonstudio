@@ -1591,6 +1591,7 @@ apps/web/src/domains/creator/planning/StudioEpisodeStoryPage.opening.test.tsx
 apps/web/src/domains/creator/planning/StudioProjectStoryPlanning.handoff.test.tsx
 apps/web/src/domains/creator/planning/StudioProjectStoryPlanning.test.tsx
 apps/web/src/domains/creator/planning/StudioStoryPanelCount.test.tsx
+apps/web/src/domains/creator/planning/StudioStorySeedTargetLock.test.tsx
 apps/web/src/domains/creator/planning/episode-reference/StudioEpisodeReference.test.tsx
 apps/web/src/domains/creator/planning/episode-reference/StudioPageGroups.test.tsx
 apps/web/src/domains/creator/planning/episode-reference/StudioReferencePayoff.test.tsx
