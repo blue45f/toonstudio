@@ -30,6 +30,8 @@ export interface SequenceEntry {
   readonly draft: StoryDraft;
   readonly number: number;
   readonly count: string;
+  /** 직접 고친 목표는 배분할 때 기본으로 고정한다. 미리보기를 닫으면 버린다. */
+  readonly countEdited?: boolean;
   readonly analysis: StudioStoryAdaptationPlan;
   readonly summary: string;
   readonly eventLine?: { start: number; end: number };
@@ -319,10 +321,11 @@ export function editSequenceEntry(
   const next = [...rows];
   const { body, title, count } = patch;
   const draft = { ...row.draft, title: title ?? row.draft.title, body: body ?? row.draft.body };
-  next[index] = { ...row, draft, count: count ?? row.count };
+  const updatedRow = { ...row, draft, ...(count !== undefined && count !== row.count && { count, countEdited: true }) };
+  next[index] = updatedRow;
   if (body === undefined || body === row.draft.body) return next;
   // 편집한 대본은 이후에 앞 화를 다시 바꿔도 한 글자도 손대지 않는다.
-  next[index] = { ...row, draft, count: count ?? row.count, ...reviewScript(body, row.summary),
+  next[index] = { ...updatedRow, ...reviewScript(body, row.summary),
     reply: unchangedReply(row, body), linkedOpening: undefined };
   const following = rows[index + 1];
   if (following?.linkedOpening === undefined) return next;
@@ -359,7 +362,10 @@ export function sequenceEntryIssue(row: SequenceEntry, ko: boolean) {
     return ko ? "장면에 대사나 지문을 적어 주세요." : "Add dialogue or action to the script.";
   }
   if (incompleteStoryPlan(row.analysis)) return ko ? "64장면 또는 원본 180컷을 넘었어요. 대본을 나눠 주세요." : "Split the script into at most 64 scenes and 180 source panels.";
-  if (!sequencePanelPreview(row, ko)) {
+  // 늘리는 경우는 원본을 검증한 뒤 분량만 확인한다. 100편 전체의 반응 컷을 미리 만들지 않는다.
+  const target = Number(row.count);
+  if (Number.isSafeInteger(target) && target >= row.analysis.beats.length && target <= MAX_STORY_PANELS) return "";
+  if (target > MAX_STORY_PANELS || !sequencePanelPreview(row, ko)) {
     const min = minimumPanelCount(row.analysis.beats);
     return ko ? `목표 컷 수를 확인하세요. 최소 ${min}컷이 필요해요.` : `Check the target. At least ${min} panels are needed.`;
   }
@@ -369,6 +375,7 @@ export function sequenceEntryIssue(row: SequenceEntry, ko: boolean) {
 /** 옆으로 복사한 표나 한 열의 숫자를 편집 중인 회차 순서로 확인한다. 빈 칸을 건너뛰면 다음 화의 목표가 당겨진다. */
 export function previewSequenceTargets(
   rows: readonly SequenceEntry[], visible: number, input: string, ko: boolean,
+  source: "manual" | "budget" = "manual",
 ) {
   const fail = (message: string, selection?: { start: number; end: number }) =>
     ({ ok: false as const, message, ...(selection && { selection }) });
@@ -406,7 +413,7 @@ export function previewSequenceTargets(
     // textarea처럼 줄바꿈을 LF로 맞췄으므로 구분자는 모두 한 자리다.
     offset += raw.length + 1;
     const after = value === "-" ? row.count : String(count);
-    const candidate = after === row.count ? row : { ...row, count: after };
+    const candidate = after === row.count ? row : { ...row, count: after, ...(source === "manual" && { countEdited: true }) };
     const issue = sequenceEntryIssue(candidate, ko);
     if (issue) return fail(ko ? `${row.number}화 · ${issue}` : `Episode ${row.number} · ${issue}`);
     total += count;

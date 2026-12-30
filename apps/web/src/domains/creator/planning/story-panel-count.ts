@@ -2,6 +2,7 @@ import { panelDirectionPicker } from "./story-panel-direction";
 import type { StudioStoryBeat } from "./storyboard-planner";
 
 export const MAX_STORY_PANELS = 180;
+const MAX_MERGED_SUMMARY = 12_000;
 
 export interface PanelOrigin {
   readonly first: number;
@@ -34,14 +35,19 @@ export function joinedPanelNumbers(first: number, last: number, removed: readonl
 }
 
 /** 대사가 길거나 중요한 동작이 있는 컷부터 호흡을 나눈다. 같은 점수라면 앞쪽을 먼저 쓴다. */
-export function distributeExtraPanels(weights: readonly number[], extra: number): number[] {
+export function distributeExtraPanels(
+  weights: readonly number[], extra: number, from?: { readonly counts: readonly number[]; readonly maximum: number },
+): number[] {
   const counts = weights.map(() => 0);
   for (let step = 0; step < extra && weights.length; step++) {
-    let best = 0, highest = -1;
+    let best = -1, highest = -1;
     weights.forEach((weight, index) => {
-      const score = weight / ((counts[index] ?? 0) + 1);
+      const assigned = (from?.counts[index] ?? 0) + (counts[index] ?? 0);
+      if (from && assigned >= from.maximum) return;
+      const score = weight / (assigned + 1);
       if (score > highest) { highest = score; best = index; }
     });
+    if (best < 0) break;
     counts[best] = (counts[best] ?? 0) + 1;
   }
   return counts;
@@ -74,14 +80,28 @@ function sameScene(left: StudioStoryBeat, right: StudioStoryBeat, segments?: Pan
   return left.sceneId === right.sceneId && left.locationId === right.locationId && sameSequence(left, right, segments);
 }
 
-export function minimumPanelCount(beats: readonly StudioStoryBeat[], segments?: PanelSegments) {
+function sceneCount(beats: readonly StudioStoryBeat[], segments?: PanelSegments) {
   return beats.reduce((count, beat, i) => {
     const previous = beats[i - 1];
     return previous && sameScene(previous, beat, segments) ? count : count + 1;
   }, 0);
 }
 
-function panelWeight(beat: StudioStoryBeat) {
+export function minimumPanelCount(beats: readonly StudioStoryBeat[], segments?: PanelSegments) {
+  const scenes = sceneCount(beats, segments);
+  if (scenes === beats.length || beats.length > MAX_STORY_PANELS) return scenes;
+  // 한 장면을 한 컷에 담을 수 없는 긴 지문에만 실제 합치기 순서를 적용한다.
+  let size = 0;
+  const tooLong = beats.some((beat, index) => {
+    const prior = beats[index - 1];
+    size = prior && sameScene(prior, beat, segments) ? size + 1 + beat.summary.length : beat.summary.length;
+    return size > MAX_MERGED_SUMMARY;
+  });
+  if (!tooLong) return scenes;
+  return condenseUntil(beats, scenes, segments).beats.length;
+}
+
+export function panelWeight(beat: StudioStoryBeat) {
   return 1 + Math.min(1, beat.summary.length / 80) + Math.min(2, beat.dialogue.length / 35)
     + (beat.kind === "reveal" || beat.kind === "action" ? 1 : 0);
 }
@@ -141,7 +161,7 @@ function planInserts(beats: readonly StudioStoryBeat[], target: number, ko: bool
   return { beats: next, origins, removed: [] };
 }
 
-function planCondensation(beats: readonly StudioStoryBeat[], target: number, segments?: PanelSegments): StoryPanelPreview | null {
+function condenseUntil(beats: readonly StudioStoryBeat[], target: number, segments?: PanelSegments): StoryPanelPreview {
   const removed: number[] = [];
   const rows = beats.map((beat, index) => ({
     beat, weight: panelWeight(beat), first: index, last: index,
@@ -152,13 +172,13 @@ function planCondensation(beats: readonly StudioStoryBeat[], target: number, seg
       const left = rows[i], right = rows[i + 1];
       if (!left || !right || !sameScene(left.beat, right.beat, segments)) continue;
       if (untouchedReaction(left.beat) || untouchedReaction(right.beat)) { best = i; break; }
-      if (left.beat.summary.length + right.beat.summary.length + 1 > 12_000) continue;
+      if (left.beat.summary.length + right.beat.summary.length + 1 > MAX_MERGED_SUMMARY) continue;
       const score = left.weight + right.weight + (left.beat.dialogue && right.beat.dialogue ? 3 : 0)
         + (i === 0 || i === rows.length - 2 ? 1 : 0);
       if (score < lowest) { best = i; lowest = score; }
     }
     const left = rows[best], right = rows[best + 1];
-    if (!left || !right) return null;
+    if (!left || !right) break;
     const a = left.beat, b = right.beat;
     if (untouchedReaction(a) || untouchedReaction(b)) {
       const discard = untouchedReaction(a) ? best : best + 1;
@@ -188,8 +208,10 @@ export function previewStoryPanelCount(
   const maximum = Math.max(options?.max ?? MAX_STORY_PANELS, beats.length);
   if (!beats.length || !Number.isSafeInteger(target) || target < 1 || target > maximum) return null;
   const ordered = [...beats].sort((left, right) => left.order - right.order);
-  if (target < minimumPanelCount(ordered, options?.segments)) return null;
-  return target < ordered.length ? planCondensation(ordered, target, options?.segments) : planInserts(ordered, target, ko, options);
+  if (target >= ordered.length) return planInserts(ordered, target, ko, options);
+  if (target < sceneCount(ordered, options?.segments)) return null;
+  const preview = condenseUntil(ordered, target, options?.segments);
+  return preview.beats.length === target ? preview : null;
 }
 
 /** 지정 회차의 컷을 원래 자리에서만 바꾼다. 회차가 여러 구간에 걸쳐 있어도 다른 회차의 순서를 지킨다. */
