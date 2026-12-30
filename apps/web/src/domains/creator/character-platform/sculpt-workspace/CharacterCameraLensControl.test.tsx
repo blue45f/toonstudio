@@ -193,6 +193,22 @@ describe("카메라 렌즈 조절", () => {
     }
   });
 
+  it("commits a typed focal length exactly once before an outside pointer closes the lens panel", async () => {
+    const { h, restoreCamera } = viewportHost(50);
+    render(lensControl(h));
+    const { pill } = openLens();
+    const input = screen.getByRole("spinbutton", { name: "초점거리(mm)" });
+    input.focus();
+    fireEvent.change(input, { target: { value: "85" } });
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByRole("group", { name: "렌즈 설정" })).toBeNull();
+    await waitFor(() => expect(restoreCamera).toHaveBeenCalledTimes(1));
+    expect(restoreCamera.mock.calls[0]?.[0].fovDegrees).toBeCloseTo(characterLensFocalToFovDeg(85), 9);
+    fireEvent.click(pill);
+    expect(screen.getByRole("spinbutton", { name: "초점거리(mm)" })).toHaveProperty("value", "85");
+    expect(restoreCamera).toHaveBeenCalledTimes(1);
+  });
+
   it("렌즈 창 밖을 누르면 닫힌다", () => {
     const { h } = viewportHost(50);
     render(lensControl(h));
@@ -224,9 +240,12 @@ describe("카메라 렌즈 조절", () => {
   });
 
   it("조작이 잠기면 알약 버튼을 막고 열린 창을 닫으며, 잠금이 풀려도 저절로 다시 열지 않는다", () => {
-    const { h } = viewportHost(50);
+    const { h, restoreCamera } = viewportHost(50);
     const view = render(lensControl(h));
     openLens();
+    const input = screen.getByRole("spinbutton", { name: "초점거리(mm)" });
+    input.focus();
+    fireEvent.change(input, { target: { value: "85" } });
     view.rerender(lensControl(h, true));
     const pill = screen.getByRole("button", { name: /^렌즈 초점거리/u });
     expect(pill).toHaveProperty("disabled", true);
@@ -234,6 +253,9 @@ describe("카메라 렌즈 조절", () => {
     expect(screen.queryByRole("group", { name: "렌즈 설정" })).toBeNull();
     view.rerender(lensControl(h));
     expect(screen.queryByRole("group", { name: "렌즈 설정" })).toBeNull();
+    openLens();
+    expect(screen.getByRole("spinbutton", { name: "초점거리(mm)" })).toHaveProperty("value", "50");
+    expect(restoreCamera).not.toHaveBeenCalled();
   });
 
   it("안내 문구는 해요체 문장이다", async () => {

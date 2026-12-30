@@ -11,7 +11,7 @@
  * 겹쳐 띄워 캔버스 크기를 바꾸지 않는다. 숫자가 바뀌는 문구는 번역 키가 늘지 않도록 고정 문구와 숫자를 따로 잇는다.
  */
 import { Aperture } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 
 import { STUDIO_FOCUS_RING } from "../../studio-panel-ui";
 
@@ -84,6 +84,7 @@ export function CharacterCameraLensControl({ h, disabled }: {
   const keepHelpId = useId();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<string | null>(null);
+  const draftRef = useRef<string | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const sliderRef = useRef<HTMLInputElement>(null);
@@ -92,17 +93,41 @@ export function CharacterCameraLensControl({ h, disabled }: {
   /** Esc로 창을 닫을 때 입력 중이던 숫자는 적용하지 않는다. */
   const discardDraftRef = useRef(false);
   // 조작이 잠기면(캡처·모델 준비 중) 창을 닫는다. 잠금이 풀려도 저절로 다시 열리지 않게 한다.
-  if (disabled && open) setOpen(false);
+  if (disabled && open) {
+    draftRef.current = null;
+    setDraft(null);
+    setOpen(false);
+  }
   const showPanel = open && !disabled;
+
+  const apply = useCallback((focalMm: number) => {
+    draftRef.current = null;
+    setDraft(null);
+    lens.setFocal(focalMm, keepSubjectSize);
+  }, [lens.setFocal, keepSubjectSize]);
+  const commitDraft = useCallback(() => {
+    if (discardDraftRef.current) {
+      discardDraftRef.current = false;
+      return;
+    }
+    const pending = draftRef.current;
+    if (pending !== null) apply(normalizeCharacterLensFocal(pending, lens.focalMm));
+  }, [apply, lens.focalMm]);
 
   useEffect(() => {
     if (!showPanel) return;
     discardDraftRef.current = false;
     sliderRef.current?.focus({ preventScroll: true });
+  }, [showPanel]);
+
+  useEffect(() => {
+    if (!showPanel) return;
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target;
       if (!(target instanceof Node)) return;
       if (panelRef.current?.contains(target) || triggerRef.current?.contains(target)) return;
+      // Pointer capture runs before browser blur; consume the draft while the input still exists.
+      commitDraft();
       setOpen(false);
     };
     document.addEventListener("pointerdown", onPointerDown, true);
@@ -111,6 +136,7 @@ export function CharacterCameraLensControl({ h, disabled }: {
       event.preventDefault();
       event.stopImmediatePropagation();
       discardDraftRef.current = true;
+      draftRef.current = null;
       setDraft(null);
       setOpen(false);
       triggerRef.current?.focus({ preventScroll: true });
@@ -120,20 +146,18 @@ export function CharacterCameraLensControl({ h, disabled }: {
       document.removeEventListener("pointerdown", onPointerDown, true);
       release();
     };
-  }, [showPanel]);
+  }, [showPanel, commitDraft]);
 
   const focalLabel = formatCharacterLensFocal(lens.focalMm);
   const fovLabel = formatCharacterLensFov(lens.fovDeg);
   const fovCaption = bt("세로 화각", "Vertical field of view");
   const valueText = `${focalLabel} · ${fovCaption} ${fovLabel}`;
-  const apply = (focalMm: number) => {
-    setDraft(null);
-    lens.setFocal(focalMm, keepSubjectSize);
-  };
   const toggle = () => {
     if (!open) {
       lens.beginSession();
       lens.syncFromCamera();
+    } else {
+      commitDraft();
     }
     setOpen((value) => !value);
   };
@@ -146,13 +170,6 @@ export function CharacterCameraLensControl({ h, disabled }: {
     else apply(stepCharacterLensFocal(base, step.direction, step.size));
   };
   const draftFocal = () => (draft === null ? lens.focalMm : normalizeCharacterLensFocal(draft, lens.focalMm));
-  const commitDraft = () => {
-    if (discardDraftRef.current) {
-      discardDraftRef.current = false;
-      return;
-    }
-    if (draft !== null) apply(draftFocal());
-  };
   const beginPointerDrag = () => {
     pointerDragRef.current = true;
     const end = () => {
@@ -213,7 +230,10 @@ export function CharacterCameraLensControl({ h, disabled }: {
               value={draft ?? String(roundCharacterLensFocal(lens.focalMm))}
               aria-describedby={helpId}
               data-testid="shaper-camera-focal-input"
-              onChange={(event) => setDraft(event.currentTarget.value)}
+              onChange={(event) => {
+                draftRef.current = event.currentTarget.value;
+                setDraft(event.currentTarget.value);
+              }}
               onBlur={commitDraft}
               onKeyDown={(event) => {
                 if (event.key === "Enter") {
