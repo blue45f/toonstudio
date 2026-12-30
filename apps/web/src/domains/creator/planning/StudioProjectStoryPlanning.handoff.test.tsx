@@ -174,6 +174,49 @@ describe("회차 기획에서 기존 원고로 이어가기", () => {
     expect(screen.getByText("5편 · 총 50컷")).toBeTruthy();
   });
 
+  it("직접 맞춘 4화는 고정하고 남은 컷만 나눠 본 뒤 대본과 함께 저장한다", async () => {
+    const { project } = fixture();
+    const before = readStudioProjectPlanning(localStorage, project.id);
+    open(project.id);
+    const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+    const fill = (name: string, value: string) => fireEvent.change(screen.getByLabelText(name), { target: { value } });
+    fireEvent.click(await screen.findByRole("button", { name: "여러 화 미리 짜기" }));
+    fireEvent.click(await screen.findByRole("button", { name: "5화" }));
+    fill("한 화 기본 컷 수", "10");
+    click("전개와 대본 미리보기");
+    const body = "유리: “지금 출발하자.”";
+    fill("회차별 대본", body);
+    fill("4화 목표 컷 수", "14");
+    click("총 컷 수로 나누기");
+    fireEvent.keyDown(screen.getByLabelText("4화 컷 수 고정"), { key: "Escape" });
+    expect(screen.getByText("5편 · 총 54컷")).toBeTruthy();
+    click("총 컷 수로 나누기");
+    expect(document.activeElement).toBe(screen.getByLabelText("5편 총 컷 수"));
+    expect(screen.getByLabelText<HTMLInputElement>("4화 컷 수 고정").checked).toBe(true);
+    fireEvent.click(screen.getByLabelText("2화 컷 수 고정"));
+    click("고정 모두 풀기");
+    expect(screen.getByLabelText<HTMLInputElement>("4화 컷 수 고정").checked).toBe(false);
+    click("처음 고정으로 복원");
+    expect(screen.getByLabelText<HTMLInputElement>("4화 컷 수 고정").checked).toBe(true);
+    fill("5편 총 컷 수", "60");
+    fireEvent.click(screen.getByLabelText("지금 분량 비율 유지"));
+    click("바뀔 컷 수 확인");
+    expect(screen.getByText("4편 변경 예정 · 총 60컷")).toBeTruthy();
+    fireEvent.click(screen.getByLabelText("4화 컷 수 고정"));
+    expect(screen.queryByRole("button", { name: "목차에 반영" })).toBeNull();
+    fireEvent.click(screen.getByLabelText("4화 컷 수 고정"));
+    click("바뀔 컷 수 확인");
+    click("목차에 반영");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "총 컷 수로 나누기" }));
+    expect(screen.getByText("5편 · 총 60컷")).toBeTruthy();
+    expect(readStudioProjectPlanning(localStorage, project.id)).toEqual(before);
+    click("기획 5편 추가");
+    const plans = readStudioProjectPlanning(localStorage, project.id)?.plans;
+    expect(plans?.[0]).toEqual(before?.plans[0]);
+    expect(plans?.[1]?.synopsis).toBe(body);
+    expect(plans?.slice(1).map(plan => plan.targetCutCount)).toEqual([12, 12, 14, 11, 11]);
+  });
+
   it("시즌의 목표를 한꺼번에 확인하고 취소하거나 되돌린 뒤 고른 분량만 저장한다", async () => {
     const { project } = fixture();
     const before = readStudioProjectPlanning(localStorage, project.id);

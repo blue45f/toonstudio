@@ -1527,6 +1527,7 @@ apps/web/src/domains/creator/planning/story-beats/story-script-production.test.t
 apps/web/src/domains/creator/planning/story-continuation.test.ts
 apps/web/src/domains/creator/planning/story-episode-sequence.test.ts
 apps/web/src/domains/creator/planning/story-panel-count.test.ts
+apps/web/src/domains/creator/planning/story-sequence-budget.test.ts
 apps/web/src/domains/creator/planning/studio-cut-insert-search.test.ts
 apps/web/src/domains/creator/planning/studio-episode-continuation.test.ts
 apps/web/src/domains/creator/planning/studio-episode-document-handoff.test.ts
