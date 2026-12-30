@@ -22,6 +22,7 @@ import {
 } from "../workspace/fx-brush";
 
 import { getFxLuminousPlanSlab } from "./studio-fx-luminous-polygon-slab";
+import { tryWasmGlowBloomAlphaBlurLutRgba } from "./wasm64-glow-bloom-bridge";
 import {
   fillStudioFxLuminousRibbonPass,
   resolveStudioFxLuminousRetainedFramePath,
@@ -723,26 +724,27 @@ export function paintStudioDrawGlowBloom(
 
   const pixels = mctx.getImageData(0, 0, surfaceW, surfaceH).data;
   const pixelCount = surfaceW * surfaceH;
-  ensureAlphaBuffers(pixelCount);
-  for (let i = 0; i < pixelCount; i += 1) poolAlphaSrc[i] = pixels[i * 4 + 3]!;
-  separableBoxBlurAlpha(poolAlphaSrc, poolAlphaTmp, poolAlphaDst, surfaceW, surfaceH, sigmaWorld * scale);
-
   const outImage = ensureImageData(outEntry.ctx, surfaceW, surfaceH);
   if (!outImage) return drawDirectFallbackRings(context, pressurePath, corePlan, profile, params);
   const [cr, cg, cb, ca] = parseColorRgba(params.strokeColor);
   const lut = profile.alphaLut;
   const out = outImage.data;
-  for (let i = 0; i < pixelCount; i += 1) {
-    const raw = poolAlphaDst[i]!;
-    const a = lut[raw > 255 ? 255 : raw]!;
-    const off = i * 4;
-    out[off] = cr; out[off + 1] = cg; out[off + 2] = cb;
-    out[off + 3] = ca >= 0.999 ? a : Math.round(a * ca);
-  }
-  // Zero outer ring only when an interior remains (never blank tiny zoomed-out <=2px strokes).
-  if (surfaceW > 2 && surfaceH > 2) {
-    for (let x = 0; x < surfaceW; x += 1) { out[x * 4 + 3] = 0; out[((surfaceH - 1) * surfaceW + x) * 4 + 3] = 0; }
-    for (let y = 0; y < surfaceH; y += 1) { out[y * surfaceW * 4 + 3] = 0; out[(y * surfaceW + surfaceW - 1) * 4 + 3] = 0; }
+  if (tryWasmGlowBloomAlphaBlurLutRgba(pixels, out, lut, surfaceW, surfaceH, sigmaWorld * scale, cr, cg, cb, ca) === null) {
+    ensureAlphaBuffers(pixelCount);
+    for (let i = 0; i < pixelCount; i += 1) poolAlphaSrc[i] = pixels[i * 4 + 3]!;
+    separableBoxBlurAlpha(poolAlphaSrc, poolAlphaTmp, poolAlphaDst, surfaceW, surfaceH, sigmaWorld * scale);
+    for (let i = 0; i < pixelCount; i += 1) {
+      const raw = poolAlphaDst[i]!;
+      const a = lut[raw > 255 ? 255 : raw]!;
+      const off = i * 4;
+      out[off] = cr; out[off + 1] = cg; out[off + 2] = cb;
+      out[off + 3] = ca >= 0.999 ? a : Math.round(a * ca);
+    }
+    // Zero outer ring only when an interior remains (never blank tiny zoomed-out <=2px strokes).
+    if (surfaceW > 2 && surfaceH > 2) {
+      for (let x = 0; x < surfaceW; x += 1) { out[x * 4 + 3] = 0; out[((surfaceH - 1) * surfaceW + x) * 4 + 3] = 0; }
+      for (let y = 0; y < surfaceH; y += 1) { out[y * surfaceW * 4 + 3] = 0; out[(y * surfaceW + surfaceW - 1) * 4 + 3] = 0; }
+    }
   }
   let blitSrc: OffscreenSurface | null = null;
   if (params.retained || params.cacheKey) {

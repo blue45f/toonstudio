@@ -11,6 +11,9 @@ import {
   type ContentAwareFillCanvasFactory,
   type ContentAwareFillCtx2DLike,
 } from "../fill/content-aware-fill";
+import { pickBestCandidateCore, type FillGrid } from "../fill/content-aware-fill-grid";
+import { setCachedFastKernelsExtRuntimeSlot } from "../wasm64/runtime-bridge/wasm64-cached-runtime-slots";
+import type { FastKernelsExtRuntime } from "../wasm64/runtime-bridge/wasm64-fast-kernels-ext-loader";
 
 import type { StudioImageDataLike } from "../filter/filters";
 import type { MaskCanvasLike, MaskImageSource } from "../studio-selection-tools";
@@ -477,5 +480,44 @@ describe("contentAwareFillPixelsAsync — cooperative yield parity", () => {
     const syncId = (sync as unknown as FakeSource).testImage;
     const asyncId = (asyncOut as unknown as FakeSource).testImage;
     expect(asyncId?.data).toEqual(syncId?.data);
+  });
+});
+
+describe("pickBestCandidateCore — adaptive tilePx > 64 searchRadius clamp", () => {
+  it("clamps tileSsdInpaintMatchRgba searchRadius to 256 when grid.tilePx is 96 or 128", () => {
+    const seenSearchRadii: number[] = [];
+    const tileSsdInpaintMatchRgba: FastKernelsExtRuntime["tileSsdInpaintMatchRgba"] = (
+      _rgba, _mask, _w, _h, _tx, _ty, _pr, sr,
+    ) => {
+      seenSearchRadii.push(sr);
+      return { found: false, bestX: -1, bestY: -1, backend: "wasm32" };
+    };
+    setCachedFastKernelsExtRuntimeSlot({
+      backend: "wasm32",
+      tileSsdInpaintMatchRgba,
+    } as unknown as FastKernelsExtRuntime);
+    try {
+      const w = 32;
+      const h = 32;
+      const work = new Uint8ClampedArray(w * h * 4).fill(180);
+      const maskAlpha = new Float32Array(w * h);
+      for (const tilePx of [96, 128]) {
+        const grid: FillGrid = {
+          bx: 0,
+          by: 0,
+          bx2: w,
+          by2: h,
+          cols: 1,
+          rows: 1,
+          tilePx,
+          holeTile: new Uint8Array([1]),
+          filled: new Uint8Array([0]),
+        };
+        pickBestCandidateCore(work, w, h, maskAlpha, grid, { x: 8, y: 8, w: 16, h: 16 });
+      }
+      expect(seenSearchRadii).toEqual([256, 256]);
+    } finally {
+      setCachedFastKernelsExtRuntimeSlot(null);
+    }
   });
 });

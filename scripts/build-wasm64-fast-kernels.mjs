@@ -89,6 +89,8 @@ export const REQUIRED_WASM_EXPORTS = Object.freeze([
   "wasm_inkwash_session_read_cell",
   "wasm_inkwash_session_digest",
   "wasm_inkwash_session_read_dirty_rgba",
+  "wasm_glow_bloom_alpha_blur_lut_rgba",
+  "wasm_apply_tactile_relief_rgba_inplace",
 ]);
 
 const MAX_WASM_BYTE_LENGTH = 224 * 1024;

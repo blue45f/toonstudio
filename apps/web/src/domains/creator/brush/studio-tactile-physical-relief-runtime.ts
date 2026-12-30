@@ -24,6 +24,7 @@ import {
   STUDIO_METALLIC_FOIL_PRESETS,
   type StudioMetallicFoilId,
 } from "./studio-rebelle-physics-store";
+import { tryWasmApplyTactileReliefRgbaInplace } from "./wasm64-tactile-relief-bridge";
 
 export type StudioTactileReliefMode = "off" | "sculpted" | "vivid";
 
@@ -436,6 +437,16 @@ export function applyStudioTactilePhysicalReliefToRgba(
   const surface = options.paperKind === undefined || options.paperSeed === undefined ? resolveStudioDocumentPaperSurface() : null;
   const seed = options.paperSeed ?? surface?.seed ?? 42;
   const paperKind = options.paperKind ?? surface?.kind ?? "cold-press";
+  const metallicId = options.metallicPigment ?? getStudioRebelleEnvironment().metallicPigment;
+  const reqX0 = Math.max(0, options.innerX ?? 0), reqY0 = Math.max(0, options.innerY ?? 0);
+  const reqX1 = Math.min(width, reqX0 + (options.innerWidth ?? width)), reqY1 = Math.min(height, reqY0 + (options.innerHeight ?? height));
+  const lightParams = resolveImpastoSobelParams5(profile === "wet-bristle-ink" ? "wet-bristle-ink" : "impasto-oil", mode, options.lightAzimuthDeg, options.lightElevationDeg);
+  const fastTouched = tryWasmApplyTactileReliefRgbaInplace(rgba, {
+    width, height, profile, mode, paperKind, paperSeed: seed, metallicPigment: metallicId,
+    worldOriginX: originX, worldOriginY: originY, invScale, lightAzimuthDeg: lightParams[0], lightElevationDeg: lightParams[1],
+    innerX: reqX0, innerY: reqY0, innerWidth: Math.max(0, reqX1 - reqX0), innerHeight: Math.max(0, reqY1 - reqY0),
+  });
+  if (fastTouched !== null) return fastTouched;
 
   const isSobelReliefProfile = profile === "impasto-oil" || profile === "wet-bristle-ink";
   const total = width * height;
@@ -526,10 +537,6 @@ export function applyStudioTactilePhysicalReliefToRgba(
 
   if (touchedPixels === 0) return 0;
 
-  const reqX0 = Math.max(0, options.innerX ?? 0);
-  const reqY0 = Math.max(0, options.innerY ?? 0);
-  const reqX1 = Math.min(width, reqX0 + (options.innerWidth ?? width));
-  const reqY1 = Math.min(height, reqY0 + (options.innerHeight ?? height));
   const margin = isSobelReliefProfile ? 1 : 0;
   const x0 = Math.max(reqX0, minX - margin);
   const y0 = Math.max(reqY0, minY - margin);
@@ -538,8 +545,7 @@ export function applyStudioTactilePhysicalReliefToRgba(
   if (x0 >= x1 || y0 >= y1) return touchedPixels;
 
   if (profile === "impasto-oil" || profile === "wet-bristle-ink") {
-    const metallicId = options.metallicPigment ?? getStudioRebelleEnvironment().metallicPigment;
-    const params5 = resolveImpastoSobelParams5(profile, mode, options.lightAzimuthDeg, options.lightElevationDeg);
+    const params5 = lightParams;
     let subX0 = Math.max(0, x0 - 1), subY0 = Math.max(0, y0 - 1);
     let subX1 = Math.min(width, x1 + 1), subY1 = Math.min(height, y1 + 1);
     if (subX1 - subX0 < 3) { subX0 = Math.max(0, Math.min(subX0, width - 3)); subX1 = subX0 + 3; }
