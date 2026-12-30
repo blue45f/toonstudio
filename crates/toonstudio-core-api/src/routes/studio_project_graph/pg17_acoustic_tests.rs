@@ -17,12 +17,12 @@ use crate::aes_gcm::VerifiedSession;
 use crate::config::ServerConfig;
 use crate::crypto::{base64url_encode, hmac_sha256, parse_iso8601_ms, unix_timestamp_ms};
 use crate::pg_rw::PgRwError;
-use crate::realtime::sio::acoustic_binding::{
+use crate::realtime::acoustic_binding::{
     verify_studio_live_admission_ticket, STUDIO_ACOUSTIC_CONVERSATION_EVENT,
 };
 use crate::realtime::sio::packet::SioPacket;
-use crate::realtime::sio::server::RealtimeHub;
-use crate::realtime::sio::sink::ClientSink;
+use crate::realtime::hub::RealtimeHub;
+use crate::realtime::sink::ClientSink;
 use crate::routes::CoreState;
 use crate::security_middleware::ApiError;
 

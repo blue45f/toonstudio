@@ -23,12 +23,12 @@ use crate::realtime::pg_pubsub_wire::{
     STUDIO_LIVE_POSTGRES_LISTENER_RECONNECT_GRACE_MS, STUDIO_LIVE_POSTGRES_PAYLOAD_THRESHOLD_BYTES,
     STUDIO_LIVE_POSTGRES_PREFLIGHT_CHANNEL, STUDIO_LIVE_REQUIRED_NAMESPACES,
 };
-use crate::realtime::sio::acoustic_binding::{
+use crate::realtime::acoustic_binding::{
     AcousticBindingLookup, AcousticCoreBinding, STUDIO_ACOUSTIC_CONVERSATION_EVENT,
 };
 use crate::realtime::sio::packet::SioPacket;
-use crate::realtime::sio::server::RealtimeHub;
-use crate::realtime::sio::sink::ClientSink;
+use crate::realtime::hub::RealtimeHub;
+use crate::realtime::sink::ClientSink;
 use crate::realtime::ws::handshake::base64_std_encode;
 use crate::routes::CoreState;
 use crate::storage::InMemoryStorage;

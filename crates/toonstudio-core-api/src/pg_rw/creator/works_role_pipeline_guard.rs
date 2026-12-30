@@ -15,7 +15,7 @@ use crate::pg_rw::creator::scoped_write_receipts::persist_scoped_creations_tx;
 use crate::pg_rw::creator::works_and_revisions::WorkPayload;
 use crate::pg_rw::creator::{decode_err, map_creator_pg_error};
 use crate::pg_rw::PgRwError;
-use crate::realtime::sio::pg17_crdt_scoped_write::load_scoped_crdt_authority_tx;
+use crate::realtime::pg17_crdt_scoped_write::load_scoped_crdt_authority_tx;
 
 pub const DRAFT_COLLAB_STATUS_LOCKED_CODE: &str = "creator_draft_collaboration_status_locked";
 const CHECK_SCOPED_POLICY_TABLE_SQL: &str =
