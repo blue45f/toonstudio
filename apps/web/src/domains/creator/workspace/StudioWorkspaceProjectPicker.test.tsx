@@ -49,6 +49,44 @@ describe("searchable workspace project picker", () => {
     fireEvent.change(screen.getByRole("combobox", { name: "정렬" }), { target: { value: "title" } });
     expect(results()[0].dataset.workspaceProject).toBe("b"); expect(props.onSelect).not.toHaveBeenCalled();
   });
+  it("작품을 찾아 아래 방향키를 눌렀는데 같은 프레임에 검색칸으로 초점이 돌아오면 선택한 결과로 보낸다", async () => {
+    const { props } = mount({ openScript: true, projects: [work("a", "다른 작품"), work("b", "바닷가의 편지")] });
+    const search = screen.getByRole("searchbox");
+    search.focus();
+    fireEvent.change(search, { target: { value: "편지" } });
+    const letter = screen.getByRole("button", { name: /바닷가의 편지/u });
+    fireEvent.keyDown(search, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(letter);
+    // 첫 화면의 렌더링이 마저 끝나며 원래 입력칸이 다시 초점을 얻는 경우를 재현한다.
+    search.focus();
+    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+    expect(document.activeElement).toBe(letter);
+    expect(props.onSelect).not.toHaveBeenCalled();
+  });
+
+  it.each(["위로", "포인터", "편집", "조합", "다른 요소", "결과 변경"])(
+    "아래 방향키 직후 새로운 동작이 있으면 기존 결과로 초점을 빼앗지 않는다 · %s", async action => {
+      const { props, rerender } = mount({ openScript: true });
+      const search = screen.getByRole("searchbox");
+      search.focus();
+      fireEvent.keyDown(search, { key: "ArrowDown" });
+      const current = document.activeElement;
+      if (!current || current === search) throw new Error("첫 검색 결과로 이동하지 않았습니다.");
+      if (action === "위로") fireEvent.keyDown(current, { key: "ArrowUp" });
+      else {
+        search.focus();
+        if (action === "포인터") fireEvent.pointerDown(search);
+        if (action === "편집") fireEvent.change(search, { target: { value: "작품" } });
+        if (action === "조합") fireEvent.compositionStart(search);
+        if (action === "다른 요소") screen.getByRole("combobox").focus();
+        if (action === "결과 변경") rerender(<MemoryRouter><StudioWorkspaceProjectPicker {...props} projects={[work("c")]} /></MemoryRouter>);
+      }
+      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+      expect(document.activeElement).toBe(action === "다른 요소" ? screen.getByRole("combobox") : search);
+      expect(props.onSelect).not.toHaveBeenCalled();
+    },
+  );
+
   it("moves focus by arrows without selecting on composition or submission", () => {
     const { props } = mount(); const search = screen.getByRole("searchbox"); search.focus();
     fireEvent.keyDown(search, { key: "ArrowDown", isComposing: true }); expect(document.activeElement).toBe(search);
