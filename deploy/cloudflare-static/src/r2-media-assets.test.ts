@@ -15,6 +15,7 @@ import {
   cloudflareR2MediaDescriptor,
   supportsCloudflareStaticSidecar,
 } from "./large-static-assets";
+import { getR2InFlightBytesForTests, resetR2EdgeCacheStateForTests } from "./r2-edge-cache";
 
 import {
   createCloudflareStaticGateway,
@@ -404,5 +405,86 @@ describe("R2 모델 캐시의 배포 신원", () => {
       expect(response.status).toBe(200);
       expect(await response.text()).toBe("coalesced-brand-bytes");
     }
+  });
+
+  it("동시 identity R2 미스 합계가 24 MiB를 넘으면 스트리밍 전환하고 예외 뒤에도 예약 바이트가 0으로 복구된다", async () => {
+    resetR2EdgeCacheStateForTests();
+    const FOUR_MIB = 4 * 1024 * 1024;
+    const payload = new Uint8Array(FOUR_MIB);
+    const cache = createMemoryEdgeCache();
+    const gates: Array<() => void> = [];
+    let bodyReadStarted = 0;
+    let notifySixReading!: () => void;
+    const sixReading = new Promise<void>((resolve) => { notifySixReading = resolve; });
+    const getCounts = new Map<string, number>();
+
+    const makeGatedObject = (etag: string, shouldThrow: boolean): R2ObjectBodyBinding => {
+      let releaseBody!: () => void;
+      const bodyGate = new Promise<void>((resolve) => { releaseBody = resolve; });
+      gates.push(releaseBody);
+      const body = new ReadableStream<Uint8Array>({
+        async start(controller) {
+          bodyReadStarted += 1;
+          if (bodyReadStarted === 6) notifySixReading();
+          await bodyGate;
+          if (shouldThrow) {
+            controller.error(new Error("r2-identity-stream-boom"));
+            return;
+          }
+          controller.enqueue(payload);
+          controller.close();
+        },
+      });
+      return { size: FOUR_MIB, httpEtag: etag, body, writeHttpMetadata() {} };
+    };
+
+    const get = vi.fn(async (key: string) => {
+      const next = (getCounts.get(key) ?? 0) + 1;
+      getCounts.set(key, next);
+      if (key === "brand/wm-boom.webp") return makeGatedObject('"boom"', true);
+      if (key === "brand/wm-recover.webp") return r2Object("recovered-brand");
+      return makeGatedObject(`"${key}"`, false);
+    });
+    const env: CloudflareStaticEnv = {
+      ASSETS: { fetch: vi.fn(async () => new Response("fallback", { status: 404 })) },
+      LARGE_ASSETS: { get, head: vi.fn(async () => null) },
+      CORE_API_ORIGIN: "https://core.example.test",
+      RELEASE_SHA: "c".repeat(40),
+    };
+    const gateway = createCloudflareStaticGateway({ fetch: vi.fn<typeof fetch>(), cache });
+    const req = (name: string) => gateway(new Request(`https://www.toonstudio.cloud/brand/${name}`), env);
+
+    const leaders = [0, 1, 2, 3, 4, 5].map((i) => req(`wm-${i}.webp`));
+    await sixReading;
+    // ReadableStream start()는 LARGE_ASSETS.get 반환 전 동기 실행되므로 6번째 예약까지 한 턴 양보한다.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(getR2InFlightBytesForTests()).toBe(6 * FOUR_MIB);
+
+    const seventhA = req("wm-6.webp");
+    const seventhB = req("wm-6.webp");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(getCounts.get("brand/wm-6.webp")).toBe(2);
+
+    while (gates.length > 0) gates.shift()!();
+    const responses = await Promise.all([...leaders, seventhA, seventhB]);
+    for (const response of responses) {
+      expect(response.status).toBe(200);
+      expect((await response.arrayBuffer()).byteLength).toBe(FOUR_MIB);
+    }
+    expect(getR2InFlightBytesForTests()).toBe(0);
+
+    // 예외 경로에서도 r2InFlightBytes가 0으로 복구되고 다음 요청이 정상 코얼레싱된다.
+    const failing = req("wm-boom.webp");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    while (gates.length > 0) gates.shift()!();
+    const failedResponse = await failing;
+    expect(failedResponse.status).toBe(404);
+    expect(getR2InFlightBytesForTests()).toBe(0);
+
+    const [recA, recB] = await Promise.all([req("wm-recover.webp"), req("wm-recover.webp")]);
+    expect(await recA.text()).toBe("recovered-brand");
+    expect(await recB.text()).toBe("recovered-brand");
+    expect(getCounts.get("brand/wm-recover.webp")).toBe(1);
+    expect(getR2InFlightBytesForTests()).toBe(0);
   });
 });
