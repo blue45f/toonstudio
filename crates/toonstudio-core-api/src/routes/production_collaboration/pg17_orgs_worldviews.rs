@@ -55,6 +55,17 @@ pub(super) fn handle(
         };
     }
 
+    if segs.len() == 3 && segs[0].eq_ignore_ascii_case("works")
+        && segs[2].eq_ignore_ascii_case("worldviews")
+        && matches!(req.method, HttpMethod::Get | HttpMethod::Head)
+    {
+        let pool = require_pg_pool(state)?;
+        let actor = require_actor_id(ctx, "로그인이 필요합니다.")?;
+        let work = require_id_pg(segs[1], "workId")?;
+        let payload = pg_worldviews::list_worldviews_by_work(pool, &actor, &work).map_err(map_pg_rw_err)?;
+        return Ok(Some(private_no_store_json(200, &payload)));
+    }
+
     if !segs[0].eq_ignore_ascii_case("organizations") {
         return Ok(None);
     }
