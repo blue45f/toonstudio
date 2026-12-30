@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -22,6 +22,17 @@ export function verifySecurityAdvisoryExceptions({ root = REPOSITORY_ROOT } = {}
     throw new Error(
       `Security advisory exceptions are not permitted: ${ignored.map(([key]) => key).join(", ")}.`,
     );
+  }
+  for (const relativePath of ["scripts/osv-scanner.toml", "services/creator-inference/osv-scanner.toml"]) {
+    const path = join(root, relativePath);
+    if (!existsSync(path)) continue;
+    const activeLines = readFileSync(path, "utf8").split(/\r?\n/u)
+      .map((line) => line.trim()).filter((line) => !line.startsWith("#"));
+    // Standard table, array-of-tables, quoted-key and inline-array forms.
+    // Other scanner settings and comments remain permitted.
+    if (activeLines.some((line) => /^(?:\[\[?\s*)?["']?IgnoredVulns["']?\s*(?:\]|=|\.)/u.test(line))) {
+      throw new Error(`Security advisory exceptions are not permitted: ${relativePath}.`);
+    }
   }
   return Object.freeze({ ignoredGhsas: Object.freeze([]) });
 }
