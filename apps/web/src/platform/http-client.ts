@@ -158,8 +158,13 @@ function normalizeRetry(retry: number | HttpRetryOptions | undefined): Required<
 }
 
 function combineSignals(signals: readonly (AbortSignal | null | undefined)[]): { signal: AbortSignal; cleanup: () => void } {
+  const active = signals.filter((signal): signal is AbortSignal => signal != null);
+  // Native dependent signals retain cancellation while the fetch owns the signal, without
+  // leaving strong listeners on a caller signal shared by multiple requests.
+  if (typeof AbortSignal.any === "function") {
+    return { signal: AbortSignal.any(active), cleanup: () => {} };
+  }
   const controller = new AbortController();
-  const active = signals.filter((s): s is AbortSignal => Boolean(s));
   const listeners: { target: AbortSignal; handler: () => void }[] = [];
   const cleanup = () => {
     for (const { target, handler } of listeners) target.removeEventListener("abort", handler);
@@ -225,6 +230,7 @@ interface AttemptHandle {
   options: NormalizedHttpOptions;
   signal: AbortSignal;
   release: () => void;
+  releaseHeaders: () => void;
 }
 
 async function executeRequest(
@@ -243,6 +249,7 @@ async function executeRequest(
     },
   };
   const method = (options.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
+  const callerSignal = options.signal === undefined && input instanceof Request ? input.signal : options.signal;
   const retry = normalizeRetry(options.retry);
   const fetchImpl = options.fetch ?? globalThis.fetch;
   const url = resolveUrl(input, options.baseUrl, options.searchParams);
@@ -266,7 +273,7 @@ async function executeRequest(
       options.totalTimeout as number,
     );
   }
-  const outer = combineSignals([options.signal, totalAc?.signal]);
+  const outer = combineSignals([callerSignal, totalAc?.signal]);
   const releaseOuter = () => { clearTotal(); outer.cleanup(); };
 
   try {
@@ -316,7 +323,17 @@ async function executeRequest(
           if (next instanceof Response) response = next;
         }
         if (response.ok || options.throwHttpErrors === false) {
-          return { response, request, options, signal: combined.signal, release: () => { releaseAttempt(); releaseOuter(); } };
+          return {
+            response, request, options, signal: combined.signal,
+            release: () => { releaseAttempt(); releaseOuter(); },
+            releaseHeaders: () => {
+              clearAttempt(); clearTotal();
+              // Raw consumers own the returned stream. Only the header timers stop;
+              // the caller's abort still reaches a long download. Native any() needs
+              // no explicit listener teardown; older runtimes clean on caller abort.
+              if (!callerSignal || !response.body) { combined.cleanup(); outer.cleanup(); }
+            },
+          };
         }
         let errorData: unknown;
         try {
@@ -349,7 +366,7 @@ async function executeRequest(
       } catch (error) {
         releaseAttempt();
         const isTimeout = error instanceof TimeoutError || (error instanceof Error && error.name === "TimeoutError");
-        const isCancelledByCaller = Boolean(options.signal?.aborted) || (isAbortLike(error) && !isTimeout);
+        const isCancelledByCaller = Boolean(callerSignal?.aborted) || (isAbortLike(error) && !isTimeout);
         const isTotalExpired = Boolean(totalAc?.signal.aborted);
         const retryableError = (error instanceof TypeError) || (isTimeout && retry.retryOnTimeout && !isTotalExpired);
         if (isCancelledByCaller || isTotalExpired || !isReplayableBody || !retryableError || attempt > retry.limit || !retry.methods.includes(method.toLowerCase())) {
@@ -374,12 +391,12 @@ async function executeRequest(
 function createResponsePromise(handlePromise: Promise<AttemptHandle>): HttpResponsePromise {
   let bodyClaimed = false;
   const rawPromise = handlePromise.then((handle) => {
-    queueMicrotask(() => { if (!bodyClaimed) handle.release(); });
+    queueMicrotask(() => { if (!bodyClaimed) handle.releaseHeaders(); });
     return handle.response as HttpResponse;
   });
   const readBody = <T>(reader: (handle: AttemptHandle) => Promise<T>): Promise<T> => {
     bodyClaimed = true;
-    // Prevent unhandled rejection on rawPromise when callers consume body helpers; raw callers still release on the microtask above.
+    // Prevent unhandled rejection on rawPromise when callers consume body helpers; raw callers release only their header timers on the microtask above.
     rawPromise.catch(() => {});
     return handlePromise.then(async (handle) => {
       try {

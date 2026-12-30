@@ -131,4 +131,28 @@ describe("http-client retry safety", () => {
     expect(received instanceof Request && received.signal.aborted).toBe(true);
     expect(clearTimeoutSpy).toHaveBeenCalled();
   });
+
+  it("raw Response 헤더를 받고 나서도 호출자의 다운로드 취소가 전달된다", async () => {
+    const controller = new AbortController();
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response("download"));
+    const client = createHttpClient({ fetch: fetchMock, timeout: 1_000, totalTimeout: 1_000 });
+    const response = await client.get("https://example.test/download", { signal: controller.signal });
+    await Promise.resolve();
+    controller.abort();
+    const request = fetchMock.mock.calls[0]?.[0];
+    expect(request instanceof Request && request.signal.aborted).toBe(true);
+    await response.body?.cancel();
+  });
+
+  it("명시적 signal을 덮어쓰지 않은 Request의 취소도 헤더 이후 유지한다", async () => {
+    const controller = new AbortController();
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response("download"));
+    const client = createHttpClient({ fetch: fetchMock });
+    const response = await client(new Request("https://example.test/download", { signal: controller.signal }));
+    await Promise.resolve();
+    controller.abort();
+    const sent = fetchMock.mock.calls[0]?.[0];
+    expect(sent instanceof Request && sent.signal.aborted).toBe(true);
+    await response.body?.cancel();
+  });
 });
