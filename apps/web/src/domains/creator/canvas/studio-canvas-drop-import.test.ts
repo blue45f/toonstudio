@@ -43,7 +43,7 @@ afterEach(() => {
 
 describe("classifyStudioCanvasDropFile", () => {
   it("지원 포맷을 image · psd · 3d-scene · 3d-character-vrm · 3d-motion-vrma · unsupported 로 정확히 분류한다", () => {
-    for (const name of ["cut.png", "cut.JPG", "cut.jpeg", "cut.webp", "icon.SVG"]) {
+    for (const name of ["cut.png", "cut.JPG", "cut.jpeg", "cut.webp", "icon.SVG", "motion.APNG", "night.avif"]) {
       expect(classifyStudioCanvasDropFile(file(name, { size: 1024 }))).toMatchObject({
         category: "image",
         valid: true,

@@ -28,6 +28,7 @@ import {
   loadImageFileForCanvas,
   STUDIO_CANVAS_IMAGE_ACCEPT,
 } from "./canvas/studio-canvas-image-io";
+import { canvasImageFrameFields } from "./studio-image-placement";
 import { studioPageCanvasWidth } from "./canvas/studio-page-canvas-size";
 import { elBounds } from "./workspace/element-geometry";
 import {
@@ -74,12 +75,7 @@ const SPACING_OPTIONS: readonly StudioInsertBatchSpacing[] = [
 const PREVIEW_WIDTH = 240;
 const PREVIEW_HEIGHT = 160;
 
-interface PreparedImage {
-  readonly src: string;
-  readonly width: number;
-  readonly height: number;
-  readonly isAnimatedGif: boolean;
-}
+type PreparedImage = Awaited<ReturnType<typeof loadImageFileForCanvas>>;
 
 type BatchItem =
   | {
@@ -590,8 +586,9 @@ export function StudioInsertBatchPreflight({
               item.prepared.width,
               item.prepared.height,
               undefined,
-              undefined,
+              item.prepared.isAnimatedGif || undefined,
               {
+                ...canvasImageFrameFields(item.prepared),
                 x: placement.x,
                 y: placement.y,
                 width: placement.width,

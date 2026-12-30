@@ -100,7 +100,7 @@ export const STUDIO_CANVAS_DROP_MAX_MULTI_FILES = 12;
 export const STUDIO_CANVAS_DROP_MAX_IMAGE_BATCH_BYTES = 48 * 1024 * 1024;
 
 const IMAGE_EXTENSIONS: ReadonlySet<string> = new Set([
-  "png", "jpg", "jpeg", "webp", "svg", "gif", "bmp", "dib", "tga", "icb", "vda", "vst", "ppm", "pam", "qoi", "tif", "tiff",
+  "png", "apng", "jpg", "jpeg", "webp", "avif", "svg", "gif", "bmp", "dib", "tga", "icb", "vda", "vst", "ppm", "pam", "qoi", "tif", "tiff",
 ]);
 const BRUSH_PACK_EXTENSIONS: ReadonlySet<string> = new Set(["abr", "myb", "kpp", "sut", "sutg", "bundle"]);
 const PROJECT_BACKUP_EXTENSIONS: ReadonlySet<string> = new Set(["toonstudio", "json", "zip"]);

@@ -1,3 +1,13 @@
+import type { ImageEl } from "./studio-element-model";
+
+type DecodedFrames = Pick<ImageEl, "frames" | "frameFps" | "frameLoop">;
+
+/** 파일 선택·드롭·붙여넣기·일괄 배치 모두 디코더가 돌려준 첫 그림에서 편집을 시작한다. */
+export function canvasImageFrameFields({ frames, frameFps, frameLoop }: DecodedFrames): DecodedFrames & Pick<ImageEl, "activeFrameId"> {
+  if (!frames || frames.length < 2) return {};
+  return { frames, frameFps, frameLoop, activeFrameId: frames[0]!.id };
+}
+
 export interface CanvasImageElement {
   id: string;
   type: "image";

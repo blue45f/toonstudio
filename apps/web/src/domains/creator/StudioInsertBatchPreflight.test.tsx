@@ -77,6 +77,28 @@ beforeEach(() => {
 });
 
 describe("StudioInsertBatchPreflight", () => {
+  it("여러 장을 배치해도 셀 애니메이션의 시간과 GIF의 원본 재생 방식을 유지한다", async () => {
+    const frames = [
+      { id: "dawn", src: "first", durationMs: 90 },
+      { id: "noon", src: "last", durationMs: 240 },
+    ];
+    mocks.loadImageFileForCanvas.mockResolvedValueOnce({
+      src: "first", width: 300, height: 200, isAnimatedGif: false, frames, frameFps: 6, frameLoop: false,
+    });
+    const { toolBelt, addRenderedImage } = createToolBelt();
+    const view = render(<StudioInsertBatchPreflight toolBelt={toolBelt} />);
+    fireEvent.click(screen.getByRole("button", { name: /여러 이미지 한 번에 배치/u }));
+    await stageFiles(view.container, [
+      new File(["sky"], "sky.png", { type: "image/png" }),
+      new File(["night"], "night.gif", { type: "image/gif" }),
+    ]);
+    fireEvent.click(await screen.findByRole("button", { name: "준비된 이미지 2개 삽입" }));
+    await waitFor(() => expect(addRenderedImage).toHaveBeenCalledTimes(2));
+    expect(addRenderedImage.mock.calls[0]?.[5]).toMatchObject({ frames, activeFrameId: "dawn", frameFps: 6, frameLoop: false });
+    expect(addRenderedImage.mock.calls[1]?.[4]).toBe(true);
+    expect(addRenderedImage.mock.calls[1]?.[5]).not.toHaveProperty("frames");
+  });
+
   it("stages multiple files without mutating the canvas, then inserts deterministic placements", async () => {
     const { toolBelt, addRenderedImage } = createToolBelt();
     const view = render(<StudioInsertBatchPreflight toolBelt={toolBelt} />);
