@@ -57,6 +57,32 @@ export function readSelectionEdgeFrame(paths: readonly SelectionSubpath[], start
   };
 }
 
+/** 이미지에서 분리된 띠는 안쪽과 바깥쪽 모두 같은 거리로 오프셋한다. */
+export function resizeSelectionEdgeFrame(frame: EdgeFrame, delta: number): SelectionPolygonSubpath[] {
+  if (frame.imageAligned) {
+    const inset = Math.min(0.45, frame.inset + delta / frame.scale);
+    return inset > 1e-6 ? selectionEdgeStrips(inset, frame.map) : [];
+  }
+  const outerScale = frame.scale + 2 * delta;
+  const thickness = frame.inset * frame.scale + 2 * delta;
+  if (outerScale <= 1e-6 || thickness <= 1e-6) return [];
+  const factor = outerScale / frame.scale;
+  return selectionEdgeStrips(Math.min(0.45, thickness / outerScale), (point) => frame.map({
+    x: 0.5 + (point.x - 0.5) * factor,
+    y: 0.5 + (point.y - 0.5) * factor,
+  }));
+}
+
+/** 가장 최근 사용자가 그린 경로를 찾고 내부 프레임은 한 덩어리로 건너뛴다. */
+export function lastDrawnSelectionPathIndex(paths: readonly SelectionSubpath[]): number {
+  let last = -1;
+  for (let i = 0; i < paths.length; i++) {
+    if (readSelectionEdgeFrame(paths, i)) i += 3;
+    else last = i;
+  }
+  return last;
+}
+
 /** 일반 폴리곤의 방사형 확장·축소. 축소 중 중심을 넘는 경로는 폐기한다. */
 export function resizeSelectionPolygon(
   points: readonly SelPoint[], delta: number, sanitize: (point: SelPoint) => SelPoint

@@ -555,6 +555,32 @@ describe("selectAllPixels / expandContractSelection", () => {
     expect(pointInSelection(expandContractSelection(rotated, 0.1), rotatedPoint)).toBe(true);
   });
 
+  it("이미지 안으로 옮긴 양의 경계 띠를 확대하면 바깥쪽도 선택된다", () => {
+    const hole = toggleSelectionInvert(addSelectionSubpath(null, "add",
+      rectSelectionPolygon({ x: 0.35, y: 0.35 }, { x: 0.65, y: 0.65 }))!);
+    const contracted = expandContractSelection(hole, -0.1);
+    if (!contracted) throw new Error("경계 축소 실패");
+    const scaled = scaleSelection(toggleSelectionInvert(contracted), 0.5);
+    const point = { x: 0.248, y: 0.5 };
+    expect(pointInSelection(scaled, point)).toBe(false);
+    expect(pointInSelection(expandContractSelection(scaled, 0.05), point)).toBe(true);
+  });
+
+  it("마지막 작성 영역 제거는 생성된 네 경계 띠 대신 원래 작성 경로를 제거한다", () => {
+    const hole = toggleSelectionInvert(addSelectionSubpath(null, "add",
+      rectSelectionPolygon({ x: 0.35, y: 0.35 }, { x: 0.65, y: 0.65 }))!);
+    const contracted = expandContractSelection(hole, -0.1);
+    if (!contracted) throw new Error("경계 축소 실패");
+    const removed = removeLastSubpath(contracted);
+    expect(removed?.subpaths).toHaveLength(4);
+    expect(pointInSelection(removed, { x: 0.5, y: 0.5 })).toBe(true);
+    for (const point of [{ x: 0.05, y: 0.5 }, { x: 0.95, y: 0.5 }, { x: 0.5, y: 0.05 }, { x: 0.5, y: 0.95 }])
+      expect(pointInSelection(removed, point)).toBe(false);
+    if (!removed) throw new Error("경계 제거 실패");
+    expect(removeLastSubpath(removed)).toBe(removed);
+    expect(pointInSelection(expandContractSelection(removed, 0.1), { x: 0.5, y: 0.95 })).toBe(true);
+  });
+
   it("경계 축소 뒤 덮어쓴 경로도 다음 축소에서 이미지 가장자리를 제외한다", () => {
     const hole = toggleSelectionInvert(addSelectionSubpath(null, "add",
       rectSelectionPolygon({ x: 0.35, y: 0.35 }, { x: 0.65, y: 0.65 }))!);

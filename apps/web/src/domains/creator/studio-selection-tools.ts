@@ -26,7 +26,7 @@
  * 모두 결정적(랜덤·Date 없음) — 마칭앤츠도 경과시간을 인자로 받는다.
  */
 
-import { readSelectionEdgeFrame, resizeSelectionPolygon, selectionEdgeStrips } from "./studio-selection-resize";
+import { lastDrawnSelectionPathIndex, readSelectionEdgeFrame, resizeSelectionEdgeFrame, resizeSelectionPolygon, selectionEdgeStrips } from "./studio-selection-resize";
 
 // ---------------------------------------------------------------------------
 // 타입·상수
@@ -567,9 +567,7 @@ export function expandContractSelection(
     if (!sp) continue;
     const frame = readSelectionEdgeFrame(sel.subpaths, i);
     if (frame) {
-      // 띠 자체의 중심을 이동하지 않고 이미지 안쪽 경계만 정확히 이동한다.
-      const inset = Math.min(0.45, frame.inset + (sel.invert ? -amount : amount) / frame.scale);
-      if (inset > 1e-6) nextSubs.push(...selectionEdgeStrips(inset, frame.map));
+      nextSubs.push(...resizeSelectionEdgeFrame(frame, sel.invert ? -amount : amount));
       i += 3;
       trailingEdges = frame.imageAligned && i === sel.subpaths.length - 1;
       continue;
@@ -949,8 +947,9 @@ export function addBrushSubpath(
 
 /** 마지막 서브패스 한 단계 되돌리기 — 남는 게 없고 반전도 없으면 null(선택 해제). */
 export function removeLastSubpath(sel: PixelSelection): PixelSelection | null {
-  if (sel.subpaths.length === 0) return sel.invert ? sel : null;
-  const subpaths = sel.subpaths.slice(0, -1);
+  const index = lastDrawnSelectionPathIndex(sel.subpaths);
+  if (index < 0) return sel.invert || sel.subpaths.length > 0 ? sel : null;
+  const subpaths = sel.subpaths.filter((_, i) => i !== index);
   if (subpaths.length === 0 && !sel.invert) return null;
   return { ...sel, subpaths };
 }
