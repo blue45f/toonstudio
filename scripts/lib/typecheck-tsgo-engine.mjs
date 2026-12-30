@@ -110,6 +110,22 @@ export function resolveTsgoLockDir(env = process.env) {
   return configured ? resolve(configured) : DEFAULT_TSGO_LOCK_DIR;
 }
 
+// Go accepts nonnegative integer byte counts and binary units, not decimal GB.
+function goMemoryBytes(value) {
+  const match = /^([0-9]+)(B|KiB|MiB|GiB|TiB)?$/u.exec(value);
+  if (!match) return null;
+  const multipliers = { B: 1, KiB: 1024, MiB: MIB, GiB: GIB, TiB: 1024 * GIB };
+  const bytes = Number(match[1]) * multipliers[match[2] ?? "B"];
+  return Number.isSafeInteger(bytes) ? bytes : null;
+}
+
+function boundedGoInteger(value, ceiling, min) {
+  if (!/^[0-9]+$/u.test(value)) return String(ceiling);
+  const parsed = Number(value);
+  return Number.isSafeInteger(parsed) && parsed >= min && parsed <= ceiling
+    ? value : String(ceiling);
+}
+
 export function resolveTsgoRuntimeBudget({
   env = process.env,
   isCi = Boolean(env?.CI && env.CI !== "0" && env.CI !== "false"),
@@ -157,10 +173,18 @@ export function resolveTsgoRuntimeBudget({
   const defaultProcs = !serialDesktop && (isCi || (scope !== "changed-only" && !tightFreeMemory))
     ? String(Math.min(4, Math.max(2, cpuCount)))
     : "2";
+  const localMemoryCap = !isCi && totalBytes <= 32 * GIB;
+  const explicitMemBytes = goMemoryBytes(explicitMem);
+  const defaultMem = `${computedMemMb}MiB`;
+  const defaultGc = !serialDesktop && (isCi || scope !== "changed-only") ? "75" : "50";
+  // Inherited Go globals can otherwise undo the local desktop budget. Explicit
+  // project checker parallelism remains opt-in, but never lifts the memory cap.
   return {
-    gomemlimit: explicitMem || `${computedMemMb}MiB`,
-    gogc: explicitGc || (!serialDesktop && (isCi || scope !== "changed-only") ? "75" : "50"),
-    gomaxprocs: explicitProcs || defaultProcs,
+    gomemlimit: localMemoryCap
+      ? (explicitMemBytes !== null && explicitMemBytes <= computedMemMb * MIB ? explicitMem : defaultMem)
+      : explicitMem || defaultMem,
+    gogc: serialDesktop ? boundedGoInteger(explicitGc, Number(defaultGc), 0) : explicitGc || defaultGc,
+    gomaxprocs: serialDesktop ? boundedGoInteger(explicitProcs, Number(defaultProcs), 1) : explicitProcs || defaultProcs,
     checkers,
     singleThreaded,
     availableMb,

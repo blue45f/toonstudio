@@ -882,10 +882,12 @@ apps/web/src/domains/creator/brush/wet-paper/studio-wet-live-loading.test.ts
 apps/web/src/domains/creator/brush/wet-paper/studio-wet-live.test.ts
 apps/web/src/domains/creator/brush/wet-paper/studio-wet-paper-host.test.ts
 apps/web/src/domains/creator/canvas/StudioAutoActionsPanel.test.tsx
+apps/web/src/domains/creator/canvas/StudioCanvasSelectionDecorations.test.tsx
 apps/web/src/domains/creator/canvas/StudioCanvasStatusRail.test.tsx
 apps/web/src/domains/creator/canvas/StudioCanvasStickyBanners.view-workspace.test.tsx
 apps/web/src/domains/creator/canvas/StudioCanvasViewportToolLayers.print-frames.test.tsx
 apps/web/src/domains/creator/canvas/StudioCompanionRecovery.test.tsx
+apps/web/src/domains/creator/canvas/StudioDrawingPracticeGuide.test.tsx
 apps/web/src/domains/creator/canvas/StudioDrawingShortcutNoticeLayer.test.tsx
 apps/web/src/domains/creator/canvas/StudioFrameSoundtrackBar.test.tsx
 apps/web/src/domains/creator/canvas/StudioLayerColorGroup.test.tsx
@@ -947,6 +949,7 @@ apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSlotCa
 apps/web/src/domains/creator/character-platform/sculpt-workspace/StudioCharacterSculptDialog.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-camera-contacts.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-portrait-library.test.tsx
+apps/web/src/domains/creator/character-platform/sculpt-workspace/character-psd-eye-highlight.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-psd-ink-layer-capture.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-psd-ink-layers.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-art-style-bridge.test.ts
@@ -1321,6 +1324,7 @@ apps/web/src/domains/creator/live/studio-rejected-stroke-recovery-persistence.te
 apps/web/src/domains/creator/live/studio-restore-scene-conflict.test.ts
 apps/web/src/domains/creator/live/studio-retained-stroke-undo-durability.test.ts
 apps/web/src/domains/creator/live/studio-scoped-write-wire.test.ts
+apps/web/src/domains/creator/live/studio-ui-preferences-sqlite.test.ts
 apps/web/src/domains/creator/localization-model-sync/__tests__/localization-sync.test.tsx
 apps/web/src/domains/creator/localization-model-sync/__tests__/offline-sync-storage-boundary.test.tsx
 apps/web/src/domains/creator/manual/StudioManualPage.test.tsx
@@ -1507,7 +1511,10 @@ apps/web/src/domains/creator/review/share/own-pinned-feedback.test.ts
 apps/web/src/domains/creator/review/share/pinned-feedback-notes.test.ts
 apps/web/src/domains/creator/review/task-completion
 apps/web/src/domains/creator/runtime-loopback-extensions/desktop-loopback-bridge-transport.test.ts
+apps/web/src/domains/creator/save-first/studio-project-package-import.test.ts
+apps/web/src/domains/creator/save-first/studio-project-package-roundtrip.test.ts
 apps/web/src/domains/creator/scene-3d/StudioMannequinPoserHandPose.test.tsx
+apps/web/src/domains/creator/scene-3d/StudioMannequinPoserPanel.test.tsx
 apps/web/src/domains/creator/scene-3d/StudioMannequinRotationControls.test.tsx
 apps/web/src/domains/creator/scene-3d/StudioPoserPage.test.tsx
 apps/web/src/domains/creator/scene-3d/StudioWebtoonPoseGridLabels.test.tsx
@@ -1656,6 +1663,7 @@ apps/web/src/domains/creator/studio-host-architecture-ratchet.test.ts
 apps/web/src/domains/creator/studio-host-status-i18n.test.ts
 apps/web/src/domains/creator/studio-integration-closure.test.ts
 apps/web/src/domains/creator/studio-mobile-immersive.test.ts
+apps/web/src/domains/creator/studio-page-lazy-ui.test.ts
 apps/web/src/domains/creator/studio-psd-import.test.ts
 apps/web/src/domains/creator/studio-router/StudioHomeEntryRoute.test.tsx
 apps/web/src/domains/creator/studio-router/StudioRouteCollaborationGateway.test.tsx
@@ -1829,7 +1837,9 @@ apps/web/src/domains/creator/wasm64/autonomous-overnight-finishing-qa/autonomous
 apps/web/src/domains/creator/wasm64/capability-thermal-orchestrator/wasm64-capability-runtime-hub.test.ts
 apps/web/src/domains/creator/wasm64/centennial-deterministic-c2pa-archive/centennial-deterministic-c2pa-archive.test.ts
 apps/web/src/domains/creator/wasm64/dependency-auditor/dependency-wasm64-audit.test.tsx
+apps/web/src/domains/creator/wasm64/episode-deadline-cpm-assistant-load-balancer/episode-deadline-cpm-and-assistant-load-balancer.test.ts
 apps/web/src/domains/creator/wasm64/federated-style-delta/federated-studio-style-delta.test.ts
+apps/web/src/domains/creator/wasm64/localization-expansion-budget-typeset-bridge/localization-expansion-budget-and-typeset-bridge.test.ts
 apps/web/src/domains/creator/wasm64/multiverse-branching-canon-compiler/multiverse-branching-canon-compiler.test.ts
 apps/web/src/domains/creator/wasm64/neural-brush-3dgs-provenance/neural-brush-3dgs-provenance.test.ts
 apps/web/src/domains/creator/wasm64/onnx-generative-off.test.ts

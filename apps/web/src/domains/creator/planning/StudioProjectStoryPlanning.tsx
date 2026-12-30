@@ -460,13 +460,15 @@ function EpisodeSynopsisSurface({
         atelierOpenSignal={atelierOpenSignal}
         showVisualHeaderStrip={false}
         storyboardHrefForEpisode={(episodeId) => targets.selected ? studioEpisodeDocumentHref(targets.selected, episodeId, "storyboard") : null}
+        renderEpisodeBoards={pick => <>
+          <div className="mt-4">
+            <StudioSeasonBeatBoard season={planning.season} plans={planning.plans} characters={bibleCharacters} episodeMetrics={episodeMetrics} onSelectEpisode={pick} />
+          </div>
+          <div className="mt-4">
+            <StudioCharacterCoverageMap characters={bibleCharacters} episodes={planning.plans} appearances={appearances} episodeMetrics={episodeMetrics} onOpenEpisode={pick} />
+          </div>
+        </>}
       />
-      <div className="mt-4">
-        <StudioSeasonBeatBoard season={planning.season} plans={planning.plans} characters={bibleCharacters} episodeMetrics={episodeMetrics} onSelectEpisode={onPickEpisode} />
-      </div>
-      <div className="mt-4">
-        <StudioCharacterCoverageMap characters={bibleCharacters} episodes={planning.plans} appearances={appearances} episodeMetrics={episodeMetrics} onOpenEpisode={onPickEpisode} />
-      </div>
       {!plotr.ready ? <section role="status" aria-live="polite" aria-label={t("대본·컷 원고 불러오기", "Load the script and panel document")} className="mt-4 space-y-2 rounded-xl border border-line bg-panel p-3 text-sm text-fg [overflow-wrap:anywhere] [word-break:keep-all]">
         <p>{plotr.error ?? t("현재 프로젝트의 컷 원고를 불러오는 중이에요.", "Loading the current project's panel document.")}</p>
         <p>{t("원고 연동 생성·인계는 읽기 전용이며 기존 원본은 유지돼요.", "Generation and handoff that use this document are read-only. Existing originals are retained.")}</p>

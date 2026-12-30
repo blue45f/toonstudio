@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useLayoutEffect, useRef } from "react";
+import { studioTransformHandles } from "../selection/studio-transform-handles";
 import { Rect } from "react-konva/lib/ReactKonvaCore";
 
 import {
@@ -33,10 +34,6 @@ import type Konva from "konva";
 import type { Box as KonvaTransformerBox } from "konva/lib/shapes/Transformer";
 import type { RefObject } from "react";
 
-const DESKTOP_ANCHOR_VISUAL_SIZE_PX = 13;
-const COARSE_ANCHOR_VISUAL_SIZE_PX = 14;
-const DESKTOP_ANCHOR_HIT_SIZE_PX = 22;
-const COARSE_ANCHOR_HIT_SIZE_PX = 44;
 const GROUP_SELECTION_ACCENT = "#c2410c";
 
 function safeScale(effScale: number): number {
@@ -142,14 +139,6 @@ export function StudioGroupUniformResizeProxy({
   const coarsePointer = mobile || coarse;
   const scale = safeScale(effScale);
   const validBounds = finitePositiveBounds(bounds);
-  const anchorVisualSize =
-    (coarsePointer
-      ? COARSE_ANCHOR_VISUAL_SIZE_PX
-      : DESKTOP_ANCHOR_VISUAL_SIZE_PX) / scale;
-  const anchorHitSize =
-    (coarsePointer
-      ? COARSE_ANCHOR_HIT_SIZE_PX
-      : DESKTOP_ANCHOR_HIT_SIZE_PX) / scale;
 
   useLayoutEffect(() => {
     gestureBindingRef.current = gestureBinding;
@@ -531,7 +520,6 @@ export function StudioGroupUniformResizeProxy({
         naturalRatioMode={freeTransform ? "shift" : "always"}
         flipEnabled={false}
         shouldOverdrawWholeArea={false}
-        rotateAnchorOffset={26 / scale}
         enabledAnchors={
           freeTransform
             ? [
@@ -546,21 +534,11 @@ export function StudioGroupUniformResizeProxy({
               ]
             : ["top-left", "top-right", "bottom-left", "bottom-right"]
         }
-        anchorSize={anchorVisualSize}
-        anchorCornerRadius={anchorVisualSize / 2}
+        {...studioTransformHandles(coarsePointer)}
         anchorStroke={GROUP_SELECTION_ACCENT}
-        anchorStrokeWidth={1.5 / scale}
         anchorFill="#fffaf5"
         borderStroke={GROUP_SELECTION_ACCENT}
-        borderStrokeWidth={1.35 / scale}
-        borderDash={[2 / scale, 3 / scale]}
-        anchorStyleFunc={(anchor: Konva.Rect) => {
-          anchor.hitStrokeWidth(anchorHitSize);
-          anchor.shadowColor("#111827");
-          anchor.shadowBlur(4 / scale);
-          anchor.shadowOpacity(0.32);
-          anchor.shadowOffsetY(1 / scale);
-        }}
+        borderDash={[2, 3]}
         boundBoxFunc={(oldBox: KonvaTransformerBox, newBox: KonvaTransformerBox) =>
           snapResizeTransformBox(oldBox, constrainStudioTransformBox(oldBox, newBox, minimumSize), resizeSnapBoxes, {
             minimumSize,

@@ -13,10 +13,12 @@ import type { StudioMannequinPoserPanelContract } from "../studio-mannequin-pose
 
 export type StudioMannequinApplyBody = (patch: Partial<StudioMannequinBodyParams>, presetId?: StudioAsset3dMannequinPosePresetId | (string & {})) => Promise<boolean>;
 
+export type StudioUserPosePresetApplyResult = "blocked" | "applied" | "applied-persistence-unconfirmed";
+
 export interface Studio3dQuickPoseHandle {
   /** A ready native single mannequin only; no external model or partner substitution. */
   readonly readUserPosePreset?: () => { readonly params: StudioMannequinBodyParams; readonly pose: StudioMannequinPose } | null;
-  readonly applyUserPosePreset?: (params: StudioMannequinBodyParams, pose: StudioMannequinPose) => Promise<boolean>;
+  readonly applyUserPosePreset?: (params: StudioMannequinBodyParams, pose: StudioMannequinPose, applyAppearance: () => void) => Promise<StudioUserPosePresetApplyResult>;
   /** 현재 패널이 캡처한 상태만 복원할 수 있는 일회성 콘티 되돌리기. */
   readonly captureStoryboardUndo?: () => (() => Promise<boolean>) | null;
   /** undefined는 복원 대기, null은 장면에 직접 넣어야 하는 외부 모델이다. */

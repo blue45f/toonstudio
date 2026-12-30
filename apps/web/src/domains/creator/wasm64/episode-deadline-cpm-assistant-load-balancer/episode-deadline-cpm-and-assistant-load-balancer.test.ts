@@ -361,6 +361,21 @@ describe("Wave 134 — 3단계 마감 판정·번아웃 과부하 경보·최종
     expect(crunch.crunchBottleneckDetected).toBe(true);
   });
 
+  it("마감을 넘긴 작업은 마감 전 24시간에 실제 겹치는 공수만 집계한다", () => {
+    const late = computeEpisodeCpmSchedule({
+      episodeId: "ep-crunch-after-deadline",
+      deadlineBudgetHr: 48,
+      teamMembers: [mkMember("a", "채색", ["shading-vfx"], 1, 5)],
+      tasks: [mkTask("long", "shading-vfx", "장시간 작업", 100, [], "a")],
+    });
+    expect(late.ok).toBe(true);
+    expect(late.deadlineStatus).toBe("late-risk-red");
+    expect(late.crunchWindow).toMatchObject({
+      windowStartHr: 24, windowEndHr: 48, workInFinal24hHr: 24,
+      final24hWorkShare: 0.24, crunchBottleneckDetected: false,
+    });
+  });
+
   it("마감 전 최종 24시간 집중도가 40% 이하이면 crunchBottleneckDetected가 false다", () => {
     const safe = computeEpisodeCpmSchedule(makeParallelFivePhaseInput(72));
     expect(safe.crunchWindow.workInFinal24hHr).toBe(6);

@@ -13,7 +13,9 @@ import { createPanelImportRights } from "../panel-detect/panel-import-rights";
 import type { LightingMoodId } from "../scene-3d/multi-actor-stage-types";
 import type { Studio3dQuickPoseHandle, StudioMannequinApplyBody } from "../scene-3d/poser/studio-mannequin-poser-contracts";
 import type { QuickExpressionPresetId } from "../scene-3d/studio-3d-tactile-pose-controls";
-import { STUDIO_MANNEQUIN_BODY_PRESETS, type StudioMannequinBodyPresetId } from "../scene-3d/studio-mannequin-model";
+import { clampStudioMannequinBodyParams, STUDIO_MANNEQUIN_BODY_PRESETS, type StudioMannequinBodyPresetId } from "../scene-3d/studio-mannequin-model";
+import { normalizeStudioMannequinPose, type StudioMannequinPose } from "../scene-3d/studio-mannequin-poses";
+import { applyUserPosePreset as applyNativeUserPosePreset } from "../scene-3d/use-studio-mannequin-page-actions";
 import type { StudioMannequinCameraRequest } from "../scene-3d/studio-mannequin-poser-panel-contract";
 import {
   BG3D_REF_CAMERA_QUERY,
@@ -22,6 +24,7 @@ import {
 import { usePoserExtractedPoseHandoff } from "./use-poser-extracted-pose-handoff";
 import { stageRefPoseOverlay, type UserPosePresetRecord } from "./user-pose-preset-store";
 import * as userPoseStore from "./user-pose-preset-store";
+import { useToastStore } from "@/shared/lib/toast-store";
 
 vi.mock("../bg3d/StudioBg3dViewPanelContent", () => ({
   StudioBg3dViewPanel: () => <div data-testid="mock-bg3d-view-content" />,
@@ -218,7 +221,10 @@ describe("reverse-kit cross-surface handoffs (VARCO seedFile · BG3D refCamera �
     const editedPose = { joints: { leftUpperArm: [0.1, 0.2, 0.3] as const }, pelvisOffset: [0.1, 0, 0] as const };
     const editedParams = { ...STUDIO_MANNEQUIN_BODY_PRESETS.hero.params, heightCm: 178 };
     const readUserPosePreset = vi.fn(() => ({ params: editedParams, pose: editedPose }));
-    const applyUserPosePreset = vi.fn(async () => true);
+    const applyUserPosePreset = vi.fn<NonNullable<Studio3dQuickPoseHandle["applyUserPosePreset"]>>(async (_params, _pose, applyAppearance) => {
+      applyAppearance();
+      return "applied";
+    });
 
     const { result } = renderHook(() => {
       const [cameraLens, setCameraLens] = useState<"manga-18mm-foreshorten" | "standard-35mm-dialogue">("standard-35mm-dialogue");
@@ -339,7 +345,63 @@ describe("reverse-kit cross-surface handoffs (VARCO seedFile · BG3D refCamera �
     expect(save).toHaveBeenCalledWith(expect.objectContaining({ pose: editedPose, bodyParams: editedParams }));
     applyBody.mockClear();
     await act(async () => { await result.current.handoff.handleApplyUserPreset(result.current.handoff.userPresets[0]!); });
-    expect(applyUserPosePreset).toHaveBeenCalledWith(editedParams, editedPose);
+    expect(applyUserPosePreset).toHaveBeenCalledWith(editedParams, editedPose, expect.any(Function));
     expect(applyBody).not.toHaveBeenCalled();
+
+    applyUserPosePreset.mockImplementationOnce(async (_params, _pose, applyAppearance) => {
+      applyAppearance();
+      return "applied-persistence-unconfirmed";
+    });
+    await act(async () => { await result.current.handoff.handleApplyUserPreset({ ...savedPreset, pose: editedPose, cameraFovDeg: 33, expressionId: "sad" }); });
+    expect(result.current.cameraRequest.fovDeg).toBe(33);
+    expect(result.current.activeExpression).toBe("sad");
+    const notices = useToastStore.getState().toasts;
+    expect(notices.some(item => item.message.includes("현재 화면에 적용했지만 저장을 확인하지 못했어요"))).toBe(true);
+    for (const notice of notices) useToastStore.getState().dismiss(notice.id);
   });
+  it("keeps an accepted preset locally on pre-write rejection and does not replay it over a newer edit", async () => {
+    const originalBody = STUDIO_MANNEQUIN_BODY_PRESETS.neutral.params;
+    const restoredBody = { ...STUDIO_MANNEQUIN_BODY_PRESETS.hero.params, heightCm: 178 };
+    const newerBody = { ...originalBody, heightCm: 165 };
+    const originalPose = normalizeStudioMannequinPose({ joints: { leftUpperArm: [0.1, 0, 0.2] }, pelvisOffset: [0, 0, 0] });
+    const restoredPose = normalizeStudioMannequinPose({ joints: { leftUpperArm: [0.2, 0, 0.4] }, pelvisOffset: [0.1, 0, 0] });
+    const newerPose = normalizeStudioMannequinPose({ joints: { leftUpperArm: [0.3, 0, 0.6] }, pelvisOffset: [0.2, 0, 0] });
+    const gripPose = normalizeStudioMannequinPose({ joints: { leftUpperArm: [0.4, 0, 0.8] }, pelvisOffset: [0, 0, 0] });
+    let body = originalBody;
+    let pose = originalPose;
+    let lens = "original";
+    const history: StudioMannequinPose[] = [];
+    const durable = { body, pose };
+    const figure = {
+      morphBaseParamsRef: { current: originalBody },
+      setLastPosePresetId: vi.fn(),
+      presetEdit: {
+        jointLocksRef: { current: {} },
+        commitParams: (params: typeof originalBody) => { body = params; },
+        commitPoseWithHistory: (next: StudioMannequinPose) => { history.push(pose); pose = next; return pose; },
+      },
+    };
+    const applyAppearance = vi.fn(() => { lens = "restored"; history.push(pose); pose = gripPose; });
+    const rejectBeforeWrite = vi.fn(async () => { throw new Error("synthetic pre-write rejection"); });
+    await expect(applyNativeUserPosePreset(figure, restoredBody, restoredPose, applyAppearance, rejectBeforeWrite))
+      .resolves.toBe("applied-persistence-unconfirmed");
+    expect(body).toEqual(clampStudioMannequinBodyParams(restoredBody));
+    expect(pose).toEqual(normalizeStudioMannequinPose(restoredPose));
+    expect(lens).toBe("restored");
+    expect(history).toEqual([originalPose, gripPose]);
+    expect(durable).toEqual({ body: originalBody, pose: originalPose });
+
+    let finish!: (value: boolean) => void;
+    const pending = new Promise<boolean>(resolve => { finish = resolve; });
+    const applying = applyNativeUserPosePreset(figure, restoredBody, restoredPose, applyAppearance, () => pending);
+    expect(applyAppearance).toHaveBeenCalledTimes(2);
+    body = newerBody; pose = newerPose; lens = "newer";
+    history.push(restoredPose);
+    const newerHistory = [...history];
+    finish(false);
+    await expect(applying).resolves.toBe("applied-persistence-unconfirmed");
+    expect({ body, pose, lens, history }).toEqual({ body: newerBody, pose: newerPose, lens: "newer", history: newerHistory });
+    expect(applyAppearance).toHaveBeenCalledTimes(2);
+  });
+
 });

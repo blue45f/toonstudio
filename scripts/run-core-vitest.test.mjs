@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { buildShardVitestCommands, MAX_JSDOM_FILES_PER_BATCH } from "./lib/studio-foundation-runner.mjs";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -92,4 +93,31 @@ test("Vitest command construction uses one process for every resolved target", (
     buildVitestArgs(["apps/a.test.ts", "scripts/b.test.mjs"]),
     ["exec", "vitest", "run", "apps/a.test.ts", "scripts/b.test.mjs"],
   );
+});
+
+test("jsdom batches remain bounded at the 208-file studio-3d OOM scale without losing targets", () => {
+  const ui = Array.from({ length: 208 }, (_, i) => `apps/web/ui-${String(i).padStart(3, "0")}.test.tsx`);
+  const node = "scripts/node.test.mjs";
+  const excluded = "scripts/db.test.mjs";
+  const files = [node, ...ui, excluded];
+  const options = {
+    cwd: "/repo",
+    exists: () => true,
+    stat: () => ({ isDirectory: () => false }),
+    readFile: (path) => path.endsWith(".tsx") ? "// @vitest-" + "environment jsdom\n" : "",
+    excludeTargets: [excluded],
+    jsdomBatchCount: 1, // an explicit request cannot bypass the heap isolation bound
+  };
+  for (const name of ["product", "studio-foundation", "studio-editing", "studio-3d", "studio-character"]) {
+    const commands = buildShardVitestCommands(name, files, options);
+    const batches = commands.filter(command => command.label.includes("[jsdom batch"));
+    assert.equal(batches.length, Math.ceil(ui.length / MAX_JSDOM_FILES_PER_BATCH));
+    const sizes = batches.map(batch => batch.argv.filter(arg => arg.endsWith(".test.tsx")).length);
+    assert.ok(Math.max(...sizes) <= MAX_JSDOM_FILES_PER_BATCH);
+    assert.ok(Math.max(...sizes) - Math.min(...sizes) <= 1);
+    assert.ok(batches.every(batch => batch.argv.includes("--pool=forks") && batch.argv.includes("--maxWorkers=4")));
+    const covered = commands.flatMap(command => command.argv.filter(arg => files.includes(arg))).sort();
+    assert.deepEqual(covered, [node, ...ui].sort());
+    assert.equal(new Set(covered).size, covered.length);
+  }
 });

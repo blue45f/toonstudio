@@ -455,15 +455,26 @@ describe("StudioGroupUniformResizeProxy", () => {
     );
     const coarse = transformerProps();
     const anchor = {
-      hitStrokeWidth: vi.fn(),
+      hitFunc: vi.fn(),
       shadowBlur: vi.fn(),
       shadowColor: vi.fn(),
       shadowOffsetY: vi.fn(),
       shadowOpacity: vi.fn(),
     };
     coarse.anchorStyleFunc(anchor);
-    expect(coarse.anchorSize).toBe(7);
-    expect(anchor.hitStrokeWidth).toHaveBeenCalledWith(22);
+    expect(coarse.anchorSize).toBe(14);
+    const hit = anchor.hitFunc.mock.calls[0]?.[0];
+    const ctx = { beginPath: vi.fn(), rect: vi.fn(), closePath: vi.fn(), fillShape: vi.fn() };
+    for (const [name, x, y] of [
+      ["top-left", -25, -25], ["top-center", -15, -25], ["top-right", -5, -25],
+      ["middle-left", -25, -15], ["rotater", -15, -15], ["middle-right", -5, -15],
+      ["bottom-left", -25, -5], ["bottom-center", -15, -5], ["bottom-right", -5, -5],
+    ] as const) {
+      const handle = { name: () => `${name} _anchor`, width: () => 14, height: () => 14 };
+      hit(ctx, handle);
+      expect(ctx.rect).toHaveBeenLastCalledWith(x, y, 44, 44);
+      expect(ctx.fillShape).toHaveBeenLastCalledWith(handle);
+    }
 
     const oldBox = { x: 0, y: 0, width: 100, height: 50, rotation: 0 };
     const tooSmall = { x: 0, y: 0, width: 0.25, height: 50, rotation: 0 };

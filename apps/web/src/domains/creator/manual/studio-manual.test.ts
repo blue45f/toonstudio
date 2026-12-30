@@ -179,6 +179,8 @@ describe("Studio user manual content", () => {
     expect(step("episode-flow", "next-episode", 3)).toContain("이 회차 컷 나누기");
     expect(step("episode-flow", "next-episode", 3)).toContain("기존 계획 뒤에 추가");
     expect(step("episode-flow", "next-episode", 3)).toContain("이 회차만 다시 나누기");
+    expect(step("episode-flow", "next-episode", 3)).toContain("목표 컷 수 저장");
+    expect(step("episode-flow", "next-episode", 3)).toContain("자동 계산으로 저장");
     expect(step("episode-flow", "next-episode", 5)).toContain("회차 순서대로 추가");
     expect(step("episode-flow", "next-episode", 6)).toContain("컷 연결 취소");
     expect(step("episode-flow", "next-episode", 7)).toContain("대본만 삭제");

@@ -88,7 +88,12 @@ describe("영어 화면의 휴대폰 아래 막대", () => {
       fireEvent.click(more);
       expect(more.getAttribute("aria-expanded")).toBe("true");
     }
-    expect(toolbar.getByRole("button", { name: button })).toBeTruthy();
+    const action = toolbar.getByRole("button", { name: button });
+    if (button === "Edit dialogue" || button === "Edit text") {
+      expect(action.textContent).toBe("Edit");
+      expect(action.querySelector("[data-icon-art]")?.getAttribute("data-icon-art")).toBe(button === "Edit dialogue" ? "bubble" : "text");
+    }
+    expect(toolbar.getByRole("button", { name: "Done selecting" }).textContent).toBe("Done");
     expect(hangulOnScreen(container)).toEqual([]);
   });
 

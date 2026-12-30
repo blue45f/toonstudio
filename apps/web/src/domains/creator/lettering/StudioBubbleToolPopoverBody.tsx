@@ -22,7 +22,7 @@ import { StudioBubbleStyleSection } from "./StudioBubbleStyleSection";
 import { StudioBubbleScenePlacementDisclosure } from "./StudioBubbleScenePlacementDisclosure";
 import { StudioBubbleVariantGlyph } from "./StudioBubbleVariantGlyph";
 import { StudioParametricEmotionBubblePanel } from "./StudioParametricEmotionBubblePanel";
-import { lazyRetry } from "@/shared/lib/lazy-retry";
+import { StudioBubblePresetEditorPanel, StudioSmartBubbleCharacterPanel } from "../studio-page-lazy-ui";
 import {
   BUBBLE_LIBRARY_PREFERENCES_STORAGE_KEY,
   EMPTY_BUBBLE_LIBRARY_PREFERENCES,
@@ -49,15 +49,6 @@ import { cn } from "@/shared/lib/utils";
 
 import "./studio-bubble-tool-i18n";
 import "./studio-bubble-tasks.css";
-
-const StudioBubblePresetEditorPanel = lazyRetry(
-  () => import("./StudioBubblePresetEditorPanel").then(module => ({ default: module.StudioBubblePresetEditorPanel })),
-  "StudioBubblePresetEditorPanel",
-);
-const StudioSmartBubbleCharacterPanel = lazyRetry(
-  () => import("./StudioSmartBubbleCharacterPanel").then(module => ({ default: module.StudioSmartBubbleCharacterPanel })),
-  "StudioSmartBubbleCharacterPanel",
-);
 
 export interface StudioBubbleToolPopoverBodyProps {
   readonly toolBelt: StudioToolBeltContentProps;

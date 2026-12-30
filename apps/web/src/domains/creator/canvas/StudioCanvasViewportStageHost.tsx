@@ -417,6 +417,7 @@ export const StudioCanvasViewportStageHost = memo(function StudioCanvasViewportS
         document={document}
         sourceDataUrl={sourceDataUrl}
         effectiveScale={effScale}
+        coarsePointer={isMobile || hasCoarsePointer}
         interactionBlocked={drawingPracticeInteractionBlocked}
         onCommitView={viewport.stableHandlers.commitDrawingPracticeView}
       />
