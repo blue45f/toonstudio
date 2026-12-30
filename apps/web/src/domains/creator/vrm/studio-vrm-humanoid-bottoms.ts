@@ -8,6 +8,7 @@
 import {
   STUDIO_VRM_TORSO_SEGMENTS,
   studioVrmBodyUnit,
+  studioVrmLegStops,
   studioVrmTorsoAnchors,
   studioVrmTorsoSkin,
   type StudioVrmTorsoProfile,
@@ -30,8 +31,8 @@ export function studioVrmBottomsShellProfiles(rig: StudioVrmRig): readonly Studi
   ];
 }
 
-export function buildStudioVrmBottomsShell(rig: StudioVrmRig): SurfaceBuilder {
-  const builder = new SurfaceBuilder();
+export function buildStudioVrmBottomsShell(rig: StudioVrmRig, closed = false): SurfaceBuilder {
+  const builder = new SurfaceBuilder(closed);
   const { h } = studioVrmTorsoAnchors(rig);
   const unit = studioVrmBodyUnit(rig);
   const thickness = STUDIO_VRM_BOTTOMS_THICKNESS * unit;
@@ -40,5 +41,30 @@ export function buildStudioVrmBottomsShell(rig: StudioVrmRig): SurfaceBuilder {
     const base = verticalRing([0, y, 0], rx * unit + thickness, rz * unit + thickness, studioVrmTorsoSkin(rig, y, h), index / (profiles.length - 1), exponent);
     return base;
   }), { segments: STUDIO_VRM_TORSO_SEGMENTS });
+  return builder;
+}
+
+/** The default action outfit bends at the same knees as the body. Keep the skirt rig independent. */
+export function buildWebtoonTrousers(rig: StudioVrmRig): SurfaceBuilder {
+  const builder = new SurfaceBuilder(true);
+  const { hipsY, h } = studioVrmTorsoAnchors(rig);
+  const unit = studioVrmBodyUnit(rig);
+  const rise = studioVrmBottomsShellProfiles(rig).slice(0, 3);
+  const waist = rise.map(([y, rx, rz, exponent], index) =>
+    verticalRing([0, y, 0], (rx + 0.007) * unit, (rz + 0.007) * unit,
+      studioVrmTorsoSkin(rig, y, h), index / 3, exponent));
+  waist.push(verticalRing([0, hipsY - 0.084 * h, 0], 0.096 * unit, 0.078 * unit,
+    studioVrmTorsoSkin(rig, hipsY - 0.084 * h, h), 1, 2.1));
+  addLoft(builder, waist, { segments: STUDIO_VRM_TORSO_SEGMENTS, uvRect: [0, 0.7, 1, 1] });
+  for (const side of [1, -1] as const) {
+    const x = rig.worldRest[side > 0 ? "leftUpperLeg" : "rightUpperLeg"][0];
+    const stops = studioVrmLegStops(rig, side);
+    const leg = stops.map(([y, rx, rz, skin], index) => {
+      const progress = index / (stops.length - 1);
+      const ease = 0.005 + 0.005 * progress;
+      return verticalRing([x, y, 0], (rx + ease) * unit, (rz + ease) * unit, skin, progress, 2.25);
+    });
+    addLoft(builder, leg, { segments: 16, uvRect: side > 0 ? [0, 0, 0.49, 0.68] : [0.51, 0, 1, 0.68] });
+  }
   return builder;
 }

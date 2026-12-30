@@ -59,6 +59,8 @@ function normalizeSkin(binding: MeshSkinBinding): {
  * 매끄럽게 이어지도록.
  */
 export class SurfaceBuilder {
+  constructor(readonly closed = false) {}
+
   private readonly positions: number[] = [];
   private readonly uvs: number[] = [];
   private readonly joints: number[] = [];
@@ -331,7 +333,7 @@ export function addLoft(
     // 마지막 열은 첫 열과 같은 좌표를 갖는 이음매 정점이다. UV 가 0→1 로 닫히도록 복제하고,
     // 노멀은 위치 용접이 알아서 이어 준다.
     for (let column = 0; column <= segments; column += 1) {
-      const angle = (column / segments) * Math.PI * 2;
+      const angle = builder.closed && column === segments ? 0 : (column / segments) * Math.PI * 2;
       row.push(
         builder.vertex(
           loftRingPoint(ring, angle),
@@ -354,10 +356,10 @@ export function addLoft(
     }
   }
 
-  if (options.capStart) addCap(builder, rings[0], grid[0], segments, [u0, v0, u1, v1], false);
-  if (options.capEnd) {
+  if (builder.closed || options.capStart) addCap(builder, rings[0], rings[1], grid[0], segments, [u0, v0, u1, v1], false);
+  if (builder.closed || options.capEnd) {
     const last = rings.length - 1;
-    addCap(builder, rings[last], grid[last], segments, [u0, v0, u1, v1], true);
+    addCap(builder, rings[last], rings[last - 1], grid[last], segments, [u0, v0, u1, v1], true);
   }
 
   orientOutward(builder, indexStart, rings);
@@ -366,14 +368,21 @@ export function addLoft(
 function addCap(
   builder: SurfaceBuilder,
   ring: LoftRing,
+  neighbour: LoftRing,
   row: readonly number[],
   segments: number,
   uvRect: MeshUvRect,
   reverse: boolean,
 ): void {
   const [u0, v0, u1, v1] = uvRect;
+  // Adjacent shells can share a joint centre. Keep their two caps distinct when welding UV seams.
+  const point: MeshVec3 = builder.closed ? [
+    meshLerp(ring.center[0], neighbour.center[0], 0.025),
+    meshLerp(ring.center[1], neighbour.center[1], 0.025),
+    meshLerp(ring.center[2], neighbour.center[2], 0.025),
+  ] : ring.center;
   const center = builder.vertex(
-    ring.center,
+    point,
     [meshLerp(u0, u1, 0.5), meshLerp(v0, v1, ring.texV)],
     ring.skin,
   );

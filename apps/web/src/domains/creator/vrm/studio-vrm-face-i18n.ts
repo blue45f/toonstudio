@@ -96,6 +96,10 @@ const CUSTOM_EXPRESSIONS_EN: Readonly<Record<StudioVrmCustomExpressionTemplateId
   determined: "Determined",
   teary: "Teary",
   sleepy: "Sleepy",
+  strained: "Forced smile",
+  aching: "Choked up",
+  deadpan: "Deadpan",
+  fuming: "Flare up",
   laugh: "Big laugh",
 };
 

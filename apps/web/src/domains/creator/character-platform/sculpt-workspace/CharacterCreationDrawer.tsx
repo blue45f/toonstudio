@@ -2,6 +2,7 @@ import { X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { AVATAR_FORGE_PRESETS, createAvatarForgeState } from "../../vrm/studio-vrm-avatar-forge";
+import { createWebtoonCharacterDraft } from "../../vrm/studio-vrm-webtoon-preset";
 import { carryAvatarForgeVrmAuthoring } from "../../vrm/studio-vrm-avatar-forge-authoring";
 import { CharacterStylePicker } from "./CharacterStylePicker";
 
@@ -20,7 +21,7 @@ export function CharacterCreationDrawer({ h, binding, onClose, onCreated = onClo
   readonly onCreated?: () => void;
 }) {
   const bt = useBilingual("CharacterCreationDrawer");
-  const [draft, setDraft] = useState(() => createAvatarForgeState(AVATAR_FORGE_PRESETS[0].id));
+  const [draft, setDraft] = useState(() => createWebtoonCharacterDraft(AVATAR_FORGE_PRESETS[0].id));
   const [Panel, setPanel] = useState<GeneratePanel | null>(null);
   const [generating, setGenerating] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);

@@ -54,6 +54,14 @@ describe("셰이퍼 라이브러리에서 새 캐릭터 만들기", () => {
     vi.stubGlobal("File", NodeFile);
     vi.stubGlobal("crypto", webcrypto);
     vi.stubGlobal("URL", NodeURL);
+    // jsdom has no native PNG decoder. Exercise the real loader and check each embedded PNG header.
+    const bitmaps = vi.fn(async (blob: Blob) => {
+      const header = new DataView(await blob.arrayBuffer());
+      expect(header.getUint32(0)).toBe(0x89504e47);
+      expect(header.getUint32(12)).toBe(0x49484452);
+      return { width: header.getUint32(16), height: header.getUint32(20), close() {} };
+    });
+    vi.stubGlobal("createImageBitmap", bitmaps);
     const context = createContext();
     render(<Fixture context={context} />);
     fireEvent.click(screen.getByRole("button", { name: "캐릭터 만들기" }));
@@ -93,6 +101,11 @@ describe("셰이퍼 라이브러리에서 새 캐릭터 만들기", () => {
     fireEvent.click(create);
     expect(style.hasAttribute("disabled")).toBe(true);
     await waitFor(() => expect(context.installVrm).toHaveBeenCalledOnce(), { timeout: 5000 });
+    expect(bitmaps).toHaveBeenCalledTimes(5);
+    const [installed] = vi.mocked(context.installVrm).mock.calls[0];
+    for (const name of ["blink", "happy", "strained", "aching", "deadpan", "fuming"]) {
+      expect(installed.expressionManager?.getExpression(name)).toBeTruthy();
+    }
     const selected = screen.getByRole("button", { name: /캐릭터 선택/ });
     expect(selected.getAttribute("aria-pressed")).toBe("true");
     expect(context.rememberCharacterSelection).toHaveBeenCalledWith(selected.getAttribute("data-character-library-entry"));
@@ -114,15 +127,23 @@ describe("셰이퍼 라이브러리에서 새 캐릭터 만들기", () => {
     expect(context.resetFullStateHistory).not.toHaveBeenCalled();
   });
 
-  it("다른 스타일을 골라도 직접 만든 표정과 머리 움직임을 유지한다", async () => {
+  it("헤어를 바꿔도 화풍, 등신, 얼굴과 눈동자, 직접 만든 표정과 머리 움직임을 유지한다", async () => {
     const context = createContext();
     render(<Fixture context={context} />);
     fireEvent.click(screen.getByRole("button", { name: "캐릭터 만들기" }));
-    const summary = await screen.findByText("표정·헤어·의상과 파일 설정");
+    const summary = await screen.findByText("3D 미리보기와 캐릭터 설정");
     const details = summary.closest("details");
     expect(details?.open).toBe(false);
     fireEvent.click(summary);
     expect(details?.open).toBe(true);
+    const field = (id: string) => details?.querySelector<HTMLSelectElement>(`[data-webtoon-${id}]`);
+    const choices = { style: "kr-webtoon-action", scale: "cartoon-5", face: "oval", iris: "#5f9e89" };
+    for (const [key, value] of Object.entries(choices)) {
+      fireEvent.change(field(key)!, { target: { value } });
+    }
+    fireEvent.change(field("style")!, { target: { value: "classic" } });
+    expect(field("iris")).toBeNull();
+    fireEvent.change(field("style")!, { target: { value: choices.style } });
     fireEvent.click(await screen.findByRole("button", { name: /표정 편집/ }));
     fireEvent.click(screen.getByRole("button", { name: /윙크 커스텀 표정 추가/ }));
     fireEvent.click(screen.getByRole("button", { name: /헤어 흔들림/ }));
@@ -131,6 +152,7 @@ describe("셰이퍼 라이브러리에서 새 캐릭터 만들기", () => {
     fireEvent.click(summary);
     expect(details?.open).toBe(false);
     fireEvent.click(summary);
+    for (const [key, value] of Object.entries(choices)) expect(field(key)?.value).toBe(value);
     expect(screen.getByRole("button", { name: /표정 편집/ }).textContent).toContain("편집 1개");
     expect(screen.getByRole("button", { name: /헤어 흔들림/ }).textContent).toContain("충돌 반경 1.50×");
     expect(context.installVrm).not.toHaveBeenCalled();

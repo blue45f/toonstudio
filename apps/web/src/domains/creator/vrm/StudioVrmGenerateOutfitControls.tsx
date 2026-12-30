@@ -37,6 +37,7 @@ export interface StudioVrmGenerateOutfitControlsProps {
    * 체형은 길이 0 과 1 의 밑단이 같아 길이 슬라이더를 잠근다.
    */
   readonly lengthAdjustable: boolean;
+  readonly trousers?: boolean;
   readonly disabled?: boolean;
   readonly onChange: (state: AvatarForgeState) => void;
 }
@@ -48,6 +49,7 @@ export interface StudioVrmGenerateOutfitControlsProps {
 export function StudioVrmGenerateOutfitControls({
   state,
   lengthAdjustable,
+  trousers = false,
   disabled = false,
   onChange,
 }: StudioVrmGenerateOutfitControlsProps) {
@@ -90,6 +92,7 @@ export function StudioVrmGenerateOutfitControls({
       <div className="grid grid-cols-2 gap-1.5" role="radiogroup" aria-label={text("bottomTypes")}>
         {BOTTOMS_CHOICES.map((option, index) => {
           const selected = option.id === choice;
+          const pants = trousers && option.id === "fitted";
           return (
             <button
               key={option.id}
@@ -106,8 +109,8 @@ export function StudioVrmGenerateOutfitControls({
               onClick={() => choose(option.id)}
               onKeyDown={(event) => moveWithKeys(event, index)}
             >
-              <span className="block">{text(option.label)}</span>
-              <span className="block text-xs font-semibold text-fg-3">{text(option.hint)}</span>
+              <span className="block">{text(pants ? "trousers" : option.label)}</span>
+              <span className="block text-xs font-semibold text-fg-3">{text(pants ? "trousersHint" : option.hint)}</span>
             </button>
           );
         })}
