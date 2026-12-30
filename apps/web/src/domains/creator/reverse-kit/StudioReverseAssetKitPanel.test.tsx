@@ -2,6 +2,7 @@
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { unzipSync } from "fflate";
 
 import {
   createAssetRecord,
@@ -13,7 +14,7 @@ import type { SerialReverseAssetWriteDatabase } from "../assets/serial-reverse-a
 import type { PanelDetectResult } from "../panel-detect/panel-detect-types";
 import type { PanelSourceImage } from "../panel-detect/panel-source-image";
 import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
-import { listSerialReverseAssetMetadata } from "../assets/serial-reverse-asset-store";
+import { listSerialReverseAssetMetadata, saveSerialReverseAssetMetadata } from "../assets/serial-reverse-asset-store";
 import { createSerialAssetTestStore } from "../assets/serial-reverse-asset-store.fixture";
 import { StudioReferenceStampsWidget } from "../reference-stamps/StudioReferenceStampsWidget";
 import { createPanelImportRights } from "../panel-detect/panel-import-rights";
@@ -53,6 +54,69 @@ function makeKvStore(): StudioAsyncKeyValueStore & SerialReverseAssetWriteDataba
 }
 
 describe("StudioReverseAssetKitPanel", () => {
+  it("개인이 선택한 역자산의 정확한 원본만 권리 확인과 함께 ZIP에 담는다", async () => {
+    const serialStore = createSerialAssetTestStore();
+    const asset = await ensureStudioAssetContentHash(createAssetRecord({ name: "배경 원본", dataUrl: PNG_1PX, width: 1, height: 1 }));
+    const rights = createPanelImportRights({
+      confirmed: true, attestedAt: "2026-12-28T00:00:00.000Z",
+      source: { fileName: "source.png", mimeType: "image/png", sizeBytes: 70, width: 1, height: 1, sha256: "a".repeat(64) },
+    });
+    const aiProvenance = { action: "edited" as const, provider: "fixture-provider" };
+    await saveSerialReverseAssetMetadata({ assetId: asset.id, contentHash: asset.contentHash, name: "배경 원본",
+      role: "serial-bg", sourceRights: rights, aiProvenance }, serialStore);
+    await saveSerialReverseAssetMetadata({ assetId: "other-asset", contentHash: "b".repeat(64), name: "별도 원본",
+      role: "serial-fg", sourceRights: rights }, serialStore);
+    const findByContentIdentities = vi.fn(async () => new Map([[asset.contentHash, [asset]]]));
+    const list = vi.fn(async () => [asset]);
+    installStudioAssetLibraryPortForTest({
+      save: vi.fn(), list, findByContentIdentities, delete: vi.fn(), deleteIfIdentityMatches: vi.fn(), rename: vi.fn(),
+    });
+
+    const createUrl = URL.createObjectURL, revokeUrl = URL.revokeObjectURL;
+    const createZip = vi.fn((_blob: Blob) => "blob:synthetic-selected-kit");
+    URL.createObjectURL = createZip;
+    URL.revokeObjectURL = vi.fn();
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+    try {
+      render(<StudioReverseAssetKitPanel initialTab="bundle" stampStore={makeKvStore()} locationStore={makeKvStore()}
+        poseStore={makeKvStore()} serialStore={serialStore} />);
+      const select = await screen.findByRole("button", { name: "키트 소재 배경 원본" });
+      expect(findByContentIdentities).not.toHaveBeenCalled();
+      expect(list).not.toHaveBeenCalled();
+      fireEvent.click(select);
+      await waitFor(() => expect(select.getAttribute("aria-pressed")).toBe("true"));
+      expect(findByContentIdentities).toHaveBeenCalledTimes(1);
+      expect(findByContentIdentities).toHaveBeenCalledWith([{ assetId: asset.id, contentHash: asset.contentHash }], undefined);
+      expect(await screen.findByTestId("export-rights-gate-blocked")).toBeTruthy();
+      expect(screen.getByTestId("reverse-kit-download-zip")).toHaveProperty("disabled", true);
+      fireEvent.click(screen.getByRole("button", { name: "개인 백업·내부 인계" }));
+      fireEvent.click(await screen.findByTestId("export-rights-gate-ack-checkbox"));
+      fireEvent.click(screen.getByTestId("reverse-kit-download-zip"));
+      await waitFor(() => expect(createZip).toHaveBeenCalledTimes(1));
+      const blob = createZip.mock.calls[0]![0];
+      const bytes = await new Promise<ArrayBuffer>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result as ArrayBuffer);
+        reader.onerror = reject;
+        reader.readAsArrayBuffer(blob);
+      });
+      const zip = unzipSync(new Uint8Array(bytes));
+      const imagePath = Object.keys(zip).find((key) => /^assets\/bg\/.*\.png$/u.test(key))!;
+      const sidecarPath = imagePath.replace(/\.png$/u, ".rights.json");
+      expect(zip[imagePath]).toEqual(Uint8Array.from(atob(PNG_1PX.split(",")[1]!), (char) => char.charCodeAt(0)));
+      expect(JSON.parse(new TextDecoder().decode(zip[sidecarPath]!))).toMatchObject({
+        assetId: asset.id, contentHash: asset.contentHash, sourceRights: rights, aiProvenance,
+        licenseCode: "UNKNOWN", commercialAllowed: false,
+      });
+      expect(Object.keys(zip).some((key) => key.startsWith("assets/fg/"))).toBe(false);
+      expect(list).not.toHaveBeenCalled();
+    } finally {
+      URL.createObjectURL = createUrl;
+      URL.revokeObjectURL = revokeUrl;
+      click.mockRestore();
+    }
+  });
+
   afterEach(() => {
     cleanup();
     installStudioAssetLibraryPortForTest(null);
