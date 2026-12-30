@@ -81,7 +81,12 @@ describe("1. 실제 저장소 정본 정합성 검증", () => {
     const rootPkg = JSON.parse(readFileSync(path.join(REPO_ROOT, "package.json"), "utf8")) as {
       readonly dependencies: Record<string, string>;
     };
-    expect(Object.keys(rootPkg.dependencies).length).toBe(AUDIT_ROOT_RUNTIME_DEP_COUNT);
+    const currentManifestCount = Object.keys(rootPkg.dependencies).length;
+    expect(currentManifestCount).toBe(AUDIT_ROOT_RUNTIME_DEP_COUNT);
+    const plan = evaluateDependencyCutoverPlan();
+    expect(plan.rootRuntimeDependencyCount).toBe(currentManifestCount);
+    expect(JSON.parse(exportDependencyAuditJson(plan)).rootRuntimeDependencyCount).toBe(currentManifestCount);
+    expect(plan.currentImportScanVerified).toBe(false);
   });
 
   it("저장소에 포함된 studio-wasm64-drawing-core.wasm 크기가 화면 상수와 일치한다", () => {
