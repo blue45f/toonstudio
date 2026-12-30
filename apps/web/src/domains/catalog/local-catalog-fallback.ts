@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 
+import { GENRES } from "@/shared/lib/taxonomy";
+
 import type { DiscoverHomeSnapshot } from "./discover-home";
 import {
   collectDiscoverLocalMatches,
@@ -176,12 +178,10 @@ export async function resolveFromLocalStaticCatalog<T>(apiUrl: string): Promise<
       { titles, tags, generatedAt, anySourceLoaded },
       { normalizeExploreParams, EXPLORE_PAGE_SIZE },
       { searchTitles },
-      { GENRES },
     ] = await Promise.all([
       loadLightweightLocalPool(),
       import("@/shared/lib/server/explore"),
       import("@/shared/lib/search"),
-      import("@/shared/lib/taxonomy"),
     ]);
     if (!anySourceLoaded) return null;
 

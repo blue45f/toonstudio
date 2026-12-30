@@ -1,3 +1,5 @@
+import { sha256HexInBackground } from "../studio-sha256";
+
 /** 배경 편집기의 포즈와 소품 원본. 표시 이름을 바꿔도 모델 ID, 저장 파일명, 배포 경로는 유지한다. */
 export type StudioBg3dEssentialAssetCategory =
   | "pose-3d"
@@ -620,7 +622,6 @@ export async function fetchStudioBg3dEssentialGlbAsFile(
     const { findStageCatalogProp } = await import("./studio-stage-prop-search");
     const model = findStageCatalogProp(entry.id);
     if (model) {
-      const { sha256HexInBackground } = await import("../studio-sha256");
       if (entry.glbUrl !== model.assetUrl || bytes.byteLength !== model.byteLength
         || await sha256HexInBackground(new Uint8Array(bytes)) !== model.sha256) {
         throw new Error(`등록한 원본과 내려받은 파일이 일치하지 않아요. ${entry.labelKo}`);

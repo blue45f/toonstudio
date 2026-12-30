@@ -2,6 +2,7 @@ import type {
   CommercePublicConfig,
   MarketplaceCommerceQuote,
 } from "@toonstudio/contracts/commerce";
+import { api } from "@/platform/api";
 import { resolveJosa } from "@/shared/lib/resolve-josa";
 import { creatorMarketplaceStudioPackId } from "@/shared/lib/creator-marketplace-package-identity";
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
@@ -74,14 +75,12 @@ function blockedPaidResult(
 }
 
 async function fetchServerCommerceConfig(): Promise<StudioCommerceConfigSnapshot> {
-  const { api } = await import("@/platform/api");
   return api.get<CommercePublicConfig>("/commerce/config", { cache: "no-store" });
 }
 
 async function fetchServerMarketplaceQuote(
   resourceId: string,
 ): Promise<StudioMarketplaceQuoteSnapshot> {
-  const { api } = await import("@/platform/api");
   return api.get<MarketplaceCommerceQuote>(
     `/commerce/market/${encodeURIComponent(resourceId)}/quote`,
     { cache: "no-store" },
