@@ -184,6 +184,38 @@ describe("StudioOfflineBranchAutomergeEngine", () => {
     right.close();
   });
 
+  it("rejects a fixed pre-cutover journal with unresolved conflicting operation values", () => {
+    // Synthetic Automerge v2 fork/merge fixture. Two concurrent values for the same
+    // operation differ in payload hash; the old reader must reject, not choose a winner.
+    const conflictedBase64 = [
+      "hW9KgyNP2bcApgsDEAVXuBtZ+1zSn3kV+BcpaTIQhYJ9eZgk4KF5wE7mtHYH4BD6CoTNG3prA35/+ccrP240AmjI8YvVNO2UrZIL",
+      "+i09gssL/lhkUDedaC3fQrUZ1QrB5PKctc0wz16wbAd0cmGo7D6C5xqn0bHT2HLtJHyTEn0IAQUDBRMIIxE1KUAEQwRWAg4BMwJR",
+      "EZcBG7QBHYECITYjVzQIQkpWSl+TAYABDYEBBYMBBgIAfgIBAgF+fwB80gC6AawBAHyUmtLZBuzlraZ56ZvS2QYAAAF/I2FwcGVu",
+      "ZCAxIG9mZmxpbmUgZHJhd2luZyBvcGVyYXRpb25zAAJ/AAMBfQABAAQHAAeHAgASARICBgEGAg8BDwIIAQgCBAEEAgkBCQIGAQYC",
+      "xwABxwACFAEUAggBCAIGAQYCAAcLAX8DAwQPCBAMDg0HDg4QElMGVA9VCFgEWglbBlzHAF4UYghjBmQE/wEHhQIkjQIMjgIejwIQ",
+      "kgIIlAISlQIMlgKOAZgCKJwCEJ0CDJ4CABcOAAABDwAAAQ0AAAEGAAABDQAAEwUAAAEOAAABBwAAAQMAAAEIAAABBQAAAcYAAAAB",
+      "EwAAAQcAAAEFAAABAwAAAQYAACUFAQABBQIAAQ4BAAEOAgABBwEAAQcCAAEDAQABAwIAAQgBAAEIAgABBQEAAQUCAAHGAAEAAcYA",
+      "AgABEwEAARMCAAEHAQABBwIAAQUBAAEFAjXOsQpBARjF8e9897p3cZU7mA0ewBOYPIFH8BycqxTZWFgtLAZFymIw3IESm4XVwkIZ",
+      "pNBV3/QbTv86kqNkA7Caz4CVYhosl1LgKoolDQk5jS7igv3oJgHYjt7igV82oeCbbfjgg1244I19xAKOeEYI9niHB3b4SsYmG6rg",
+      "p97SFKTAZ32oLngyxhqAO2OhHhgbq6RcG2v1waWxTfKZcdDkwLVmDpwQPBoTxwP3xtxxwc2fH92QQU7DQAxFS6Bp0hYJVK7RRY9A",
+      "F4iIDUKIFRt3/NuMCDMj2ylkw2k4ASdEJUVUHKE7+8nfT7bmK6Hg6tLFsG68M80Z3CaMY4KQ+Ri0EDj4ZDoRaGzaH3iursYrPUHU",
+      "xzAiZ1Eqnq5I8YCt38HSCcjA1zZEiq7OPA/VxYRsqEaGrGwT9wMf+VuUl4qLXj5fnJ7FNF8MliEnZweCYoV1FFT8t7zsM3foZnhP",
+      "cAa+8WEDSeKDZZ5HDXWQivNEG1Q8TdQ1kXjZGXSyb25J64sk2PrY6nLvuPoF9weJ2T+4S14KtG3sQFsYyQZW8bgvHruE0bZ/1uDz",
+      "5PkIz8qP76TBV/YNFAB+AQL4AQASARICBgEGAg8BDwIIAQgCBAEEAgkBCQIGAQYCxwABxwACFAEUAggBCAIGAQYCDgF39wGKfvUB",
+      "jH7vAdR+ugEAhH7BAAF/AqoBAX8CAwF/AwYBfwIRAX9vFwF/exQBf3IWAX95CwF/fQwBf3gOAX97zAABf7p/2gABf20bAX95DQF/",
+      "ewUBFkISpAEksgIGAH4BBAMBBAQCAQIEAwDCAAECBAIBfgQBAwR+AQQDAQMEpQEBAgQCAX4EAQMEfgEEAwEDBH8BAgQCAX4EAQME",
+      "fgEEAwEDBLMCAQYAfxQCAAIUBAACFAUAwgAWAwB/FAUAfyQCAH+FAQQAfxSkARYDAH8UBQB/JAIAf4UBBAB/FAMAfxQFAH8kAgB/",
+      "hQEEAH8UsgIWpZBNDsIgEIWF+7DARBe9DYWxkCYMgSHGnUc3rRiwrXHBW8wPJDPvG84Y40oTRpEeniyQ02NUXtva5wTNLxhHzk93",
+      "jHN95E92KmI5JIi0mWnA5ABCYhAyqAlERKS1kMmq8+U6qE7dghzkRokizsuKNS+7i/vW7977IcEPINOA7eEq5Rer7lQZM3bq6GT/",
+      "z/jJ7/gCDQB9AQABAwB/AtAEAAIAfgECfIUCfwkAAgM=",
+    ].join("");
+    const bytes = Uint8Array.from(atob(conflictedBase64), char => char.charCodeAt(0));
+    expect(bytes.byteLength).toBe(1457);
+    expect(() => StudioOfflineBranchAutomergeEngine.load(bytes, {
+      workId: "work-synthetic", scope: "user-synthetic", actorId: "actor-reopened",
+    })).toThrow(/offline branch operations.*conflict/iu);
+  });
+
   it("reopens fixed pre-cutover Automerge v2 journal bytes without losing pending work", () => {
     const bytes = Uint8Array.from(atob(LEGACY_AUTOMERGE_V2_FIXTURE_BASE64), char => char.charCodeAt(0));
     expect(bytes.byteLength).toBe(1035);
