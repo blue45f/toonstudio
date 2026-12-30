@@ -70,6 +70,32 @@ export interface StudioLift3dGlbFile {
   };
 }
 
+/** 저장한 GLB를 다시 해석하지 않고 미리보기에서 같은 재질을 쓴다. */
+export interface StudioLift3dEncodedGlb extends StudioLift3dGlbFile {
+  readonly material: ReturnType<typeof buildGlbMaterial>;
+}
+
+function buildGlbMaterial(options: StudioLift3dGlbOptions, hasTexture: boolean) {
+  const alphaMode = options.alphaMode ?? "OPAQUE";
+  const cutoff = options.alphaCutoff ?? 0.5;
+  return {
+    name: `${options.name}-material`,
+    doubleSided: options.doubleSided ?? false,
+    alphaMode,
+    pbrMetallicRoughness: {
+      baseColorFactor: [1, 1, 1, 1],
+      metallicFactor: 0,
+      roughnessFactor: 1,
+      ...(hasTexture ? { baseColorTexture: { index: 0, texCoord: 0 } } : {}),
+    },
+    ...(alphaMode === "MASK" ? {
+      alphaCutoff: Number.isFinite(cutoff) ? Math.min(1, Math.max(0, cutoff)) : 0.5,
+    } : {}),
+    // 미지원 로더가 PBR로 표시할 수 있도록 required에는 넣지 않는다.
+    ...((options.unlit ?? true) ? { extensions: { KHR_materials_unlit: {} } } : {}),
+  } as const;
+}
+
 function align4(value: number): number {
   return (value + 3) & ~3;
 }
@@ -83,14 +109,15 @@ function align4(value: number): number {
 export function encodeStudioLift3dGlb(
   geometry: StudioLift3dGeometry,
   options: StudioLift3dGlbOptions,
-): StudioLift3dResult<StudioLift3dGlbFile> {
+): StudioLift3dResult<StudioLift3dEncodedGlb> {
   const warnings: StudioLift3dWarning[] = [];
   const buffers = buildStudioLift3dRenderBuffers(geometry);
   const vertexCount = buffers.vertexCount;
   if (vertexCount === 0 || buffers.indices.length === 0) {
     return studioLift3dFailure("degenerate-geometry", "삼각형이 없는 메시는 내보낼 수 없어요");
   }
-  if (geometry.uvs.length !== vertexCount) {
+  // 편집 메시와 UV 경계가 분리된 렌더 버퍼는 각각의 정점 수를 기준으로 검사한다.
+  if (geometry.uvs.length !== geometry.mesh.vertices.length || buffers.uvs.length !== vertexCount * 2) {
     return studioLift3dFailure("invalid-option", "UV 개수가 정점 개수와 달라요");
   }
 
@@ -135,24 +162,7 @@ export function encodeStudioLift3dGlb(
   }
 
   const { min, max } = geometry.bounds;
-  const material: Record<string, unknown> = {
-    name: `${options.name}-material`,
-    doubleSided: options.doubleSided ?? false,
-    alphaMode: options.alphaMode ?? "OPAQUE",
-    pbrMetallicRoughness: {
-      baseColorFactor: [1, 1, 1, 1],
-      metallicFactor: 0,
-      roughnessFactor: 1,
-      ...(texture === null ? {} : { baseColorTexture: { index: 0, texCoord: 0 } }),
-    },
-  };
-  if ((options.alphaMode ?? "OPAQUE") === "MASK") {
-    material.alphaCutoff = Math.min(1, Math.max(0, options.alphaCutoff ?? 0.5));
-  }
-  if (options.unlit ?? true) {
-    // `extensionsUsed` 에만 올린다(required 아님). 미지원 로더는 조용히 PBR 로 떨어진다.
-    material.extensions = { KHR_materials_unlit: {} };
-  }
+  const material = buildGlbMaterial(options, texture !== null);
 
   const json: Record<string, unknown> = {
     asset: { version: "2.0", generator: STUDIO_LIFT3D_GLB_GENERATOR },
@@ -190,7 +200,12 @@ export function encodeStudioLift3dGlb(
     bufferViews,
     buffers: [{ byteLength: binaryLength }],
   };
-  if (options.unlit ?? true) json.extensionsUsed = ["KHR_materials_unlit"];
+  const webp = texture?.mimeType === "image/webp";
+  const extensions = material.extensions ? ["KHR_materials_unlit"] : [];
+  // WebP 한 장을 그대로 담으므로 PNG·JPEG 대체 이미지가 없는 필수 확장으로 선언한다.
+  if (webp) extensions.push("EXT_texture_webp");
+  if (extensions.length) json.extensionsUsed = extensions;
+  if (webp) json.extensionsRequired = ["EXT_texture_webp"];
   if (texture !== null) {
     json.images = [{ name: `${options.name}-texture`, bufferView: 4, mimeType: texture.mimeType }];
     json.samplers = [{
@@ -199,7 +214,7 @@ export function encodeStudioLift3dGlb(
       wrapS: GLTF_CLAMP_TO_EDGE,
       wrapT: GLTF_CLAMP_TO_EDGE,
     }];
-    json.textures = [{ sampler: 0, source: 0 }];
+    json.textures = [webp ? { sampler: 0, extensions: { EXT_texture_webp: { source: 0 } } } : { sampler: 0, source: 0 }];
   }
 
   let bytes: Uint8Array<ArrayBuffer>;
@@ -220,6 +235,7 @@ export function encodeStudioLift3dGlb(
       fileName: canonicalStudioBg3dGlbFileName(options.name),
       mimeType: STUDIO_VRM_EXPORT_MIME_TYPE,
       buffers,
+      material,
       metrics: {
         vertexCount,
         triangleCount: buffers.triangleCount,

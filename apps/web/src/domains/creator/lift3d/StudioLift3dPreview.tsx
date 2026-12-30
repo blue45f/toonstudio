@@ -1,8 +1,10 @@
-import { creatorRestStatusText } from "../creator-rest-status-i18n";
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { getSharedThreeTextureLoader } from "../bg3d/studio-bg3d-cc0-pbr-texture-loader";
+import { creatorRestStatusText } from "../creator-rest-status-i18n";
+import type { StudioLift3dEncodedGlb } from "./studio-lift3d-glb";
 import type { StudioLift3dRenderBuffers } from "./studio-lift3d-render-buffers";
 
 /**
@@ -18,16 +20,21 @@ export interface StudioLift3dPreviewProps {
   readonly buffers: StudioLift3dRenderBuffers;
   /** 원본 이미지 blob URL. 없으면 무채색으로 형태만 보여준다. */
   readonly textureUrl: string | null;
-  /** 내보내기 재질과 같은 조명 없는 표현. 끄면 명암으로 입체를 확인할 수 있다. */
-  readonly unlit: boolean;
+  /** 재계산 중에도 현재 보이는 메시의 재질을 쓴다. */
+  readonly material: StudioLift3dEncodedGlb["material"];
+  /** 장면에 바로 놓는 화면에는 GLB 저장 버튼이 없다. */
+  readonly canDownloadGlb?: boolean;
 }
 
 const MIN_DISTANCE_FACTOR = 0.6;
 const MAX_DISTANCE_FACTOR = 6;
 
-export function StudioLift3dPreview({ buffers, textureUrl, unlit }: StudioLift3dPreviewProps) {
+export function StudioLift3dPreview({ buffers, textureUrl, material, canDownloadGlb }: StudioLift3dPreviewProps) {
+  const bt = useBilingual("StudioLift3dPreview");
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [unsupported, setUnsupported] = useState(false);
+  const [textureFailed, setTextureFailed] = useState(false);
+  const mapUrl = material.pbrMetallicRoughness.baseColorTexture ? textureUrl : null;
 
   const sceneRefs = useRef<{
     renderer: THREE.WebGLRenderer;
@@ -35,8 +42,7 @@ export function StudioLift3dPreview({ buffers, textureUrl, unlit }: StudioLift3d
     camera: THREE.PerspectiveCamera;
     mesh: THREE.Mesh;
     geometry: THREE.BufferGeometry;
-    material: THREE.Material;
-    texture: THREE.Texture | null;
+    material: THREE.MeshBasicMaterial | THREE.MeshStandardMaterial;
     applyCamera: () => void;
     scheduleRender: () => void;
     setRadius: (nextRadius: number) => void;
@@ -64,12 +70,8 @@ export function StudioLift3dPreview({ buffers, textureUrl, unlit }: StudioLift3d
     renderer.outputColorSpace = THREE.SRGBColorSpace;
 
     const geometry = new THREE.BufferGeometry();
-    const material = new THREE.MeshStandardMaterial({
-      color: 0xc9c4bc,
-      metalness: 0,
-      roughness: 0.85,
-    });
-    const mesh = new THREE.Mesh(geometry, material);
+    const initialMaterial = new THREE.MeshBasicMaterial();
+    const mesh = new THREE.Mesh(geometry, initialMaterial);
     const pivot = new THREE.Group();
     pivot.add(mesh);
 
@@ -129,8 +131,7 @@ export function StudioLift3dPreview({ buffers, textureUrl, unlit }: StudioLift3d
       camera,
       mesh,
       geometry,
-      material,
-      texture: null,
+      material: initialMaterial,
       applyCamera,
       scheduleRender,
       setRadius,
@@ -234,7 +235,6 @@ export function StudioLift3dPreview({ buffers, textureUrl, unlit }: StudioLift3d
       sceneRefs.current = null;
       active?.geometry.dispose();
       active?.material.dispose();
-      active?.texture?.dispose();
       renderer.dispose();
     };
   }, []);
@@ -243,6 +243,8 @@ export function StudioLift3dPreview({ buffers, textureUrl, unlit }: StudioLift3d
     const active = sceneRefs.current;
     if (!active) return;
     const { geometry, mesh, setRadius } = active;
+    // 이전 속성을 덮기 전에 해당 정점·인덱스용 GPU 버퍼를 해제한다.
+    if (geometry.getAttribute("position")) geometry.dispose();
     geometry.setAttribute("position", new THREE.BufferAttribute(buffers.positions, 3));
     geometry.setAttribute("normal", new THREE.BufferAttribute(buffers.normals, 3));
     geometry.setAttribute("uv", new THREE.BufferAttribute(buffers.uvs, 2));
@@ -258,31 +260,21 @@ export function StudioLift3dPreview({ buffers, textureUrl, unlit }: StudioLift3d
     const active = sceneRefs.current;
     if (!active) return;
 
-    let cancelled = false;
-    active.texture?.dispose();
-    active.texture = null;
-
-    let nextTexture: THREE.Texture | null = null;
-    if (textureUrl !== null) {
-      // 텍스처는 비동기로 도착한다. 도착을 알리지 않으면 온디맨드 루프가 그리지 않아 무채색으로 남는다.
-      nextTexture = getSharedThreeTextureLoader().load(textureUrl, () => {
-        if (!cancelled) active.scheduleRender();
-      });
-      nextTexture.colorSpace = THREE.SRGBColorSpace;
-      // 이 파이프라인의 UV 는 glTF 규약(좌상단 원점)이라 three 의 기본 뒤집기를 꺼야 맞는다.
-      nextTexture.flipY = false;
-      nextTexture.wrapS = THREE.ClampToEdgeWrapping;
-      nextTexture.wrapT = THREE.ClampToEdgeWrapping;
-      active.texture = nextTexture;
-    }
-
-    const nextMaterial = unlit
-      ? new THREE.MeshBasicMaterial({ color: 0xffffff, map: nextTexture })
+    const pbr = material.pbrMetallicRoughness;
+    const [red, green, blue, opacity] = pbr.baseColorFactor;
+    const surface = {
+      map: active.material.map,
+      color: new THREE.Color(red, green, blue),
+      opacity,
+      side: material.doubleSided ? THREE.DoubleSide : THREE.FrontSide,
+      alphaTest: material.alphaMode === "MASK" ? (material.alphaCutoff ?? 0.5) : 0,
+    } as const;
+    const nextMaterial = material.extensions?.KHR_materials_unlit
+      ? new THREE.MeshBasicMaterial({ ...surface, toneMapped: false })
       : new THREE.MeshStandardMaterial({
-          color: nextTexture === null ? 0xc9c4bc : 0xffffff,
-          map: nextTexture,
-          metalness: 0,
-          roughness: 0.85,
+          ...surface,
+          metalness: pbr.metallicFactor,
+          roughness: pbr.roughnessFactor,
         });
 
     const previousMaterial = active.material;
@@ -290,24 +282,71 @@ export function StudioLift3dPreview({ buffers, textureUrl, unlit }: StudioLift3d
     active.material = nextMaterial;
     previousMaterial.dispose();
     active.scheduleRender();
+  }, [material]);
+
+  useEffect(() => {
+    const active = sceneRefs.current;
+    if (!active) return;
+    setTextureFailed(false);
+    if (mapUrl === null) return;
+
+    // 재질만 바꿀 때에는 이미지를 다시 읽지 않는다. 로딩 중에는 단색으로 형태를 먼저 보여준다.
+    let cancelled = false;
+    let texture: THREE.Texture;
+    const onError = () => {
+      if (!cancelled) setTextureFailed(true);
+    };
+    try {
+      texture = getSharedThreeTextureLoader().load(mapUrl, (loaded) => {
+        if (cancelled) return;
+        loaded.colorSpace = THREE.SRGBColorSpace;
+        loaded.flipY = false;
+        loaded.wrapS = THREE.ClampToEdgeWrapping;
+        loaded.wrapT = THREE.ClampToEdgeWrapping;
+        loaded.magFilter = THREE.LinearFilter;
+        loaded.minFilter = THREE.LinearMipmapLinearFilter;
+        active.material.map = loaded;
+        active.material.needsUpdate = true;
+        active.scheduleRender();
+      }, undefined, onError);
+    } catch {
+      onError();
+      return;
+    }
 
     return () => {
       cancelled = true;
+      if (sceneRefs.current === active && active.material.map === texture) {
+        active.material.map = null;
+        active.material.needsUpdate = true;
+        active.scheduleRender();
+      }
+      texture.dispose();
     };
-  }, [textureUrl, unlit]);
+  }, [mapUrl]);
 
   return (
     <div className="relative h-full w-full">
       <canvas
         ref={canvasRef}
-        tabIndex={0}
-        aria-label="변환된 3D 모델 미리보기. 끌어서 회전, 휠로 확대, 방향키로도 회전할 수 있어요."
+        tabIndex={unsupported ? -1 : 0}
+        aria-hidden={unsupported}
+        aria-label={bt(
+          "3D 모델 미리보기. 드래그하거나 방향키로 회전하고 휠로 확대·축소할 수 있어요.",
+          "3D model preview. Drag or use the arrow keys to rotate. Scroll to zoom in or out.",
+        )}
         role="img"
         className="h-full w-full cursor-grab touch-none rounded-lg outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:cursor-grabbing"
       />
       {unsupported ? (
-        <p className="absolute inset-0 grid place-items-center px-4 text-center text-xs text-fg-3">
-          {creatorRestStatusText("creatorRest.status.lift3d.unsupported", "이 브라우저에서는 3D 미리보기를 열 수 없어요. GLB 파일 저장은 그대로 사용할 수 있어요.")}
+        <p role="status" className="absolute inset-0 grid place-items-center px-4 text-center text-sm leading-relaxed text-fg [word-break:keep-all]">
+          {canDownloadGlb
+            ? creatorRestStatusText("creatorRest.status.lift3d.unsupported", "이 브라우저에서는 3D 미리보기를 열 수 없어요. GLB 파일 저장은 그대로 사용할 수 있어요.")
+            : bt("이 브라우저에서는 3D 미리보기를 열 수 없어요.", "This browser cannot open the 3D preview.")}
+        </p>
+      ) : textureFailed ? (
+        <p role="status" className="pointer-events-none absolute inset-x-2 bottom-2 rounded-lg bg-canvas p-2 text-center text-sm text-fg [word-break:keep-all]">
+          {bt("이미지를 불러오지 못해 모양만 보여드려요.", "The image could not load. Only the 3D shape is shown.")}
         </p>
       ) : null}
     </div>

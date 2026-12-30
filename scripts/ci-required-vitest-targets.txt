@@ -1330,6 +1330,13 @@ apps/web/src/domains/creator/lettering/studio-translation-register.test.ts
 apps/web/src/domains/creator/lettering/use-studio-translation-cards.test.tsx
 apps/web/src/domains/creator/lift3d/StudioLift3dPage.test.tsx
 apps/web/src/domains/creator/lift3d/StudioLift3dPage.touch-target.test.ts
+apps/web/src/domains/creator/lift3d/StudioLift3dPreview.test.tsx
+apps/web/src/domains/creator/lift3d/studio-lift3d-glb.test.ts
+apps/web/src/domains/creator/lift3d/studio-lift3d-library-handoff.test.ts
+apps/web/src/domains/creator/lift3d/studio-lift3d-mask.test.ts
+apps/web/src/domains/creator/lift3d/studio-lift3d-mesh.test.ts
+apps/web/src/domains/creator/lift3d/studio-lift3d-pipeline.test.ts
+apps/web/src/domains/creator/lift3d/studio-lift3d-prop-surface.test.ts
 apps/web/src/domains/creator/lighting-cutline-calibration/craft-engines.test.tsx
 apps/web/src/domains/creator/live/StudioLiveCollaborationProviderLazy.test.tsx
 apps/web/src/domains/creator/live/StudioLiveCollaborationProviderLazy.viewport.test.tsx

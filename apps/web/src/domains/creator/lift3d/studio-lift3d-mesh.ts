@@ -8,6 +8,7 @@
 
 import {
   buildFaceGrid,
+  faceDegree,
   faceGridFromPresence,
   facePresenceFromCells,
   type Lift3dFaceGrid as FaceGrid,
@@ -25,6 +26,7 @@ import {
   studioLift3dWarning,
   type StudioLift3dGeometryMode,
   type StudioLift3dResult,
+  type StudioLift3dSourceImage,
   type StudioLift3dUv,
   type StudioLift3dVec3,
   type StudioLift3dWarning,
@@ -42,7 +44,8 @@ import {
 } from "./studio-lift3d-mesh-gap-audit";
 
 import type { StudioLift3dDepthBand, StudioLift3dDepthField } from "./studio-lift3d-depth";
-import type { StudioLift3dMask } from "./studio-lift3d-mask";
+import type { StudioLift3dMask, StudioLift3dMaskBounds, StudioLift3dSampleGrid } from "./studio-lift3d-mask";
+import { propBackUv, propRimOffset } from "./studio-lift3d-prop-surface";
 
 /** 내부 정점의 최소 두께 비율. 0 이면 앞뒤 껍질이 겹쳐 부피가 사라진다. */
 const MIN_INTERIOR_HEIGHT = 0.05;
@@ -85,6 +88,8 @@ export interface StudioLift3dGeometry {
   readonly mesh: StudioEditableMesh;
   /** `mesh.vertices` 와 인덱스가 1:1 로 맞는 UV. 원화가 그대로 베이스컬러가 된다. */
   readonly uvs: readonly StudioLift3dUv[];
+  /** 닫힌 편집 메시를 유지한 채 렌더 버퍼에서만 옆면 UV를 분리할 뒤쪽 정점. */
+  readonly propRim?: readonly number[];
   readonly bounds: { readonly min: StudioLift3dVec3; readonly max: StudioLift3dVec3 };
   readonly quadCount: number;
   /** 서로 떨어진 조각 수. `parallax` 가 아니면 1 이다. */
@@ -114,19 +119,6 @@ function hasInteriorVertex(grid: FaceGrid): boolean {
   return false;
 }
 
-/** 정점이 속한 사각형 개수. 4 면 내부, 1~3 이면 껍질 경계, 0 이면 미사용. */
-function faceDegree(grid: FaceGrid, x: number, y: number): number {
-  let degree = 0;
-  const has = (i: number, j: number): boolean => (
-    i >= 0 && j >= 0 && i < grid.width && j < grid.height && grid.present[j * grid.width + i] === 1
-  );
-  if (has(x - 1, y - 1)) degree += 1;
-  if (has(x, y - 1)) degree += 1;
-  if (has(x - 1, y)) degree += 1;
-  if (has(x, y)) degree += 1;
-  return degree;
-}
-
 /**
  * 격자 하나가 방출할 사각형 수를 **방출 전에** 정확히 센다.
  *
@@ -154,6 +146,7 @@ function countShellQuads(grid: FaceGrid): number {
 }
 
 interface Accumulator {
+  readonly propRim: number[];
   readonly positions: StudioLift3dVec3[];
   readonly uvs: StudioLift3dUv[];
   readonly faces: number[][];
@@ -192,6 +185,8 @@ function estimatedVertexBudget(mask: StudioLift3dMask): number {
 }
 
 interface ShellContext {
+  readonly bounds: StudioLift3dMaskBounds;
+  readonly back?: StudioLift3dUv;
   readonly gridWidth: number;
   readonly gridHeight: number;
   readonly centerX: number;
@@ -224,13 +219,18 @@ function emitStudioLift3dShell(
       const key = y * gridWidth + x;
       const degree = faceDegree(grid, x, y);
       if (degree === 0) continue;
-      const worldX = x - centerX;
-      const worldY = centerY - y;
-      const u = (x + 0.5) * uScale;
-      const v = (y + 0.5) * vScale;
+      const offset = context.back ? propRimOffset(grid, context.bounds, x, y, degree) : null;
+      const px = x + (offset?.[0] ?? 0);
+      const py = y + (offset?.[1] ?? 0);
+      const worldX = px - centerX;
+      const worldY = centerY - py;
+      const u = (px + 0.5) * uScale;
+      const v = (py + 0.5) * vScale;
       const [frontZ, backZ] = depthAt(key, degree < 4);
       frontIndex[key] = pushVertex(accumulator, worldX, worldY, frontZ, u, v);
-      backIndex[key] = pushVertex(accumulator, worldX, worldY, backZ, u, v);
+      const rear = pushVertex(accumulator, worldX, worldY, backZ, context.back?.u ?? u, context.back?.v ?? v);
+      backIndex[key] = rear;
+      if (context.back && degree < 4) accumulator.propRim.push(rear);
     }
   }
 
@@ -453,6 +453,26 @@ export function buildStudioLift3dGeometry(
   depth: StudioLift3dDepthField,
   options: StudioLift3dGeometryOptions,
 ): StudioLift3dResult<StudioLift3dGeometry> {
+  return buildShellGeometry(mask, depth, options);
+}
+
+export function buildStudioLift3dPropGeometry(
+  mask: StudioLift3dMask,
+  depth: StudioLift3dDepthField,
+  options: StudioLift3dGeometryOptions,
+  grid: StudioLift3dSampleGrid,
+  source: StudioLift3dSourceImage,
+): StudioLift3dResult<StudioLift3dGeometry> {
+  const back = options.mode === "inflate" && mask.bounds ? propBackUv(mask, grid, source) : undefined;
+  return buildShellGeometry(mask, depth, options, back);
+}
+
+function buildShellGeometry(
+  mask: StudioLift3dMask,
+  depth: StudioLift3dDepthField,
+  options: StudioLift3dGeometryOptions,
+  back?: StudioLift3dUv,
+): StudioLift3dResult<StudioLift3dGeometry> {
   if (mask.bounds === null) {
     return studioLift3dFailure("empty-subject", "실루엣을 찾지 못했어요");
   }
@@ -512,6 +532,8 @@ export function buildStudioLift3dGeometry(
   const thickness = Math.max(spanX, spanY) * Math.max(0, options.depthScale);
   const baseThickness = Math.max(spanX, spanY) * Math.max(0, options.baseScale ?? 0.05);
   const context: ShellContext = {
+    bounds: mask.bounds,
+    back,
     gridWidth,
     gridHeight,
     // 정점은 작업 격자 **셀의 중심**에 놓인다. 셀 x 가 덮는 원본 열은 [x·W/gw, (x+1)·W/gw) 이므로
@@ -523,7 +545,7 @@ export function buildStudioLift3dGeometry(
     centerY: (gridHeight - 1) / 2,
   };
 
-  const accumulator: Accumulator = { positions: [], uvs: [], faces: [] };
+  const accumulator: Accumulator = { positions: [], uvs: [], faces: [], propRim: [] };
   let quadCount = 0;
   let droppedPinches = 0;
 
@@ -657,6 +679,7 @@ export function buildStudioLift3dGeometry(
     {
       mesh,
       uvs: Object.freeze([...accumulator.uvs]),
+      ...(back ? { propRim: Object.freeze(accumulator.propRim) } : {}),
       bounds: scaled.bounds,
       quadCount,
       layerCount,
