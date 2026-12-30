@@ -325,7 +325,7 @@ export function bindStudioCuttoonStagePointersDownPixel(
         });
         if (local.x < 0 || local.x > 1 || local.y < 0 || local.y > 1) {
           const under = acquirePixelSelectionAutoTarget(pos);
-          const retarget = under.kind === "target" && under.id !== pixelTarget.id
+          const retarget: El | null = under.kind === "target" && under.id !== pixelTarget.id
             ? elementById.get(under.id) ?? null
             : null;
           if (retarget?.type === "image") {
@@ -343,7 +343,7 @@ export function bindStudioCuttoonStagePointersDownPixel(
           setError(selectionTargetHint(true));
           return true;
         }
-        const acquired =
+        const acquired: El | null =
           resolution.kind === "target" ? elementById.get(resolution.id) ?? null : null;
         if (!acquired || acquired.type !== "image") {
           const editableRasterCount = elements.filter(
