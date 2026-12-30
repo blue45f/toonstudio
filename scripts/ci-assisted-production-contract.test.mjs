@@ -12,7 +12,7 @@ const { test } = process.env.VITEST ? await import("vitest") : await import("nod
 const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const ci = read(".github/workflows/ci.yml");
 const called = read(".github/workflows/studio-assisted-production.yml");
-const expected = new Map([["studio-ai-drawing-layer.spec.ts",8],["studio-auto-color-workflow.spec.ts",2],["studio-shading-region.spec.ts",2],["studio-perspective-hand-reference.spec.ts",4],["studio-depth-normal-refinement.spec.ts",2],["studio-ai-relighting.spec.ts",4],["studio-production-workflow.spec.ts",6],["studio-reference-loupe.spec.ts",2],["studio-color-layer-pair-output.spec.ts",2],["studio-image-layer-output.spec.ts",2],["studio-eyedropper-sampling.spec.ts",2],["production-cover-planning.spec.ts",2],["studio-openpose-reference.spec.ts",2],["studio-clean-pen-image.spec.ts",2],["studio-mapped-humanoid-import.spec.ts",2],["studio-normal-cel-shading.spec.ts",2]]);
+const expected = new Map([["studio-ai-drawing-layer.spec.ts",8],["studio-auto-color-workflow.spec.ts",2],["studio-shading-region.spec.ts",2],["studio-perspective-hand-reference.spec.ts",4],["studio-depth-normal-refinement.spec.ts",2],["studio-ai-relighting.spec.ts",4],["studio-production-workflow.spec.ts",6],["studio-reference-loupe.spec.ts",2],["studio-color-layer-pair-output.spec.ts",2],["studio-image-layer-output.spec.ts",2],["studio-eyedropper-sampling.spec.ts",2],["production-cover-planning.spec.ts",2],["studio-openpose-reference.spec.ts",2],["studio-clean-pen-image.spec.ts",2],["studio-mapped-humanoid-import.spec.ts",2],["studio-normal-cel-shading.spec.ts",2],["studio-generated-model-to-stage.spec.ts",6]]);
 const expectedHead = "a".repeat(40);
 const testRunId = "999000111";
 const testRunAttempt = "1";
@@ -28,8 +28,8 @@ function step(source, name) {
   assert.ok(body, "실제 검사 단계가 없습니다: " + name);
   return body;
 }
-const browserStep = step(called, "실제 데스크톱·터치 제작 UI 46사례");
-const verdictStep = step(called, "정확한 46사례·재시도·누락·실패 검사");
+const browserStep = step(called, "실제 데스크톱·터치 제작 UI 52사례");
+const verdictStep = step(called, "정확한 52사례·재시도·누락·실패 검사");
 const verdictBody = verdictStep.match(/node --input-type=module <<'NODE'\n([\s\S]*?)\n {10}NODE/u)?.[1]?.replace(/^ {10}/gmu, "");
 assert.ok(verdictBody, "실제 workflow의 JSON 판정 본문을 읽어야 합니다.");
 
@@ -152,6 +152,18 @@ test("새 reusable 경계의 직렬 의존 금지·8-샤드 분산·집계 계�
     called.replace("                e2e/studio-production-workflow.spec.ts\n", "                e2e/studio-eyedropper-sampling.spec.ts\n")
       .replace("                e2e/studio-eyedropper-sampling.spec.ts\n                e2e/production-cover-planning.spec.ts",
         "                e2e/studio-production-workflow.spec.ts\n                e2e/production-cover-planning.spec.ts"),
+    called.replace("                e2e/studio-generated-model-to-stage.spec.ts\n", ""),
+    called.replace("            'e2e/studio-generated-model-to-stage.spec.ts',\n", ""),
+    called.replace("            /apps/web/public/assets/3d/characters/thumbnails/performance/hero-academy-female-blazer-hair-front.webp\n", ""),
+    called.replace("            'apps/web/public/assets/3d/characters/thumbnails/performance/hero-academy-female-blazer-hair-front.webp',\n", ""),
+    called.replace("            /apps/web/public/assets/3d/characters/thumbnails/performance/hero-academy-female-blazer-hair-back.webp\n", ""),
+    called.replace("            'apps/web/public/assets/3d/characters/thumbnails/performance/hero-academy-female-blazer-hair-back.webp',\n", ""),
+    called.replace("            /apps/web/public/assets/3d/characters/thumbnails/performance/hero-academy-female-blazer-hair-profile.webp\n", ""),
+    called.replace("            'apps/web/public/assets/3d/characters/thumbnails/performance/hero-academy-female-blazer-hair-profile.webp',\n", ""),
+    called.replace("            /apps/web/public/assets/3d/webtoon-scenes/mint-mobile.glb\n", ""),
+    called.replace("            'apps/web/public/assets/3d/webtoon-scenes/mint-mobile.glb',\n", ""),
+    called.replace("            /apps/web/public/assets/3d/webtoon-scenes/eunha-mobile.glb\n", ""),
+    called.replace("            'apps/web/public/assets/3d/webtoon-scenes/eunha-mobile.glb',\n", ""),
     called.replace("                e2e/studio-ai-drawing-layer.spec.ts\n",
       "                e2e/studio-ai-drawing-layer.spec.ts\n                e2e/studio-ai-drawing-layer.spec.ts\n"),
     called.replace("e2e/studio-normal-cel-shading.spec.ts\n", "e2e/studio-normal-cel-shading.spec.ts\n                e2e/studio-ai-drawing-layer.spec.ts\n"),
@@ -163,9 +175,9 @@ test("새 reusable 경계의 직렬 의존 금지·8-샤드 분산·집계 계�
     called.replace("pnpm exec playwright install-deps chromium", "echo no-deps"),
     called.replace("needs: [shard]", ""),
     called.replace("for (const shard of [1, 2, 3, 4, 5, 6, 7, 8])", "for (const shard of [1, 2, 3, 4])"),
-    called.replace("assert.equal(ids.size, 46);", "assert.equal(ids.size, 16);"),
-    called.replace("assert.equal(expectedTotal, 46);", "assert.equal(expectedTotal, 16);"),
-    called.replace("assert.deepEqual(totalsByViewport, { '1440': 23, '375': 23 });", "assert.deepEqual(totalsByViewport, { '1440': 20, '375': 26 });"),
+    called.replace("assert.equal(ids.size, 52);", "assert.equal(ids.size, 16);"),
+    called.replace("assert.equal(expectedTotal, 52);", "assert.equal(expectedTotal, 16);"),
+    called.replace("assert.deepEqual(totalsByViewport, { '1440': 26, '375': 26 });", "assert.deepEqual(totalsByViewport, { '1440': 23, '375': 29 });"),
     called.replace("shards: 8,", "shards: 6,"),
     called.replace("assert.equal(stable, true,", "assert.equal(stable, false,"),
     called.replace("      - name: 잠금 파일대로 의존성 준비", "      - run: pnpm harness:verify --pre-push\n      - name: 잠금 파일대로 의존성 준비"),
@@ -177,15 +189,15 @@ test("새 reusable 경계의 직렬 의존 금지·8-샤드 분산·집계 계�
   }
 });
 
-test("16개 실제 spec을 8-샤드 LPT 분산·러너당 단일 worker·4GB 힙·무재시도로 실행한다", () => {
-  assert.equal(expected.size, 16);
-  assert.equal([...expected.values()].reduce((sum, value) => sum + value, 0), 46);
+test("17개 실제 spec을 8-샤드 LPT 분산·러너당 단일 worker·4GB 힙·무재시도로 실행한다", () => {
+  assert.equal(expected.size, 17);
+  assert.equal([...expected.values()].reduce((sum, value) => sum + value, 0), 52);
   const dispatch = readAssistedShardDispatch(browserStep);
   const splitSpec = "studio-ai-drawing-layer.spec.ts";
   const plannedCases = dispatch.map(({ specs, splitCount }) =>
     specs.reduce((sum, file) => sum + (file === splitSpec ? splitCount : expected.get(file)), 0));
-  assert.deepEqual(plannedCases, [4, 8, 6, 6, 6, 6, 6, 4]);
-  assert.equal(plannedCases.reduce((sum, count) => sum + count, 0), 46);
+  assert.deepEqual(plannedCases, [4, 8, 6, 8, 6, 6, 6, 8]);
+  assert.equal(plannedCases.reduce((sum, count) => sum + count, 0), 52);
   assert.equal(dispatch.reduce((sum, { splitCount }) => sum + splitCount, 0), expected.get(splitSpec));
   assert.deepEqual([...new Set(dispatch.flatMap(({ specs }) => specs))].sort(), [...expected.keys()].sort());
   for (const name of expected.keys()) assert.ok(read("e2e/" + name).length > 0, "실제 spec이 없습니다: " + name);
@@ -198,6 +210,15 @@ test("16개 실제 spec을 8-샤드 LPT 분산·러너당 단일 worker·4GB 힙
   assert.ok(called.indexOf("pnpm exec playwright install-deps chromium") < called.indexOf("pnpm exec playwright test"));
   assert.ok(called.indexOf("pnpm exec playwright install --with-deps chromium") < called.indexOf("pnpm exec playwright test"));
   assert.match(verdictStep, /ASSISTED_SHARD_RESULT: \$\{\{ needs\.shard\.result \}\}/u);
+});
+
+test("모델 배치 spec의 세 사례를 데스크톱과 터치에서 정확히 한 번 실행한다", () => {
+  const name = "studio-generated-model-to-stage.spec.ts";
+  const spec = read("e2e/" + name);
+  assert.match(spec, /for \(const \[width, height\] of \[\[1440, 900\], \[375, 812\]\]/u);
+  assert.equal([...spec.matchAll(/^ {4}test\("/gmu)].length, 3);
+  assert.deepEqual(readAssistedShardDispatch(browserStep).filter(item => item.specs.includes(name)).map(item => item.shard), [8]);
+  assert.equal(expected.get(name), 6);
 });
 
 test("수동 실행은 browser-only 증거이며 sourceStable·샤드 증거 업로드·읽기 권한을 보존한다", () => {
@@ -325,16 +346,16 @@ function runVerdict(shards, shardResult = "success", runAttemptOverride = testRu
 }
 const firstSpec = (shards) => shards[0].report.suites[0].suites[0].specs[0];
 
-test("실제 workflow 판정은 8개 샤드 전체 46개·두 화면 23개씩을 집계 확인한다", () => {
+test("실제 workflow 판정은 8개 샤드 전체 52개·두 화면 26개씩을 집계 확인한다", () => {
   const result = runVerdict(passingShards());
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.output.shards, 8);
-  assert.equal(result.output.expected, 46);
-  assert.equal(result.output.passed, 46);
+  assert.equal(result.output.expected, 52);
+  assert.equal(result.output.passed, 52);
   assert.equal(result.output.testedHead, expectedHead);
   assert.equal(result.output.fullTypeProof, false);
   assert.deepEqual(result.output.files, Object.fromEntries(expected));
-  assert.deepEqual(result.output.totalsByViewport, { "1440": 23, "375": 23 });
+  assert.deepEqual(result.output.totalsByViewport, { "1440": 26, "375": 26 });
 });
 
 test("샤드 누락·브라우저 실패·소스 불일치·중복 ID·재시도·오류는 모두 거부한다", () => {
@@ -382,7 +403,7 @@ test("재실행(--failed) 시 이전 시도에 통과한 샤드 아티팩트와 
   const result = runVerdict([staleFailedShard, ...mixedAttemptShards], "success", "2");
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.output.shards, 8);
-  assert.equal(result.output.passed, 46);
+  assert.equal(result.output.passed, 52);
 });
 
 test("현재 실행 시도보다 큰 attempt 번호의 아티팩트는 허용하지 않는다", () => {

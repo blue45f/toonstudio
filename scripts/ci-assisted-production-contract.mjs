@@ -21,6 +21,15 @@ const EXPECTED_ASSISTED_SPECS = Object.freeze([
   "studio-clean-pen-image.spec.ts",
   "studio-mapped-humanoid-import.spec.ts",
   "studio-normal-cel-shading.spec.ts",
+  "studio-generated-model-to-stage.spec.ts",
+]);
+
+const GENERATED_MODEL_FIXTURES = Object.freeze([
+  "apps/web/public/assets/3d/characters/thumbnails/performance/hero-academy-female-blazer-hair-front.webp",
+  "apps/web/public/assets/3d/characters/thumbnails/performance/hero-academy-female-blazer-hair-back.webp",
+  "apps/web/public/assets/3d/characters/thumbnails/performance/hero-academy-female-blazer-hair-profile.webp",
+  "apps/web/public/assets/3d/webtoon-scenes/mint-mobile.glb",
+  "apps/web/public/assets/3d/webtoon-scenes/eunha-mobile.glb",
 ]);
 
 const SPLIT_ASSISTED_SPEC = "studio-ai-drawing-layer.spec.ts";
@@ -68,7 +77,7 @@ export function readAssistedShardDispatch(shardJob) {
     entries.push({ shard, specs, filter, splitCount: expectedSplit?.splitCount ?? 0 });
   }
   assert.match(caseBody, /\*\)\n[\s\S]*?\bexit 1\b[\s\S]*?;;/u, "알 수 없는 shard 번호는 fail-closed로 중단해야 합니다.");
-  assert.deepEqual([...seenSpecs, SPLIT_ASSISTED_SPEC].sort(), [...EXPECTED_ASSISTED_SPECS].sort(), "16개 필수 UI spec을 모두 LPT 8-샤드로 분배해야 합니다.");
+  assert.deepEqual([...seenSpecs, SPLIT_ASSISTED_SPEC].sort(), [...EXPECTED_ASSISTED_SPECS].sort(), "17개 필수 UI spec을 모두 LPT 8-샤드로 분배해야 합니다.");
   const otherSettings = shardJob.replace(caseMatch[0], "");
   assert.doesNotMatch(otherSettings, /--grep|--shard|--max-failures|--pass-with-no-tests|SHARD_(?:SPECS|FILTER)=/u, "다른 검사 선택 설정은 허용하지 않습니다.");
   return entries;
@@ -124,6 +133,12 @@ export function resolveRequiredCoreLane(name, block, readWorkflow = () => readFi
   assert.match(shardJob, /pnpm exec playwright install --with-deps chromium/u);
   assert.match(shardJob, /^ {8}timeout-minutes: 35$/mu);
   readAssistedShardDispatch(shardJob);
+  const hashedSpecs = [...shardJob.matchAll(/^ {12}'e2e\/([^'\n]+)',?$/gmu)].map(match => match[1]);
+  assert.deepEqual(hashedSpecs.sort(), [...EXPECTED_ASSISTED_SPECS].sort(), "모든 실제 spec은 정확한 입력 해시에 한 번 포함해야 합니다.");
+  for (const fixture of GENERATED_MODEL_FIXTURES) {
+    assert.ok(shardJob.includes(`            /${fixture}\n`), "희소 체크아웃에 모델 검증 자료가 없습니다: " + fixture);
+    assert.ok(shardJob.includes(`            '${fixture}',\n`), "모델 검증 자료의 입력 해시 누락: " + fixture);
+  }
   assert.match(shardJob, /pnpm exec playwright test --config=playwright\.config\.ts --project=chromium/u);
   assert.match(shardJob, /"\$\{SHARD_SPECS\[@\]\}" "\$\{SHARD_FILTER\[@\]\}" \\\n {12}--workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure/u);
   assert.doesNotMatch(shardJob, /--shard=\$\{\{ matrix\.shard \}\}\/8/u);
@@ -137,9 +152,9 @@ export function resolveRequiredCoreLane(name, block, readWorkflow = () => readFi
   assert.doesNotMatch(verifySettings, /\$\{\{[^}]*\b(?:runner|env|steps|job)\b/u, "runner 등 실행 문맥은 job 환경이 아닌 step에서 사용해야 합니다.");
   assert.match(verifyJob, /uses: actions\/download-artifact@/u);
   assert.match(verifyJob, /for \(const shard of \[1, 2, 3, 4, 5, 6, 7, 8\]\)/u);
-  assert.match(verifyJob, /assert\.equal\(expectedTotal, 46\)/u);
-  assert.match(verifyJob, /assert\.equal\(ids\.size, 46\)/u);
-  assert.match(verifyJob, /assert\.deepEqual\(totalsByViewport, \{ '1440': 23, '375': 23 \}\)/u);
+  assert.match(verifyJob, /assert\.equal\(expectedTotal, 52\)/u);
+  assert.match(verifyJob, /assert\.equal\(ids\.size, 52\)/u);
+  assert.match(verifyJob, /assert\.deepEqual\(totalsByViewport, \{ '1440': 26, '375': 26 \}\)/u);
   assert.match(verifyJob, /shards: 8,/u);
   assert.match(verifyJob, /assert\.equal\(process\.env\.ASSISTED_SHARD_RESULT, 'success'/u);
 
