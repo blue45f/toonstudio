@@ -1,4 +1,4 @@
-import type { SelPoint, SelectionPolygonSubpath, SelectionSubpath } from "./studio-selection-tools";
+import type { SelPoint, SelectionPolygonSubpath, SelectionSubpath } from "../studio-selection-tools";
 
 type EdgeFrame = {
   inset: number;
