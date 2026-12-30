@@ -445,7 +445,9 @@ describe("drawing save screen embeds existing draft authorities", () => {
       documentId: "drawing-embedded", localDurable: false, pendingOperationsCount: 1,
       lastSavedAt: 1000, lastCheckpointAt: 1000, cloudSyncStatus: "offline", summaryText: "",
     });
-    fireEvent.click(screen.getByRole("button", { name: "저장 상태 열기: 저장 확인 필요 연결 복구 후 재시도" }));
+    const trigger = screen.getByRole("button", { name: "저장 상태 열기: 저장 확인 필요 연결 복구 후 재시도" });
+    expect(trigger.getAttribute("data-studio-notice-active")).toBe("true");
+    fireEvent.click(trigger);
     const handoff = within(dialog).getByRole("region", { name: "다른 기기에서 이어서" });
     expect(within(handoff).getByText("인터넷에 연결하면 원고를 서버에 저장할 수 있어요.")).toBeTruthy();
     expect(handoff.textContent).not.toMatch(/이 기기 자동 저장|이 기기에는 계속 보관/);
@@ -462,6 +464,7 @@ describe("drawing save screen embeds existing draft authorities", () => {
     expect(embedded).not.toBeNull(); expect(embedded?.getAttribute("role")).toBe("region");
     expect(screen.queryByRole("button", { name: "프로젝트 백업" })).toBeNull();
     const trigger = screen.getByRole("button", { name: /저장 상태 열기:/u });
+    expect(trigger.getAttribute("data-studio-notice-active")).toBeNull();
     fireEvent.click(trigger);
     expect(screen.getAllByRole("dialog")).toEqual([dialog]);
     const backup = screen.getByRole("button", { name: "프로젝트 백업" });
