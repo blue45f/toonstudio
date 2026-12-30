@@ -331,5 +331,13 @@ describe("createStudioManualChunks", () => {
     ]) {
       expect(manualChunk(`/repo/apps/web/src/shared/lib/${file}`)).toBe("app-i18n-core");
     }
+    expect(manualChunk("/repo/apps/web/src/shared/lib/i18n-bilingual-tree.ts"))
+      .toBeUndefined();
+    expect(manualChunk("/repo/apps/web/src/shared/i18n/generated/i18n-app-builtins.json"))
+      .toBe("app-i18n-core");
+    // StudioColorVisionHintPreview를 수동 청크로 고정하면 app-i18n-core가 거기로 흡수되어
+    // index.html 초기 진입 청크에 color-vision-coach와 미리보기 코드가 누수된다.
+    expect(manualChunk(creatorModule("components/StudioColorVisionHintPreview.tsx")))
+      .toBeUndefined();
   });
 });
