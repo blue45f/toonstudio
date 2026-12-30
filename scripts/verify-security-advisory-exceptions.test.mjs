@@ -1,6 +1,6 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -46,22 +46,17 @@ describe("security advisory audit coverage", () => {
     });
   });
 
-  it("limits temporary osv-scanner.toml exceptions to Pillow GHSA-rr9w-vmjp-9cg9 with expiry and #4007 tracking", async () => {
-    const { readFileSync } = await import("node:fs");
-    const { resolve } = await import("node:path");
-    for (const relPath of ["services/creator-inference/osv-scanner.toml", "scripts/osv-scanner.toml"]) {
-      const content = readFileSync(resolve(import.meta.dirname, "..", relPath), "utf8");
-      const activeLines = content
-        .split(/\r?\n/u)
-        .map((line) => line.trim())
-        .filter((line) => line.length > 0 && !line.startsWith("#"));
-      expect(activeLines.filter((line) => line.startsWith("[["))).toEqual(["[[IgnoredVulns]]"]);
-      expect(activeLines).not.toContainEqual(expect.stringMatching(/^ignoreUntil\s*=/u));
-      expect(activeLines).toContain('id = "GHSA-rr9w-vmjp-9cg9"');
-      expect(activeLines).toContain("effectiveUntil = 2027-01-15");
-      const reasonLine = activeLines.find((line) => line.startsWith("reason = "));
-      expect(reasonLine).toBeDefined();
-      expect(reasonLine).toContain("#4007");
+  it("keeps advisory findings visible in repository scanner configurations", () => {
+    for (const relativePath of ["scripts/osv-scanner.toml", "services/creator-inference/osv-scanner.toml"]) {
+      const path = resolve(import.meta.dirname, "..", relativePath);
+      if (!existsSync(path)) continue;
+      const activeLines = readFileSync(path, "utf8").split(/\r?\n/u)
+        .map((line) => line.trim()).filter((line) => !line.startsWith("#"));
+      // Reject standard table, array-of-tables, quoted-key and inline-array forms.
+      // Other scanner settings and comments remain permitted.
+      expect(activeLines, relativePath).not.toContainEqual(expect.stringMatching(
+        /^(?:\[\[?\s*)?["']?IgnoredVulns["']?\s*(?:\]|=|\.)/u,
+      ));
     }
   });
 
