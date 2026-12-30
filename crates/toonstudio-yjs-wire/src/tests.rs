@@ -4,7 +4,26 @@
 use std::collections::BTreeMap;
 
 use super::*;
-use crate::crypto::decode_test_hex as hex;
+
+fn decode_test_hex_nibble(b: u8) -> u8 {
+    match b {
+        b'0'..=b'9' => b - b'0',
+        b'a'..=b'f' => b - b'a' + 10,
+        b'A'..=b'F' => b - b'A' + 10,
+        _ => panic!("invalid test hex byte: {b}"),
+    }
+}
+
+fn hex(input: &str) -> Vec<u8> {
+    assert!(input.len().is_multiple_of(2), "odd test hex length");
+    input
+        .as_bytes()
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|pair| (decode_test_hex_nibble(pair[0]) << 4) | decode_test_hex_nibble(pair[1]))
+        .collect()
+}
 
 // Real yjs@13.6.33 wire fixtures generated via Node against repo node_modules/yjs.
 const UA1_HEX: &str =

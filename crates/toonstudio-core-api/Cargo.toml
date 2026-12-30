@@ -38,3 +38,4 @@ studio-llm-hybrid-store = { path = "../studio-llm-hybrid-store" }
 studio-realtime-data-plane = { path = "../studio-realtime-data-plane" }
 studio-unified-fabric = { path = "../studio-unified-fabric" }
 toonstudio-rust-db = { path = "../toonstudio-rust-db", features = ["r2-tls"] }
+toonstudio-yjs-wire = { path = "../toonstudio-yjs-wire" }

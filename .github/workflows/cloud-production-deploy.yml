@@ -678,6 +678,7 @@ jobs:
           for crate in \
             toonstudio-core-api \
             toonstudio-rust-db \
+            toonstudio-yjs-wire \
             studio-ai-stream-gateway \
             studio-crdt-sync-kernel \
             studio-glb-envelope \

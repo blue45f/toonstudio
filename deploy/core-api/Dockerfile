@@ -14,6 +14,7 @@ ENV CARGO_PROFILE_RELEASE_LTO=thin \
 COPY crates/toonstudio-core-api/Cargo.toml /build/crates/toonstudio-core-api/Cargo.toml
 COPY crates/toonstudio-core-api/Cargo.lock /build/crates/toonstudio-core-api/Cargo.lock
 COPY crates/toonstudio-rust-db/Cargo.toml /build/crates/toonstudio-rust-db/Cargo.toml
+COPY crates/toonstudio-yjs-wire/Cargo.toml /build/crates/toonstudio-yjs-wire/Cargo.toml
 COPY crates/studio-ai-stream-gateway/Cargo.toml /build/crates/studio-ai-stream-gateway/Cargo.toml
 COPY crates/studio-crdt-sync-kernel/Cargo.toml /build/crates/studio-crdt-sync-kernel/Cargo.toml
 COPY crates/studio-glb-envelope/Cargo.toml /build/crates/studio-glb-envelope/Cargo.toml
@@ -26,6 +27,7 @@ RUN --mount=type=cache,id=core-api-cargo-reg,target=/usr/local/cargo/registry \
     for crate in \
       toonstudio-core-api \
       toonstudio-rust-db \
+      toonstudio-yjs-wire \
       studio-ai-stream-gateway \
       studio-crdt-sync-kernel \
       studio-glb-envelope \
@@ -51,6 +53,7 @@ RUN --mount=type=cache,id=core-api-cargo-reg,target=/usr/local/cargo/registry \
     rm -rf \
       /build/target/release/.fingerprint/toonstudio-core-api-* \
       /build/target/release/.fingerprint/toonstudio-rust-db-* \
+      /build/target/release/.fingerprint/toonstudio-yjs-wire-* \
       /build/target/release/.fingerprint/studio-ai-stream-gateway-* \
       /build/target/release/.fingerprint/studio-crdt-sync-kernel-* \
       /build/target/release/.fingerprint/studio-glb-envelope-* \
@@ -59,6 +62,7 @@ RUN --mount=type=cache,id=core-api-cargo-reg,target=/usr/local/cargo/registry \
       /build/target/release/.fingerprint/studio-unified-fabric-* \
       /build/target/release/deps/*toonstudio_core_api* \
       /build/target/release/deps/*toonstudio_rust_db* \
+      /build/target/release/deps/*toonstudio_yjs_wire* \
       /build/target/release/deps/*studio_ai_stream_gateway* \
       /build/target/release/deps/*studio_crdt_sync_kernel* \
       /build/target/release/deps/*studio_glb_envelope* \
