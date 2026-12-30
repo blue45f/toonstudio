@@ -1,0 +1,75 @@
+import type { EpisodeSource } from "../../storyworld/reverse-analysis/reverse-analysis-types";
+import { extractEpisodeLines, parseEpisodeSourcesFromText } from "../../storyworld/reverse-analysis/reverse-episode-parser";
+import { detectCliffhangerKind } from "../../storyworld/reverse-analysis/reverse-style-dna-extractor";
+import { buildStudioStoryAdaptationPlan, incompleteStoryPlan, MAX_STORY_CHAPTERS, MAX_STORY_SCRIPT_CHARS } from "../story-adaptation";
+import type { ReferenceEpisode } from "./episode-reference";
+
+const cut = /^(?:\[\s*)?(?:(?:컷|CUT|PANEL)\s*#?(\d{1,4})|(\d{1,4})\s*컷)(?=$|[\]\s:：.\-–—])\s*\]?(?:\s*[:：.\-–—])?\s*(.*)$/iu;
+const scene = /^(?:\[\s*)?(?:장면|씬|S#|SCENE)\s*\d{1,4}(?=$|[\]\s:：.\-–—])/iu;
+
+function scriptMetrics(episode: EpisodeSource): ReferenceEpisode {
+  const panels: { number: number; dialogue: number; characters: number }[] = [];
+  const indexByLine: number[] = [];
+  let numberingIssue = false;
+  let scenes = 0;
+  const content = episode.rawText.split(/\r?\n/u).map(raw => {
+    const line = raw.trim();
+    const marker = cut.exec(line);
+    if (marker) {
+      const number = Number(marker[1] ?? marker[2]);
+      const last = panels.at(-1);
+      if (!number || (last && last.number + 1 !== number)) numberingIssue = true;
+      panels.push({ number, dialogue: 0, characters: 0 });
+    }
+    indexByLine.push(panels.length - 1);
+    if (scene.test(line)) {
+      scenes++;
+      return line.replace(/^(\[?\s*)SCENE/iu, "$1장면");
+    }
+    return marker ? marker[3] ?? "" : line;
+  });
+  const { lines } = extractEpisodeLines({ ...episode, rawText: content.join("\n") });
+  const speakers = new Set<string>();
+  let dialogue = 0;
+  for (const line of lines) {
+    if (line.kind !== "dialogue") continue;
+    dialogue++;
+    if (line.speakerName) speakers.add(line.speakerName);
+    const panel = panels[indexByLine[line.lineIndex] ?? -1];
+    if (panel) {
+      panel.dialogue++;
+      panel.characters += Array.from(line.text.replace(/\s/gu, "")).length;
+    } else if (panels.length) numberingIssue = true;
+  }
+  const marked = panels.length > 0;
+  const plan = marked ? undefined : buildStudioStoryAdaptationPlan(episode.rawText);
+  const omitted = plan ? incompleteStoryPlan(plan) : false;
+  const ending = lines.some(line => line.kind !== "blank" && line.kind !== "header")
+    ? detectCliffhangerKind(lines) : undefined;
+  return {
+    title: episode.title,
+    panels,
+    count: omitted ? 0 : plan?.beats.length ?? panels.length,
+    check: !marked || numberingIssue,
+    script: { marked, scenes, dialogue, speakers: speakers.size, ending, omitted, numberingIssue },
+  };
+}
+
+export type ScriptReferenceResult =
+  | { readonly error: "empty" | "size" | "episodes" | "empty-episode" }
+  | { readonly episodes: readonly ReferenceEpisode[] };
+
+export function readScriptReference(text: string, title: string, split: boolean): ScriptReferenceResult {
+  if (!text.trim()) return { error: "empty" };
+  if (text.length > MAX_STORY_SCRIPT_CHARS) return { error: "size" };
+  const rawText = text.replace(/\r\n?/gu, "\n");
+  const sources = split ? parseEpisodeSourcesFromText(rawText, title) : [{ episodeNumber: 1, title, rawText }];
+  if (!sources.length || sources.length > MAX_STORY_CHAPTERS) return { error: "episodes" };
+  if (sources.some(source => !source.rawText.trim())) return { error: "empty-episode" };
+  // 너무 긴 한 줄과 과도한 빈 줄도 큰 원고와 같이 처리한다. 일부만 읽고 전체 분량으로 제안하지 않는다.
+  for (const source of sources) {
+    const lines = source.rawText.split("\n");
+    if (lines.length > 8000 || lines.some(line => line.length > 4096)) return { error: "size" };
+  }
+  return { episodes: sources.map(scriptMetrics) };
+}

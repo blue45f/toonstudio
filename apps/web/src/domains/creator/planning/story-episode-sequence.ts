@@ -20,6 +20,8 @@ export interface EpisodeSequenceInput {
   readonly finale: string;
   readonly ko: boolean;
   readonly defaultPanels?: number;
+  /** 분석한 분량만 받는다. 번호는 저장한 기획까지 포함한 미리보기 순서다. */
+  readonly panelTargets?: readonly number[];
   readonly planned?: ReadonlyMap<number, StoryDraft>;
 }
 
@@ -169,14 +171,18 @@ export function draftEpisodeSequence(input: EpisodeSequenceInput, prior: readonl
     const plan = planned?.get(number);
     const event = events[i] ?? "";
     if (plan && (event || (i === count - 1 && input.finale.trim()))) return [];
-    const turn = links.get(i) ?? turns[i]!;
-    const generated = plan ? undefined : writeEpisode(input, i, opening, lead, place, event, turn, prior.length + i);
+    const turn = links.get(i) ?? turns[i];
+    if (!turn) return [];
+    const suggested = !plan ? input.panelTargets?.[i] : undefined;
+    const panels = input.defaultPanels ?? suggested;
+    if (panels !== undefined && (!Number.isSafeInteger(panels) || panels < 1 || panels > MAX_STORY_PANELS)) return [];
+    const generated = plan ? undefined : writeEpisode({ ...input, defaultPanels: panels }, i, opening, lead, place, event, turn, prior.length + i);
     const draft = plan ?? generated?.draft;
     if (!draft) return [];
     const result = reviewScript(draft.body);
     const saved = plan?.targetCutCount;
-    const target = saved !== undefined && Number.isSafeInteger(saved) && saved > 0 ? saved : input.defaultPanels;
-    const summary = input.defaultPanels === 1 && generated ? generated.summary : result.summary;
+    const target = saved !== undefined && Number.isSafeInteger(saved) && saved > 0 ? saved : panels;
+    const summary = panels === 1 && generated ? generated.summary : result.summary;
     rows.push({ number, draft, ...result, summary, count: String(target ?? result.analysis.beats.length),
       linkedOpening: generated?.linkedOpening, reply: generated?.reply });
     opening = closing(draft.body);

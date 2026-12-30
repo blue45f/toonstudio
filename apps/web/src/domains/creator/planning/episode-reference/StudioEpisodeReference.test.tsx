@@ -1,0 +1,243 @@
+// @vitest-environment jsdom
+
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as auth from "@/domains/auth/public/session/auth-session-state";
+import type { EpisodeSequenceDraft } from "../story-continuation";
+import { StudioEpisodeSequence } from "../StudioEpisodeSequence";
+
+const device = vi.hoisted(() => ({
+  load: vi.fn(), raster: vi.fn(), dispose: vi.fn(), detect: vi.fn(), ocr: vi.fn(), create: vi.fn(), release: vi.fn(),
+}));
+
+vi.mock("../../panel-detect/panel-source-image", async importOriginal => ({
+  ...await importOriginal<typeof import("../../panel-detect/panel-source-image")>(), loadPanelSourceImage: device.load,
+}));
+vi.mock("../../panel-detect/panel-detect-client", () => ({ detectPanelsInBackground: device.detect }));
+vi.mock("../../onnx-comic-ocr/studio-comic-ocr-runtime", () => ({ readStudioComicOcrImage: device.ocr }));
+
+const source = { title: "8화", number: 9, body: "장면 1 — 정류장\n하은: 내 우산 가져갔어?", synopsis: "", logline: "" };
+const create = vi.fn<(drafts: readonly EpisodeSequenceDraft[]) => boolean>();
+const cancel = vi.fn();
+const selection = { projectId: "cloud", sourceId: "rain", source, available: 90, canAppend: true, onCreate: create, onCancel: cancel };
+const example = "1화\n컷 1 시계가 멎는다.\n2화\n1컷 오직내원고: 이 목소리는\n2컷 오직내원고: 누구야?";
+const page = (n: number) => ({
+  width: 100, height: 400, level: "high", undetectable: [], panels: Array.from({ length: n }, (_, i) => ({
+    x: 0, y: i * 100, width: 100, height: 95, level: "high", warnings: [], order: i + 1,
+  })),
+});
+const first = new File(["1"], "2.png", { type: "image/png" });
+const last = new File(["2"], "10.png", { type: "image/png" });
+const button = (name: string) => screen.getByRole<HTMLButtonElement>("button", { name });
+const click = (name: string) => fireEvent.click(button(name));
+const field = (name: string) => screen.getByLabelText<HTMLInputElement>(name);
+const fill = (name: string, value: string) => fireEvent.change(field(name), { target: { value } });
+const reportReady = (count: number) => screen.findByText(`분석한 원고 ${count}편`, {}, { timeout: 8000 });
+
+async function open() {
+  const view = render(<StudioEpisodeSequence {...selection} />);
+  click("웹툰·대본 분석");
+  await screen.findByRole("region", { name: "원고 분석" }, { timeout: 8000 });
+  return view;
+}
+
+async function paste(text = example) {
+  const view = await open();
+  click("여러 화 붙여넣기");
+  fill("분석할 대본", text);
+  click("원고 분석하기");
+  return view;
+}
+
+const rights = () => screen.getByRole<HTMLInputElement>("checkbox", { name: /내가 권리를 가진/ });
+const pick = (...files: File[]) => fireEvent.change(field("원고 이미지 선택"), { target: { files } });
+async function images() {
+  const view = await open();
+  click("웹툰 이미지");
+  pick(last, first);
+  fireEvent.click(rights());
+  return view;
+}
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  localStorage.clear();
+  sessionStorage.clear();
+  create.mockReturnValue(true);
+  device.load.mockResolvedValue({ dispose: device.dispose, readRaster: device.raster });
+  device.raster.mockResolvedValue({ width: 100, height: 400 });
+  device.detect.mockResolvedValue(page(2));
+  device.create.mockReturnValue("blob:locally-read");
+  vi.stubGlobal("URL", class extends URL {
+    static createObjectURL = device.create;
+    static revokeObjectURL = device.release;
+  });
+});
+
+afterEach(() => {
+  cleanup();
+  window.dispatchEvent(new Event("pagehide"));
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe("분석한 회차에서 편집 가능한 대본으로", () => {
+  it("선택한 사건과 분량만 반영하고 저장 실패 뒤 재시도해도 자료의 문구는 섞지 않는다", async () => {
+    await open();
+    click("5화");
+    fill("회차별 사건", "\n작가가 직접 적은 둘째 사건");
+    fill("마지막 화의 끝 장면", "빈 우산꽂이가 쓰러진다.");
+    click("여러 화 붙여넣기");
+    fill("분석할 대본", example);
+    click("원고 분석하기");
+    await reportReady(2);
+    click("9화의 빈 사건에 넣기");
+    expect(field("회차별 사건").value).toBe("대답을 기다리는데, 엉뚱한 사람이 먼저 손을 든다.\n작가가 직접 적은 둘째 사건");
+    expect(screen.queryByRole("button", { name: "9화의 빈 사건에 넣기" })).toBeNull();
+    fill("1번째 원고 참고할 컷 수", "9");
+    expect(create).not.toHaveBeenCalled();
+    click("이 분량으로 5편 미리보기");
+    expect(field("9화 목표 컷 수").value).toBe("9");
+    expect(field("10화 목표 컷 수").value).toBe("2");
+    fill("11화 목표 컷 수", "8");
+    create.mockReturnValueOnce(false);
+    click("대본 5편 추가");
+    expect(screen.getByText(/저장하지 못했어요/)).toBeTruthy();
+    click("대본 5편 추가");
+    const drafts = create.mock.calls[1]?.[0];
+    expect(drafts?.map(draft => draft.targetCutCount)).toEqual([9, 2, 8, 2, 9]);
+    expect(drafts?.[1]?.body).toContain("작가가 직접 적은 둘째 사건");
+    expect(drafts?.[4]?.body).toContain("빈 우산꽂이가 쓰러진다.");
+    expect(JSON.stringify(drafts)).not.toContain("오직내원고");
+    expect(JSON.stringify([localStorage, sessionStorage])).not.toContain("오직내원고");
+    expect(source.body).toBe("장면 1 — 정류장\n하은: 내 우산 가져갔어?");
+  });
+
+  it("회차 수와 총량을 바꿀 때 다시 계산하고 직접 정한 기본 컷 수를 지킨다", async () => {
+    await paste();
+    await reportReady(2);
+    fill("회차별 사건", "내 첫 사건");
+    expect(screen.queryByRole("button", { name: "9화의 빈 사건에 넣기" })).toBeNull();
+    click("가운데 값으로 통일");
+    expect(screen.getByText("새 대본 합계 6컷")).toBeTruthy();
+    click("총 컷 수 나누기");
+    fill("새 대본에 쓸 총 컷 수", "3");
+    fill("추가할 회차 수", "7");
+    expect(button("이 분량으로 7편 미리보기").disabled).toBe(true);
+    fill("새 대본에 쓸 총 컷 수", "109");
+    expect(screen.getByText("새 대본 합계 109컷")).toBeTruthy();
+    fill("한 화 기본 컷 수", "7");
+    expect(screen.queryByText("이 분량으로 7편 미리보기")).toBeNull();
+    click("전개와 대본 미리보기");
+    click("대본 7편 추가");
+    expect(create.mock.calls[0]?.[0].map(item => item.targetCutCount)).toEqual(Array(7).fill(7));
+  });
+
+  it("컷 표시가 없으면 확인 후 적용하고 원고를 고치면 이전 분석을 지운다", async () => {
+    const view = await open();
+    click("원고 분석하기");
+    await reportReady(1);
+    const preview = "이 분량으로 3편 미리보기";
+    const confirm = () => fireEvent.click(screen.getByRole("checkbox", { name: /추정치/ }));
+    expect(button(preview).disabled).toBe(true);
+    confirm();
+    expect(button(preview).disabled).toBe(false);
+    fill("1번째 원고 참고할 컷 수", "181");
+    confirm();
+    expect(button(preview).disabled).toBe(true);
+    fill("1번째 원고 참고할 컷 수", "12");
+    expect(button(preview).disabled).toBe(true);
+    view.rerender(<StudioEpisodeSequence {...selection} source={{ ...source, body: "달라진 원고" }} />);
+    expect(screen.queryByText(preview)).toBeNull();
+    click("웹툰·대본 분석");
+    expect(screen.queryByText(preview)).toBeNull();
+    click("취소");
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("자료만 바꾸거나 취소하면 대본을 편집한 것으로 보지 않는다", async () => {
+    await paste();
+    await reportReady(2);
+    fill("분석할 대본", "1화\n2화\n대사");
+    expect(screen.queryByText("분석한 원고 2편")).toBeNull();
+    click("원고 분석하기");
+    await screen.findByText(/제목만 있는 회차/);
+    click("취소");
+    expect(cancel).toHaveBeenCalledOnce();
+  });
+});
+
+describe("이미지 분석 경계", () => {
+  it("허락을 확인하고 파일을 숫자 순으로 읽는다. 기기 인식은 선택 사항이다", async () => {
+    await images();
+    pick(last, first);
+    expect(rights().checked).toBe(false);
+    expect(button("원고 분석하기").disabled).toBe(true);
+    expect(device.load).not.toHaveBeenCalled();
+    fireEvent.click(rights());
+    click("파일마다 한 화");
+    device.detect.mockResolvedValueOnce(page(1));
+    click("원고 분석하기");
+    await reportReady(2);
+    expect(device.load.mock.calls.map(args => args[0].name)).toEqual(["2.png", "10.png"]);
+    expect(device.dispose).toHaveBeenCalledTimes(2);
+    expect(device.dispose.mock.invocationCallOrder[0]).toBeLessThan(device.load.mock.invocationCallOrder[1] ?? 0);
+    expect(device.ocr).not.toHaveBeenCalled();
+    expect(device.create).not.toHaveBeenCalled();
+    const list = within(screen.getByRole("list", { name: "회차별 분량 제안" }));
+    expect(list.getAllByRole("listitem").map(item => item.textContent)).toEqual(["9화 1컷", "10화 2컷", "11화 1컷"]);
+    fireEvent.click(rights());
+    expect(screen.queryByText("분석한 원고 2편")).toBeNull();
+    click("취소");
+    expect(cancel).toHaveBeenCalledOnce();
+  });
+
+  it("인식 실패 때 컷 수는 유지하고 원본과 파일 주소를 차례로 놓는다", async () => {
+    await images();
+    device.ocr.mockRejectedValue(new Error("recognition"));
+    fireEvent.click(screen.getByRole("checkbox", { name: /말풍선 글자도/ }));
+    click("원고 분석하기");
+    await reportReady(1);
+    expect(field("1번째 원고 참고할 컷 수").value).toBe("4");
+    expect(screen.getAllByText(/글자를 읽지 못해/)).toHaveLength(2);
+    expect(device.release).toHaveBeenCalledTimes(2);
+    expect(device.release).toHaveBeenCalledWith("blob:locally-read");
+    expect(device.dispose.mock.invocationCallOrder[0]).toBeLessThan(device.ocr.mock.invocationCallOrder[0] ?? 0);
+    expect(device.release.mock.invocationCallOrder[0]).toBeLessThan(device.load.mock.invocationCallOrder[1] ?? 0);
+  });
+
+  it("감지 실패 때 부분 적용하지 않고 원본을 해제한 뒤 같은 파일로 재시도한다", async () => {
+    await images();
+    device.detect.mockResolvedValueOnce(page(1)).mockRejectedValueOnce(new Error("broken"));
+    click("원고 분석하기");
+    await screen.findByText(/10.png · 컷을 찾지 못했어요/);
+    expect(device.dispose).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText(/분석한 원고/)).toBeNull();
+    click("원고 분석하기");
+    await reportReady(1);
+    expect(field("1번째 원고 참고할 컷 수").value).toBe("4");
+  });
+
+  it.each(["취소", "계정 변경", "원고 변경"])("%s 뒤 늦게 끝난 결과가 돌아와도 다음 파일을 읽지 않는다", async mode => {
+    let revision = 1;
+    vi.spyOn(auth, "getAuthSessionRevision").mockImplementation(() => revision);
+    const view = await images();
+    let finish: (value: unknown) => void = () => undefined;
+    device.detect.mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+    click("원고 분석하기");
+    await waitFor(() => expect(device.detect).toHaveBeenCalledOnce());
+    const signal: AbortSignal = device.detect.mock.calls[0]?.[1].signal;
+    if (mode === "취소") click("분석 취소");
+    else if (mode === "계정 변경") {
+      revision++;
+      view.rerender(<StudioEpisodeSequence {...selection} />);
+    } else view.rerender(<StudioEpisodeSequence {...selection} projectId="elsewhere" />);
+    expect(signal.aborted).toBe(true);
+    await act(async () => { finish(page(8)); });
+    expect(device.dispose).toHaveBeenCalledOnce();
+    expect(device.load).toHaveBeenCalledOnce();
+    expect(screen.queryByText(/분석한 원고/)).toBeNull();
+    expect(create).not.toHaveBeenCalled();
+  });
+});
