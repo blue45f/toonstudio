@@ -26,10 +26,11 @@ runs:
       shell: bash
     - name: Complete frontend TypeScript check
       env:
-        NODE_OPTIONS: --max-old-space-size=12288
+        NODE_OPTIONS: --max-old-space-size=8192
+        TOONSTUDIO_TSGO_PINNED_STABLE: '1'
       run: |
         set -o pipefail
-        pnpm exec tsc -p tsconfig.json --noEmit \
+        pnpm run typecheck:web \
           2>&1 | tee /tmp/studio-retouch-evidence/types.log
       shell: bash
     - name: Preserve pass or failure evidence
