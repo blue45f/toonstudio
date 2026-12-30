@@ -3,6 +3,7 @@ import type { StoryworldProject } from "../studio-storyworld-causality";
 import type {
   AnalysisEvidence,
   EpisodeSource,
+  EpisodeForeshadowLink,
   ParsedEpisodeLine,
 } from "./reverse-analysis-types";
 
@@ -39,7 +40,12 @@ const SHOT_TAG_PATTERNS: readonly { readonly label: string; readonly pattern: Re
   { label: "POV(1인칭)", pattern: /\bPOV\b|1인칭\s*시점/giu },
 ];
 
-const SILENCE_PATTERN = /[[(（]\s*(?:침묵|정적|무음|사이|여운|말\s*없음|silence)\s*[\])）]|^\.{2,}$|^…+$/iu;
+const SILENCE_MARKER_PATTERN = /[[(（]\s*(?:침묵|정적|무음|사이|여운|말\s*없음|silence)\s*[\])）]/iu;
+const SILENCE_ONLY_PATTERN = /^(?:\.{2,}|…+)$/u;
+
+export function stripEpisodeSilenceMarkers(text: string): string {
+  return text.replace(new RegExp(SILENCE_MARKER_PATTERN.source, "giu"), " ");
+}
 const ACTION_PATTERN = /(?:달려|뛰어|휘두르|막아|쓰러|폭발|충돌|추격|날아|피하|잡아|던지|부딪|격돌|밀치|베어|쏘아|도망|무너|깨지)/u;
 const FLASHBACK_PATTERN = /[[(（]\s*(?:회상|과거|플래시백|flashback|꿈|환상)\s*[\])）]|(?:과거의|회상\s*장면)/iu;
 
@@ -78,7 +84,7 @@ function isStoryworldLike(value: unknown): value is StoryworldProject {
 
 export function parseEpisodeSourcesFromStoryworld(project: StoryworldProject): readonly EpisodeSource[] {
   const characterNameById = new Map(project.characters.map((c) => [c.id, c.name]));
-  const setupLabelById = new Map((project.setupContracts ?? []).map((s) => [s.id, s.label]));
+  const setupById = new Map((project.setupContracts ?? []).map((s) => [s.id, s]));
   const motifLabelById = new Map((project.motifs ?? []).map((m) => [m.id, m.label]));
   const grouped = new Map<number, typeof project.scenes[number][]>();
   for (const scene of project.scenes) {
@@ -95,23 +101,38 @@ export function parseEpisodeSourcesFromStoryworld(project: StoryworldProject): r
   return sortedEntries.map(([episodeNumber, scenes]) => {
     const ordered = [...scenes].sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
     const lines: string[] = [];
+    const foreshadowRows: NonNullable<EpisodeSource["foreshadowRows"]>[number][] = [];
+    const append = (text: string) => lines.push(...text.split(/\r?\n/u));
+    const appendLinks = (ids: readonly string[], phase: EpisodeForeshadowLink["phase"]) => {
+      const links = [...new Set(ids)].flatMap(id => {
+        const contract = setupById.get(id);
+        if (!contract) return [];
+        const required = contract.requiredPayoffCount;
+        return [{ contractId: id, label: contract.label, phase,
+          requiredPayoffCount: typeof required === "number" && Number.isSafeInteger(required) && required > 0 ? required : 1 }];
+      });
+      foreshadowRows.push({ lineIndex: lines.length, links });
+      const labels = ids.map(id => setupById.get(id)?.label ?? id).map(label => label.replace(/\s+/gu, " "));
+      append(`${phase === "setup" ? "복선" : "회수"}: ${labels.join(", ")}`);
+    };
     ordered.forEach((scene, index) => {
-      lines.push(`컷 ${index + 1}: ${scene.title}`);
-      if (scene.locationId) lines.push(`장소: ${scene.locationId}`);
-      if (scene.source?.timeCues?.length) lines.push(`시간: ${scene.source.timeCues.join(", ")}`);
-      if (scene.participantIds?.length) lines.push(`등장: ${scene.participantIds.map((id) => characterNameById.get(id) ?? id).join(", ")}`);
-      if (scene.setupIds?.length) lines.push(`복선: ${scene.setupIds.map((id) => setupLabelById.get(id) ?? id).join(", ")}`);
-      if (scene.payoffIds?.length) lines.push(`회수: ${scene.payoffIds.map((id) => setupLabelById.get(id) ?? id).join(", ")}`);
-      if (scene.motifIds?.length) lines.push(`[소품: ${scene.motifIds.map((id) => motifLabelById.get(id) ?? id).join(", ")}]`);
-      if (scene.description?.trim()) lines.push(scene.description.trim());
-      if (scene.source?.excerpt?.trim()) lines.push(scene.source.excerpt.trim());
-      lines.push("");
+      append(`컷 ${index + 1}: ${scene.title}`);
+      if (scene.locationId) append(`장소: ${scene.locationId}`);
+      if (scene.source?.timeCues?.length) append(`시간: ${scene.source.timeCues.join(", ")}`);
+      if (scene.participantIds?.length) append(`등장: ${scene.participantIds.map((id) => characterNameById.get(id) ?? id).join(", ")}`);
+      if (scene.setupIds?.length) appendLinks(scene.setupIds, "setup");
+      if (scene.payoffIds?.length) appendLinks(scene.payoffIds, "payoff");
+      if (scene.motifIds?.length) append(`[소품: ${scene.motifIds.map((id) => motifLabelById.get(id) ?? id).join(", ")}]`);
+      if (scene.description?.trim()) append(scene.description.trim());
+      if (scene.source?.excerpt?.trim()) append(scene.source.excerpt.trim());
+      append("");
     });
     return {
       episodeNumber,
       title: ordered[0]?.title ? `${episodeNumber}화 · ${ordered[0].title}` : `${episodeNumber}화`,
       rawText: lines.join("\n").trim(),
       format: "storyworld-json",
+      foreshadowRows,
     };
   });
 }
@@ -333,6 +354,7 @@ export function extractEpisodeLines(episode: EpisodeSource): {
   readonly hasExplicitCutMarkers: boolean;
 } {
   const parsed: ParsedEpisodeLine[] = [];
+  const foreshadowRows = new Map((episode.foreshadowRows ?? []).map(row => [row.lineIndex, row.links]));
   const rows = episode.rawText.split(/\r?\n/u);
   const firstPanel = firstPanelNumber(rows);
   let cutNumber = firstPanel ?? 1;
@@ -350,6 +372,11 @@ export function extractEpisodeLines(episode: EpisodeSource): {
 
   rows.forEach((raw, lineIndex) => {
     const original = raw.trim();
+    const links = foreshadowRows.get(lineIndex);
+    if (links) {
+      parsed.push({ ...base(lineIndex, raw), kind: "header", text: original, foreshadowLinks: links, propHints: [], shotTags: [] });
+      return;
+    }
     if (!original) {
       parsed.push({ ...base(lineIndex, raw), kind: "blank", text: "", propHints: [], shotTags: [] });
       return;
@@ -386,7 +413,7 @@ export function extractEpisodeLines(episode: EpisodeSource): {
       parsed.push({ ...base(lineIndex, raw), kind: "header", text: trimmed, locationHint: (locationHeader[1] ?? "").trim(), propHints, shotTags });
       return;
     }
-    if (SILENCE_PATTERN.test(trimmed) && !/["“「]/u.test(trimmed)) {
+    if ((SILENCE_MARKER_PATTERN.test(trimmed) || SILENCE_ONLY_PATTERN.test(trimmed)) && !/["“「]/u.test(trimmed)) {
       if (seenCut && !hasExplicitCutMarkers) cutNumber += 1;
       parsed.push({ ...base(lineIndex, raw), kind: "silence", text: trimmed, propHints, shotTags });
       return;

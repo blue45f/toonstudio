@@ -13,11 +13,20 @@ export type EpisodeSourceFormat =
   | "storyworld-json"
   | "dialogue-json";
 
+/** Explicit links from the structured project; never inferred from a dialogue label. */
+export interface EpisodeForeshadowLink {
+  readonly contractId: string;
+  readonly label: string;
+  readonly phase: "setup" | "payoff";
+  readonly requiredPayoffCount: number;
+}
+
 export interface EpisodeSource {
   readonly episodeNumber: number;
   readonly title: string;
   readonly rawText: string;
   readonly format?: EpisodeSourceFormat;
+  readonly foreshadowRows?: readonly { readonly lineIndex: number; readonly links: readonly EpisodeForeshadowLink[] }[];
 }
 
 export type EpisodeSourceInput = EpisodeSource;
@@ -38,6 +47,7 @@ export interface ParsedEpisodeLine {
   readonly rawText: string;
   readonly text: string;
   readonly speakerName?: string;
+  readonly foreshadowLinks?: readonly EpisodeForeshadowLink[];
   readonly locationHint?: string;
   readonly propHints: readonly string[];
   readonly shotTags: readonly string[];

@@ -1,7 +1,7 @@
 import { panelMarker, sceneMarker } from "../../planning/episode-reference/script-markers";
 import { isStoryParticle } from "../../planning/story-subplots";
 import type { ForeshadowCandidate, ForeshadowEvidence, ParsedEpisodeLine } from "./reverse-analysis-types";
-import { clipQuote, stableSlug } from "./reverse-episode-parser";
+import { clipQuote, stableSlug, stripEpisodeSilenceMarkers } from "./reverse-episode-parser";
 
 const keywords = new Set([
   "비밀", "숨긴", "숨겨", "정체", "복선", "약속", "예언", "징조", "의문의", "수상한",
@@ -10,6 +10,7 @@ const keywords = new Set([
 
 // ‘정체는’, ‘진실’ 같은 명사만으로는 회수 여부를 알 수 없다.
 const resolution = /(?:밝혀졌|밝혀진|밝혀냈|밝혔|드러났|드러난|회수했|회수됐|회수되었|해결했|해결됐|해결되었|풀렸|알게\s*됐|기억해\s*냈|열렸|돌려받았)/u;
+const resolutionAtStart = new RegExp(`^${resolution.source}`, "u");
 const uncertain = /[?？]|(?:^|\s)(?:안|못)\s+|(?:아직|어쩌면|설마|만약|소문|추측|듯하|지도\s*몰|지\s*않|지\s*못|아니|않았|다면|을까|을지|겠지|는지|나\s*봐|것\s*같)/u;
 const note = /\[소품\s*[:：][^\]]+\]/gu;
 const nounEnding = /^(?:이?(?:다|야|니까|라면|라니|잖아|지|죠|에요|라고|래)|예요|이었(?:어|다)|였(?:어|다)|이다가|일(?:까|지|지도)|인(?:데|가|지)?)(?:요)?$/u;
@@ -47,9 +48,11 @@ interface Trail {
   readonly payoffEpisodes: Set<number>;
   setup?: Hit;
   payoff?: Hit;
+  payoffCount?: number;
+  requiredPayoffCount?: number;
 }
 
-function summarize(keyword: string, trail: Trail): ForeshadowCandidate {
+function summarize(keyword: string, trail: Trail, contractId?: string): ForeshadowCandidate {
   const { first, setup, payoff } = trail;
   // 첫 언급과 가장 최근의 단서·회수 근거를 남긴다. 같은 화, 같은 컷 안에서도 대사 순서를 지킨다.
   const selected = new Set([first]);
@@ -57,10 +60,11 @@ function summarize(keyword: string, trail: Trail): ForeshadowCandidate {
   if (payoff) selected.add(payoff);
   const evidence = [...selected].sort((a, b) => a.order - b.order).map(hit => hit.evidence);
   const status = !payoff ? "open"
-    : first.evidence.phase === "payoff" || !setup || setup.order > payoff.order ? "check-needed" : "paid";
+    : first.evidence.phase === "payoff" || !setup || setup.order > payoff.order
+      || (trail.payoffCount ?? 0) < (trail.requiredPayoffCount ?? 0) ? "check-needed" : "paid";
   return {
-    id: stableSlug("foreshadow", keyword),
-    keyword, status, evidence, basis: "inferred",
+    id: contractId === undefined ? stableSlug("foreshadow", keyword) : `foreshadow-contract-${contractId}`,
+    keyword, status, evidence, basis: first.evidence.basis,
     openEpisodes: [...trail.setupEpisodes],
     payoffEpisodes: [...trail.payoffEpisodes],
   };
@@ -89,6 +93,7 @@ function analysisText(line: ParsedEpisodeLine, raw: string, panelDescription: st
 // 회차 순으로 파싱한 줄을 한 번만 훑는다. 다른 문장, 등장인물 이름과 소품 목록은 근거에 섞지 않는다.
 export function extractForeshadows(lines: readonly ParsedEpisodeLine[]): readonly ForeshadowCandidate[] {
   const trails = new Map<string, Trail>();
+  const explicit = new Map<string, { label: string; trail: Trail }>();
   let episode: number | undefined;
   let cutNumber: number | undefined;
   let order = 0;
@@ -101,40 +106,85 @@ export function extractForeshadows(lines: readonly ParsedEpisodeLine[]): readonl
     // 컷 번호에 직접 붙은 지문은 헤더로 분류되더라도 읽는다. 명시적인 장소/장면 헤더는 제외한다.
     const panelDescription = panel?.[3]?.trim();
     const hasPanelDescription = !!panelDescription && !/^(?:장소|배경|INT\.|EXT\.)\s*[:：]?\s*/iu.test(panelDescription);
-    if (line.kind === "blank" || line.kind === "silence" || (line.kind === "header" && !hasPanelDescription)) continue;
-    const content = analysisText(line, raw, panelDescription).normalize("NFC").replace(note, " ");
-    // 말줄임표는 주저함일 수 있다. 물음표는 유지하고, 대조 연결어 뒤의 별개 서술은 분리한다.
-    for (const part of (content.match(/(?:\.{2,}|[^.!?。！？\r\n])+[.!?。！？]*/gu) ?? [])
-      .flatMap(sentence => sentence.split(/(?<=[가-힣])지만(?=\s)/u))) {
-      const sentence = part.trim();
-      const terms = new Set<string>();
-      for (const word of sentence.match(/[\p{L}\p{M}\p{N}_]+/gu) ?? []) {
-        const term = keywordOf(word);
-        if (term) terms.add(term);
-      }
-      if (!terms.size) continue;
-      const guessed = uncertain.test(sentence);
-      const resolved = resolution.test(sentence);
-      for (const term of terms) {
-        const paid = !guessed && (resolved || specificPayoff(term, sentence));
+    if (line.foreshadowLinks) {
+      for (const link of line.foreshadowLinks) {
+        const paid = link.phase === "payoff";
         const hit: Hit = { order: order++, evidence: {
           episodeNumber: episode, episodeTitle: line.episodeTitle,
           ...(cutNumber === undefined ? {} : { cutNumber }),
-          quote: excerpt(sentence, term), phase: paid ? "payoff" : "setup", basis: "inferred",
+          quote: clipQuote(`${paid ? "회수" : "복선"}: ${link.label}`), phase: link.phase, basis: "measured",
         } };
-        const trail: Trail = trails.get(term) ?? { first: hit, setupEpisodes: new Set(), payoffEpisodes: new Set() };
+        const current = explicit.get(link.contractId);
+        const trail: Trail = current?.trail ?? { first: hit, setupEpisodes: new Set<number>(), payoffEpisodes: new Set<number>() };
+        trail.requiredPayoffCount = link.requiredPayoffCount;
         if (paid) {
           trail.payoff = hit;
           trail.payoffEpisodes.add(episode);
+          trail.payoffCount = (trail.payoffCount ?? 0) + 1;
         } else {
           trail.setup = hit;
           trail.setupEpisodes.add(episode);
         }
-        trails.set(term, trail);
+        explicit.set(link.contractId, { label: link.label, trail });
+      }
+      continue;
+    }
+    if (line.kind === "blank" || (line.kind === "header" && !hasPanelDescription)) continue;
+    const content = stripEpisodeSilenceMarkers(analysisText(line, raw, panelDescription).normalize("NFC")).replace(note, " ");
+    // 말줄임표는 주저함일 수 있다. 물음표는 유지하고, 대조 연결어 뒤의 별개 서술은 분리한다.
+    for (const whole of content.match(/(?:\.{2,}|[^.!?。！？\r\n])+[.!?。！？]*/gu) ?? []) {
+      const clauses = whole.split(/(?<=[가-힣])지만(?=\s)/u);
+      let predecessor: { sentence: string; term: string } | undefined;
+      for (const part of clauses) {
+        const sentence = part.trim();
+        const terms = new Set<string>();
+        let objectTerm: string | undefined;
+        let otherObject = false;
+        for (const word of sentence.match(/[\p{L}\p{M}\p{N}_]+/gu) ?? []) {
+          const term = keywordOf(word);
+          if (term) terms.add(term);
+          if (word === `${term}을` || word === `${term}를`) {
+            if (term) objectTerm = term;
+          } else if (/[가-힣]+(?:을|를)$/u.test(word)) {
+            otherObject = true;
+          }
+        }
+        // Only an immediately preceding, uniquely identified object may resolve an
+        // omitted object in a contrast clause beginning with a resolution verb.
+        // Do not borrow across sentences, an explicit different object, or ambiguous clues.
+        const inherited = !terms.size && predecessor && resolutionAtStart.test(sentence)
+          ? predecessor : undefined;
+        predecessor = terms.size === 1 && objectTerm && !otherObject ? { sentence, term: objectTerm } : undefined;
+        if (inherited) terms.add(inherited.term);
+        if (!terms.size) continue;
+        const guessed = uncertain.test(sentence);
+        const resolved = resolution.test(sentence);
+        for (const term of terms) {
+          const paid = !guessed && (resolved || specificPayoff(term, sentence));
+          if (inherited && !paid) continue;
+          const hit: Hit = { order: order++, evidence: {
+            episodeNumber: episode, episodeTitle: line.episodeTitle,
+            ...(cutNumber === undefined ? {} : { cutNumber }),
+            quote: excerpt(inherited ? `${inherited.sentence}지만 ${sentence}` : sentence, term),
+            phase: paid ? "payoff" : "setup", basis: "inferred",
+          } };
+          const trail: Trail = trails.get(term) ?? { first: hit, setupEpisodes: new Set(), payoffEpisodes: new Set() };
+          if (paid) {
+            trail.payoff = hit;
+            trail.payoffEpisodes.add(episode);
+          } else {
+            trail.setup = hit;
+            trail.setupEpisodes.add(episode);
+          }
+          trails.set(term, trail);
+        }
       }
     }
   }
-  const results = [...trails].map(([keyword, trail]) => summarize(keyword, trail));
+  const results = [
+    ...[...trails].map(([keyword, trail]) => summarize(keyword, trail)),
+    ...[...explicit].map(([id, { label, trail }]) => summarize(label, trail, id)),
+  ];
   return results.sort((a, b) => Number(b.status === "open") - Number(a.status === "open") || a.keyword.localeCompare(b.keyword, "ko"));
 }
 
