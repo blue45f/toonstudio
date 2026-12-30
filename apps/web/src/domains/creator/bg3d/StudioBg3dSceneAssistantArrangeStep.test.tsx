@@ -192,9 +192,14 @@ describe("장면 도우미에서 캐릭터 배치", () => {
     const view = render(arrangeStep(h));
     const cards = () => screen.getByRole("region", { name: "선택 캐릭터 빠른 연기 포즈" });
     const gesture = () => within(cards()).getByRole("button", { name: "자연스러운 대화" });
-    expect(within(cards()).getAllByRole("button")).toHaveLength(8);
+    const poses = within(cards()).getAllByRole("button", { pressed: false });
+    expect(poses).toHaveLength(8);
     const src = "/assets/3d/webtoon-scenes/poses/sian.webp";
-    expect(Array.from(cards().querySelectorAll("img"), img => img.getAttribute("src"))).toEqual(Array(8).fill(src));
+    expect(poses.map(button => button.querySelector("img")?.getAttribute("src"))).toEqual(Array(8).fill(src));
+    const motion = within(cards()).getByTestId("stage-motion-picker");
+    fireEvent.click(within(motion).getByText("동작 파일에서 한 컷 고르기"));
+    expect(motion.hasAttribute("open")).toBe(true);
+    expect(within(motion).getByRole("button", { name: "VRMA · BVH 열기" }).hasAttribute("disabled")).toBe(false);
     expect(gesture().textContent).toBe("대화");
     expect(gesture().getAttribute("aria-pressed")).toBe("false");
     fireEvent.click(gesture());
