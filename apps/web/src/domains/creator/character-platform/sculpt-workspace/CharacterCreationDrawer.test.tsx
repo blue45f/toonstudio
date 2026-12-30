@@ -59,8 +59,29 @@ describe("셰이퍼 라이브러리에서 새 캐릭터 만들기", () => {
     fireEvent.click(screen.getByRole("button", { name: "캐릭터 만들기" }));
     const style = screen.getByRole("combobox", { name: "기본 스타일" });
     expect(style.querySelectorAll("option")).toHaveLength(AVATAR_FORGE_PRESETS.length);
+    const previews = () => Array.from(document.querySelectorAll<HTMLButtonElement>("[data-character-style]"));
+    const visited = new Set<string>();
+    const next = screen.getByRole("button", { name: "다음 스타일 보기" });
+    for (let i = 0; i < Math.ceil(AVATAR_FORGE_PRESETS.length / 3); i++) {
+      for (const button of previews()) {
+        const preset = AVATAR_FORGE_PRESETS.find(item => item.id === button.dataset.characterStyle);
+        if (!preset) throw new Error("미리보기에 연결된 스타일이 없습니다.");
+        visited.add(preset.id);
+        expect(button.querySelector("[data-forge-preview]")?.getAttribute("data-hair-style")).toBe(preset.state.hair.style);
+      }
+      fireEvent.click(next);
+    }
+    expect(visited.size).toBe(AVATAR_FORGE_PRESETS.length);
+    expect(screen.getByRole("button", { name: "내추럴 숏" }).getAttribute("aria-pressed")).toBe("true");
+    expect(context.installVrm).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "로맨스 롱" }));
+    expect(style.querySelector("option:checked")?.getAttribute("value")).toBe("romance-long");
     fireEvent.change(style, { target: { value: "mint-bob" } });
-    fireEvent.click(await screen.findByRole("button", { name: "VRM 생성" }, { timeout: 12000 }));
+    expect(screen.getByRole("button", { name: "민트 보브" }).getAttribute("aria-pressed")).toBe("true");
+    const create = await screen.findByRole("button", { name: "이 캐릭터 만들기" }, { timeout: 12000 });
+    expect(screen.queryByRole("button", { name: /VRM 내보내기/ })).toBeNull();
+    fireEvent.click(create);
+    expect(style.hasAttribute("disabled")).toBe(true);
     await waitFor(() => expect(context.installVrm).toHaveBeenCalledOnce(), { timeout: 5000 });
     const selected = screen.getByRole("button", { name: /캐릭터 선택/ });
     expect(selected.getAttribute("aria-pressed")).toBe("true");
@@ -81,6 +102,20 @@ describe("셰이퍼 라이브러리에서 새 캐릭터 만들기", () => {
     expect(await saving).toBe(false);
     expect(context.setActiveModelId).not.toHaveBeenCalled();
     expect(context.resetFullStateHistory).not.toHaveBeenCalled();
+  });
+
+  it("다른 스타일을 골라도 직접 만든 표정과 머리 움직임을 유지한다", async () => {
+    const context = createContext();
+    render(<Fixture context={context} />);
+    fireEvent.click(screen.getByRole("button", { name: "캐릭터 만들기" }));
+    fireEvent.click(await screen.findByRole("button", { name: /표정 편집/ }));
+    fireEvent.click(screen.getByRole("button", { name: /윙크 커스텀 표정 추가/ }));
+    fireEvent.click(screen.getByRole("button", { name: /헤어 흔들림/ }));
+    fireEvent.change(screen.getByRole("slider", { name: "전체 충돌 반경" }), { target: { value: "1.5" } });
+    fireEvent.click(screen.getByRole("button", { name: "로맨스 롱" }));
+    expect(screen.getByRole("button", { name: /표정 편집/ }).textContent).toContain("편집 1개");
+    expect(screen.getByRole("button", { name: /헤어 흔들림/ }).textContent).toContain("충돌 반경 1.50×");
+    expect(context.installVrm).not.toHaveBeenCalled();
   });
 
   it("읽기 전용 작업에서는 새 모델 작성을 열지 않는다", () => {

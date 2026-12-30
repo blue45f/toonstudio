@@ -926,6 +926,7 @@ apps/web/src/domains/creator/character-platform/presets/character-part-preset-in
 apps/web/src/domains/creator/character-platform/runtime/character-pose-floor.test.ts
 apps/web/src/domains/creator/character-platform/runtime/character-pose-preset-document.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterCameraLensControl.test.tsx
+apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterCreationDrawer.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterDetailView.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterFaceMatchManualPoints.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptArtStyleSection.test.tsx
@@ -934,11 +935,13 @@ apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculpt
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptOutputDock.progress.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptOutputDock.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptReferenceDrawer.test.tsx
+apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptSavedVariants.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptShelf.discovery.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptSummaryBar.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSlotCard.accessibility.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/StudioCharacterSculptDialog.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-camera-contacts.test.ts
+apps/web/src/domains/creator/character-platform/sculpt-workspace/character-portrait-library.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-psd-ink-layer-capture.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-psd-ink-layers.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-art-style-bridge.test.ts
@@ -1714,6 +1717,8 @@ apps/web/src/domains/creator/vrm/StudioVrmAvatarForge.editing.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmAvatarForge.language.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmAvatarForge.rig-rebuild.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmAvatarForge.test.ts
+apps/web/src/domains/creator/vrm/StudioVrmAvatarForgeGenerateSection.test.tsx
+apps/web/src/domains/creator/vrm/StudioVrmAvatarForgePreview.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmCharacterLibraryPanel.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmGarmentRegionPicker.contacts.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmGripContactRefine.contact-targets.test.ts

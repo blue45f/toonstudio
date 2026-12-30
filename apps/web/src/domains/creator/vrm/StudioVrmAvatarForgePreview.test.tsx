@@ -4,6 +4,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { AVATAR_FORGE_HAIR_STYLE_OPTIONS, createAvatarForgeState } from "./studio-vrm-avatar-forge";
+import { MOUTH_COLOR, SKIN_BASE, SKIN_SHADE } from "./studio-vrm-humanoid-face-colors";
 import {
   countStudioVrmAvatarForgeChanges,
   describeStudioVrmAvatarForgeState,
@@ -11,6 +12,18 @@ import {
 } from "./StudioVrmAvatarForgePreview";
 
 describe("StudioVrmAvatarForgePreview", () => {
+  it("uses the generated character's palette in light and dark interfaces", () => {
+    const state = createAvatarForgeState("mint-bob");
+    const { container, rerender } = render(<StudioVrmAvatarForgePreview state={state} />);
+    expect(Array.from(container.querySelectorAll('[id^="forge-skin-"] stop'), stop => stop.getAttribute("stop-color")))
+      .toEqual([SKIN_BASE, SKIN_BASE, SKIN_SHADE]);
+    expect(container.querySelector(`path[stroke="${MOUTH_COLOR}"]`)).toBeTruthy();
+    expect(container.querySelectorAll(`ellipse[fill="${state.hair.tipColor}"]`)).toHaveLength(2);
+    expect(container.querySelector("[data-forge-portrait-body]")).toBeTruthy();
+    rerender(<StudioVrmAvatarForgePreview state={state} showBody={false} />);
+    expect(container.querySelector("[data-forge-portrait-body]")).toBeNull();
+  });
+
   it("renders deterministic visual metadata for a real recipe", () => {
     const state = createAvatarForgeState("wave-diva");
     render(<StudioVrmAvatarForgePreview state={state} label="웨이브 디바 미리보기" />);

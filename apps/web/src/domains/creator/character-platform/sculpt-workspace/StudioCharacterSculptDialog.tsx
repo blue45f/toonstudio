@@ -135,6 +135,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
   const inspectorTriggerRef = useRef<HTMLButtonElement>(null);
   const presetScrollRef = useRef<HTMLDivElement>(null);
   const sheetTabsId = useId();
+  const compactLibraryId = useId();
   const drawerRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const drawerReturnFocusRef = useRef<HTMLElement | null>(null);
@@ -150,6 +151,8 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
     typeof h.texturePaintModeSelected === "boolean" ? h.texturePaintModeSelected : null;
   // 런타임에서 채색 여부를 알려 주지 않는 경우에만 패널 상태를 따른다.
   const paintActive = hostPaintSelected ?? ui.paintActive;
+  const libraryVisible = layout === "mobile" && compactLibraryOpen && activeMobileTab === "shelf" && ui.mobileSheet !== "collapsed";
+  const guideVisible = layout === "mobile" && gestureGuide.open && !paintActive && ui.drawer === null && (!libraryVisible || gestureGuide.requested);
   const modelReady = status === "ready";
   const errorMessageRaw: string = typeof h.error === "string" ? h.error : "";
   const errorMessage: string = /DedicatedWorker|ownership lock|sqlite unavailable/iu.test(errorMessageRaw)
@@ -347,7 +350,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
         binding.cancelPreview();
         return true;
       }
-      if (gestureGuide.open && layout === "mobile") {
+      if (guideVisible) {
         gestureGuide.dismiss();
         return true;
       }
@@ -413,8 +416,26 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
     void h.handleFileChange?.(event);
   };
 
+  const toggleMobileLibrary = () => {
+    binding.cancelPreview?.();
+    setCompactLibraryOpen(!libraryVisible);
+    setMobileTab("shelf");
+    changeMobileSheet(libraryVisible ? "collapsed" : "full");
+  };
+  const showCreatedCharacter = () => {
+    if (layout === "mobile") {
+      setCompactLibraryOpen(false);
+      changeMobileSheet("collapsed");
+      drawerReturnFocusRef.current = h.dialogRef.current?.querySelector<HTMLElement>("[data-character-viewport-focus]") ?? null;
+    }
+    closeDrawer();
+  };
+
   const summaryBar = (
     <CharacterShaperSummaryBar
+      libraryToggle={layout === "mobile" && assets && !paintActive && ui.drawer === null ? {
+        expanded: libraryVisible, panelId: compactLibraryId, onToggle: toggleMobileLibrary,
+      } : undefined}
       onStageActionRoot={setStageActionRoot}
       h={h}
       binding={binding}
@@ -478,7 +499,6 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
   );
 
   const phoneShelf = layout === "mobile" && !touchLandscape && !isTablet && modelReady && activeMobileTab === "shelf";
-  const compactLibraryId = useId();
   const setInspectorOpen = (open: boolean) => {
     if (open && !inspecting) detail.openIrisInspector();
     if (ui.inspectorOpen !== open) { binding.cancelPreview?.(); setHovered(null); dispatch({ type: "set-inspector", open }); }
@@ -518,16 +538,18 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
 
   const shelfContent = layout !== "desktop" && assets ? (
     <div data-character-compact-shelf="" className="flex h-full min-h-0 flex-col">
-      <div data-character-library-bar="" className="flex min-w-0 shrink-0 items-center gap-1 border-b border-line pr-2">
+      {libraryVisible ? commitNoticeNode : <div data-character-library-bar="" className="flex min-w-0 shrink-0 items-center gap-1 border-b border-line pr-2">
         <button type="button" className={cn("min-h-11 shrink-0 px-3 text-start text-sm text-fg", STUDIO_FOCUS_RING)}
           title={t("studio.character.library.title", "캐릭터 라이브러리")}
-          aria-expanded={compactLibraryOpen} aria-controls={compactLibraryId} onClick={() => setCompactLibraryOpen(value => !value)}>
+          aria-expanded={compactLibraryOpen} aria-controls={compactLibraryId} onClick={layout === "mobile" ? toggleMobileLibrary : () => setCompactLibraryOpen(value => !value)}>
           {phoneShelf && <UserRound size={18} aria-hidden />}<span>{t("studio.character.library.title", "캐릭터 라이브러리")}</span>
         </button>
         {commitNoticeNode}
-      </div>
+      </div>}
       <div id={compactLibraryId} data-character-library-scroll="" className="min-h-0 flex-1 overflow-y-auto" hidden={!compactLibraryOpen}>
-        {compactLibraryOpen && <CharacterShaperLibrary h={h} binding={binding} assets={assets} onCreate={() => openDrawer("generate")} />}
+        {compactLibraryOpen && <CharacterShaperLibrary h={h} binding={binding} assets={assets}
+          onBack={libraryVisible ? () => setCompactLibraryOpen(false) : undefined}
+          onCreate={() => openDrawer("generate")} />}
       </div>
       {!compactLibraryOpen && <div data-character-preset-content="" className="min-h-0 flex-1">{presetShelf}</div>}
     </div>
@@ -553,7 +575,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
         layout === "mobile" ? "right-0" : "w-[min(30rem,80vw)]",
       )}
     >
-      {ui.drawer === "generate" ? <CharacterCreationDrawer h={h} binding={binding} onClose={closeDrawer} /> : <CharacterShaperReferenceDrawer
+      {ui.drawer === "generate" ? <CharacterCreationDrawer h={h} binding={binding} onClose={closeDrawer} onCreated={showCreatedCharacter} /> : <CharacterShaperReferenceDrawer
         h={h}
         binding={binding}
         mode={ui.drawer}
@@ -564,7 +586,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
   ) : null;
 
   const renderViewport = (className?: string) => {
-    const gestureGuideMode = layout === "mobile" && gestureGuide.open && !paintActive ? (gestureGuide.requested ? "full" : "brief") : undefined;
+    const gestureGuideMode = guideVisible ? (gestureGuide.requested ? "full" : "brief") : undefined;
     const viewport = (
     <div data-character-shaper-viewport="true" data-gesture-guide-mode={gestureGuideMode} className={cn(VIEWPORT_WRAPPER_CLASS, "flex-1")}>
       <div data-character-shaper-stage="true" className="relative grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)]">
@@ -578,7 +600,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
         <CharacterShaperViewportHud h={h} detailId={detail.presetId} binding={binding} onHandNotice={setCommitNotice} onInsertLtLayers={onInsertLtLayers} compact={layout === "mobile"}
           compactToolsOpen={compactToolsOpen} onCompactToolsOpenChange={setCompactToolsOpen} onShowGuide={layout === "mobile" ? gestureGuide.show : undefined} />
       ) : null}
-      {layout === "mobile" && gestureGuide.open && !paintActive ? <CharacterShaperGestureGuide brief={!gestureGuide.requested} onDismiss={gestureGuide.dismiss} /> : null}
+      {guideVisible ? <CharacterShaperGestureGuide brief={!gestureGuide.requested} onDismiss={gestureGuide.dismiss} /> : null}
       {!paintActive && layout !== "mobile" ? <CharacterShaperAxisGizmo h={h} /> : null}
       {touchLandscape && !paintActive && (activeMobileTab !== "view" || ui.mobileSheet === "collapsed") ? <CharacterDetailViewButton view={detail} floating /> : null}
       {layout === "mobile" && !paintActive ? (
@@ -653,6 +675,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
         <div
           inert={ui.drawer !== null ? true : undefined}
           data-character-shaper-mobile-body="true"
+          data-library-open={libraryVisible || undefined}
           data-tools-open={ui.mobileSheet !== "collapsed" && !paintActive ? "true" : undefined}
           className="flex min-h-0 flex-1 flex-col"
         >
@@ -665,11 +688,11 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
             title="프리셋과 정밀 조절"
             header={<CharacterShaperSheetTabs tabs={mobileTabs} active={activeMobileTab} idBase={sheetTabsId} onSelect={selectMobileTab} />}
           >
-            <div id={`${sheetTabsId}-panel`} data-character-sheet-panel="true" data-character-phone-presets={phoneShelf || undefined}
+            <div id={`${sheetTabsId}-panel`} data-character-sheet-panel="true" data-character-phone-presets={phoneShelf && !libraryVisible ? "true" : undefined}
               data-has-subslot-tabs={phoneShelf && characterEditCategory(ui.activeSlot).slots.length >= 2 ? "true" : undefined}
               data-has-commit-notice={phoneShelf && commitNotice !== null ? "true" : undefined} role="tabpanel"
               aria-labelledby={`${sheetTabsId}-${activeMobileTab}`} className="relative min-h-0 flex-1 overflow-hidden">
-              {activeMobileTab !== "view" ? <CharacterShaperSubslotTabs castEditor={activeMobileTab === "shelf" && !compactLibraryOpen ? castEditor : undefined} phone={phoneShelf && !compactLibraryOpen}
+              {activeMobileTab !== "view" && !libraryVisible ? <CharacterShaperSubslotTabs castEditor={activeMobileTab === "shelf" && !compactLibraryOpen ? castEditor : undefined} phone={phoneShelf && !compactLibraryOpen}
                 activeSlot={ui.activeSlot} binding={binding}
                 onSelectSlot={phoneShelf ? selectSlot : selectPart}
               /> : null}

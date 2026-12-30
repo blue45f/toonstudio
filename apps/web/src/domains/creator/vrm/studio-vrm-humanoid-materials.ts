@@ -1,3 +1,4 @@
+import { EYE_WHITE, EYE_WHITE_SHADE, MOUTH_COLOR, SKIN_BASE, SKIN_SHADE } from "./studio-vrm-humanoid-face-colors";
 import type { AvatarForgeState } from "./studio-vrm-avatar-forge";
 import { hexToRgb, hslToRgb, rgbToHsl } from "./studio-vrm-costume";
 import type { StudioVrmExportMaterial } from "./studio-vrm-export-plan";
@@ -23,13 +24,6 @@ export const STUDIO_VRM_HUMANOID_MATERIALS = Object.freeze({
   bottoms: 7,
   shoes: 8,
 });
-
-/** 피부 톤은 조형 상태에 파라미터가 없다. 중립적인 한 가지 톤으로 고정한다. */
-const SKIN_BASE = "#f4d5c4";
-const SKIN_SHADE = "#dcae9b";
-const EYE_WHITE = "#fbfbfd";
-const EYE_WHITE_SHADE = "#d8dce8";
-const MOUTH_COLOR = "#b4525a";
 
 type Rgb = readonly [number, number, number];
 

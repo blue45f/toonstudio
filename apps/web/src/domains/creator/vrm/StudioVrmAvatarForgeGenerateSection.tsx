@@ -123,6 +123,9 @@ export interface StudioVrmAvatarForgeGenerateSectionProps {
   readonly sessionKey?: string;
   /** 헤어 실루엣을 직접 고르지 않았을 때만 순정 상태를 기본 스타일로 바꿔 생성한다. */
   readonly allowDefaultPreset: boolean;
+  /** 캐릭터 작업실에서는 생성한 인물을 바로 등록하고 파일 내보내기는 생성 후에만 제공한다. */
+  readonly libraryMode?: boolean;
+  readonly onGeneratingChange?: (busy: boolean) => void;
   readonly disabled?: boolean;
   readonly onChange: (state: AvatarForgeState) => void;
   readonly onGeneratedFile?: (file: File) => void;
@@ -137,6 +140,8 @@ export interface StudioVrmAvatarForgeGenerateSectionProps {
 export function StudioVrmAvatarForgeGenerateSection({
   state,
   sessionKey,
+  libraryMode = false,
+  onGeneratingChange,
   allowDefaultPreset,
   disabled = false,
   onChange,
@@ -321,6 +326,7 @@ export function StudioVrmAvatarForgeGenerateSection({
       exportMeta = validation.meta;
     }
     setGenerateBusy(true);
+    onGeneratingChange?.(true);
     try {
       const thumbnail = await resolveThumbnail();
       const result = await generateStudioVrmCharacter({
@@ -346,6 +352,7 @@ export function StudioVrmAvatarForgeGenerateSection({
       }
     } finally {
       setGenerateBusy(false);
+      onGeneratingChange?.(false);
     }
   };
 
@@ -454,8 +461,10 @@ export function StudioVrmAvatarForgeGenerateSection({
   const headUnitsValue = /^[\d.]+/u.exec(headUnits)?.[0];
 
   return (
-    <div data-studio-vrm-generate="" className="space-y-2.5 border-t border-line/70 px-3.5 py-3">
-      <div className="flex items-start justify-between gap-3">
+    <div data-studio-vrm-generate="" className={libraryMode ? "space-y-2.5" : "space-y-2.5 border-t border-line/70 px-3.5 py-3"}>
+      {libraryMode ? (
+        <p className="text-xs leading-relaxed text-fg-2">{text("intro")}</p>
+      ) : <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="flex items-center gap-1.5 text-xs font-semibold text-fg">
             <UserPlus size={14} className="text-accent" aria-hidden />
@@ -471,7 +480,7 @@ export function StudioVrmAvatarForgeGenerateSection({
         >
           {styleName}
         </span>
-      </div>
+      </div>}
 
       {/* 미리보기는 편집 중인 상태가 아니라 **실제로 생성될 상태**를 보여준다. 아무것도 고르지
           않았을 때 기본 프리셋이 대신 들어가므로 둘이 갈릴 수 있다. 자동 썸네일도 이 그림이다. */}
@@ -651,43 +660,47 @@ export function StudioVrmAvatarForgeGenerateSection({
         </p>
       ) : null}
 
-      <div className="grid grid-cols-2 gap-2">
+      <div className={libraryMode ? "sticky bottom-0 z-10 grid grid-cols-2 gap-2 border-t border-line bg-panel py-2" : "grid grid-cols-2 gap-2"}>
         <button
           type="button"
           data-studio-vrm-generate-submit=""
-          disabled={generateBusy}
+          disabled={generateBusy || (libraryMode && disabled)}
           title={generateBusy ? text("creatingHint") : undefined}
           onClick={() => void handleGenerate()}
-          className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-accent/40 bg-accent-soft px-2 text-xs font-semibold text-accent transition-colors hover:bg-accent/15 disabled:opacity-40"
+          className={libraryMode
+            ? "col-span-2 flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent text-sm font-bold text-on-accent hover:bg-accent-2 disabled:opacity-50"
+            : "flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-accent/40 bg-accent-soft px-2 text-xs font-semibold text-accent transition-colors hover:bg-accent/15 disabled:opacity-40"}
         >
           <UserPlus size={14} aria-hidden />
-          {generateBusy ? frozenStatus5Text("studio.frozenStatus5.forge.generating", "생성 중…") : text("create")}
+          {generateBusy ? frozenStatus5Text("studio.frozenStatus5.forge.generating", "생성 중…") : text(libraryMode ? "createCharacter" : "create")}
         </button>
-        <button
-          type="button"
-          data-studio-vrm-generate-export=""
-          disabled={generateBusy || !generated}
-          title={!generated ? text("createFirst") : undefined}
-          onClick={() => {
-            if (!generated) return;
-            downloadStudioVrmFile(generated.result.bytes, generated.fileName);
-          }}
-          className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised disabled:opacity-40"
-        >
-          <Download size={14} aria-hidden />
-          {text("export")}
-        </button>
-        <button
-          type="button"
-          data-studio-vrm-generate-export-vrm0=""
-          disabled={generateBusy || !generated}
-          title={text(generated ? "exportVrm0Hint" : "createFirst")}
-          onClick={() => void handleExportVrm0()}
-          className="col-span-2 flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised disabled:opacity-40"
-        >
-          <Download size={14} aria-hidden />
-          {text("exportVrm0")}
-        </button>
+        {(!libraryMode || generated) && <>
+          <button
+            type="button"
+            data-studio-vrm-generate-export=""
+            disabled={generateBusy || !generated}
+            title={!generated ? text("createFirst") : undefined}
+            onClick={() => {
+              if (!generated) return;
+              downloadStudioVrmFile(generated.result.bytes, generated.fileName);
+            }}
+            className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised disabled:opacity-40"
+          >
+            <Download size={14} aria-hidden />
+            {text("export")}
+          </button>
+          <button
+            type="button"
+            data-studio-vrm-generate-export-vrm0=""
+            disabled={generateBusy || !generated}
+            title={text(generated ? "exportVrm0Hint" : "createFirst")}
+            onClick={() => void handleExportVrm0()}
+            className="col-span-2 flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised disabled:opacity-40"
+          >
+            <Download size={14} aria-hidden />
+            {text("exportVrm0")}
+          </button>
+        </>}
       </div>
     </div>
   );
