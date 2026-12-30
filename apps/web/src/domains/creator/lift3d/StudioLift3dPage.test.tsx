@@ -13,9 +13,15 @@ import {
 } from "./studio-lift3d-image-handoff";
 import { StudioLift3dPage } from "./StudioLift3dPage";
 import type { StudioLift3dGlbFile } from "./studio-lift3d-glb";
+import * as samples from "./studio-lift3d-sample-presets";
 
 const decodeStudioLift3dFile = vi.hoisted(() => vi.fn());
 const saveStudioLift3dToBg3dLibrary = vi.hoisted(() => vi.fn());
+const downloadBlob = vi.hoisted(() => vi.fn());
+
+vi.mock("../export/studio-export", () => ({ downloadBlob }));
+// 실제 재질·버퍼·WebGL 복구는 StudioLift3dPreview.test.tsx에서 확인한다.
+vi.mock("./StudioLift3dPreview", () => ({ StudioLift3dPreview: () => null }));
 
 vi.mock("./studio-lift3d-image-decode", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./studio-lift3d-image-decode")>()),
@@ -34,6 +40,7 @@ beforeAll(() => {
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   vi.clearAllMocks();
 });
 
@@ -526,9 +533,71 @@ describe("StudioLift3dPage", () => {
     expect(options).not.toContain("licensed");
   });
 
-  it("liftHandoff 토큰을 단 한 번 소비해 자동 변환하고 sourceRights가 있으면 owned로 초기화한다", async () => {
+  it("원화를 바꾸는 순간 소유·상업 이용 선언과 이전 GLB를 함께 지운다", async () => {
+    decodeStudioLift3dFile.mockResolvedValueOnce(decodedDisc());
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    renderPage();
+    pickFile();
+    await waitFor(() => expect(downloadButton().disabled).toBe(false), { timeout: 5_000 });
+    const rights = screen.getByLabelText("이용 권리");
+    const commercial = screen.getByLabelText(/상업적 이용 가능/u);
+    fireEvent.change(rights, { target: { value: "owned" } });
+    fireEvent.click(commercial);
+    expect(commercial).toHaveProperty("checked", true);
+    let release: (value: unknown) => void = () => undefined;
+    decodeStudioLift3dFile.mockReturnValueOnce(new Promise(resolve => { release = resolve; }));
+    pickFile();
+    expect(rights).toHaveProperty("value", "unknown");
+    expect(commercial).toHaveProperty("checked", false);
+    expect(downloadButton().disabled).toBe(true);
+    expect(libraryButton().disabled).toBe(true);
+    release({ ...decodedDisc(), fileName: "다른 원화" });
+    await waitFor(() => expect(downloadButton().disabled).toBe(false), { timeout: 5_000 });
+    fireEvent.change(rights, { target: { value: "public-domain" } });
+    expect(commercial).toHaveProperty("checked", false);
+    fireEvent.click(downloadButton());
+    expect(confirm).not.toHaveBeenCalled();
+    expect(downloadBlob).toHaveBeenCalledTimes(1);
+  });
+
+  it("직접 고른 원화와 내장 예시는 별도 확인 없이 저장하고 예시에 이전 권리를 넘기지 않는다", async () => {
+    decodeStudioLift3dFile.mockResolvedValueOnce(decodedDisc());
+    vi.spyOn(samples, "loadStudioLift3dSampleDecodedFile").mockResolvedValueOnce({
+      ...decodedDisc(), fileName: "예시",
+    });
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    renderPage();
+    pickFile();
+    await waitFor(() => expect(downloadButton().disabled).toBe(false), { timeout: 5_000 });
+    fireEvent.click(downloadButton());
+    fireEvent.change(screen.getByLabelText("이용 권리"), { target: { value: "owned" } });
+    fireEvent.click(screen.getByLabelText(/상업적 이용 가능/u));
+    fireEvent.click(screen.getByTestId("lift3d-sample-prop"));
+    await waitFor(() => expect(downloadButton().disabled).toBe(false), { timeout: 5_000 });
+    expect(screen.getByLabelText("이용 권리")).toHaveProperty("value", "unknown");
+    fireEvent.change(screen.getByLabelText("이용 권리"), { target: { value: "public-domain" } });
+    expect(screen.getByLabelText(/상업적 이용 가능/u)).toHaveProperty("checked", false);
+    fireEvent.click(downloadButton());
+    expect(downloadBlob).toHaveBeenCalledTimes(2);
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it("권리 표기를 바꿀 때 확인 전 숨겨진 상업 이용 체크가 되살아나지 않는다", () => {
+    renderPage();
+    const rights = screen.getByLabelText("이용 권리");
+    const commercial = screen.getByLabelText(/상업적 이용 가능/u);
+    fireEvent.change(rights, { target: { value: "owned" } });
+    fireEvent.click(commercial);
+    fireEvent.change(rights, { target: { value: "unknown" } });
+    fireEvent.change(rights, { target: { value: "public-domain" } });
+    expect(commercial).toHaveProperty("checked", false);
+  });
+
+  it("원고 활용 동의로 소유권을 가정하지 않고 파일 저장 허가를 매번 별도로 확인한다", async () => {
     clearStudioLift3dImageHandoffsForTests();
     decodeStudioLift3dFile.mockResolvedValue(decodedDisc());
+    saveStudioLift3dToBg3dLibrary.mockResolvedValue({ ok: true, record: { id: "m1" } });
+    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
     const file = new File([new Uint8Array([1, 2, 3])], "handed-off.png", { type: "image/png" });
     const sourceRights = createPanelImportRights({
       confirmed: true,
@@ -545,7 +614,24 @@ describe("StudioLift3dPage", () => {
 
     await waitFor(() => expect(decodeStudioLift3dFile).toHaveBeenCalledWith(file));
     await waitFor(() => expect(downloadButton().disabled).toBe(false), { timeout: 5_000 });
-    expect((screen.getByLabelText("이용 권리") as HTMLSelectElement).value).toBe("owned");
+    expect(decodeStudioLift3dFile).toHaveBeenCalledTimes(1);
+    expect(screen.getByLabelText("이용 권리")).toHaveProperty("value", "unknown");
+    expect(screen.getByLabelText(/상업적 이용 가능/u)).toHaveProperty("disabled", true);
     expect((screen.getByRole("radio", { name: /^소품/u }) as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByText(/원고 활용 동의와 파일 저장 권한/u)).toBeTruthy();
+    fireEvent.click(downloadButton());
+    expect(downloadBlob).not.toHaveBeenCalled();
+    fireEvent.click(downloadButton());
+    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(downloadBlob).toHaveBeenCalledTimes(1);
+    fireEvent.click(libraryButton());
+    await waitFor(() => expect(saveStudioLift3dToBg3dLibrary).toHaveBeenCalledWith(
+      expect.anything(), { status: "unknown", commercialUse: false },
+    ));
+    await waitFor(() => expect(libraryButton().disabled).toBe(false));
+    fireEvent.change(screen.getByLabelText("이용 권리"), { target: { value: "owned" } });
+    fireEvent.click(downloadButton());
+    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(downloadBlob).toHaveBeenCalledTimes(2);
   });
 });

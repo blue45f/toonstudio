@@ -18,6 +18,7 @@ import {
   STUDIO_LIFT3D_LIMITS,
   STUDIO_LIFT3D_REVISION,
   clampStudioLift3dResolution,
+  clampStudioLift3dUnit,
   studioLift3dFailure,
   studioLift3dSuccess,
   studioLift3dWarning,
@@ -37,16 +38,20 @@ import {
   clampStudioLift3dBandCount,
   type StudioLift3dDepthField,
 } from "./studio-lift3d-depth";
-import { encodeStudioLift3dGlb, type StudioLift3dGlbFile } from "./studio-lift3d-glb";
+import { encodeStudioLift3dGlb, type StudioLift3dEncodedGlb } from "./studio-lift3d-glb";
 import {
   extractStudioLift3dMask,
+  STUDIO_LIFT3D_DEFAULT_ALPHA_THRESHOLD,
   resampleStudioLift3dImage,
+  studioLift3dHasUsableAlpha,
   type StudioLift3dMask,
 } from "./studio-lift3d-mask";
 import {
   buildStudioLift3dGeometry,
+  buildStudioLift3dPropGeometry,
   maxStudioLift3dResolutionForLayers,
   type StudioLift3dGeometry,
+  type StudioLift3dGeometryOptions,
 } from "./studio-lift3d-mesh";
 import {
   findStudioLift3dSymmetryAxis,
@@ -328,8 +333,13 @@ export function liftStudioImageTo3d(
     ));
   }
   const grid = resampleStudioLift3dImage(validated.value, resolution);
+  const maskMode = request.maskMode ?? preset.maskMode;
+  // 투명 원화의 두 칸짜리 손잡이·테두리가 3×3 열림 연산으로 지워지지 않게 한다.
+  const keepInk = request.subject === "prop" && layerBands === 1
+    && (maskMode === "alpha" || (maskMode === "auto" && studioLift3dHasUsableAlpha(grid)));
   const mask = extractStudioLift3dMask(grid, {
-    mode: request.maskMode ?? preset.maskMode,
+    mode: maskMode,
+    despeckle: !keepInk,
     alphaThreshold: request.alphaThreshold,
     keyTolerance: request.keyTolerance,
     keepLargestPart: request.keepLargestPart ?? preset.keepLargestPart,
@@ -372,14 +382,17 @@ export function liftStudioImageTo3d(
   });
   if (symmetry.skipped !== null) warnings.push(symmetry.skipped);
 
-  const built = buildStudioLift3dGeometry(mask, symmetry.depth, {
+  const geometryOptions: StudioLift3dGeometryOptions = {
     mode,
     depthScale: request.depthScale ?? preset.depthScale,
     baseScale: preset.baseScale,
     targetHeight: request.targetHeight ?? preset.targetHeight,
     frontRatio: request.frontRatio ?? preset.frontRatio,
     layerBands,
-  });
+  };
+  const built = request.subject === "prop" && mode === "inflate"
+    ? buildStudioLift3dPropGeometry(mask, symmetry.depth, geometryOptions, grid, validated.value)
+    : buildStudioLift3dGeometry(mask, symmetry.depth, geometryOptions);
   if (!built.ok) return built;
   warnings.push(...built.warnings);
 
@@ -406,7 +419,7 @@ export function liftStudioImageTo3d(
         gridWidth: grid.width,
         gridHeight: grid.height,
         coverage: mask.coverage,
-        vertexCount: stats.vertexCount,
+        vertexCount: stats.vertexCount + (geometry.propRim?.length ?? 0),
         faceCount: stats.faceCount,
         triangleCount: countStudioLift3dTriangles(geometry),
         boundaryEdgeCount: stats.boundaryEdgeCount,
@@ -426,7 +439,7 @@ export function liftStudioImageTo3d(
 
 export interface StudioLift3dExport {
   readonly lift: StudioLift3dLift;
-  readonly glb: StudioLift3dGlbFile;
+  readonly glb: StudioLift3dEncodedGlb;
   /**
    * GLB 에 실린 것과 **같은** 버퍼. 화면 미리보기가 이걸 그대로 쓰면 삼각형화와 법선 계산을
    * 두 번 하지 않고, 파일과 화면이 어긋날 여지도 없다.
@@ -454,6 +467,9 @@ export function liftStudioImageTo3dGlb(
     name: options.name,
     texture: options.texture ?? null,
     alphaMode: preset.alphaMode,
+    // 원화 마스크를 통과한 반투명 선이 GLB의 기본 컷오프에서 다시 잘리지 않도록 맞춘다.
+    alphaCutoff: request.subject === "prop" && lifted.value.geometry.mode === "inflate" && lifted.value.mask.mode === "alpha"
+      ? clampStudioLift3dUnit(request.alphaThreshold ?? STUDIO_LIFT3D_DEFAULT_ALPHA_THRESHOLD) : undefined,
     unlit: options.unlit,
   });
   if (!encoded.ok) return encoded;

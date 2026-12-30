@@ -9,6 +9,7 @@
  *   로컬 SQLite KV(`studio-reverse-extracted-stamps`)에 저장한다.
  */
 
+import type { StudioSlimSamContours } from "../onnx-slimsam/studio-onnx-slimsam";
 import {
   createPanelImportRights,
   parsePanelImportRights,
@@ -84,6 +85,8 @@ export interface ExtractedPropResult {
 }
 
 export interface ExtractPropInput {
+  /** 후보는 화면에만 전달하고 저장용 스탬프에는 넣지 않는다. */
+  readonly onContours?: (contours: StudioSlimSamContours) => void;
   readonly sourceDataUrl: string;
   readonly fileName?: string;
   readonly name: string;
@@ -97,6 +100,7 @@ export interface ExtractPropInput {
 }
 
 export interface SlimSamSegmentResult {
+  readonly contours?: StudioSlimSamContours;
   readonly width: number;
   readonly height: number;
   readonly mask: Uint8Array;
@@ -367,22 +371,26 @@ export async function extractPropWithSlimSam(
   input: ExtractPropInput,
   deps: ExtractPropDeps = {},
 ): Promise<ExtractedPropResult> {
+  input.signal?.throwIfAborted();
   input.onProgress?.("validating");
   const sourceRights = requireConfirmedSourceRights(input.sourceRights);
   validateSourceImageDataUrl(input.sourceDataUrl);
   const decode = deps.decodeImageRgba ?? defaultDecodeImageRgba;
   const encode = deps.encodeRgbaToPng ?? defaultEncodeRgbaToPng;
   const decoded = await decode(input.sourceDataUrl);
+  input.signal?.throwIfAborted();
   validateSourceDimensions(decoded.width, decoded.height);
 
   input.onProgress?.("loading-model");
   const segmentPoint = deps.segmentPoint ?? (async (src, point, signal) => {
     const runtime = await import("../onnx-slimsam/studio-onnx-slimsam-runtime");
-    return runtime.segmentStudioSlimSamPoint(src, point, signal);
+    signal?.throwIfAborted();
+    return runtime.segmentStudioSlimSamPoint(src, point, signal, Boolean(input.onContours));
   });
 
   input.onProgress?.("segmenting");
   const segmented = await segmentPoint(input.sourceDataUrl, input.point, input.signal);
+  input.signal?.throwIfAborted();
   validateSourceDimensions(segmented.width, segmented.height);
   if (segmented.width !== decoded.width || segmented.height !== decoded.height) {
     throw new PropExtractorError("invalid-source", "마스크 크기와 원본 그림 크기가 달라요.");
@@ -393,10 +401,13 @@ export async function extractPropWithSlimSam(
   const croppedRgba = cropMaskedRgbaPixels(decoded.rgba, decoded.width, decoded.height, segmented.mask, box);
   const palette = extractSerialReverseAssetPalette(croppedRgba, box.width, box.height);
   const png = await encode(croppedRgba, box.width, box.height);
+  input.signal?.throwIfAborted();
   const contentHash = await sha256PrefixedBytes(png.bytes);
   const savedAt = Math.max(0, Math.floor((input.now ?? Date.now)()));
   const cleanName = input.name.replace(/\s+/gu, " ").trim().slice(0, 80) || "추출 소품";
 
+  input.signal?.throwIfAborted();
+  if (segmented.contours) input.onContours?.(segmented.contours);
   input.onProgress?.("done");
   return Object.freeze({
     stampId: `prop-${contentHash.slice(7, 23)}`,

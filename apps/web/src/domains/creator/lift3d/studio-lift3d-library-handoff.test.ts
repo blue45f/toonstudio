@@ -71,6 +71,18 @@ describe("Studio Lift 3D 라이브러리 등록", () => {
     });
 
     expect(item.rights).toEqual({ status: "unknown", commercialUse: false });
+    expect(item.ingress).toEqual({ kind: "studio-generated", modelFileExport: "unknown" });
+  });
+
+  it("확인 전 모델도 등록하되 원본 반출을 자동 허용하지 않는다", () => {
+    const item = createStudioLift3dImportItem(liftedGlb(), UNKNOWN_RIGHTS);
+    expect(item.rights).toEqual(UNKNOWN_RIGHTS);
+    expect(item.ingress).toEqual({ kind: "studio-generated", modelFileExport: "unknown" });
+  });
+
+  it("직접 소유한 원화는 상업 이용을 켜지 않아도 원본을 저장할 수 있다", () => {
+    const item = createStudioLift3dImportItem(liftedGlb(), { status: "owned", commercialUse: false });
+    expect(item.rights).toEqual({ status: "owned", commercialUse: false });
     expect(item.ingress).toEqual({ kind: "studio-generated", modelFileExport: "allowed" });
   });
 

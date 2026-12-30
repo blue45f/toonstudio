@@ -40,6 +40,7 @@ import type {
   StudioLift3dRightsDeclaration,
 } from "./studio-lift3d-library-handoff";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
@@ -76,6 +77,7 @@ export interface StudioLift3dPageProps {
  * 그래서 바로 배경 3D 씬에 가져다 쓸 수 있다.
  */
 export function StudioLift3dPage({ initialSubject = null }: StudioLift3dPageProps) {
+  const bt = useBilingual("StudioLift3dPage");
   useDocumentTitle("2D를 3D로 변환 · Studio");
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -100,6 +102,7 @@ export function StudioLift3dPage({ initialSubject = null }: StudioLift3dPageProp
   const [layerBands, setLayerBands] = useState(1);
   const [busy, setBusy] = useState(false);
   const [librarySaving, setLibrarySaving] = useState(false);
+  const [fromHandoff, setFromHandoff] = useState(false);
   const [libraryRights, setLibraryRights] = useState<StudioLift3dLibraryRights>("unknown");
   const [commercialUse, setCommercialUse] = useState(false);
   const [libraryNotice, setLibraryNotice] = useState<string | null>(null);
@@ -137,33 +140,28 @@ export function StudioLift3dPage({ initialSubject = null }: StudioLift3dPageProp
     setLibraryNotice(null);
   }, []);
 
-  /**
-   * 파일을 고르는 **순간** 올라가는 번호.
-   *
-   * `decoded` 는 비동기 디코딩이 끝나야 바뀌므로, 고른 직후부터 그때까지는 지문이 여전히 옛
-   * 원화를 가리킨다. 그 창에서 등록이 끝나면 "지금 보이는 모델을 등록했다" 고 잘못 말하고,
-   * 이어서 디코딩이 실패하면 그 문구가 새 파일의 오류 옆에 그대로 남는다.
-   *
-   * 렌더에는 쓰지 않고 ref 로 둔다 — 상태로 두면 변환 효과가 **옛 이미지로** 한 번 더 돌아,
-   * 곧 버려질 결과를 만드느라 파이프라인을 통째로 낭비한다.
-   */
+  // 원화마다 번호를 매겨 늦게 끝난 디코딩과 등록 결과를 현재 원화와 구분한다.
   const sourceRevisionRef = useRef(0);
 
-  const onPickFile = useCallback(async (file: File | null | undefined) => {
-    if (!file) return;
+  // 원화가 바뀌는 즉시 이전 변환 결과와 권리 선언을 함께 폐기한다.
+  const beginSource = useCallback((handoff: boolean) => {
+    sourceRevisionRef.current += 1;
+    setFromHandoff(handoff);
+    setDecoded(null);
+    setResult(null);
+    setLibraryRights("unknown");
+    setCommercialUse(false);
+    setLibraryNotice(null);
     setDecodeError(null);
     setLiftError(null);
-    // 이 호출이 맡은 번호를 **붙잡아 둔다**. 디코딩은 파일마다 걸리는 시간이 달라, 먼저 고른
-    // 큰 파일이 나중에 고른 작은 파일보다 늦게 끝날 수 있다. ref 만 보면 늦게 끝난 옛 파일이
-    // 마지막에 화면을 차지한다(last-write-wins).
-    const revision = sourceRevisionRef.current + 1;
-    sourceRevisionRef.current = revision;
-    const superseded = (): boolean => sourceRevisionRef.current !== revision;
-    // 등록 문구는 방금 올린 파일이 아니라 **이전** 모델 이야기다. 변환 효과가 지워 주기를
-    // 기다리면 안 된다 — 새 파일이 디코딩에 실패하면 그 효과는 decoded === null 로 일찍
-    // 빠져나가고, 화면에는 새 파일의 오류 옆에 이전 모델의 "등록했습니다" 가 그대로 남는다.
-    setLibraryNotice(null);
     setBusy(true);
+    return sourceRevisionRef.current;
+  }, []);
+
+  const onPickFile = useCallback(async (file: File | null | undefined, handoff = false) => {
+    if (!file) return;
+    const revision = beginSource(handoff);
+    const superseded = (): boolean => sourceRevisionRef.current !== revision;
     try {
       const next = await decodeStudioLift3dFile(file);
       if (superseded()) return;
@@ -178,17 +176,12 @@ export function StudioLift3dPage({ initialSubject = null }: StudioLift3dPageProp
       // 뒤늦게 끝난 호출이 아직 도는 최신 디코딩의 "변환 중" 을 풀어 버리면 안 된다.
       if (!superseded()) setBusy(false);
     }
-  }, []);
+  }, [beginSource]);
 
   const onPickSample = useCallback(
     (sample: StudioLift3dSamplePreset) => {
-      const revision = sourceRevisionRef.current + 1;
-      sourceRevisionRef.current = revision;
-      setDecodeError(null);
-      setLiftError(null);
-      setLibraryNotice(null);
+      const revision = beginSource(false);
       selectSubject(sample.subject);
-      setBusy(true);
       void loadStudioLift3dSampleDecodedFile(sample.id)
         .then((next) => {
           if (sourceRevisionRef.current !== revision) return;
@@ -205,7 +198,7 @@ export function StudioLift3dPage({ initialSubject = null }: StudioLift3dPageProp
           setBusy(false);
         });
     },
-    [selectSubject],
+    [beginSource, selectSubject],
   );
 
   // 역자산화 저장 바 등 다른 화면에서 넘어온 liftHandoff 토큰을 단 한 번 소비하고 주소를 정리한다.
@@ -221,10 +214,8 @@ export function StudioLift3dPage({ initialSubject = null }: StudioLift3dPageProp
     if (handoff.subject && (STUDIO_LIFT3D_SUBJECTS as readonly string[]).includes(handoff.subject)) {
       selectSubject(handoff.subject);
     }
-    if (handoff.sourceRights) {
-      setLibraryRights("owned");
-    }
-    void onPickFile(handoff.file);
+    // 원고를 활용해도 된다는 확인은 소유권이나 원본 파일의 저장 허가를 의미하지 않는다.
+    void onPickFile(handoff.file, true);
   }, [onPickFile, searchParams, selectSubject, setSearchParams]);
 
   // 설정이 바뀔 때마다 변환을 다시 돌린다. 한 프레임 미뤄 두면 슬라이더를 끄는 동안의
@@ -325,13 +316,18 @@ export function StudioLift3dPage({ initialSubject = null }: StudioLift3dPageProp
     [result],
   );
 
+  const checkHandoffExport = fromHandoff && libraryRights === "unknown" && result !== null;
   const onDownload = useCallback(() => {
-    if (result === null) return;
+    if (result === null || busy || resultRevisionRef.current !== conversionRevision) return;
+    if (checkHandoffExport && !window.confirm(bt(
+      "이 원고를 담은 GLB 파일을 저장할 권한이 있나요?",
+      "Do you have permission to save a GLB file containing this artwork?",
+    ))) return;
     downloadBlob(
       new Blob([result.glb.bytes as BlobPart], { type: result.glb.mimeType }),
       result.glb.fileName,
     );
-  }, [result]);
+  }, [result, busy, conversionRevision, checkHandoffExport, bt]);
 
   // 등록은 비동기라, 그 사이에 사용자가 원화나 설정을 바꾸면 화면의 모델과 저장된 모델이
   // 달라진다. 클릭 시점의 결과를 기억해 두고, 완료 시점에 화면이 그대로인지 확인한다.
@@ -351,7 +347,7 @@ export function StudioLift3dPage({ initialSubject = null }: StudioLift3dPageProp
     const targetRights = rightsDeclaration;
     const targetRevision = resultRevisionRef.current;
     const targetSource = sourceRevisionRef.current;
-    if (target === null) return;
+    if (target === null || busy || librarySaving || targetRevision !== conversionRevision) return;
     setLibrarySaving(true);
     setLibraryNotice(null);
     try {
@@ -361,8 +357,7 @@ export function StudioLift3dPage({ initialSubject = null }: StudioLift3dPageProp
       const saved = await saveStudioLift3dToBg3dLibrary(target.glb, targetRights);
       // 입력 지문까지 본다. `result` 만 비교하면 디바운스 창 안에서 이전 결과가 그대로
       // 남아 있어, 화면이 이미 다른 설정을 보여주는데도 "그대로" 로 읽힌다.
-      // 원화 번호까지 본다. 디코딩이 끝나기 전 창에서는 `decoded` 도 지문도 아직 옛 값이라,
-      // 이 둘만 보면 "그대로" 로 읽힌다.
+      // 새 원화를 고른 직후 React가 다음 화면을 그리기 전에도 원화 번호는 이미 달라진다.
       const staleModel = latestResultRef.current !== target
         || latestRevisionRef.current !== targetRevision
         || sourceRevisionRef.current !== targetSource;
@@ -382,7 +377,7 @@ export function StudioLift3dPage({ initialSubject = null }: StudioLift3dPageProp
     } finally {
       setLibrarySaving(false);
     }
-  }, [result, rightsDeclaration]);
+  }, [result, rightsDeclaration, busy, librarySaving, conversionRevision]);
 
   const metrics = result?.lift.metrics ?? null;
   // 텍스처가 빠진 채 내보내졌다면 미리보기도 무채색이어야 한다 — 파일과 화면이 달라지면
@@ -470,7 +465,9 @@ export function StudioLift3dPage({ initialSubject = null }: StudioLift3dPageProp
             librarySaving={librarySaving}
             libraryRights={libraryRights}
             rightsDeclaration={rightsDeclaration}
-            libraryNotice={libraryNotice}
+            libraryNotice={libraryNotice ?? (checkHandoffExport
+              ? bt("원고 활용 동의와 파일 저장 권한은 별도예요.", "Permission to use artwork does not cover saving the source file.")
+              : null)}
             result={result}
             warnings={warnings}
             liftError={liftError}
@@ -486,6 +483,7 @@ export function StudioLift3dPage({ initialSubject = null }: StudioLift3dPageProp
             onUnlitChange={setUnlit}
             onLibraryRightsChange={(next) => {
               setLibraryRights(next);
+              setCommercialUse(false);
               setLibraryNotice(null);
             }}
             onCommercialUseChange={(next) => {
@@ -563,7 +561,8 @@ export function StudioLift3dPage({ initialSubject = null }: StudioLift3dPageProp
                     <StudioLift3dPreview
                       buffers={buffers}
                       textureUrl={previewTextureUrl}
-                      unlit={unlit}
+                      material={result.glb.material}
+                      canDownloadGlb={!checkHandoffExport}
                     />
                   </Suspense>
                 </div>

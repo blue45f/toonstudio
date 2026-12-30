@@ -17,6 +17,7 @@ import {
   type PanelImportRights,
 } from "../panel-detect/panel-import-rights";
 import { publishStudioAi3dSeedRequest } from "../ai/studio-ai-3d-seed-handoff";
+import { useStudioArtworkPropAction } from "../cuttoon-editor/useStudioArtworkPropAction";
 import {
   registerStudioLift3dImageHandoff,
   studioLift3dImageHandoffHref,
@@ -164,6 +165,7 @@ export function StudioReverseAssetSaveBar({
   const [selfConfirmed, setSelfConfirmed] = useState(false);
   const [swatches, setSwatches] = useState<readonly SerialReverseAssetPaletteSwatch[]>([]);
   const [busyAction, setBusyAction] = useState<"save" | "lift3d" | "byok3d" | null>(null);
+  const artwork = useStudioArtworkPropAction(role === "serial-prop", busyAction !== null);
   const [pendingSave, setPendingSave] = useState<PendingSerialAssetSave | null>(null);
   const saveInFlightRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
@@ -308,6 +310,7 @@ export function StudioReverseAssetSaveBar({
     }
   };
 
+  if (artwork.open) return artwork.entry;
   return (
     <div
       data-testid="studio-reverse-asset-save-bar"
@@ -421,7 +424,7 @@ export function StudioReverseAssetSaveBar({
           {busyAction === "save" ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <FolderPlus size={14} aria-hidden />}
           {pendingSave ? "저장한 소재 정보 다시 저장" : "내 소재 저장"}
         </button>
-        <button
+        {artwork.entry ?? <button
           type="button"
           onClick={() => void handleSendToLift3d()}
           disabled={busyAction !== null}
@@ -429,7 +432,7 @@ export function StudioReverseAssetSaveBar({
         >
           {busyAction === "lift3d" ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Box size={14} aria-hidden />}
           Lift3D로 입체화 (₩0 로컬)
-        </button>
+        </button>}
         <button
           type="button"
           onClick={() => void handleSendToByok3d()}

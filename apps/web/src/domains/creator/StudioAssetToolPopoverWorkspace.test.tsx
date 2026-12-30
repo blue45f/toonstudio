@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type {
@@ -10,6 +11,16 @@ import type {
 import type { StudioToolBeltContentProps } from "./StudioToolBeltContent";
 
 import { StudioAssetToolPopoverWorkspace } from "./StudioAssetToolPopoverWorkspace";
+import { StudioArtworkSelectionContext, type StudioArtworkSelection } from "./cuttoon-editor/studio-artwork-selection";
+import { renderStudioArtworkProp } from "./cuttoon-editor/studio-artwork-prop-source";
+import { useApp } from "@/shared/lib/store";
+
+vi.mock("./cuttoon-editor/studio-artwork-prop-source", () => ({ renderStudioArtworkProp: vi.fn() }));
+vi.mock("./reverse-kit/StudioReverseAssetKitPanel", () => ({
+  StudioReverseAssetKitPanel: ({ propsOnly, initialSourceDataUrl }: { propsOnly?: boolean; initialSourceDataUrl?: string }) => (
+    <output data-testid="prop-preview">{propsOnly && initialSourceDataUrl}</output>
+  ),
+}));
 
 const mocks = vi.hoisted(() => ({
   catalog: [] as StudioUnifiedAssetItem[],
@@ -149,6 +160,52 @@ beforeEach(() => {
 });
 
 describe("StudioAssetToolPopoverWorkspace", () => {
+  it("현재 선택만 소품 패널에 전달하고 선택 변경·취소·잠금 뒤에는 늦은 미리보기를 무시한다", async () => {
+    const { toolBelt, stableHandlers, setMenu } = createToolBelt();
+    const selection: StudioArtworkSelection = {
+      ownerId: useApp.getState().userId, documentKey: "work", pageId: "page", locked: false,
+      elements: [{ type: "image", id: "flower", src: "data:image/png;base64,AA==", width: 24, height: 18, x: 0, y: 0, rotation: 0 }],
+      groups: [], hidden: new Set(), ids: ["flower"], pixels: null, pixelOwner: () => null,
+      rasterContext: () => { throw new Error("단일 그림은 페이지를 읽지 않음"); },
+      captureValidity: () => () => true,
+    };
+    const workspace = (value: StudioArtworkSelection) => (
+      <StudioArtworkSelectionContext.Provider value={value}>
+        <StudioAssetToolPopoverWorkspace toolBelt={toolBelt} />
+      </StudioArtworkSelectionContext.Provider>
+    );
+    const renderSource = vi.mocked(renderStudioArtworkProp);
+    const ready = { ok: true, dataUrl: "data:image/png;base64,AQ==" } as const;
+    const label = { name: "선택한 그림으로 3D 소품 만들기" };
+    const view = render(workspace({ ...selection, ids: [] }));
+    await screen.findByRole("button", { name: "통합 탐색" });
+    expect(screen.queryByRole("button", label)).toBeNull();
+    view.rerender(workspace(selection));
+    expect(renderSource).not.toHaveBeenCalled();
+    renderSource.mockResolvedValueOnce(ready);
+    fireEvent.click(screen.getByRole("button", label));
+    expect((await screen.findByTestId("prop-preview")).textContent).toBe(ready.dataUrl);
+    expect(renderSource.mock.calls[0]?.[0]).toBe(selection);
+    const first = renderSource.mock.calls[0]?.[1];
+    view.rerender(workspace({ ...selection, ids: ["other"] }));
+    expect(first?.aborted).toBe(true);
+    expect(screen.queryByTestId("prop-preview")).toBeNull();
+    view.rerender(workspace(selection));
+    let resolve: (value: typeof ready) => void = () => { throw new Error("렌더러 대기 전"); };
+    renderSource.mockImplementationOnce(() => new Promise((done) => { resolve = done; }));
+    fireEvent.click(screen.getByRole("button", label));
+    await waitFor(() => expect(renderSource).toHaveBeenCalledTimes(2));
+    fireEvent.click(screen.getByRole("button", { name: "준비 취소" }));
+    expect(renderSource.mock.calls[1]?.[1].aborted).toBe(true);
+    await act(async () => resolve(ready));
+    expect(screen.queryByTestId("prop-preview")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", label));
+    view.rerender(workspace({ ...selection, locked: true }));
+    expect(screen.getByRole("button", label).hasAttribute("disabled")).toBe(true);
+    expect(stableHandlers.onPickImage).not.toHaveBeenCalled();
+    expect(stableHandlers.addRenderedImage).not.toHaveBeenCalled();
+    expect(setMenu).not.toHaveBeenCalled();
+  });
   it.each([
     ["background", false],
     ["element", false],
@@ -194,6 +251,30 @@ describe("StudioAssetToolPopoverWorkspace", () => {
     expect(screen.getByRole("button", { name: "보관함 · 마켓" }).getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "통합 탐색" }));
     expect(await screen.findByRole("searchbox", { name: "소재 통합 검색" })).toBeTruthy();
+  });
+
+  it("실제 클립 메뉴는 대표 요소가 없는 다중 선택을 저장하고 잘린 클리핑은 막는다", async () => {
+    const { StudioAssetToolPopoverBody } = await vi.importActual<typeof import("./StudioAssetToolPopoverBody")>("./StudioAssetToolPopoverBody");
+    const saveSelectionAsClip = vi.fn();
+    const image = { type: "image", src: "data:image/png;base64,AA==", width: 22, height: 20, x: 5, y: 0, rotation: 0 };
+    const elements = [{ ...image, id: "아래" }, { ...image, id: "위", clipBelow: true }];
+    function menu(marqueeIds: string[]) {
+      const { toolBelt } = createToolBelt({
+        menu: "clip", clips: [], elements, marqueeIds, activePage: { elements, groups: [] },
+        stableHandlers: { saveSelectionAsClip },
+      });
+      return <MemoryRouter><StudioAssetToolPopoverBody toolBelt={toolBelt} /></MemoryRouter>;
+    }
+    const view = render(menu(["위", "아래"]));
+    const button = screen.getByRole("button", { name: /선택을 클립으로 저장.*2개/u });
+    expect(button).toHaveProperty("disabled", false);
+    fireEvent.click(button);
+    expect(saveSelectionAsClip).toHaveBeenCalledOnce();
+    view.rerender(menu(["위"]));
+    expect(button).toHaveProperty("disabled", true);
+    expect(button.getAttribute("aria-describedby")).toBe(screen.getByRole("status").id);
+    fireEvent.click(button);
+    expect(saveSelectionAsClip).toHaveBeenCalledOnce();
   });
 
   it("falls back to the owned legacy body outside the asset menu", () => {

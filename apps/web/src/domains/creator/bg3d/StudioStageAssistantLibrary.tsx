@@ -1,5 +1,5 @@
 "use no memo";
-import { Boxes, FileBox, Images } from "lucide-react";
+import { Boxes, FileBox, Images, ScanLine } from "lucide-react";
 import { useId, useRef, useState, type ReactNode } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -10,6 +10,7 @@ import type { StudioBg3dAssistantGoal } from "./studio-bg3d-scene-assistant";
 import { chooseStageAssetProfile } from "./studio-stage-asset-profile";
 import { STAGE_GENRES, type StageGenreChoice } from "./studio-stage-genre";
 import { StudioStageCatalogPlacement, type AddStudioStageModels } from "./StudioStageCatalogPlacement";
+import { StudioStagePanelProp } from "./StudioStagePanelProp";
 import { StudioStageFilePlacement } from "./StudioStageGeneratedModel";
 import type { StudioStagePreviewSurface } from "./StudioStageScenePreview";
 
@@ -79,7 +80,7 @@ export function StudioStageAssistantLibrary({
   h, goal, busy, genre, onGenreChange, preview, onBrowse, onAdd, onFilePlaced, children,
 }: Props) {
   const bt = useBilingual("StudioStageAssistantLibrary");
-  const [source, setSource] = useState<"scene" | "catalog" | "file">("scene");
+  const [source, setSource] = useState<"scene" | "catalog" | "file" | "art">("scene");
   const [notice, setNotice] = useState("");
   if (h.placementActive || h.placementSession?.phase === "preview") {
     return <p className="scene-assistant__notice [word-break:keep-all]" role="status">
@@ -89,6 +90,8 @@ export function StudioStageAssistantLibrary({
   }
   if (!h.importMarketplaceModelFiles) return children;
   const showSources = goal !== "character" || Boolean(h.beginStageImport);
+  const canLift = goal === "props" && Boolean(h.beginStageImport);
+  const fromArt = canLift && source === "art";
   const file = Boolean(h.beginStageImport) && source === "file";
   const catalog = goal !== "character" && source === "catalog";
   const canPlaceFile = !busy && !h.frozenCut;
@@ -103,9 +106,9 @@ export function StudioStageAssistantLibrary({
   }
   return <>
     {showSources && <div className={cn("grid gap-1 rounded-xl border border-line bg-panel p-1",
-      h.beginStageImport && goal !== "character" ? "grid-cols-[1fr_1fr_auto]" : "grid-cols-2")}
+      h.beginStageImport && goal === "background" ? "grid-cols-[1fr_1fr_auto]" : "grid-cols-2")}
       role="group" aria-label={bt("소재 목록", "Asset library")}>
-      <button type="button" aria-pressed={!catalog && !file} className={cn(button, STUDIO_FOCUS_RING, !catalog && !file ? active : "text-fg-2 hover:bg-raised")}
+      <button type="button" aria-pressed={!catalog && !file && !fromArt} className={cn(button, STUDIO_FOCUS_RING, !catalog && !file && !fromArt ? active : "text-fg-2 hover:bg-raised")}
         disabled={busy} onClick={() => change("scene")}>
         <Images size={16} className="hidden shrink-0 sm:block" aria-hidden />
         {goal === "props" ? bt("기본 소품", "Basic props") : goal === "character" ? bt("기본 인물", "Cast") : bt("장면과 인물", "Scenes and cast")}
@@ -119,9 +122,15 @@ export function StudioStageAssistantLibrary({
         disabled={!canPlaceFile} onClick={() => change("file")}>
         <FileBox size={16} className="hidden shrink-0 sm:block" aria-hidden />{bt("내 GLB", "My GLB")}
       </button>}
+      {canLift && <button type="button" aria-pressed={fromArt}
+        className={cn(button, STUDIO_FOCUS_RING, fromArt ? active : "text-fg-2 hover:bg-raised")}
+        disabled={!canPlaceFile} onClick={() => change("art")}>
+        <ScanLine size={16} className="hidden shrink-0 sm:block" aria-hidden />{bt("원고에서 추출", "From artwork")}
+      </button>}
     </div>}
-    {!file && <GenrePicker goal={goal} genre={genre} onGenreChange={onGenreChange} busy={busy} catalog={catalog} />}
-    {file ? <StudioStageFilePlacement host={h} ready={canPlaceFile} onPlaced={onFilePlaced}
+    {!file && !fromArt && <GenrePicker goal={goal} genre={genre} onGenreChange={onGenreChange} busy={busy} catalog={catalog} />}
+    {fromArt ? <StudioStagePanelProp h={h} ready={canPlaceFile} onPlaced={onFilePlaced} />
+      : file ? <StudioStageFilePlacement host={h} ready={canPlaceFile} onPlaced={onFilePlaced}
       initialRole={goal === "background" ? "set" : goal === "character" ? "character" : "prop"} /> : catalog ? (
       <section className="grid min-w-0 gap-2" aria-label={bt("공간과 소품", "Sets and props")}>
         {notice && <p className="scene-assistant__notice" role="status">{notice}</p>}

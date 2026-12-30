@@ -54,10 +54,8 @@ export interface StudioLift3dRightsDeclaration {
 function normalizeDeclaration(
   rights: StudioLift3dRightsDeclaration,
 ): { readonly status: StudioLift3dLibraryRights; readonly commercialUse: boolean } {
-  return {
-    status: rights.status,
-    commercialUse: rights.status !== "unknown" && rights.commercialUse,
-  };
+  const status = rights.status === "owned" || rights.status === "public-domain" ? rights.status : "unknown";
+  return { status, commercialUse: status !== "unknown" && rights.commercialUse === true };
 }
 
 export interface StudioLift3dLibraryPorts {
@@ -112,11 +110,12 @@ export function createStudioLift3dImportItem(
   glb: StudioLift3dGlbFile,
   rights: StudioLift3dRightsDeclaration,
 ): Bg3dModelImportItem {
+  const declaration = normalizeDeclaration(rights);
   return {
     file: createStudioLift3dUploadSource(glb),
-    rights: normalizeDeclaration(rights),
-    // 이 경계는 사용자가 고른 원화에서 방금 생성한 결과만 받는다. 저장 모델의 파생 입구로 재사용하지 않는다.
-    ingress: { kind: "studio-generated", modelFileExport: "allowed" },
+    rights: declaration,
+    // 생성 경로만으로 원화 반출 권리를 얻지는 않는다. 원본 파일과 상업 이용 선언은 별개다.
+    ingress: { kind: "studio-generated", modelFileExport: declaration.status === "unknown" ? "unknown" : "allowed" },
   };
 }
 

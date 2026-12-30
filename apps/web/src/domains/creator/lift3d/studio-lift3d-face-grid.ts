@@ -11,6 +11,13 @@ export interface Lift3dFaceGrid {
   readonly droppedPinches: number;
 }
 
+/** 이웃한 사각형이 4개면 내부, 1~3개면 테두리, 0개면 쓰지 않는 정점이다. */
+export function faceDegree(grid: Lift3dFaceGrid, x: number, y: number): number {
+  const cell = (i: number, j: number) =>
+    i >= 0 && j >= 0 && i < grid.width && j < grid.height ? (grid.present[j * grid.width + i] ?? 0) : 0;
+  return cell(x - 1, y - 1) + cell(x, y - 1) + cell(x - 1, y) + cell(x, y);
+}
+
 /** 2×2 셀이 모두 피사체인 자리에만 사각형이 선다. */
 export function facePresenceFromCells(
   cells: Uint8Array,

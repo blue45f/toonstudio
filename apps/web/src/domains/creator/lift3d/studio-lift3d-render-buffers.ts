@@ -29,6 +29,40 @@ export function computeStudioLift3dNormals(
   return recomputeAreaWeightedNormalsFast(positions, indices);
 }
 
+/**
+ * 옆벽은 앞면 테두리의 색을 이어 쓰고 뒤판은 대표색 한 점을 쓴다.
+ * 법선을 계산한 뒤에만 UV 경계의 뒤쪽 정점을 나눠 매끄러운 명암과 편집 위상을 유지한다.
+ */
+function withPropRimUvs(input: StudioLift3dRenderBuffers, rim: readonly number[]): StudioLift3dRenderBuffers {
+  const vertexCount = input.vertexCount + rim.length;
+  const positions = new Float32Array(vertexCount * 3);
+  const normals = new Float32Array(vertexCount * 3);
+  const uvs = new Float32Array(vertexCount * 2);
+  positions.set(input.positions);
+  normals.set(input.normals);
+  uvs.set(input.uvs);
+  const copy = new Uint32Array(input.vertexCount);
+  rim.forEach((rear, offset) => {
+    const index = input.vertexCount + offset;
+    copy[rear] = index;
+    positions.set(input.positions.subarray(rear * 3, rear * 3 + 3), index * 3);
+    normals.set(input.normals.subarray(rear * 3, rear * 3 + 3), index * 3);
+    // 셸 방출 순서는 같은 XY에 앞(짝수)·뒤(홀수)가 한 쌍이다.
+    uvs.set(input.uvs.subarray((rear - 1) * 2, rear * 2), index * 2);
+  });
+  const { indices } = input;
+  for (let i = 0; i < indices.length; i += 3) {
+    const a = indices[i] ?? 0;
+    const b = indices[i + 1] ?? 0;
+    const c = indices[i + 2] ?? 0;
+    if ((a & 1) === (b & 1) && (a & 1) === (c & 1)) continue;
+    indices[i] = copy[a] || a;
+    indices[i + 1] = copy[b] || b;
+    indices[i + 2] = copy[c] || c;
+  }
+  return { positions, normals, uvs, indices, vertexCount, triangleCount: input.triangleCount };
+}
+
 export function buildStudioLift3dRenderBuffers(
   geometry: StudioLift3dGeometry,
 ): StudioLift3dRenderBuffers {
@@ -41,7 +75,7 @@ export function buildStudioLift3dRenderBuffers(
     uvs[i * 2] = uv.u;
     uvs[i * 2 + 1] = uv.v;
   }
-  return {
+  const buffers = {
     positions: soup.positions,
     normals: computeStudioLift3dNormals(soup.positions, soup.indices),
     uvs,
@@ -49,4 +83,5 @@ export function buildStudioLift3dRenderBuffers(
     vertexCount,
     triangleCount: soup.indices.length / 3,
   };
+  return geometry.propRim?.length ? withPropRimUvs(buffers, geometry.propRim) : buffers;
 }

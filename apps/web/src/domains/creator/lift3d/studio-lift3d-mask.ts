@@ -64,7 +64,7 @@ export interface StudioLift3dMaskOptions {
   readonly keepLargestPart?: boolean;
 }
 
-const DEFAULT_ALPHA_THRESHOLD = 0.34;
+export const STUDIO_LIFT3D_DEFAULT_ALPHA_THRESHOLD = 0.34;
 const DEFAULT_KEY_TOLERANCE = 0.14;
 /** 이 비율 이상이 반투명/투명이면 알파 채널이 실제로 쓰이고 있다고 본다. */
 const ALPHA_PRESENCE_RATIO = 0.005;
@@ -395,7 +395,7 @@ export function extractStudioLift3dMask(
     let sourceCells = cells;
     let floodBackgroundFlag = false;
     if (mode === "alpha") {
-      const threshold = clamp01(options.alphaThreshold ?? DEFAULT_ALPHA_THRESHOLD);
+      const threshold = clamp01(options.alphaThreshold ?? STUDIO_LIFT3D_DEFAULT_ALPHA_THRESHOLD);
       for (let index = 0; index < cellCount; index += 1) {
         cells[index] = grid.alpha[index]! >= threshold ? 1 : 0;
       }
@@ -409,7 +409,7 @@ export function extractStudioLift3dMask(
         ));
       }
       const candidate = new Uint8Array(cellCount);
-      const alphaThreshold = clamp01(options.alphaThreshold ?? DEFAULT_ALPHA_THRESHOLD);
+      const alphaThreshold = clamp01(options.alphaThreshold ?? STUDIO_LIFT3D_DEFAULT_ALPHA_THRESHOLD);
       for (let index = 0; index < cellCount; index += 1) {
         if (grid.alpha[index]! < alphaThreshold) {
           candidate[index] = 1;

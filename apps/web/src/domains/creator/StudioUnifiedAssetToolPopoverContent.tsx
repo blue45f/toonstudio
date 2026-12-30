@@ -6,6 +6,7 @@ import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { STUDIO_RASTER_ASSETS } from "./render/studio-raster-assets";
 
 import { StudioAssetLegacyPanel } from "./StudioAssetLegacyPanel";
+import { useStudioArtworkPropAction } from "./cuttoon-editor/useStudioArtworkPropAction";
 import { readSerialReverseAssetMetadata } from "./assets/serial-reverse-asset-store";
 import {
   insertStudioAssetWithProvenance,
@@ -261,9 +262,12 @@ export function StudioUnifiedAssetToolPopoverContent({
   }).map(decorateStudioGenerated2dAsset);
   const begin = toolBelt.stableHandlers.beginSourceInsert;
   const initialView = toolBelt.assetTab === "community" ? "library" : "discover";
+  const artwork = useStudioArtworkPropAction();
 
   return (
     <>
+      {artwork.entry}
+      <div className={artwork.open ? "hidden" : "contents"}>
       <StudioUnifiedAssetWorkspace
         initialView={initialView}
         productionContent={begin ? (
@@ -294,6 +298,7 @@ export function StudioUnifiedAssetToolPopoverContent({
           toolBelt.setMenu("aiAssist");
         }}
       />
+      </div>
     </>
   );
 }

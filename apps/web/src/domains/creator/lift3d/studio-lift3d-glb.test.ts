@@ -8,6 +8,7 @@ import {
   DEFAULT_STUDIO_BG3D_GLB_BUDGET_PROFILES,
   validateStudioBg3dGlb,
 } from "../bg3d/studio-bg3d-glb-validation";
+import { STUDIO_BG3D_CANONICAL_REQUIRED_GLTF_EXTENSIONS } from "../bg3d/studio-bg3d-meshopt";
 import { readStudioVrmExportGlb } from "../vrm/studio-vrm-export-glb-container";
 
 import { STUDIO_LIFT3D_LIMITS } from "./studio-lift3d-contract";
@@ -90,6 +91,29 @@ describe("Studio Lift 3D GLB 인코더", () => {
     const json = readStudioVrmExportGlb(encoded.value.bytes).json;
     expect(json.extensionsUsed).toEqual(["KHR_materials_unlit"]);
     expect(json.extensionsRequired).toBeUndefined();
+  });
+
+  it.each([true, false])("WebP 원고가 모델 보관함의 텍스처 검증을 통과한다 (원화 색 유지 %s)", async unlit => {
+    const webp = Uint8Array.from(Buffer.from("UklGRiQAAABXRUJQVlA4IBgAAAAwAQCdASoBAAEAAUAmJaQAA3AA/v02aAA=", "base64"));
+    const result = encodeStudioLift3dGlb(liftedDiscGeometry(24), {
+      name: "작은 소품", texture: { mimeType: "image/webp", bytes: webp }, unlit,
+    });
+    if (!result.ok) throw new Error(result.detail);
+    const { bytes, metrics } = result.value;
+    expect(metrics.textureByteLength).toBe(webp.byteLength);
+    const { json } = readStudioVrmExportGlb(bytes);
+    expect(json.extensionsUsed).toEqual(unlit ? ["KHR_materials_unlit", "EXT_texture_webp"] : ["EXT_texture_webp"]);
+    expect(json.extensionsRequired).toEqual(["EXT_texture_webp"]);
+    expect(json.textures).toEqual([{ sampler: 0, extensions: { EXT_texture_webp: { source: 0 } } }]);
+    const admitted = await validateStudioBg3dGlb(bytes, {
+      declared: { byteSize: bytes.byteLength, sha256: createHash("sha256").update(bytes).digest("hex"), mimeType: "model/gltf-binary" },
+      cumulative: { usedBytes: 0, maximumBytes: 200 * 1024 * 1024 },
+      profile: "mobile",
+      budgets: DEFAULT_STUDIO_BG3D_GLB_BUDGET_PROFILES,
+      supportedRequiredExtensions: STUDIO_BG3D_CANONICAL_REQUIRED_GLTF_EXTENSIONS,
+      digest: async data => createHash("sha256").update(data).digest("hex"),
+    });
+    expect(admitted.ok).toBe(true);
   });
 
   it("같은 입력이면 바이트까지 같은 파일을 낸다", () => {
