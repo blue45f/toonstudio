@@ -54,6 +54,40 @@ describe("연결된 컷의 래스터 일괄 갱신", () => {
     expect(commit.mock.calls[1][0][0]).toEqual({ ...layer, vrmScene: blank });
   });
 
+  it("의상·신발을 입힌 컷은 머리 가닥·색·재질·홍채와 소품이 일치할 때만 원고에 반영한다", () => {
+    const layer = cut(1);
+    const doc = fixtureDocument("hero");
+    const original = attachCharacterDrawing({
+      ...layer.vrmScene, props: [{ id: "glasses" }],
+      appearance: { ...layer.vrmScene.appearance, customColors: { body: "#f3bb9a", hair: "#643a31", tops: "#eef3ca" },
+        avatarForge: { version: 4, face: { headWidth: 1.01 }, hair: { style: "long" } },
+        wardrobe: { top: "shirt" }, costume: { collar: "white" } },
+    }, doc, character.documentId, { outline: null, originalHair: null, tone: { shadePos: 0.45 } }, ko => ko);
+    const drawing = original.characterDrawing;
+    if (!drawing) throw new Error("검증할 원고가 없어요.");
+    const before = page([{ ...layer, vrmScene: original }]);
+    const plan = planStudioCharacterCutRefresh(before, character.documentId, character.revision, "outfit");
+    const [target] = plan.targets;
+    if (!target) throw new Error("의상을 적용할 컷이 없어요.");
+    const appearance = { ...original.appearance, customColors: { ...original.appearance.customColors, tops: "#b56645", bottoms: "#584e60" },
+      wardrobe: { top: "jacket", shoes: "loafers" }, costume: { collar: "ivory" } };
+    const output = { ...render(layer), scene: { ...structuredClone(original), appearance } };
+    const checked = resolveStudioCharacterCutCapture(target, output);
+    expect(checked?.scene).toEqual(output.scene);
+    expect(checked?.scene.characterDrawing).toBe(drawing);
+    expect(checked?.scene.props).toBe(original.props);
+    expect(checked?.scene.camera).toBe(original.camera);
+    expect(checked?.scene.appearance.avatarForge).toBe(original.appearance.avatarForge);
+    for (const wrong of [
+      { props: null }, { characterDrawing: { ...drawing, groom: addCharacterGroomGroup(drawing.groom, "옆머리") } },
+      { characterDrawing: { ...drawing, irisColor: "#cca588" } },
+      { characterDrawing: { ...drawing, hairBase: "#2b230a" } },
+      { characterDrawing: { ...drawing, ink: [] } },
+      { appearance: { ...appearance, customColors: { ...appearance.customColors, hair: "#c58876" } } },
+      { appearance: { ...appearance, avatarForge: { version: 4, face: { headWidth: 1.01 }, hair: { style: "bob" } } } },
+    ]) expect(resolveStudioCharacterCutCapture(target, { ...output, scene: { ...output.scene, ...wrong } })).toBeNull();
+  });
+
   it("머리 모양·색·가닥만 바뀐 결과를 받되 옷·장식·눈·표정·펜선·카메라가 달라진 픽셀은 거절한다", () => {
     const layer = cut(1);
     const doc = fixtureDocument("hero");

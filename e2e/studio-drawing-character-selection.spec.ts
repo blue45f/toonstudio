@@ -5,7 +5,7 @@ import { enterStudioCharacterAdvancedEditing, openStudioLayerNavigator, runStudi
 
 import { waitForStudioCanvasTools } from "./helpers/studio-canvas-entry";
 import { revealStudioClarityMenuTrigger } from "./helpers/studio-clarity-menu";
-import { runStudioEightCutTask } from "./helpers/studio-eight-cut-character-task";
+import { runStudioEightCutParts, runStudioEightCutTask } from "./helpers/studio-eight-cut-character-task";
 
 for (const width of [1440, 390]) {
   test(`${width}px 원고에서 다른 3D 캐릭터를 선택하고 취소·삽입·복원한다`, async ({ page }) => {
@@ -154,4 +154,9 @@ test("같은 등장인물 여덟 컷의 외형과 한 컷 손 포즈를 원고�
     await page.screenshot({ path: info.outputPath("eight-cut-failure.png"), timeout: 10000 }).catch(() => {});
     throw error;
   }
+});
+
+test("여덟 컷에서 머리와 의상·신발을 따로 갱신하고 실행 취소·다시 실행한다", async ({ page }, info) => {
+  test.setTimeout(42 * 60_000);
+  await runStudioEightCutParts(page, info);
 });

@@ -99,6 +99,19 @@ describe("StudioCanvasContextMenu", () => {
     expect(order).toEqual(["hair", "close"]);
   });
 
+  it("키보드로 머리 다음 의상을 선택해도 옷과 신발만 갱신한 후 닫는다", () => {
+    const order: string[] = [];
+    const props = createProps({ onRefreshLinkedCuts: scope => order.push(scope ?? "appearance"), onClose: () => order.push("close") });
+    render(<StudioCanvasContextMenu {...props} />);
+    const hair = screen.getByRole("menuitem", { name: /머리 모양·색만 갱신|hair style and color/ });
+    const outfit = screen.getByRole("menuitem", { name: /의상·신발만 갱신|outfit and shoes/ });
+    hair.focus();
+    fireEvent.keyDown(hair, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(outfit);
+    fireEvent.click(outfit);
+    expect(order).toEqual(["outfit", "close"]);
+  });
+
   it("renders nothing while closed", () => {
     render(<StudioCanvasContextMenu {...createProps({ open: false })} />);
     expect(screen.queryByRole("menu")).toBeNull();

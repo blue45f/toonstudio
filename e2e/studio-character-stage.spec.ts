@@ -9,6 +9,7 @@ import { openStudioLayerNavigator } from "../scripts/lib/studio-shell-interactio
 import { openBg3dUiCamera, selectBg3dUiTask } from "./helpers/studio-bg3d-editor-ui-journey.mjs";
 import { waitForStudioPageRestored } from "./helpers/studio-editor-restore-readiness";
 import { GREETING_POSE, readLinkedScene } from "./helpers/studio-linked-stage";
+import { checkStageCharacterDiscard } from "./helpers/studio-stage-edit-confirmations";
 import { checkStageAssistantLayout, createStudioStageJourney, PREPARE, renderedStageSample, waitForStageAssistant } from "./helpers/studio-stage-journey";
 
 const BOX_X = 1;
@@ -197,8 +198,9 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           for (const [category, slot, preset] of [["face", "face-shape", "oval"], ["pose", "pose", GREETING_POSE]]) {
             await activate(shaper.locator('[data-character-category="' + category + '"]'));
             if (mobile && category === "face") {
-              const library = button(shaper, "캐릭터 라이브러리");
-              await activate(library);
+              // 시트의 열기 버튼은 보관함이 열리면 사라진다. 머리글에는 현재 인물과 열림 상태가 남는다.
+              await activate(button(shaper, "캐릭터 라이브러리"));
+              const library = button(shaper, "루미 · 캐릭터 라이브러리");
               await expect(library).toHaveAttribute("aria-expanded", "true");
               const shelf = shaper.locator("[data-character-library]").filter({ visible: true });
               const name = shelf.getByRole("textbox", { name: "새 캐릭터 이름" });
@@ -425,6 +427,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           const strip = room.getByRole("group", { name: "카메라 프리셋" });
           const back = button(strip, "헤어 후면");
           await expect(back).toBeInViewport({ ratio: 0.94 });
+          await checkStageCharacterDiscard(assistant, room, info, activate);
           const hair = room.locator('[data-character-slot-card="hair:bob"]');
           await activate(hair);
           await expect(hair).toHaveAttribute("aria-pressed", "true");

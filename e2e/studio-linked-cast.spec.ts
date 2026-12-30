@@ -11,6 +11,7 @@ import { selectBg3dUiTask } from "./helpers/studio-bg3d-editor-ui-journey.mjs";
 import { waitForStudioPageRestored } from "./helpers/studio-editor-restore-readiness";
 import { GREETING_POSE, readLinkedScene, readStageSnapshot } from "./helpers/studio-linked-stage";
 import { verifyStageArtwork, withRestoredStageArchive } from "./helpers/studio-stage-artwork";
+import { checkStageFaceReport } from "./helpers/studio-stage-edit-confirmations";
 import { changedArea, checkStageAssistantLayout, checkStagePanelEdges, createStudioStageJourney, frameSample, placeActorByLighthouse, PREPARE, renderedStageSample, settledStageFrame, stageFrame, waitForStageAssistant } from "./helpers/studio-stage-journey";
 
 /** 지면에 손가락을 댄 동안은 발점만 미리 보이고, 놓으면 하나의 이력이 생긴다. */
@@ -574,6 +575,11 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         const frame = assistant.getByRole("button", { name: "3. 구도 잡기" });
         const figure = assistant.getByTestId("stage-portrait-shots").getByRole("button", { name: /전신 담기$/u });
         const align = assistant.getByRole("button", { name: "발밑에 장소 다시 맞추기" });
+        // 가구와 겹친 구도를 의도적으로 만든다. 바닥에 맞춰 이동하면 온실이 막는 자리에서 멈춘다.
+        const freeMove = actor.getByRole("checkbox", { name: "높이를 유지하고 인물만 이동", exact: true });
+        await expect(freeMove).not.toBeChecked();
+        await activate(freeMove);
+        await expect(freeMove).toBeChecked();
         for (let i = 0; i < 20; i++) await activate(right);
         await expect(actor.locator("strong").first()).toHaveText("200 cm");
         await activate(frame);
@@ -589,9 +595,13 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await activate(assistant.getByRole("button", { name: /^2\. /u }));
         await selectActor(assistant, 2);
         await expect(actor.locator("strong").first()).toHaveText("200 cm");
+        await expect(freeMove).not.toBeChecked();
+        await activate(freeMove);
+        await expect(freeMove).toBeChecked();
         for (let i = 0; i < 8; i++) await activate(right);
         await expect(actor.locator("strong").first()).toHaveText("280 cm");
         await finish(assistant);
+        await checkStageFaceReport(assistant, info, activate, "outside");
         const insert = assistant.locator(".scene-assistant__primary");
         await expect(insert).toBeEnabled({ timeout: PREPARE });
         const [warning] = await Promise.all([
@@ -616,8 +626,10 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await expect(assistant.getByText("인물과 구도를 유지하고 장소만 옮겼어요.")).toBeVisible();
         const clear = await renderedStageSample(canvas, overlapped);
         await page.screenshot({ path: info.outputPath("desk-clear.png") });
+        const faceCheck = await checkStageFaceReport(assistant, info, activate, "clear");
         await activate(undo);
         await expect.poll(async () => changedArea(overlapped, await frameSample(canvas)), { timeout: 25_000 }).toBeLessThan(0.06);
+        await expect(faceCheck).not.toHaveAccessibleDescription(/얼굴을 가리는 물체를 찾지 못했어요/u);
         await activate(redo);
         await expect.poll(async () => changedArea(clear, await frameSample(canvas)), { timeout: 25_000 }).toBeLessThan(0.06);
         await finish(assistant);

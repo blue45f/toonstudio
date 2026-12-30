@@ -22,6 +22,7 @@ import {
   Redo2,
   RefreshCw,
   Scissors,
+  Shirt,
   Shapes,
   Compass,
   Trash2,
@@ -274,6 +275,12 @@ export function StudioCanvasContextMenu({
                 className="flex min-h-11 w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-xs font-semibold text-fg [word-break:keep-all] hover:bg-raised">
                 <Scissors className="shrink-0" size={STUDIO_ICON_SIZE.contextMenu} strokeWidth={STUDIO_ICON_STROKE} aria-hidden />
                 {bt("이 페이지의 같은 캐릭터 머리 모양·색만 갱신", "Update only this character’s hair style and color on this page")}
+              </button>
+              <button type="button" role="menuitem" tabIndex={-1}
+                onClick={() => runAndClose(() => onRefreshLinkedCuts("outfit"), onClose)}
+                className="flex min-h-11 w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-xs font-semibold text-fg [word-break:keep-all] hover:bg-raised">
+                <Shirt className="shrink-0" size={STUDIO_ICON_SIZE.contextMenu} strokeWidth={STUDIO_ICON_STROKE} aria-hidden />
+                {bt("이 페이지의 같은 캐릭터 의상·신발만 갱신", "Update only this character’s outfit and shoes on this page")}
               </button>
             </>
           )}
