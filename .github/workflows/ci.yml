@@ -520,6 +520,10 @@ jobs:
             core-ts-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'tsconfig*.json', 'apps/**/tsconfig*.json', 'deploy/**/tsconfig*.json', 'packages/**/tsconfig*.json') }}-
       - name: Build workspace project reference declarations
         run: node node_modules/typescript/bin/tsc -b tsconfig.workspace-packages.json
+      - name: Verify built workspace reference declarations and contracts
+        env:
+          TOONSTUDIO_VERIFY_EXISTING_TS_REFS: '1'
+        run: node --test scripts/tsconfig-packages-references.test.mjs
       - name: Typecheck application, API and realtime worker
         id: application-typecheck
         timeout-minutes: 30

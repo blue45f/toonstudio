@@ -1,5 +1,5 @@
 {
-  "extends": "./tsconfig.json",
+  "extends": "./tsconfig.web-refs.json",
   "compilerOptions": {
     "allowJs": false,
     "types": [
@@ -9,6 +9,38 @@
     "tsBuildInfoFile": "./node_modules/.cache/tsgo/web-tests-3d.tsbuildinfo",
     "noEmit": true
   },
+  "references": [
+    {
+      "path": "./packages/play-core"
+    },
+    {
+      "path": "./packages/product-tour-film"
+    },
+    {
+      "path": "./packages/studio-command-registry"
+    },
+    {
+      "path": "./packages/studio-engine-thorvg"
+    },
+    {
+      "path": "./packages/studio-project-model"
+    },
+    {
+      "path": "./packages/studio-engine-registry"
+    },
+    {
+      "path": "./packages/contracts"
+    },
+    {
+      "path": "./packages/studio-format-gateway"
+    },
+    {
+      "path": "./packages/studio-brush-platform"
+    },
+    {
+      "path": "./packages/studio-engine-vello"
+    }
+  ],
   "include": [
     "apps/web/src/**/*.d.ts",
     "apps/web/src/domains/creator/bg3d/**/*.test.ts",
