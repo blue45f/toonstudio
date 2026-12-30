@@ -117,8 +117,8 @@ pub trait PixelBuffer {
 
 /// JS `wetMixDabUnit`과 비트 단위로 동일한 `[0, 1)` 정수 해시.
 #[inline]
-pub fn wet_mix_dab_unit(seed: u32, index: u32, salt: u32) -> f32 {
-    let mut value = seed ^ index.wrapping_add(1).wrapping_mul(0x9e37_79b1) ^ salt;
+pub fn wet_mix_dab_unit(seed: u32, index: u32, channel_mix: u32) -> f32 {
+    let mut value = seed ^ index.wrapping_add(1).wrapping_mul(0x9e37_79b1) ^ channel_mix;
     value ^= value >> 16;
     value = value.wrapping_mul(0x7feb_352d);
     value ^= value >> 15;
@@ -436,4 +436,34 @@ pub fn blur_wet_mix_footprint<B: PixelBuffer>(
         }
     }
     true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::wet_mix_dab_unit;
+
+    #[test]
+    fn wet_mix_dab_unit_matches_js_bits_and_separates_channels() {
+        const WETNESS_MIX: u32 = 0x5bd1_e995;
+        const BLUR_MIX: u32 = 0x68e3_1da4;
+        let expected = [
+            (0_u32, 0_u32, WETNESS_MIX, 0x3ea9_db3f_u32),
+            (0, 0, BLUR_MIX, 0x3e87_9091),
+            (0x1234_5678, 7, WETNESS_MIX, 0x3f28_3c1e),
+            (0x1234_5678, 7, BLUR_MIX, 0x3f55_4ea2),
+            (u32::MAX, 42, WETNESS_MIX, 0x3f34_fba4),
+        ];
+        for (seed, idx, mix, bits) in expected {
+            let v = wet_mix_dab_unit(seed, idx, mix);
+            assert_eq!(v.to_bits(), bits);
+            assert_eq!(wet_mix_dab_unit(seed, idx, mix).to_bits(), bits);
+            assert!((0.0..1.0).contains(&v));
+        }
+        for i in 0..32_u32 {
+            let a = wet_mix_dab_unit(0x0a0b_0c0d, i, WETNESS_MIX);
+            let b = wet_mix_dab_unit(0x0a0b_0c0d, i, BLUR_MIX);
+            assert!((0.0..1.0).contains(&a) && (0.0..1.0).contains(&b));
+            assert_ne!(a.to_bits(), b.to_bits());
+        }
+    }
 }
