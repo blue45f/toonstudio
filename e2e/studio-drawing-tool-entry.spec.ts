@@ -105,6 +105,39 @@ test.describe("작은 화면에서 그리기 도구 이동", () => {
     await expect(page.locator("#studio-app-shell")).toHaveAttribute("data-studio-history-total-appends", "0");
   });
 
+  test("컷 나이프를 열면 선택한 컷을 한 번 나누고 실행 취소와 다시 실행이 된다", async ({ page }) => {
+    await page.goto("/studio/canvas?startTool=draw", { waitUntil: "domcontentloaded" });
+    await waitForCanvas(page);
+    await page.getByRole("button", { name: "모든 도구 보기", exact: true }).tap();
+    const shell = page.locator("#studio-app-shell");
+    const more = page.locator("[data-studio-clarity-more-trigger]:visible").first();
+    const cut = page.locator('[data-studio-clarity-action="cut"]:visible').first();
+    await more.tap();
+    await cut.tap();
+    await page.getByRole("button", { name: "컷 추가", exact: true }).tap();
+    await expect(shell).toHaveAttribute("data-studio-history-total-appends", "1");
+    const close = page.getByRole("button", { name: "컷 닫기", exact: true });
+    if (await close.isVisible()) await close.tap();
+    await expect(close).toBeHidden();
+
+    await page.keyboard.press("F1");
+    await page.locator('input[role="combobox"]:visible').fill("컷 나누기");
+    await page.locator("[data-studio-pro-search]").tap();
+    await page.getByTestId("expanded-tool-card-eco.comic.panel-knife").tap();
+    const split = page.getByRole("button", { name: "이 선으로 컷 나누기" });
+    await expect(split).toBeInViewport({ ratio: 1 });
+    await split.tap();
+    await expect(page.getByTestId("studio-expanded-tool-runner")).toBeHidden();
+    await expect(shell).toHaveAttribute("data-studio-history-total-appends", "2");
+    await page.keyboard.press("Control+z");
+    await expect(shell).toHaveAttribute("data-studio-history-undo-depth", "1");
+    await page.keyboard.press("Control+Shift+z");
+    await expect(shell).toHaveAttribute("data-studio-history-undo-depth", "2");
+    await more.tap();
+    await cut.tap();
+    await expect(page.locator("summary").filter({ hasText: "컷 수 조절 · 현재 2컷" })).toBeVisible();
+  });
+
   test("휴대폰 한 화면의 비율과 안전선을 바꾸고 원고 수정 없이 돌아온다", async ({ page }) => {
     await page.goto("/studio/canvas?startTool=draw", { waitUntil: "domcontentloaded" });
     await waitForCanvas(page);

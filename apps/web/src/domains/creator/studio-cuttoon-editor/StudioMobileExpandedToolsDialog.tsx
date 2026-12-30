@@ -85,8 +85,8 @@ export function StudioMobileExpandedToolsDialog({ projectId, initialQuery = "", 
     >
       {state.phase === "ready" ? (
         <div className="flex h-full min-h-0 flex-col">
-          <p id={scopeLabelId} className="shrink-0 border-b border-line bg-panel px-3 py-1 text-xs text-fg-2">
-            {bt("로컬 도구 실습", "Local tool workspace")}
+          <p id={scopeLabelId} className="sr-only">
+            {bt("도구마다 원고에서 할 수 있는 작업과 연습 예시를 확인하세요.", "Each tool shows what you can do on the page or try on a sample.")}
           </p>
           <state.Drawer open embeddedInModal projectId={projectId} initialQuery={initialQuery} onClose={dismiss} className="h-auto min-h-0 max-w-none flex-1 border-l-0" />
         </div>

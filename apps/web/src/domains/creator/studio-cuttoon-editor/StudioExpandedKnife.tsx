@@ -31,7 +31,7 @@ function KnifeControls(props: StudioPanelKnifeControlSectionProps) {
   const bt = useBilingual("studio.expandedKnife");
   return (
     <Suspense fallback={<p role="status">{bt("컷 나누기를 불러오는 중…", "Loading cut controls…")}</p>}>
-      <KnifeSection {...props} />
+      <KnifeSection compact {...props} />
     </Suspense>
   );
 }

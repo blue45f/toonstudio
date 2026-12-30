@@ -30,6 +30,25 @@ afterEach(() => {
 });
 
 describe("확장 도구의 컷 나누기", () => {
+  it("미리보기의 위아래 빈 공간을 제외하고 그은 위치대로 컷을 나눈다", async () => {
+    const selected = target();
+    render(<StudioExpandedKnife target={selected} />);
+    const button = await splitButton();
+    const pad = screen.getByRole("application");
+    vi.spyOn(pad, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 512, 824));
+    fireEvent.pointerDown(pad, { pointerId: 3, clientX: 20, clientY: 362 });
+    fireEvent.pointerMove(pad, { pointerId: 3, clientX: 492, clientY: 362 });
+    fireEvent.pointerUp(pad, { pointerId: 3, clientX: 492, clientY: 362 });
+    fireEvent.click(button);
+    await waitFor(() => expect(selected.onCommitKnifeSplit).toHaveBeenCalledTimes(1));
+    expect(selected.onCommitKnifeSplit.mock.calls[0]?.[0]).toMatchObject({
+      frames: [
+        { x: 40, y: 60, width: 400, height: 88 },
+        { x: 40, y: 172, width: 400, height: 188 },
+      ],
+    });
+  });
+
   it("원고에 선택한 컷이 없으면 돌아가는 길과 접힌 예시만 보여 준다", async () => {
     const close = vi.fn();
     render(<StudioExpandedKnife onCloseDrawer={close} />);
