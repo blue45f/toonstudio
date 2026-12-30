@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createPanelImportRights } from "@toonstudio/contracts/panel-import-rights";
+import { useApp } from "@/shared/lib/store";
 
 import type { SerialReverseAssetMetadata } from "../../assets/serial-reverse-asset-store";
 import type { PageState } from "../../project/page-state";
@@ -10,7 +11,7 @@ import type { RecurringLocationRecord } from "../../reverse-kit/recurring-locati
 import type { UserPosePresetRecord } from "../../reverse-kit/user-pose-preset-store";
 import { StudioAgentEntryPanel } from "../StudioAgentEntryPanel";
 import { StudioAgentLoopDrawer, type StudioAgentLoopDrawerProps } from "./StudioAgentLoopDrawer";
-import { createStudioAgentReceiptStore, type AgentReceiptDatabase } from "./studio-agent-receipt-store";
+import { createStudioAgentReceiptStore, studioAgentReceiptStore, type AgentReceiptDatabase } from "./studio-agent-receipt-store";
 import type { StudioAgentToolTransport } from "./studio-agent-plan-runner";
 import {
   AGENT_ASSEMBLED_PAGE_HANDOFF_KEY,
@@ -193,6 +194,57 @@ describe("StudioAgentLoopDrawer", () => {
     await waitFor(() => {
       expect(firstRow.textContent).toContain("중단했어요");
     });
+  });
+
+  it("production entry scopes receipts and the whole plan to the current account, excluding historical guest receipts", async () => {
+    const auth = useApp.getState();
+    const savedAuth = { userId: auth.userId, authGeneration: auth.authGeneration, sessionToken: auth.sessionToken };
+    const store = createReceiptStore();
+    await store.record({ operationId: "agent-op-history-guest-0001", planId: "old-plan", toolName: "studio.local.preflight_check",
+      riskClass: "read-only", status: "verified" }, "guest");
+    const record = vi.spyOn(studioAgentReceiptStore, "record").mockImplementation(store.record);
+    const list = vi.spyOn(studioAgentReceiptStore, "list").mockImplementation(store.list);
+    try {
+      useApp.setState({ userId: "receipt-owner-a", authGeneration: savedAuth.authGeneration + 1, sessionToken: null });
+      render(<StudioAgentEntryPanel context={{ textConfigured: false, imageConfigured: false }} onOpenRoute={vi.fn()}
+        activeTool="dialogue" connectionLabel="로컬" connectionOk={true} />);
+      const open = async (prompt: string) => {
+        fireEvent.change(screen.getByLabelText("AI 지시 한 줄"), { target: { value: prompt } });
+        fireEvent.click(screen.getByTestId("studio-agent-plan-preview-button"));
+        return screen.findByTestId("studio-agent-loop-drawer");
+      };
+      const drawerA = await open("첫 계정 대사 점검");
+      await waitFor(() => expect(list).toHaveBeenCalledWith({ ownerKey: "account:receipt-owner-a", limit: 100 }));
+      expect(drawerA.textContent).toContain("영수증 0건 저장됨");
+      const rowA = drawerA.querySelector<HTMLElement>('[data-step-tool="studio.local.preflight_check"]')!;
+      fireEvent.click(within(rowA).getByRole("button", { name: "실행" }));
+      await waitFor(() => expect(drawerA.textContent).toContain("영수증 1건 저장됨"));
+      expect(record).toHaveBeenCalledWith(expect.anything(), "account:receipt-owner-a");
+      expect(await store.list({ ownerKey: "account:receipt-owner-a" })).toHaveLength(1);
+
+      act(() => useApp.setState({ userId: "receipt-owner-b", authGeneration: savedAuth.authGeneration + 2 }));
+      expect(screen.queryByTestId("studio-agent-loop-drawer")).toBeNull();
+      expect((screen.getByLabelText("AI 지시 한 줄") as HTMLInputElement).value).toBe("");
+      const drawerB = await open("둘째 계정 대사 점검");
+      await waitFor(() => expect(list).toHaveBeenCalledWith({ ownerKey: "account:receipt-owner-b", limit: 100 }));
+      expect(drawerB.textContent).toContain("영수증 0건 저장됨");
+
+      act(() => useApp.setState({ userId: null, authGeneration: savedAuth.authGeneration + 3 }));
+      const anonymous = await open("비로그인 대사 점검");
+      await waitFor(() => expect(list).toHaveBeenCalledWith({ ownerKey: "device-guest:scoped", limit: 100 }));
+      expect(anonymous.textContent).toContain("영수증 0건 저장됨");
+      expect(await store.list({ ownerKey: "guest" })).toHaveLength(1);
+      expect(list).not.toHaveBeenCalledWith({ ownerKey: "guest", limit: 100 });
+
+      act(() => useApp.setState({ userId: "receipt-owner-a", authGeneration: savedAuth.authGeneration + 4 }));
+      const sameAccount = await open("첫 계정으로 돌아옴");
+      await waitFor(() => expect(sameAccount.textContent).toContain("영수증 1건 저장됨"));
+    } finally {
+      cleanup();
+      useApp.setState(savedAuth);
+      list.mockRestore();
+      record.mockRestore();
+    }
   });
 
   it("opens lazily from StudioAgentEntryPanel while preserving single-route launch", async () => {
