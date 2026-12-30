@@ -32,7 +32,7 @@ function isPixel(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 100_000;
 }
 
-function isPoint(value: unknown): value is Point {
+function isPoint(value: unknown): value is Point & Record<string, unknown> {
   return isRecord(value) && isPixel(value.x) && isPixel(value.y);
 }
 
