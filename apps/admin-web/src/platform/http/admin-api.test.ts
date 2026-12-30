@@ -228,4 +228,15 @@ describe("admin web-api response lifecycle", () => {
     await expect(api.get("/admin/status")).resolves.toBeUndefined();
     await expect(api.get("/admin/status")).resolves.toBeUndefined();
   });
+
+  it("raw 관리자 응답도 헤더 이후 호출자의 취소를 유지한다", async () => {
+    const controller = new AbortController();
+    const fetch = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("download"));
+    const response = await api.raw.get("/api/admin/download", { signal: controller.signal });
+    await Promise.resolve();
+    controller.abort();
+    const request = fetch.mock.calls[0]?.[0];
+    expect(request instanceof Request && request.signal.aborted).toBe(true);
+    await response.body?.cancel();
+  });
 });

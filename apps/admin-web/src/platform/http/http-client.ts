@@ -90,14 +90,19 @@ function mergeHeaders(base?: HeadersInit, override?: HeadersInit): Headers {
 }
 
 function combineSignals(signals: readonly (AbortSignal | null | undefined)[]): { signal: AbortSignal; cleanup: () => void } {
+  const active = signals.filter((signal): signal is AbortSignal => signal != null);
+  // Native dependent signals retain cancellation while the fetch owns the signal, without
+  // leaving strong listeners on a caller signal shared by multiple requests.
+  if (typeof AbortSignal.any === "function") {
+    return { signal: AbortSignal.any(active), cleanup: () => {} };
+  }
   const controller = new AbortController();
   const listeners: { target: AbortSignal; handler: () => void }[] = [];
   const cleanup = () => {
     for (const { target, handler } of listeners) target.removeEventListener("abort", handler);
     listeners.length = 0;
   };
-  for (const target of signals) {
-    if (!target) continue;
+  for (const target of active) {
     if (target.aborted) {
       cleanup();
       controller.abort(target.reason);
@@ -135,6 +140,7 @@ interface AdminAttemptHandle {
   response: Response;
   signal: AbortSignal;
   release: () => void;
+  releaseHeaders: () => void;
 }
 
 async function executeAdminRequest(
@@ -153,6 +159,7 @@ async function executeAdminRequest(
     },
   };
   const method = (options.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
+  const callerSignal = options.signal === undefined && input instanceof Request ? input.signal : options.signal;
   const url = resolveUrl(input, options.baseUrl, options.searchParams);
   const headers = mergeHeaders(input instanceof Request ? input.headers : undefined, options.headers);
   let body: BodyInit | null | undefined = options.body;
@@ -165,7 +172,7 @@ async function executeAdminRequest(
   );
   const effectiveTimeout = timeoutCandidates.length > 0 ? Math.min(...timeoutCandidates) : null;
   const timeoutAc = effectiveTimeout !== null ? new AbortController() : null;
-  const combined = combineSignals([options.signal, timeoutAc?.signal]);
+  const combined = combineSignals([callerSignal, timeoutAc?.signal]);
   let request = new Request(url, {
     method,
     headers,
@@ -181,10 +188,10 @@ async function executeAdminRequest(
     signal: combined.signal,
   });
   let timer: ReturnType<typeof globalThis.setTimeout> | null = null;
-  const release = () => {
+  const clearTimer = () => {
     if (timer !== null) { globalThis.clearTimeout(timer); timer = null; }
-    combined.cleanup();
   };
+  const release = () => { clearTimer(); combined.cleanup(); };
   if (timeoutAc && effectiveTimeout !== null) {
     timer = globalThis.setTimeout(() => timeoutAc.abort(new TimeoutError(request)), effectiveTimeout);
   }
@@ -201,7 +208,14 @@ async function executeAdminRequest(
       if (next instanceof Response) response = next;
     }
     if (response.ok || options.throwHttpErrors === false) {
-      return { response, signal: combined.signal, release };
+      return {
+        response, signal: combined.signal, release,
+        releaseHeaders: () => {
+          clearTimer();
+          // A raw response may still be streaming after header receipt.
+          if (!callerSignal || !response.body) combined.cleanup();
+        },
+      };
     }
     let data: unknown;
     try {
@@ -225,7 +239,7 @@ export function createHttpClient(defaults: HttpClientOptions = {}) {
     const handlePromise = executeAdminRequest(defaults, input, options);
     let bodyClaimed = false;
     const rawPromise = handlePromise.then((handle) => {
-      queueMicrotask(() => { if (!bodyClaimed) handle.release(); });
+      queueMicrotask(() => { if (!bodyClaimed) handle.releaseHeaders(); });
       return handle.response as HttpResponse;
     });
     const readBody = <T>(reader: (response: Response) => Promise<T>): Promise<T> => {
