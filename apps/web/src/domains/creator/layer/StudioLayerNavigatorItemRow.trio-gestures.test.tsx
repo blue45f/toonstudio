@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { createLayerGroup } from "./layers";
+import { StudioLayerNavigator, type StudioLayerNavigatorProps } from "./StudioLayerNavigator";
 import { StudioLayerNavigatorItemRow } from "./StudioLayerNavigatorItemRow";
 import type { StudioLayerNavigatorItem } from "./studio-layer-navigator";
 import type { LayerNavigatorRowHandlers } from "./StudioLayerNavigatorItemRow";
@@ -71,6 +73,16 @@ function renderItemRow(
       />
     </ul>,
   );
+}
+
+function pinch(row: HTMLElement) {
+  const touches = (top: number, bottom: number) => [
+    { identifier: 5, clientX: 100, clientY: top },
+    { identifier: 6, clientX: 100, clientY: bottom },
+  ];
+  fireEvent.touchStart(row, { touches: touches(20, 120) });
+  fireEvent.touchMove(row, { touches: touches(55, 85) });
+  fireEvent.touchEnd(row, { touches: [], changedTouches: touches(55, 85) });
 }
 
 describe("StudioLayerNavigatorItemRow T9 Layer Trio & Touch Gestures", () => {
@@ -202,20 +214,9 @@ describe("StudioLayerNavigatorItemRow T9 Layer Trio & Touch Gestures", () => {
     });
     expect(handlers.onSetItemOpacity).toHaveBeenCalledWith("ink-layer", 0.6);
 
-    // 2-finger pinch inward -> pinch merge
-    fireEvent.touchStart(row, {
-      touches: [
-        { identifier: 5, clientX: 100, clientY: 20 },
-        { identifier: 6, clientX: 100, clientY: 120 },
-      ],
-    });
-    fireEvent.touchMove(row, {
-      touches: [
-        { identifier: 5, clientX: 100, clientY: 55 },
-        { identifier: 6, clientX: 100, clientY: 85 },
-      ],
-    });
+    pinch(row);
     expect(handlers.onPinchMergeItem).toHaveBeenCalledWith("ink-layer");
+    expect(screen.queryByText("아래 레이어와 합침")).toBeNull();
   });
 
   it("separates layer trio controls into a 2nd-row bar so primary mobile actions never overflow", () => {
@@ -260,5 +261,101 @@ describe("StudioLayerNavigatorItemRow T9 Layer Trio & Touch Gestures", () => {
     expect(row.querySelector('[data-studio-layer-trio-bar="true"]')).toBeNull();
     expect(row.querySelector('[data-studio-layer-trio-controls="true"]')).toBeNull();
     expect(row.querySelectorAll("[data-layer-row-control]")).toHaveLength(5);
+  });
+});
+
+describe("두 손가락으로 레이어 병합 요청", () => {
+  afterEach(cleanup);
+  const back = { id: "back", zIndex: 0, label: "배경", type: "image" };
+  const paint = { id: "paint", zIndex: 1, label: "인물 채색", type: "image" };
+  const ink = { id: "ink", zIndex: 2, label: "인물 선화", type: "image" };
+  const inkRow = () => screen.getByRole("treeitem", { name: /^인물 선화,/u });
+  const dialog = () => within(screen.getByRole("dialog"));
+
+  function setup(overrides: Partial<StudioLayerNavigatorProps> = {}) {
+    const onAction = vi.fn();
+    const props = {
+      pageKey: "merge", items: [back, paint, ink], groups: [], selectedIds: [ink.id],
+      localHiddenIds: new Set<string>(), onToggleLocalHidden: vi.fn(), onSelectionChange: vi.fn(),
+      ...overrides, onAction,
+    };
+    const { rerender } = render(<StudioLayerNavigator {...props} />);
+    return { onAction, update: (patch: Partial<StudioLayerNavigatorProps>) => rerender(<StudioLayerNavigator {...props} {...patch} />) };
+  }
+
+  it("핀치는 아래 레이어와 병합할지 묻고 버튼으로 확정한 뒤에만 한 번 보낸다", () => {
+    const { onAction } = setup();
+    pinch(inkRow());
+    expect(screen.queryByText("아래 레이어와 합침")).toBeNull();
+    expect(dialog().getByRole("status").textContent).toContain("원본 레이어를 따로 편집할 수 없어요");
+    pinch(inkRow());
+    expect(onAction).not.toHaveBeenCalled();
+    fireEvent.click(dialog().getByRole("button", { name: "아래 레이어와 병합 확정" }));
+    expect(onAction).toHaveBeenCalledTimes(1);
+    expect(onAction).toHaveBeenCalledWith({ type: "merge-down", id: ink.id });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("선택 병합은 검색 결과 안의 선택만 확정하고, 결과에 하나만 남으면 아래로 병합하지 않는다", () => {
+    const { onAction } = setup({ selectedIds: [ink.id, paint.id, back.id] });
+    const search = screen.getByRole("searchbox", { name: /레이어 이름/u });
+    fireEvent.change(search, { target: { value: "선화" } });
+    pinch(inkRow());
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByText("합치려면 레이어를 두 개 이상 선택하세요.")).toBeTruthy();
+    fireEvent.change(search, { target: { value: "인물" } });
+    pinch(inkRow());
+    expect(onAction).not.toHaveBeenCalled();
+    fireEvent.click(dialog().getByRole("button", { name: "선택 레이어 2개 병합 확정" }));
+    expect(onAction).toHaveBeenCalledTimes(1);
+    expect(onAction).toHaveBeenCalledWith({ type: "merge-selected", ids: [ink.id, paint.id] });
+  });
+
+  it.each([
+    { layer: { ...paint, locked: true }, selectedIds: [ink.id], reason: /잠긴 레이어는 합칠 수 없어요/u },
+    { layer: { ...paint, hidden: true }, selectedIds: [ink.id], reason: /숨긴 레이어는 합칠 수 없어요/u },
+    { layer: { ...paint, groupId: "locked" }, selectedIds: [ink.id, paint.id], reason: /잠긴 레이어는 합칠 수 없어요/u },
+  ])("병합 대상의 잠금과 숨김을 검사한다 ($reason)", ({ layer, selectedIds, reason }) => {
+    const groups = [{ ...createLayerGroup("locked", "잠금 그룹"), locked: true }];
+    const { onAction } = setup({ items: [back, layer, ink], groups, selectedIds });
+    pinch(inkRow());
+    expect(onAction).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByText("아래 레이어와 합침")).toBeNull();
+    expect(screen.getByText(reason)).toBeTruthy();
+  });
+
+  it("확정 전에 아래 레이어가 교체되면 다시 묻고 잠기면 버튼을 막는다", () => {
+    const { onAction, update } = setup();
+    pinch(inkRow());
+    expect(dialog().getByRole("button", { name: "아래 레이어와 병합 확정" })).toBeTruthy();
+    update({ items: [back, ink] });
+    fireEvent.click(dialog().getByRole("button", { name: "아래로 병합" }));
+    expect(onAction).not.toHaveBeenCalled();
+    update({ items: [{ ...back, locked: true }, ink] });
+    const button = dialog().getByRole<HTMLButtonElement>("button", { name: /아래로 병합, 잠긴 레이어/u });
+    expect(button.disabled).toBe(true);
+    fireEvent.click(button);
+    expect(onAction).not.toHaveBeenCalled();
+  });
+
+  it("핀치로 연 확인창을 닫고 메뉴를 다시 열면 이전 확인을 이어 쓰지 않는다", () => {
+    const { onAction } = setup();
+    pinch(inkRow());
+    fireEvent.click(dialog().getByRole("button", { name: "레이어 작업 닫기" }));
+    fireEvent.click(screen.getByRole("button", { name: "인물 선화 레이어 작업" }));
+    fireEvent.click(dialog().getByRole("button", { name: "아래로 병합" }));
+    expect(onAction).not.toHaveBeenCalled();
+    fireEvent.click(dialog().getByRole("button", { name: "아래 레이어와 병합 확정" }));
+    expect(onAction).toHaveBeenCalledTimes(1);
+  });
+
+  it("벡터가 섞이면 원본을 보존하는 묶기 동작을 먼저 보여 준다", () => {
+    const { onAction } = setup({ items: [back, { ...paint, type: "draw" }, ink] });
+    pinch(inkRow());
+    expect(onAction).not.toHaveBeenCalled();
+    expect(dialog().getByText(/대신 원본을 지키는 그룹/u)).toBeTruthy();
+    fireEvent.click(dialog().getByRole("button", { name: "아래와 묶기, 병합 보류" }));
+    expect(onAction).toHaveBeenCalledWith({ type: "merge-down", id: ink.id });
   });
 });
