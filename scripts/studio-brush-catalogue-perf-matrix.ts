@@ -213,7 +213,7 @@ export interface StudioBrushCrayonFamilyPair {
 /**
  * Earn one scaling verdict from paired passes, the way `judgeStudioCalibratedBudget` does.
  *
- * The ratio is minimised over PASSES, not assembled from each side's own minimum. That
+ * The ratio is minimised over eligible paired PASSES, not assembled from each side's own minimum. That
  * distinction is the whole gate: the measurement loop deliberately puts the quarter stroke beside
  * the full one within a pass, and reducing the two legs independently throws that pairing away
  * again -- the cheapest short leg and the cheapest long leg need not come from the same pass, and
@@ -237,9 +237,13 @@ export function reduceStudioBrushCrayonFamilyGrowth(
   const ratioOf = (pair: StudioBrushCrayonFamilyPair): number => (
     pair.shortElapsedMs > 0 ? pair.longElapsedMs / pair.shortElapsedMs : Number.POSITIVE_INFINITY
   );
-  // Cheapest pass wins, for the reducer's standing reason: interference is additive, so the
-  // least-disturbed pass is the honest one. Here it is the least-disturbed PAIR.
-  const best = pairs.reduce((a, b) => (ratioOf(b) < ratioOf(a) ? b : a));
+  // Interference is additive on both legs. A slow denominator must not acquit a slow numerator:
+  // only let pairs whose short leg is at or below the typical short leg earn the verdict.
+  // This keeps a genuinely clean long pass eligible without letting one interrupted short
+  // observation suppress repeated superlinear growth. The diagnostic still reports every ratio.
+  const typicalShort = medianOf(pairs.map((pair) => pair.shortElapsedMs));
+  const eligible = pairs.filter((pair) => pair.shortElapsedMs <= typicalShort);
+  const best = eligible.reduce((a, b) => (ratioOf(b) < ratioOf(a) ? b : a));
   return {
     shortElapsedMs: best.shortElapsedMs,
     longElapsedMs: best.longElapsedMs,
@@ -1020,7 +1024,7 @@ export function evaluateStudioBrushCataloguePaintPerfMatrix(): StudioBrushCatalo
       pairs.push({ shortElapsedMs: short.elapsedMs, longElapsedMs: long.elapsedMs });
       passes.push(combineStudioBrushCrayonFamilyLegVerdict(short, long));
     }
-    // The scaling verdict is minimised over PAIRS, not over each leg on its own -- see
+    // The scaling verdict is minimised over eligible PAIRS, not over each leg on its own -- see
     // `reduceStudioBrushCrayonFamilyGrowth`. The CPU reduction below stays independent of it,
     // because the pass with the least concurrent GC need not be the pass with the least
     // preemption.
