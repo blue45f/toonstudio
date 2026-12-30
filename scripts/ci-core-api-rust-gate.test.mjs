@@ -58,7 +58,10 @@ function detect(fixture, event = "pull_request", base = fixture.base) {
       API_MERGE_BASE_SHA: event === "merge_group" ? base : "",
     }, encoding: "utf8", timeout: 10000,
   });
-  return { ...result, output: readFileSync(output, "utf8") };
+  const actual = readFileSync(output, "utf8");
+  const outputLines = actual.split("\n").filter(Boolean);
+  if (result.status === 0) assert.match(actual, /^required=(true|false)\nwet_mix_required=(true|false)\n$/u);
+  return { ...result, output: outputLines[0] ? `${outputLines[0]}\n` : "", wetMixRequired: outputLines[1] };
 }
 
 test("Core API Rust runs once in the existing protected typecheck job, after the existing Node install", () => {
@@ -68,7 +71,8 @@ test("Core API Rust runs once in the existing protected typecheck job, after the
   assert.match(lane, /id: application-typecheck\n {8}timeout-minutes: 30/u);
   assert.ok(lane.indexOf("pnpm install --frozen-lockfile") < lane.indexOf("Core API Rust integration inventory and tests"));
   assert.ok(lane.includes("scripts/ci-core-api-rust-gate.test.mjs"));
-  const stepTitles = ["Core API Rust toolchain", "Restore Core API Cargo cache", "Core API Rust integration inventory and tests"];
+  assert.match(step("Core API Rust toolchain"), /^ {8}if: steps\.core-api-rust-changes\.outputs\.required == 'true' \|\| steps\.core-api-rust-changes\.outputs\.wet_mix_required == 'true'$/mu);
+  const stepTitles = ["Restore Core API Cargo cache", "Core API Rust integration inventory and tests"];
   for (const title of stepTitles) assert.match(step(title), /^ {8}if: steps\.core-api-rust-changes\.outputs\.required == 'true'$/mu);
   assert.match(step("Core API Rust integration inventory and tests"), /timeout-minutes: 15/u);
   assert.match(step("Core API Rust integration inventory and tests"), /CARGO_BUILD_JOBS: '2'/u);
@@ -116,6 +120,48 @@ test("scoped selector runs for source, transitive crates, contracts and test pol
       assert.notEqual(result.status, 0);
       assert.equal(result.output, "");
     }
+  });
+});
+
+test("wet-mix library runs in the existing lane only on relevant Rust inputs", () => {
+  const wetMix = step("Wet-mix Rust unit tests");
+  assert.match(wetMix, /^ {8}if: steps\.core-api-rust-changes\.outputs\.wet_mix_required == 'true'$/mu);
+  assert.match(wetMix, /^ {8}run: cargo \+1\.97\.0 test --locked --manifest-path crates\/Cargo\.toml -p studio-wasm64-wet-mix --lib$/mu);
+  assert.doesNotMatch(wetMix, /continue-on-error|\|\| true|set \+e/u);
+  withRepository((f) => {
+    for (const path of ["crates/studio-wasm64-wet-mix/src/dab.rs", "crates/studio-wasm-ffi-core/src/lib.rs"]) {
+      const base = f.git("rev-parse", "HEAD");
+      f.write(path); f.commit();
+      const hit = detect(f, "pull_request", base);
+      assert.equal(hit.status, 0, hit.stderr);
+      assert.equal(hit.output, "required=false\n");
+      assert.equal(hit.wetMixRequired, "wet_mix_required=true");
+    }
+    for (const path of ["crates/Cargo.lock", "scripts/ci-core-api-rust-gate.test.mjs", ".github/workflows/ci.yml"]) {
+      const base = f.git("rev-parse", "HEAD");
+      f.write(path); f.commit();
+      assert.equal(detect(f, "pull_request", base).wetMixRequired, "wet_mix_required=true");
+    }
+    for (const path of ["crates/toonstudio-core-api/src/lib.rs", "apps/web/src/fixture.ts"]) {
+      const base = f.git("rev-parse", "HEAD");
+      f.write(path); f.commit();
+      assert.equal(detect(f, "pull_request", base).wetMixRequired, "wet_mix_required=false");
+    }
+    const path = "crates/studio-wasm64-wet-mix/src/moved.rs";
+    f.write(path); const beforeMove = f.commit();
+    renameSync(join(f.repository, path), join(f.repository, "docs/wet-mix-moved.rs")); f.commit();
+    for (const event of ["pull_request", "push", "merge_group"]) {
+      const hit = detect(f, event, beforeMove);
+      assert.equal(hit.status, 0, hit.stderr);
+      assert.equal(hit.output, "required=false\n");
+      assert.equal(hit.wetMixRequired, "wet_mix_required=true");
+    }
+    f.write(path); const beforeDelete = f.commit();
+    rmSync(join(f.repository, path)); f.commit();
+    assert.equal(detect(f, "pull_request", beforeDelete).wetMixRequired, "wet_mix_required=true");
+    assert.equal(detect(f, "workflow_dispatch").wetMixRequired, "wet_mix_required=true");
+    assert.equal(detect(f, "push", "0".repeat(40)).wetMixRequired, "wet_mix_required=true");
+    assert.equal(detect(f, "pull_request", f.git("rev-parse", "HEAD")).wetMixRequired, "wet_mix_required=false");
   });
 });
 

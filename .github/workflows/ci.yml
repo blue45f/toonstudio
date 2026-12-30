@@ -439,13 +439,13 @@ jobs:
             push) base_sha="$API_PUSH_BASE_SHA" ;;
             merge_group) base_sha="$API_MERGE_BASE_SHA" ;;
             workflow_dispatch)
-              printf 'required=true\n' >> "$GITHUB_OUTPUT"
+              printf 'required=true\nwet_mix_required=true\n' >> "$GITHUB_OUTPUT"
               exit 0
               ;;
             *) printf 'Unsupported Core API CI event.\n' >&2; exit 1 ;;
           esac
           if [[ "$GITHUB_EVENT_NAME" == push && "$base_sha" == 0000000000000000000000000000000000000000 ]]; then
-            printf 'required=true\n' >> "$GITHUB_OUTPUT"
+            printf 'required=true\nwet_mix_required=true\n' >> "$GITHUB_OUTPUT"
             exit 0
           fi
           if [[ ! "$base_sha" =~ ^[0-9a-f]{40}$ ]]; then
@@ -470,6 +470,17 @@ jobs:
           else
             printf 'required=false\n' >> "$GITHUB_OUTPUT"
             printf 'No Core API Rust or contract inputs changed.\n'
+          fi
+          wet_mix_changed_file_path="$RUNNER_TEMP/wet-mix-rust-changed-files"
+          git diff --name-only -z --no-renames "$base_sha" HEAD -- \
+            .cargo Cargo.toml Cargo.lock rust-toolchain rust-toolchain.toml \
+            crates/.cargo crates/Cargo.toml crates/Cargo.lock crates/rust-toolchain crates/rust-toolchain.toml \
+            crates/studio-wasm64-wet-mix crates/studio-wasm-ffi-core \
+            scripts/ci-core-api-rust-gate.test.mjs .github/workflows/ci.yml > "$wet_mix_changed_file_path"
+          if test -s "$wet_mix_changed_file_path"; then
+            printf 'wet_mix_required=true\n' >> "$GITHUB_OUTPUT"
+          else
+            printf 'wet_mix_required=false\n' >> "$GITHUB_OUTPUT"
           fi
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
@@ -551,8 +562,12 @@ jobs:
             node_modules/.cache/ts-project-refs
           key: core-ts-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'tsconfig*.json', 'apps/**/tsconfig*.json', 'deploy/**/tsconfig*.json', 'packages/**/tsconfig*.json') }}-${{ github.sha }}
       - name: Core API Rust toolchain
-        if: steps.core-api-rust-changes.outputs.required == 'true'
+        if: steps.core-api-rust-changes.outputs.required == 'true' || steps.core-api-rust-changes.outputs.wet_mix_required == 'true'
         run: rustup toolchain install 1.97.0 --profile minimal
+      - name: Wet-mix Rust unit tests
+        if: steps.core-api-rust-changes.outputs.wet_mix_required == 'true'
+        timeout-minutes: 5
+        run: cargo +1.97.0 test --locked --manifest-path crates/Cargo.toml -p studio-wasm64-wet-mix --lib
       - name: Restore Core API Cargo cache
         id: core-api-cargo-cache
         if: steps.core-api-rust-changes.outputs.required == 'true'
