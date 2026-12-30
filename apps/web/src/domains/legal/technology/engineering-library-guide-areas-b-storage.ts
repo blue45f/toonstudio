@@ -168,7 +168,7 @@ export const LIBRARY_AREA_LOCAL_STORAGE_PWA: LibraryGuideArea = {
         "Users cannot browse it with a file explorer, and it disappears with site data (not a backup). If it cannot be opened the app says memory only and does not swap in a substitute quietly.",
       ),
       paths: [
-        `${CREATOR}/studio-opfs-filesystem.ts`,
+        `${CREATOR}/wasm64/core-runtime/studio-opfs-filesystem.ts`,
         `${CREATOR}/storage/opfs-asset-store.ts`,
         `${CREATOR}/storage/opfs-recovery-journal.ts`,
       ],

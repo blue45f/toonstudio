@@ -9,7 +9,7 @@
  * - 제품 기본 경로는 OPFS 전용이며 브라우저 KV 저장소를 직접 호출하지 않는다.
  */
 
-import { calculateStudioCrc32 } from "../studio-crc32";
+import { calculateStudioCrc32 } from "../wasm64/core-runtime/studio-crc32";
 import {
   decompressStudioOpfsBytes,
   encodeStudioOpfsPayload,
@@ -23,7 +23,7 @@ import {
   StudioOpfsError,
   type StudioOpfsFileSystem,
   type StudioOpfsFileSystemProbeScope,
-} from "../studio-opfs-filesystem";
+} from "../wasm64/core-runtime/studio-opfs-filesystem";
 import {
   applyHistoryStatePatch,
   buildSafeHistorySessionSlug,

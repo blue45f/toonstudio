@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { StrictMode, Suspense } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createStudioOpfsAssetStore } from "../storage/opfs-asset-store";
-import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
+import { createStudioOpfsMemoryFileSystem } from "../wasm64/core-runtime/studio-opfs-filesystem";
 import { createGeneratedVideoProviderRepository, type GeneratedVideoProviderRepository } from "../generative/generated-video-provider-store";
 import { generatedVideoProviderInput, type GeneratedVideoProviderInput } from "../generative/generated-video-provider";
 import ComicMedia from "./ComicMedia";

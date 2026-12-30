@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { openStudioLocalDatabase, type StudioLocalDatabase } from "../workspace/local-database";
 import { createStudioOpfsAssetStore } from "../storage/opfs-asset-store";
-import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
+import { createStudioOpfsMemoryFileSystem } from "../wasm64/core-runtime/studio-opfs-filesystem";
 import { createBgCustomModelInstance, StudioBg3dThreeOperationError, type BgCustomModelInstance } from "../workspace/background-3d-model";
 import type { BgPrimitive } from "../workspace/background-3d-metadata";
 import {

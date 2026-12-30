@@ -1,4 +1,4 @@
-import { selectStudioOpfsFileSystem, type StudioOpfsFileSystem } from "../../studio-opfs-filesystem";
+import { selectStudioOpfsFileSystem, type StudioOpfsFileSystem } from "../../wasm64/core-runtime/studio-opfs-filesystem";
 import { MAX_LEGACY_RECIPE_BYTES } from "./legacy-character-appearance";
 
 const PREFIX = "originals/";

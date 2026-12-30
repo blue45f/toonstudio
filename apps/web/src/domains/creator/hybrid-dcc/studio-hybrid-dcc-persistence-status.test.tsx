@@ -6,7 +6,7 @@ import { useStudioHybridDccPersistence } from "./studio-hybrid-dcc-persistence";
 import { createStudioHybridDccWorkspace, workspaceAddUnitCube } from "./studio-hybrid-dcc-workspace";
 
 const journal = vi.hoisted(() => ({ load: vi.fn(), save: vi.fn() }));
-vi.mock("../studio-opfs-filesystem", () => ({ selectStudioOpfsFileSystem: async () => ({ kind: "opfs", fs: {} }) }));
+vi.mock("../wasm64/core-runtime/studio-opfs-filesystem", () => ({ selectStudioOpfsFileSystem: async () => ({ kind: "opfs", fs: {} }) }));
 vi.mock("./studio-hybrid-dcc-workspace-persistence", () => ({ createStudioHybridDccWorkspacePersistenceFromFileSystem: () => journal }));
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.clearAllMocks(); });

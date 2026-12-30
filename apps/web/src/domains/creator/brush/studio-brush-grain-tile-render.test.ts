@@ -11,7 +11,7 @@ import { studioCatalogStroke, studioCommittedMarks } from "../__fixtures__/studi
 import { StudioCrdtDocument } from "../live/studio-crdt-document";
 import { studioCrdtStrokeToDrawElement, studioDrawElementToCrdtStroke } from "../live/studio-crdt-page-bridge";
 import { attachedRenderer } from "../live/studio-live-dynamic-brush-overlay.fixture";
-import { calculateStudioCrc32 } from "../studio-crc32";
+import { calculateStudioCrc32 } from "../wasm64/core-runtime/studio-crc32";
 
 import { encodeStudioBrushGrainPicture } from "./studio-brush-grain-tile-fit";
 import type { StudioBrushGrainTile } from "./studio-brush-grain-tile";

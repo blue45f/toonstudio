@@ -17,7 +17,7 @@ import {
   selectStudioOpfsFileSystem,
   StudioOpfsError,
   type StudioOpfsDirectoryHandleLike,
-} from "../studio-opfs-filesystem";
+} from "../wasm64/core-runtime/studio-opfs-filesystem";
 
 // ── 도우미 ──────────────────────────────────────────────────────────────
 

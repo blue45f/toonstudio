@@ -8,12 +8,12 @@ import {
   canonicalStudioCommandJson,
   serializeStudioCommandJournal,
 } from "../hardware/command-journal";
-import { calculateStudioCrc32 } from "../studio-crc32";
+import { calculateStudioCrc32 } from "../wasm64/core-runtime/studio-crc32";
 import {
   hashStudioEditableMesh,
   studioEditableMeshStats,
 } from "../studio-editable-half-edge-mesh";
-import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
+import { createStudioOpfsMemoryFileSystem } from "../wasm64/core-runtime/studio-opfs-filesystem";
 import { sha256HexPortable } from "../studio-sha256";
 import { unwrapStudioMeshBox } from "../studio-uv-unwrap-lite";
 

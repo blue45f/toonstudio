@@ -14,7 +14,7 @@ export type StudioChunkPredicate = (id: string) => boolean;
  * `studio-dialogue` 같은 모듈은 넣지 않는다 — 합치면 그 경로가 Studio 묶음을 끌어온다).
  * 상태 저장소·Worker·렌더러·패널은 넣지 않는다.
  *
- * BG3D 전용 잎(`bg3d/studio-bg3d-lens.ts` 등)과 압축 파일 쓰기에 쓰는 `studio-crc32.ts` 도 넣지 않는다: BG3D 편집기
+ * BG3D 전용 잎(`bg3d/studio-bg3d-lens.ts` 등)과 압축 파일 쓰기에 쓰는 `wasm64/core-runtime/studio-crc32.ts` 도 넣지 않는다: BG3D 편집기
  * 활성화·컷 일괄 처리 런타임의 정적 폐포가 그 잎을 가져오는데(`studio-package-archive` → crc32), 합치면 이 묶음
  * (~46 KiB)이 통째로 그 폐포에 들어와 `BG3D editor activation`·`BG3D shot-batch runtime` 래칫을 깬다(원본 +~41 KiB,
  * gzip +~15 KiB). 새 잎을 더하기 전에 `check:studio-bundle` 의 전문 런타임 폐포 수치가 그대로인지 확인한다.

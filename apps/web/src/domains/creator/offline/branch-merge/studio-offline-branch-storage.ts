@@ -8,7 +8,7 @@ import {
 import {
   selectStudioOpfsFileSystem,
   type StudioOpfsFileSystemSelection,
-} from "../../studio-opfs-filesystem";
+} from "../../wasm64/core-runtime/studio-opfs-filesystem";
 
 import {
   STUDIO_OFFLINE_BRANCH_LIMITS,

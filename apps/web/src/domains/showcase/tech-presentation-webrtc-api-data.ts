@@ -422,7 +422,7 @@ export const TECH_RARE_WEB_APIS_18: readonly RareWebPlatformApiEntry[] = [
     why: bi("IndexedDB 직렬화 병목 없이 브라우저 전용 비공개 파일시스템에 SQLite 저널과 대용량 캔버스 타일을 직접 읽고 써요.", "Bypasses IndexedDB serialization overhead to store SQLite journals and canvas tile chunks in a private origin filesystem."),
     whereUsed: bi("스튜디오 OPFS 파일시스템 어댑터, VRM 소재 SQLite+OPFS 저장소, 자가치유 복구 엔진 8개 파일에 연결했어요.", "Backs the studio OPFS adapter, VRM SQLite repository, and crash self-heal store across 8 files."),
     reusePlaybook: bi("오프라인 우선 IDE, 브라우저 영상/오디오 프로젝트 저장소, 로컬 SQLite 기반 생산성 앱에 표준 저장층으로 써요.", "Core local storage layer for offline-first IDEs, browser media suites, and local SQLite web apps."),
-    repoPath: "apps/web/src/domains/creator/studio-opfs-filesystem.ts",
+    repoPath: "apps/web/src/domains/creator/wasm64/core-runtime/studio-opfs-filesystem.ts",
   },
   {
     id: "file-system-access",

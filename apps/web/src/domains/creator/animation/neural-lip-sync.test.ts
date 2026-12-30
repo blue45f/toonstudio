@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { sha256HexPortable } from "@/shared/lib/sha256-portable";
 import { createStudioOpfsAssetStore } from "../storage/opfs-asset-store";
-import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
+import { createStudioOpfsMemoryFileSystem } from "../wasm64/core-runtime/studio-opfs-filesystem";
 import { mixGeneratedVideoAudio } from "../generative/generated-video-audio";
 import { NEURAL_LIP_SYNC_MODEL, prepareNeuralLipSyncInput } from "./neural-lip-sync-input";
 import { cancelNeuralLipSync, downloadNeuralLipSync, neuralLipSyncQueueUrl, pollNeuralLipSync, submitNeuralLipSync } from "./neural-lip-sync-provider";

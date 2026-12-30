@@ -1,6 +1,6 @@
 import { zlibSync } from "fflate";
 
-import { calculateStudioCrc32 } from "../../studio-crc32";
+import { calculateStudioCrc32 } from "../core-runtime/studio-crc32";
 
 import { isValidPublishRaster } from "./publish-raster-validation";
 

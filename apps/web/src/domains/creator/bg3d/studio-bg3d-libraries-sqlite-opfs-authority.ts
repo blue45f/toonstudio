@@ -9,7 +9,7 @@
 
 import { acquireStudioLocalDatabase } from "../workspace/local-database-runtime";
 import { createStudioOpfsAssetStore } from "../storage/opfs-asset-store";
-import { createStudioOpfsNativeFileSystem, StudioOpfsError } from "../studio-opfs-filesystem";
+import { createStudioOpfsNativeFileSystem, StudioOpfsError } from "../wasm64/core-runtime/studio-opfs-filesystem";
 import { captureStudioBg3dLibraryAccount } from "./studio-bg3d-library-account";
 
 import type { StudioLocalDatabase } from "../workspace/local-database";

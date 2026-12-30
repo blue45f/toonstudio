@@ -5,10 +5,10 @@ import {
   STUDIO_ASSET_CAS_INDEX_LOCK_NAME,
   type StudioAssetCasLockManager,
 } from "./studio-asset-cas-runtime";
-import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
+import { createStudioOpfsMemoryFileSystem } from "../wasm64/core-runtime/studio-opfs-filesystem";
 import { createStudioOpfsAssetStore } from "./opfs-asset-store";
 
-import type { StudioOpfsFileSystem } from "../studio-opfs-filesystem";
+import type { StudioOpfsFileSystem } from "../wasm64/core-runtime/studio-opfs-filesystem";
 
 function locksFixture() {
   const tails = new Map<string, Promise<void>>();

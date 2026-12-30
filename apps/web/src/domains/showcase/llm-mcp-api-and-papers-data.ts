@@ -350,7 +350,7 @@ export const RESEARCH_PAPERS_ARCHITECTURE: readonly ResearchPaperArchitectureCar
       "Places SQLite WASM over OPFS as primary write authority for 0ms local saves, WAL self-healing and zero cloud storage lock-in.",
     ),
     repoModules: [
-      "apps/web/src/domains/creator/studio-opfs-filesystem.ts",
+      "apps/web/src/domains/creator/wasm64/core-runtime/studio-opfs-filesystem.ts",
       "apps/web/src/domains/creator/runtime-resilience/sqlite-opfs-wal-scrubber.ts",
     ],
   },

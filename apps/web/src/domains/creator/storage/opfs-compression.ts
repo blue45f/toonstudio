@@ -26,7 +26,7 @@
  * 이고, 진짜 이득은 애초에 base64를 쓰지 않는 것(OPFS에 바이트 그대로)이다.
  */
 
-import { StudioOpfsError } from "../studio-opfs-filesystem";
+import { StudioOpfsError } from "../wasm64/core-runtime/studio-opfs-filesystem";
 
 export type StudioOpfsCodec = "identity" | "gzip" | "deflate-raw";
 

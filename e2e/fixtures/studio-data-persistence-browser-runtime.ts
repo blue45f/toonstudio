@@ -81,11 +81,11 @@ import {
   StudioAutosaveUnsupportedVersionError,
   type StudioAutosavePayload,
 } from "../../apps/web/src/domains/creator/studio-autosave";
+import { sha256HexPortable } from "../../apps/web/src/domains/creator/studio-sha256";
 import {
   createStudioOpfsNativeFileSystem,
   type StudioOpfsStorageManagerLike,
-} from "../../apps/web/src/domains/creator/studio-opfs-filesystem";
-import { sha256HexPortable } from "../../apps/web/src/domains/creator/studio-sha256";
+} from "../../apps/web/src/domains/creator/wasm64/core-runtime/studio-opfs-filesystem";
 import {
   migrateStudioProjectSnapshotV2ToArchiveV3,
   projectStudioArchiveV3ToV2Snapshot,

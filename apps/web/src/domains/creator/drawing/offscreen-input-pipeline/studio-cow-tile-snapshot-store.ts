@@ -3,7 +3,7 @@
  * - pageWordSlabs(Uint32Array 뷰 캐시)와 2-엔트리 MRU 브랜치 테이블 캐시로 핫패스 해시 조회·바이트 패킹을 제거한다.
  */
 
-import { calculateStudioCrc32 } from "../../studio-crc32";
+import { calculateStudioCrc32 } from "../../wasm64/core-runtime/studio-crc32";
 
 export const COW_PAGE_SIZE_BYTES = 65_536 as const;
 export const COW_PAGE_WORD_LENGTH = 16_384 as const;

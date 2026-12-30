@@ -261,7 +261,7 @@ export const OPENING_SLIDES = [
     ),
     chapterId: "storage",
     evidence: [
-      "apps/web/src/domains/creator/studio-opfs-filesystem.ts",
+      "apps/web/src/domains/creator/wasm64/core-runtime/studio-opfs-filesystem.ts",
       "scripts/verify-studio-autosave-opfs-session.mts",
       "apps/web/src/domains/creator/virtual-space/studio-virtual-space-chat.ts",
     ],

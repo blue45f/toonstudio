@@ -1,7 +1,7 @@
 import { studioAutosaveDocumentBusy } from "../../../storage/autosave-opfs-session";
 import type { StudioAutosaveDocumentLockManagerLike } from "../../../storage/autosave-document-leadership-lease";
 import type { StudioLocalDatabase } from "../../../workspace/local-database";
-import type { StudioOpfsStorageManagerLike } from "../../../studio-opfs-filesystem";
+import type { StudioOpfsStorageManagerLike } from "../../../wasm64/core-runtime/studio-opfs-filesystem";
 import type {
   StudioOpfsRecoveryAppendInput,
   StudioOpfsRecoveryCheckpointInput,

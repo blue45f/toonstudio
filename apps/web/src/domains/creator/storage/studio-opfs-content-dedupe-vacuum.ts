@@ -6,7 +6,7 @@
  * - Web Locks(`navigator.locks`) 우선 + `BroadcastChannel` 협상 리스 폴백으로 다중 탭 동시 실행 차단(₩0 로컬).
  */
 
-import { StudioOpfsError, isValidStudioOpfsPath, type StudioOpfsFileSystem } from "../studio-opfs-filesystem";
+import { StudioOpfsError, isValidStudioOpfsPath, type StudioOpfsFileSystem } from "../wasm64/core-runtime/studio-opfs-filesystem";
 import { sha256HexPortable } from "../studio-sha256";
 import { formatStorageBytes, normalizeOpfsRelativePath } from "./studio-opfs-quota-cleanup";
 

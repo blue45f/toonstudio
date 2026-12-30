@@ -273,7 +273,7 @@ describe("createStudioManualChunks", () => {
 
   it("keeps leaves that BG3D specialist closures import out of the Studio micro-model chunk", () => {
     // 합치면 BG3D 편집기 활성화·컷 일괄 처리 폐포가 이 묶음 전체(~46 KiB)를 끌어온다(crc32 는 압축 파일 쓰기가 쓴다).
-    for (const leaf of ["bg3d/studio-bg3d-lens.ts", "bg3d/studio-bg3d-retained-owner.ts", "studio-crc32.ts"]) {
+    for (const leaf of ["bg3d/studio-bg3d-lens.ts", "bg3d/studio-bg3d-retained-owner.ts", "wasm64/core-runtime/studio-crc32.ts"]) {
       expect(manualChunk(creatorModule(leaf))).toBeUndefined();
     }
   });

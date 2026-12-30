@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioDraftSaveCenter } from "../workspace/StudioDraftSaveCenter";
-import { createStudioOpfsMemoryFileSystem, isStudioOpfsError } from "../studio-opfs-filesystem";
+import { createStudioOpfsMemoryFileSystem, isStudioOpfsError } from "../wasm64/core-runtime/studio-opfs-filesystem";
 import { resetStudioReliabilityStatus } from "../studio-reliability-status-store";
 import { StudioMenubarStatusSlots } from "../studio-shell/StudioMenubarStatusSlots";
 import { requestStudioSessionSelfCheck } from "./StudioEnduranceGuardChip";

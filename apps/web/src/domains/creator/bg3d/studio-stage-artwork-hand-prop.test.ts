@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { parseStudioGeneric3dWorkflowMetadata } from "../workspace/generic-3d-workflow-metadata";
 import { createStudioOpfsAssetStore } from "../storage/opfs-asset-store";
-import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
+import { createStudioOpfsMemoryFileSystem } from "../wasm64/core-runtime/studio-opfs-filesystem";
 import { openStudioLocalDatabase } from "../workspace/local-database";
 import {
   createStudioBg3dModelAttachment, getStoredBg3dModelV12, importVerifiedBg3dModelsAtomicallyV12, type Bg3dVerifiedStoredRecord,

@@ -29,7 +29,7 @@ export const FIXTURE_MAP_FREE_TIER: EngineeringMap = {
       },
       status: "live",
       link: { title: "Cloudflare Workers pricing", url: "https://developers.cloudflare.com/workers/platform/pricing/" },
-      evidence: ["apps/web/src/domains/creator/studio-opfs-filesystem.ts"],
+      evidence: ["apps/web/src/domains/creator/wasm64/core-runtime/studio-opfs-filesystem.ts"],
       atlasIds: ["fixture-opfs"],
       asOf: "2026-10-07",
     },

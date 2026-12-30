@@ -23,7 +23,7 @@ export const FIXTURE_ATLAS_OPFS: EngineeringAtlasEntry = {
     {
       feature: { ko: "캔버스 편집기 · 자동 저장", en: "Canvas editor · autosave" },
       role: { ko: "새로고침해도 작업이 돌아오도록 레이어를 기록합니다.", en: "Writes layers so work returns after a reload." },
-      paths: ["apps/web/src/domains/creator/studio-opfs-filesystem.ts"],
+      paths: ["apps/web/src/domains/creator/wasm64/core-runtime/studio-opfs-filesystem.ts"],
       route: "/studio",
     },
   ],

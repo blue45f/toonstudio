@@ -43,7 +43,7 @@ import {
   formatStudioOpfsBytes,
   StudioOpfsError,
   type StudioOpfsFileSystem,
-} from "../studio-opfs-filesystem";
+} from "../wasm64/core-runtime/studio-opfs-filesystem";
 import {
   canonicalizeStudioOpfsContentHash,
   type StudioOpfsContentHash,

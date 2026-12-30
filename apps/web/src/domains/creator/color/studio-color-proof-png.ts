@@ -1,4 +1,4 @@
-import { calculateStudioCrc32 } from "../studio-crc32";
+import { calculateStudioCrc32 } from "../wasm64/core-runtime/studio-crc32";
 
 function chunk(type: string, data: Uint8Array): Uint8Array<ArrayBuffer> {
   const result = new Uint8Array(data.length + 12); const view = new DataView(result.buffer);

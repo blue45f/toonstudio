@@ -4,7 +4,7 @@
  * 외부 브라우저 스토리지·비결정론 난수·BigInt 리터럴 0건으로 온디바이스에서 100% 재현 가능하다.
  */
 
-import { calculateStudioCrc32 } from "../../studio-crc32";
+import { calculateStudioCrc32 } from "../../wasm64/core-runtime/studio-crc32";
 
 // 1. 순수 32-bit CRC32 (IEEE 802.3) & SHA-256 (FIPS 180-4)
 

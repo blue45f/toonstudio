@@ -10,7 +10,7 @@ import { createDefaultStudioBg3dSceneDocument } from "./studio-bg3d-scene-docume
 import { DEFAULT_STUDIO_BG3D_GLB_BUDGET_PROFILES, validateStudioBg3dGlb } from "./studio-bg3d-glb-validation";
 import type { StudioBg3dModelAttachment } from "./studio-bg3d-scene-document-types";
 import { decodeStudioBg3dImageCharacter } from "./studio-bg3d-image-character-import";
-import { calculateStudioCrc32 } from "../studio-crc32";
+import { calculateStudioCrc32 } from "../wasm64/core-runtime/studio-crc32";
 
 describe("이미지 캐릭터의 실제 GLB와 미터 배치", () => {
   it("원본 low-alpha RGB·투명 구멍을 premultiply 손실 없이 내장 PNG로 왕복한다", () => {

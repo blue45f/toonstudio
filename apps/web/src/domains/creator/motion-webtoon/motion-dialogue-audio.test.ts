@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { createStudioOpfsAssetStore } from "../storage/opfs-asset-store";
-import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
+import { createStudioOpfsMemoryFileSystem } from "../wasm64/core-runtime/studio-opfs-filesystem";
 import { encodeMonoPcm16Wave } from "../promo/promo-cloud-voice";
 import { buildMotionCloudDialogueRequest, motionDialogueFingerprint, motionDialogueInputKey } from "./motion-dialogue-cloud-model";
 import { createMotionDialogueDeviceRepository } from "./motion-dialogue-device-store";

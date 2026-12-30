@@ -4,7 +4,7 @@ import { StudioCrdtDocument } from "./studio-crdt-document";
 import { publishStudioCrdtDrawGraphDiff } from "./studio-crdt-scene-publisher";
 import { StudioAutosaveOpfsSession } from "../storage/autosave-opfs-session";
 import { isStudioAutosaveSupersededFailure } from "../studio-cuttoon-editor/runtime/studio-autosave-monotonic-gate";
-import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
+import { createStudioOpfsMemoryFileSystem } from "../wasm64/core-runtime/studio-opfs-filesystem";
 import { createStudioOpfsRecoveryJournal } from "../storage/opfs-recovery-journal";
 import { createStudioLifecycleEmergencyAutosave } from "../workspace/pending-stroke-durability";
 import {

@@ -1,4 +1,4 @@
-import { calculateStudioCrc32 } from "../studio-crc32";
+import { calculateStudioCrc32 } from "../wasm64/core-runtime/studio-crc32";
 import { decodeStudioMeshUvLayer } from "../mesh-uv/studio-mesh-uv-authority";
 import { hashStudioHybridDccToonMaterialSlots, normalizeStudioHybridDccToonMaterialSlots, type StudioHybridDccToonMaterialSlots } from "./materials/studio-hybrid-dcc-toon-export";
 import {

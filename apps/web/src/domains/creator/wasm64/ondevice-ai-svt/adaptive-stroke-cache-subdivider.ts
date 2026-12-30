@@ -11,7 +11,7 @@ import {
   selectStudioOpfsFileSystem,
   type StudioOpfsFileSystem,
   type StudioOpfsFileSystemProbeScope,
-} from "../../studio-opfs-filesystem";
+} from "../core-runtime/studio-opfs-filesystem";
 
 export type StrokeCapStyle = "round" | "butt";
 export type StrokeJoinStyle = "round" | "bevel" | "miter";

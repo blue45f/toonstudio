@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import { openStudioLocalDatabase } from "../workspace/local-database";
-import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
+import { createStudioOpfsMemoryFileSystem } from "../wasm64/core-runtime/studio-opfs-filesystem";
 
 import { createStudioVrmAssetSqliteOpfsRepository } from "./studio-vrm-asset-sqlite-opfs-repository";
 import { createStudioVrmLicenseAuthorityStore } from "./studio-vrm-license-authority-store";

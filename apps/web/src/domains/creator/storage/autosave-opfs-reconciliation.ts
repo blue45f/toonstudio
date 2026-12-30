@@ -9,7 +9,7 @@ import {
   type StudioAutosavePayload,
   type StudioAutosaveStorage,
 } from "../studio-autosave";
-import type { StudioOpfsStorageManagerLike } from "../studio-opfs-filesystem";
+import type { StudioOpfsStorageManagerLike } from "../wasm64/core-runtime/studio-opfs-filesystem";
 import type { StudioAutosaveDocumentLease } from "./autosave-document-leader";
 import { autosaveKeyDigest, MAX_AUTOSAVE_BYTES } from "./autosave-opfs-envelope";
 import { StudioAutosaveOpfsError } from "./autosave-opfs-error";

@@ -6,7 +6,7 @@ import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { StudioAutosavePayload } from "../studio-autosave";
-import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
+import { createStudioOpfsMemoryFileSystem } from "../wasm64/core-runtime/studio-opfs-filesystem";
 import type { StudioProjectLibraryStorage } from "./project-library-reader";
 import { createStudioProject, readStudioProjectLibrary } from "./project-library-store";
 import { sha256HexPortable } from "../studio-sha256";

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { canonicalStudioCommandJson } from "../hardware/command-journal";
-import { calculateStudioCrc32 } from "../studio-crc32";
+import { calculateStudioCrc32 } from "../wasm64/core-runtime/studio-crc32";
 import {
   createStudioUnitCubeMesh,
   hashStudioEditableMesh,

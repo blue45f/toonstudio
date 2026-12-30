@@ -1,6 +1,6 @@
-import { calculateStudioCrc32 } from "../../../studio-crc32";
+import { calculateStudioCrc32 } from "../../../wasm64/core-runtime/studio-crc32";
 import { acquireStudioLocalDatabase } from "../../../workspace/local-database-runtime";
-import { selectStudioOpfsFileSystem, type StudioOpfsFileSystemSelection } from "../../../studio-opfs-filesystem";
+import { selectStudioOpfsFileSystem, type StudioOpfsFileSystemSelection } from "../../../wasm64/core-runtime/studio-opfs-filesystem";
 import { createStudioOpfsRecoveryJournal, createStudioOpfsRecoveryJournalAdapter,
   type StudioOpfsRecoveryAppendInput, type StudioOpfsRecoveryCheckpointInput,
   type StudioOpfsRecoveryEntry, type StudioOpfsRecoveryJournalIdentity,

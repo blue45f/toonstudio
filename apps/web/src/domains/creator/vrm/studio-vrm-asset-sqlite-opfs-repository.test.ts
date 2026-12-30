@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { openStudioLocalDatabase } from "../workspace/local-database";
 import { createStudioOpfsAssetStore } from "../storage/opfs-asset-store";
-import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
+import { createStudioOpfsMemoryFileSystem } from "../wasm64/core-runtime/studio-opfs-filesystem";
 
 import {
   STUDIO_VRM_ASSET_CAS_OWNER,
@@ -32,7 +32,7 @@ import {
 } from "./vrm-library";
 
 import type { StudioLocalDatabase } from "../workspace/local-database";
-import type { StudioOpfsFileSystem } from "../studio-opfs-filesystem";
+import type { StudioOpfsFileSystem } from "../wasm64/core-runtime/studio-opfs-filesystem";
 
 const opened: StudioLocalDatabase[] = [];
 

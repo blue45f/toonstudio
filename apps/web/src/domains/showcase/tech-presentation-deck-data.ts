@@ -105,7 +105,7 @@ export const TECH_PRESENTATION_SLIDES: readonly TechPresentationSlide[] = [
     plainBackground: bi("택배 상자를 창고마다 다시 포장하면 시간이 다 가요. Zero-Copy는 처음 담은 팔레트 그대로 컨베이어 벨트에 태워 다음 공정으로 넘기는 설계예요.", "Repacking a box at every warehouse wastes time. Zero-copy keeps data on one shared pallet as it moves from input to screen and disk."),
     tradeoff: bi("현재 구현은 CPU 참조 타일 링·WASM 핫패스·OPFS 저장 경계가 검증돼 있으며, 실기 브라우저 WebGPU Storage Buffer 직결 경로는 기기 지원에 따라 점진 활성화돼요.", "CPU reference tile rings, WASM hotpaths, and OPFS persistence are active today; direct GPU storage-buffer handoff scales progressively where browsers expose WebGPU."),
     speakerNotes: bi("첫 장에서는 툰스튜디오가 왜 설치 없는 브라우저에서 데스크톱급 구조를 노릴 수 있는지 한눈에 보여줘요. 핵심은 네 단계 사이의 데이터 복사를 줄이고, 브라우저가 미지원이어도 안전 폴백이 즉시 작동한다는 점이에요.", "This opening slide shows how ToonStudio runs a desktop-class pipeline in one tab: minimize buffer copies across four stages while keeping deterministic fallbacks everywhere."),
-    repoPaths: ["apps/web/src/domains/creator/webgpu-zero-copy-studio/webgpu-vello-zerocopy-pipeline.ts", "apps/web/src/domains/creator/wasm64/runtime-bridge/wasm64-hotpath-loader.ts", "apps/web/src/domains/creator/studio-opfs-filesystem.ts"],
+    repoPaths: ["apps/web/src/domains/creator/webgpu-zero-copy-studio/webgpu-vello-zerocopy-pipeline.ts", "apps/web/src/domains/creator/wasm64/runtime-bridge/wasm64-hotpath-loader.ts", "apps/web/src/domains/creator/wasm64/core-runtime/studio-opfs-filesystem.ts"],
   },
   {
     id: "rust-wasm64-core", slideNumber: 2, status: "current",
@@ -289,7 +289,7 @@ export const TECH_PRESENTATION_SLIDES: readonly TechPresentationSlide[] = [
     plainBackground: bi("도서관 책 수만 권을 책상 위에 다 펼치지 않고 지금 읽는 페이지만 손에 들고, 방금 본 책은 옆 선반(RAM)에, 안 보는 책은 서고(OPFS)에 압축 보관하는 가상 책상 기술이에요.", "Instead of piling ten thousand books on one desk, you hold only the active page in VRAM, recent pages in RAM, and archive the rest compressed in OPFS storage."),
     tradeoff: bi("코덱 점검은 64×64 합성 입력을 쓰며 영상 파일을 만들지 않아요. 4K 처리 속도와 기기별 가속은 별도 검증이 필요해요.", "Preflight uses 64×64 synthetic inputs and produces no video file. 4K throughput and device acceleration need separate measurements."),
     speakerNotes: bi("타일 복원과 코덱 점검을 각각 보여 줘요. 실제 영상 출력과 처리 속도는 별도 확인 항목이에요.", "Present tile recovery and codec readiness separately. Video output and throughput call for their own verification."),
-    repoPaths: ["apps/web/src/domains/creator/giga-canvas-virtual-swap/giga-canvas-swap-engine.ts", "apps/web/src/domains/creator/giga-canvas-virtual-swap/giga-canvas-tile-codec.ts", "apps/web/src/domains/creator/webcodecs-opfs-engine/webcodecs-reels-encoder.ts", "apps/web/src/domains/creator/studio-opfs-filesystem.ts"],
+    repoPaths: ["apps/web/src/domains/creator/giga-canvas-virtual-swap/giga-canvas-swap-engine.ts", "apps/web/src/domains/creator/giga-canvas-virtual-swap/giga-canvas-tile-codec.ts", "apps/web/src/domains/creator/webcodecs-opfs-engine/webcodecs-reels-encoder.ts", "apps/web/src/domains/creator/wasm64/core-runtime/studio-opfs-filesystem.ts"],
   },
   {
     id: "distributed-hlc-crdt-sqlite", slideNumber: 10, status: "expanding",
