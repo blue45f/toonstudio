@@ -27,7 +27,7 @@ import {
   WASM_MEMORY64_LIMITS_FLAG,
   WASM_SEC as SEC,
   WASM_VAL as VAL,
-} from "../../kernel/wasm64-raster-leb128";
+} from "./wasm64-raster-leb128";
 
 /** Memory64 limits flag (`0x01 has_max | 0x04 memory64 = 0x05`). */
 export const WASM64_DRAWING_LIMITS_FLAG = WASM_MEMORY64_LIMITS_FLAG;

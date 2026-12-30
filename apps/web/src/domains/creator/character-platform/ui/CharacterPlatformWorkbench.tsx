@@ -1,4 +1,5 @@
 import {
+  AlertTriangle,
   Cpu,
   Download,
   ArrowRight,
@@ -38,6 +39,7 @@ import { CharacterGroomPanel } from "./CharacterGroomPanel";
 import { CharacterPoseV3Panel } from "../pose-document/CharacterPosePanel";
 import { CharacterCanonicalPartsPanel } from "./CharacterCanonicalPartsPanel";
 import { CharacterPresetListSection, CharacterPresetSaveSection } from "./CharacterPresetLibraryPanel";
+import { CharacterSaveConflict } from "./CharacterSaveConflict";
 import { useCharacterPlatformWorkbench } from "./use-character-platform-workbench";
 import { CharacterSurfaceInkToolPanel, CharacterSurfaceInkToolSwitch } from "./CharacterSurfaceInkToolPanel";
 import { CharacterSurfaceInkLayerList } from "./CharacterSurfaceInkLayerList";
@@ -621,14 +623,19 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
           <dt className="font-semibold text-fg-2">연결 레이어</dt><dd className="text-fg-3">{workbench.documentV3.linkedLayers.length}개</dd>
           <dt className="font-semibold text-fg-2">저장 상태</dt><dd className={workbench.authoring.persistenceStatus === "error" ? "text-bad" : "text-fg-3"}>{persistenceLabels[workbench.authoring.persistenceStatus]}</dd>
         </dl>
-        {workbench.authoring.persistenceError ? <div className="space-y-2">
+        {workbench.authoring.persistenceError && !workbench.authoring.openLatest ? <div className="space-y-2">
           <p role={workbench.authoring.hydrated ? "status" : "alert"} className={cn("text-[0.75rem]", workbench.authoring.hydrated ? "text-warn" : "text-bad")}>{workbench.authoring.persistenceError}</p>
-          <button type="button" className={BUTTON} onClick={workbench.authoring.retryRestore}>
-            <RefreshCw size={14} aria-hidden />{t("studio.character.workspace.retryRestore", "원본 복원 다시 시도")}
-          </button>
+          {workbench.authoring.restoreRequired && (
+            <button type="button" className={BUTTON} onClick={workbench.authoring.retryRestore}>
+              <RefreshCw size={14} aria-hidden />{t("studio.character.workspace.retryRestore", "원본 복원 다시 시도")}
+            </button>
+          )}
         </div> : null}
         <div className="grid grid-cols-2 gap-2">
-          <button type="button" className={BUTTON} disabled={!workbench.authoring.hydrated || workbench.authoring.persistenceStatus === "saving"} onClick={() => void workbench.authoring.saveNow()}><Save size={14} aria-hidden />지금 저장</button>
+          <button type="button" className={BUTTON} disabled={!workbench.authoring.hydrated || workbench.authoring.restoreRequired || Boolean(workbench.authoring.openLatest) || workbench.authoring.persistenceStatus === "saving"} onClick={() => void workbench.authoring.saveNow()}>
+            <Save size={14} aria-hidden />{workbench.authoring.persistenceStatus === "error" && !workbench.authoring.restoreRequired && !workbench.authoring.openLatest
+              ? bt("저장 다시 시도", "Retry saving") : bt("지금 저장", "Save now")}
+          </button>
           <button type="button" className={BUTTON} disabled={!workbench.authoring.hydrated} onClick={() => requestImport("document-v3")}><Upload size={14} aria-hidden />편집 파일 불러오기</button>
           <button type="button" className={BUTTON} disabled={!workbench.authoring.hydrated} onClick={() => downloadText(workbench.authoring.exportJson(), `${workbench.modelId}-character-v3.json`)}><Download size={14} aria-hidden />편집 파일 내보내기</button>
           <button type="button" className={BUTTON} disabled={!workbench.authoring.snapshot.canUndo} onClick={workbench.authoring.undo}>편집 실행 취소</button>
@@ -704,6 +711,8 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
           })}
         </div> : null}
         <div ref={tabPanelRef} id={`${tabIds}-panel`} role={compactGroomPreview ? undefined : "tabpanel"} aria-labelledby={compactGroomPreview ? undefined : `${tabIds}-${tab}`} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 [word-break:keep-all]">
+          {workbench.authoring.openLatest && <CharacterSaveConflict authoring={workbench.authoring}
+            download={text => downloadText(text, workbench.modelId + "-character.json")} />}
           {!viewportOverlay && tab === "render" ? <section aria-label={bt("촬영 설정", "Camera settings")}
             className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-card p-3">
             <CharacterShaperCameraStyleSelect workbench disabled={Boolean(h.viewportCameraInteractionLocked || h.isCapturing)} />
@@ -749,8 +758,10 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
   ) : null;
 
   const launcher = (
-      <button ref={triggerRef} type="button" data-character-quality-trigger="true" aria-label={bt("캐릭터 세부 편집 열기", "Open character details")} aria-haspopup="dialog" aria-expanded={open} title={bt("캐릭터 세부 편집", "Character details")} onClick={() => setOpen(true)} className={cn("inline-flex min-h-11 items-center justify-center gap-2 border border-accent/55 bg-panel/95 text-xs font-bold text-accent hover:bg-accent-soft", launcherRoot ? "size-11 rounded-xl" : "fixed bottom-20 right-4 z-[90] rounded-full px-4 shadow-lg", STUDIO_FOCUS_RING)}>
-        <SlidersHorizontal size={16} aria-hidden />
+      <button ref={triggerRef} type="button" data-character-quality-trigger="true" aria-label={workbench.authoring.openLatest
+        ? bt("캐릭터 저장 충돌 확인", "Review character save conflict")
+        : bt("캐릭터 세부 편집 열기", "Open character details")} aria-haspopup="dialog" aria-expanded={open} title={bt("캐릭터 세부 편집", "Character details")} onClick={() => setOpen(true)} className={cn("inline-flex min-h-11 items-center justify-center gap-2 border border-accent/55 bg-panel/95 text-xs font-bold text-accent hover:bg-accent-soft", launcherRoot ? "size-11 rounded-xl" : "fixed bottom-20 right-4 z-[90] rounded-full px-4 shadow-lg", STUDIO_FOCUS_RING)}>
+        {workbench.authoring.openLatest ? <AlertTriangle className="text-warn" size={18} aria-hidden /> : <SlidersHorizontal size={16} aria-hidden />}
         <span className={launcherRoot ? "sr-only" : undefined}>{bt("세부 편집", "Details")}</span>
       </button>
   );

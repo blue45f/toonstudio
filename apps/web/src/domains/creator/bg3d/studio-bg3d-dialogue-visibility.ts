@@ -131,9 +131,14 @@ function createProbe(meshes: readonly StageVisibilityObstacle[]) {
   let remaining = STAGE_VISIBILITY_TRIANGLE_BUDGET;
   function probe(view: View, face: Face, eye: Vector3): Visibility {
     ray.origin.set(...view.position);
-    const far = ray.origin.distanceTo(eye) - face.height * 0.025;
-    ray.direction.subVectors(eye, ray.origin).normalize();
     forward.set(...view.target).sub(ray.origin).normalize();
+    ray.direction.subVectors(eye, ray.origin);
+    if (view.projection === "orthographic") {
+      // 직교 투영에서는 눈앞을 지나는 평행 광선을 카메라 깊이에서 시작한다.
+      ray.origin.copy(eye).addScaledVector(forward, -ray.direction.dot(forward));
+      ray.direction.copy(forward);
+    } else ray.direction.normalize();
+    const far = ray.origin.distanceTo(eye) - face.height * 0.025;
     const near = resolveStudioBg3dCameraNearClip(view.nearClip) / forward.dot(ray.direction);
     if (!(far > near && near > 0)) return "unknown";
     for (const { mesh, owner, box, inverse, ranges, weight } of meshes) {
@@ -163,7 +168,8 @@ function createProbe(meshes: readonly StageVisibilityObstacle[]) {
       const head = face.anchors?.eyes ?? face.anchors?.head;
       if (!head) return "unknown";
       const center = new Vector3(...head);
-      const side = new Vector3(view.position[2] - head[2], 0, head[0] - view.position[0]).setLength(face.height * 0.031);
+      const axis = view.projection === "orthographic" ? view.target : head;
+      const side = new Vector3(view.position[2] - axis[2], 0, axis[0] - view.position[0]).setLength(face.height * 0.031);
       const middle = probe(view, face, center);
       if (middle === "unknown" || (alternative && middle === "blocked")) return middle;
       if (middle === "clear" && !alternative) continue;
@@ -177,9 +183,9 @@ function createProbe(meshes: readonly StageVisibilityObstacle[]) {
   };
 }
 
-function prepareProbe(h: StageCameraHost, actors: readonly StageDialogueActor[], pair: readonly Face[]) {
+function prepareProbe(h: StageCameraHost, actors: readonly StageDialogueActor[], pair: readonly Face[], exclude?: ReadonlySet<Object3D>) {
   try {
-    const meshes = stageVisibilityObstacles(h, actors, pair);
+    const meshes = stageVisibilityObstacles(h, actors, pair, exclude);
     return meshes && createProbe(meshes);
   } catch {
     // 장면 교체 중 사라진 버퍼가 있어도 기존의 세 컷 계산과 저장은 계속한다.
@@ -187,11 +193,12 @@ function prepareProbe(h: StageCameraHost, actors: readonly StageDialogueActor[],
   }
 }
 
-export function createDialogueVisibilityCheck(
-  h: StageCameraHost, actors: readonly StageDialogueActor[], pair: readonly [Face, Face], normal: Vec3,
+/** 한 번의 촬영 또는 확인 요청에서 모든 인물이 같은 장애물 목록과 계산 한도를 쓴다. */
+export function createStageFaceProbe(
+  h: StageCameraHost, actors: readonly StageDialogueActor[], subjects: readonly Face[], exclude?: ReadonlySet<Object3D>,
 ) {
-  let probe = prepareProbe(h, actors, pair);
-  const check = (view: View, faces: readonly Face[], alternative: boolean): Visibility => {
+  let probe = prepareProbe(h, actors, subjects, exclude);
+  return (view: View, faces: readonly Face[], alternative = false): Visibility => {
     try {
       return probe?.(view, faces, alternative) ?? "unknown";
     } catch {
@@ -200,6 +207,12 @@ export function createDialogueVisibilityCheck(
       return "unknown";
     }
   };
+}
+
+export function createDialogueVisibilityCheck(
+  h: StageCameraHost, actors: readonly StageDialogueActor[], pair: readonly [Face, Face], normal: Vec3,
+) {
+  const check = createStageFaceProbe(h, actors, pair);
   return (original: View, faces: readonly Face[], fit: (position: Vec3) => View | null) => {
     const result = check(original, faces, false);
     if (result !== "blocked") return { camera: original, visibility: result };

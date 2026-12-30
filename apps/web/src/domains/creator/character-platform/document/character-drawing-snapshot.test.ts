@@ -301,6 +301,6 @@ describe("원고가 소유하는 헤어와 3D 펜선", () => {
     const edited = { ...opened.document.surfaceInk, layers: opened.document.surfaceInk.layers.map(layer => ({ ...layer, opacity: 0.3 })) };
     await opened.save({ ...opened.document, surfaceInk: edited });
     expect(save).toHaveBeenCalledWith(expect.objectContaining({ groom: stored.groom, surfaceInk: edited, look: stored.look }),
-      { expectedStoredRevision: stored.revision });
+      { expectedStoredRevision: stored.revision, expectedStoredDocument: stored });
   });
 });

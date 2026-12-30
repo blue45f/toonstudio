@@ -406,4 +406,64 @@ describe("Studio local database Worker client", () => {
     expect(worker.posted.at(-1)).toMatchObject({ kind: "close" });
     expect(worker.terminate).toHaveBeenCalledTimes(1);
   });
+
+  it("초기화 실패를 그대로 전달하고 종료 응답 없이 다음 명시 요청에 새 워커를 연다", async () => {
+    const first = new FakeWorker(), next = new FakeWorker();
+    const notify = vi.fn();
+    const opening = acquireStudioLocalDatabaseWorker({ workerFactory: () => first, onTerminalFailure: notify });
+    await flushMicrotasks();
+    const lateMessage = first.onmessage;
+    first.fail(1, new SqliteUnavailableError("Studio OPFS SQLite is already owned by another page"));
+    await expect(opening).rejects.toBeInstanceOf(SqliteUnavailableError);
+    expect(first.terminate).toHaveBeenCalledOnce();
+    expect(first.posted.map(r => r.kind)).toEqual(["initialize"]);
+    expect(notify).not.toHaveBeenCalled();
+    const replacement = acquireStudioLocalDatabaseWorker({ workerFactory: () => next });
+    await flushMicrotasks();
+    lateMessage?.({ data: { version: STUDIO_LOCAL_DATABASE_WORKER_PROTOCOL_VERSION, requestId: 1, kind: "success" } });
+    next.succeed(1, undefined);
+    const database = await replacement;
+    next.autoRespond = true;
+    await database.kvSet("characters", "new", "ok");
+    expect(next.posted.map(r => r.kind)).toEqual(["initialize", "call"]);
+  });
+
+  it("초기화 성공 응답과 개방 완료 사이의 종료를 정상 연결로 보고하지 않는다", async () => {
+    const worker = new FakeWorker();
+    const opening = acquireStudioLocalDatabaseWorker({ workerFactory: () => worker });
+    await flushMicrotasks();
+    worker.succeed(1, undefined);
+    worker.crash();
+    await expect(opening).rejects.toMatchObject({ code: "worker-error" });
+    expect(worker.terminate).toHaveBeenCalledOnce();
+  });
+
+  it("전송 중 단절은 한 번만 알리고 새 요청에 이전 쓰기나 늦은 응답을 섞지 않는다", async () => {
+    const worker = new FakeWorker(), fresh = new FakeWorker();
+    const notify = vi.fn();
+    worker.autoRespond = true;
+    const database = await acquireStudioLocalDatabaseWorker({ workerFactory: () => worker, onTerminalFailure: notify });
+    worker.autoRespond = false;
+    const write = database.kvSet("assets", "first", "old");
+    await flushMicrotasks();
+    const lateMessage = worker.onmessage, lateError = worker.onerror;
+    worker.messageError();
+    await expect(write).rejects.toMatchObject({ code: "commit-outcome-unknown", method: "kvSet" });
+    expect(notify).toHaveBeenCalledWith(expect.objectContaining({ code: "worker-message-error" }));
+    await expect(database.kvGet("assets", "first")).rejects.toMatchObject({ code: "worker-message-error" });
+    expect(worker.posted).toHaveLength(2);
+    await closeStudioLocalDatabaseWorker();
+    fresh.autoRespond = true;
+    const replacement = await acquireStudioLocalDatabaseWorker({ workerFactory: () => fresh, onTerminalFailure: notify });
+    fresh.autoRespond = false;
+    const read = replacement.kvGet("assets", "second");
+    await flushMicrotasks();
+    lateMessage?.({ data: { version: STUDIO_LOCAL_DATABASE_WORKER_PROTOCOL_VERSION, requestId: 2, kind: "success", value: "old" } });
+    lateError?.({ message: "old worker" });
+    fresh.succeed(2, "new");
+    fresh.autoRespond = true;
+    await expect(read).resolves.toBe("new");
+    expect(fresh.posted).toMatchObject([{ kind: "initialize" }, { kind: "call", method: "kvGet" }]);
+    expect(notify).toHaveBeenCalledOnce();
+  });
 });

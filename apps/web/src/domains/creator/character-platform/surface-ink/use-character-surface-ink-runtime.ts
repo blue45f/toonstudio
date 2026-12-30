@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Mesh } from "three";
+import { useApp } from "@/shared/lib/store";
 
 import {
   createEmptyCharacterSurfaceInkDocument,
@@ -18,6 +19,7 @@ import { characterSurfaceInkNotices as notices } from "./character-surface-ink-n
 import { characterSurfaceInkMeshOutlineColor, characterSurfaceInkSessionOutlineColor } from "./character-surface-ink-outline-color";
 import { CHARACTER_INK_DEFAULT_PRESSURE_MODE } from "./character-surface-ink-pressure";
 import {
+  isCurrentInkSession,
   loadCharacterSurfaceInkDocument,
   parseCharacterSurfaceInkDocument,
   saveCharacterSurfaceInkDocument,
@@ -168,18 +170,32 @@ export function useCharacterSurfaceInkRuntime({
   /** 세션 외곽선 색 설정(`ToonMaterialSettings` 의 일부). 「외곽선 색 따라가기」 획의 색을 정한다. */
   readonly outline?: CharacterSurfaceInkOutlineSettings | null;
 }): CharacterSurfaceInkRuntimeState {
-  const [active, setActiveState] = useState(false);
-  const [localDocument, setDocument] = useState<CharacterSurfaceInkDocument>(() => createEmptyCharacterSurfaceInkDocument());
+  const [activeState, setActiveState] = useState(false);
+  const [emptyDocument] = useState(() => createEmptyCharacterSurfaceInkDocument());
+  const [localDocument, setDocument] = useState<CharacterSurfaceInkDocument>(emptyDocument);
   const controlled = authoringDocument !== undefined;
-  const document = authoringDocument ?? localDocument;
+  const inkStorageKey = nonEmptyInkKey(storageKey) ?? nonEmptyInkKey(documentId) ?? modelKey;
+  const userId = useApp(state => state.userId);
+  const authGeneration = useApp(state => state.authGeneration);
+  const session = useMemo(() => ({ userId, authGeneration, inkStorageKey, controlled }),
+    [userId, authGeneration, inkStorageKey, controlled]);
+  const currentSession = useRef<typeof session | null>(null);
+  useLayoutEffect(() => {
+    currentSession.current = session;
+    return () => { currentSession.current = null; };
+  }, [session]);
+  const isCurrent = useCallback(() => currentSession.current === session && isCurrentInkSession(session), [session]);
+  const [loadedSession, setLoadedSession] = useState<typeof session | null>(null);
+  const ready = controlled ? authoringReady : loadedSession === session;
+  // 계정이나 문서가 바뀐 첫 렌더에서도 이전 펜선과 실행 취소 이력을 내보내지 않는다.
+  const document = ready ? authoringDocument ?? localDocument : emptyDocument;
+  const active = activeState && ready;
   const strokeCount = useMemo(() => document.layers.reduce((total, layer) => total + layer.strokes.length, 0), [document]);
   const hasInk = strokeCount > 0;
   // 편집 잠금은 입력만 막는다. 미리보기 종료 때 재투영을 기다리던 획이 있으면 다시 확인한다.
   const needsReprojection = useMemo(() => document.layers.some((layer) =>
     layer.strokes.some((stroke) => stroke.status !== "valid")), [document]);
   const canUpgradeInk = controlled && authoringEditable && needsReprojection;
-  const inkStorageKey = nonEmptyInkKey(storageKey) ?? nonEmptyInkKey(documentId) ?? modelKey;
-  const [loadedStorageKey, setLoadedStorageKey] = useState<string | null>(null);
   const [style, setStyleState] = useState<CharacterSurfaceInkStyle>(DEFAULT_STYLE);
   const [notice, setNotice] = useState<string | null>(null);
   const [historyRevision, setHistoryRevision] = useState(0);
@@ -205,7 +221,6 @@ export function useCharacterSurfaceInkRuntime({
   const sessionOutline = characterSurfaceInkSessionOutlineColor(outline);
   const needsModelOutline = !sessionOutline && (hasInk || style.colorSource === "outline");
 
-  const ready = controlled ? authoringReady : loadedStorageKey === inkStorageKey;
   const editable = ready && (!controlled || authoringEditable);
   useLayoutEffect(() => { documentRef.current = document; }, [document]);
   useEffect(() => { styleRef.current = style; }, [style]);
@@ -220,31 +235,31 @@ export function useCharacterSurfaceInkRuntime({
   useEffect(() => {
     setActiveState(false);
     setPreferredLayerId(null);
-    if (controlled) return;
-    let current = true;
-    setLoadedStorageKey(null);
-    setDocument(createEmptyCharacterSurfaceInkDocument());
+    setNotice(null);
+    setLoadedSession(null);
+    setDocument(emptyDocument);
     historyRef.current = { past: [], future: [] };
-    setHistoryRevision((value) => value + 1);
+    if (controlled || !isCurrent()) return;
+    let current = true;
     void loadCharacterSurfaceInkDocument(inkStorageKey).then((loaded) => {
-      if (!current) return;
+      if (!current || !isCurrent()) return;
       setDocument(loaded);
-      setLoadedStorageKey(inkStorageKey);
+      setLoadedSession(session);
       setNotice(null);
     }).catch((error: unknown) => {
-      if (current) setNotice(error instanceof Error ? error.message : notices.readFailed());
+      if (current && isCurrent()) setNotice(error instanceof Error ? error.message : notices.readFailed());
     });
     return () => { current = false; };
-  }, [controlled, inkStorageKey]);
+  }, [controlled, emptyDocument, inkStorageKey, isCurrent, session]);
 
   useEffect(() => {
-    if (controlled || loadedStorageKey !== inkStorageKey) return;
+    if (controlled || !ready || !isCurrent()) return;
     let current = true;
     void saveCharacterSurfaceInkDocument(inkStorageKey, document).catch((error: unknown) => {
-      if (current) setNotice(notices.storeFailed(error instanceof Error ? error.message : notices.storeFailedReason()));
+      if (current && isCurrent()) setNotice(notices.storeFailed(error instanceof Error ? error.message : notices.storeFailedReason()));
     });
     return () => { current = false; };
-  }, [controlled, document, inkStorageKey, loadedStorageKey]);
+  }, [controlled, document, inkStorageKey, isCurrent, ready]);
 
   useEffect(() => {
     // 마지막 획을 지우면 이전 효과의 정리가 그룹을 제거한다. 첫 획 전까지는 장면에 연결할 것이 없다.
@@ -263,6 +278,7 @@ export function useCharacterSurfaceInkRuntime({
     };
     const rebuild = () => {
       clearGroup();
+      if (!isCurrent()) return;
       if (modelRoot && scene.getObjectById(modelRoot.id) !== modelRoot) return;
       const reconciled = reconcileCharacterSurfaceInkTopology(document, modelKey, scene);
       if (reconciled !== document && !controlled) {
@@ -293,7 +309,7 @@ export function useCharacterSurfaceInkRuntime({
       modelRoot?.removeEventListener("removed", clearGroup);
       clearGroup();
     };
-  }, [canUpgradeInk, controlled, document, hasInk, h.captureRef, h.captureSceneGeneration, h.status, h.texturePaintInvalidateRef, h.vrm, ready, modelKey, revisionKey]);
+  }, [canUpgradeInk, controlled, document, hasInk, h.captureRef, h.captureSceneGeneration, h.status, h.texturePaintInvalidateRef, h.vrm, isCurrent, ready, modelKey, revisionKey]);
 
   // 세션 외곽선 색이 바뀌면 「외곽선 색 따라가기」 리본의 색만 제자리에서 바꾼다(다시 짓지 않는다). 툰 재질 동기화가
   // 같은 변경으로 원본 메시 외곽선 색을 다음 프레임에 바꾸므로, 한 프레임 뒤에 한 번 더 맞춘다.
@@ -311,7 +327,7 @@ export function useCharacterSurfaceInkRuntime({
   }, [h.texturePaintInvalidateRef, h.vrm, hasInk, needsModelOutline, outlineColorHex, outlineShaderMode]);
 
   const commitDocument = useCallback((next: CharacterSurfaceInkDocument): boolean => {
-    if (next === documentRef.current) return false;
+    if (!isCurrent() || next === documentRef.current) return false;
     if (!editable) {
       setNotice(ready ? notices.previewLocked() : notices.notLoaded());
       return false;
@@ -335,7 +351,7 @@ export function useCharacterSurfaceInkRuntime({
     setDocument(validated);
     setHistoryRevision((value) => value + 1);
     return true;
-  }, [controlled, editable, ready]);
+  }, [controlled, editable, isCurrent, ready]);
 
   const deactivate = useCallback(() => setActiveState(false), []);
   const invalidate = useCallback(() => h.texturePaintInvalidateRef?.current?.(), [h.texturePaintInvalidateRef]);
@@ -368,7 +384,7 @@ export function useCharacterSurfaceInkRuntime({
   });
 
   const undo = useCallback(() => {
-    if (cancelInput()) return;
+    if (!ready || !isCurrent() || cancelInput()) return;
     if (controlled) { authoringUndo?.(); return; }
     const previous = historyRef.current.past.pop();
     if (!previous) return;
@@ -376,10 +392,10 @@ export function useCharacterSurfaceInkRuntime({
     documentRef.current = previous;
     setDocument(previous);
     setHistoryRevision((value) => value + 1);
-  }, [authoringUndo, cancelInput, controlled]);
+  }, [authoringUndo, cancelInput, controlled, isCurrent, ready]);
 
   const redo = useCallback(() => {
-    if (cancelInput()) return;
+    if (!ready || !isCurrent() || cancelInput()) return;
     if (controlled) { authoringRedo?.(); return; }
     const next = historyRef.current.future.pop();
     if (!next) return;
@@ -387,7 +403,7 @@ export function useCharacterSurfaceInkRuntime({
     documentRef.current = next;
     setDocument(next);
     setHistoryRevision((value) => value + 1);
-  }, [authoringRedo, cancelInput, controlled]);
+  }, [authoringRedo, cancelInput, controlled, isCurrent, ready]);
 
   const removeStroke = useCallback((strokeId: string) => {
     const current = documentRef.current;
@@ -402,6 +418,7 @@ export function useCharacterSurfaceInkRuntime({
   }, [commitDocument]);
 
   const importJson = useCallback((value: string): boolean => {
+    if (!isCurrent()) return false;
     try {
       if (!commitDocument(parseCharacterSurfaceInkDocument(value))) return false;
       setNotice(notices.imported());
@@ -410,9 +427,10 @@ export function useCharacterSurfaceInkRuntime({
       setNotice(error instanceof Error ? error.message : notices.importFailed());
       return false;
     }
-  }, [commitDocument]);
+  }, [commitDocument, isCurrent]);
 
   const setActive = useCallback((next: boolean) => {
+    if (!isCurrent()) return;
     if (next && !editable) {
       setNotice(ready ? notices.previewLocked() : notices.notLoaded());
       return;
@@ -420,7 +438,7 @@ export function useCharacterSurfaceInkRuntime({
     setActiveState(next);
     // 그리기 막대가 고른 도구의 안내를 늘 보여 주므로, 들어갈 때 · 나올 때 지난 알림만 지운다.
     setNotice(null);
-  }, [editable, ready]);
+  }, [editable, isCurrent, ready]);
 
   const setStyle = useCallback((patch: Partial<CharacterSurfaceInkStyle>) => {
     setStyleState((current) => Object.freeze({ ...current, ...patch }));
@@ -464,12 +482,12 @@ export function useCharacterSurfaceInkRuntime({
     setStyle,
     strokeCount,
     inProgress,
-    canUndo: inProgress || (controlled ? authoringCanUndo : historyRef.current.past.length > 0 && historyRevision >= 0),
-    canRedo: controlled ? authoringCanRedo : historyRef.current.future.length > 0 && historyRevision >= 0,
+    canUndo: ready && (inProgress || (controlled ? authoringCanUndo : historyRef.current.past.length > 0 && historyRevision >= 0)),
+    canRedo: ready && (controlled ? authoringCanRedo : historyRef.current.future.length > 0 && historyRevision >= 0),
     undo,
     redo,
     removeStroke,
-    exportJson: () => JSON.stringify(documentRef.current, null, 2),
+    exportJson: () => JSON.stringify(isCurrent() && ready ? documentRef.current : emptyDocument, null, 2),
     importJson,
     notice,
     tool,

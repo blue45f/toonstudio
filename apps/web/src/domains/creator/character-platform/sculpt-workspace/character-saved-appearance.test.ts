@@ -9,7 +9,7 @@ import { createCharacterPlacementSession, type CharacterAppearanceScope } from "
 import { addCharacterGroomGroup } from "../groom/character-groom-edit";
 import { createCharacterLinkedLayer } from "../linked-layer/character-linked-layer";
 import { EMPTY_CHARACTER_CAPABILITY_PROFILE } from "./character-sculpt-capability";
-import { applySavedAppearance } from "./character-saved-appearance";
+import { applyCharacterLibraryPart, applySavedAppearance } from "./character-saved-appearance";
 import { createEmptyCharacterRecipe } from "./character-sculpt-recipe";
 
 import type { CharacterDocumentV3 } from "../document/character-document-document";
@@ -98,6 +98,62 @@ function setup(current = shot(character()), variant = look(character())) {
     applySavedAppearance(vrmPoserHostFixture(h), owner, binding, "교복", source, "저장한 외형 적용", scope, groomSupported);
   return { authority, owner, source, h, binding, apply };
 }
+
+describe("다른 캐릭터 원고에서 부위 가져오기", () => {
+  const donor = { documentId: "character:donor", modelId: "hero", name: "선배" };
+
+  it.each(["hair", "outfit"] as const)("%s만 한 번에 옮기고 원본과 현재 컷의 연기·시선·체형·출처를 보존한다", scope => {
+    const current = styledShot();
+    const source = { ...styledVariant(), documentId: donor.documentId };
+    const sourceBefore = serializeCharacterDocumentV3(source);
+    const { h, owner, binding, authority } = setup(current);
+    const before = owner.snapshot.document;
+    const apply = () => applyCharacterLibraryPart(vrmPoserHostFixture(h), owner, binding, donor, source, "부위 적용", scope, true);
+    expect(apply()).toBe("applied");
+    const updated = authority.getSnapshot().document;
+    expect(updated.revision).toBe(before.revision + 1);
+    expect(authority.getSnapshot().historyLength).toBe(1);
+    for (const key of ["documentId", "model", "topology", "pose", "expression", "deformation", "camera", "output",
+      "sourceReceipts", "linkedLayers", "surfacePaint", "surfaceInk", "geometryStrokes"] as const) {
+      expect(updated[key]).toEqual(before[key]);
+    }
+    expect(updated.recipe.handPose).toEqual(before.recipe.handPose);
+    expect(updated.recipe.accessories).toEqual(before.recipe.accessories);
+    expect(updated.recipe.slots.eyes).toEqual(before.recipe.slots.eyes);
+    expect(updated.look.colors.iris).toBe(before.look.colors.iris);
+    expect(updated.look.colors.skin).toBe(before.look.colors.skin);
+    expect(updated.recipe.slots.hair).toEqual((scope === "hair" ? source : before).recipe.slots.hair);
+    expect(updated.look.colors.hairBase).toEqual((scope === "hair" ? source : before).look.colors.hairBase);
+    expect(updated.recipe.slots.top).toEqual((scope === "outfit" ? source : before).recipe.slots.top);
+    expect(updated.look.garments).toEqual((scope === "outfit" ? source : before).look.garments);
+    expect(serializeCharacterDocumentV3(source)).toBe(sourceBefore);
+    expect(apply()).toBe("busy");
+    expect(owner.dispatch).toHaveBeenCalledOnce();
+    expect(authority.undo()).toBe(true);
+    expect(authority.getSnapshot().document.recipe).toEqual(before.recipe);
+    expect(authority.getSnapshot().document.look).toEqual(before.look);
+    expect(authority.redo()).toBe(true);
+    expect(authority.getSnapshot().document.recipe).toEqual(updated.recipe);
+    expect(authority.getSnapshot().document.look).toEqual(updated.look);
+  });
+
+  it("선택한 원고·원본 모델·뼈대가 맞지 않거나 가닥을 지원하지 않으면 이력을 만들지 않는다", () => {
+    const { h, owner, binding, authority } = setup(styledShot());
+    const other = { ...styledVariant(), documentId: donor.documentId };
+    for (const source of [
+      styledVariant(), { ...other, documentId: "character:unexpected" },
+      { ...other, model: { ...other.model, assetId: "different" } },
+      { ...other, model: { ...other.model, assetVersion: "2" } },
+      { ...other, topology: { ...other.topology, rigRevision: "rig:other" } },
+      { ...other, groom: addCharacterGroomGroup(other.groom, "옆머리") },
+    ]) {
+      expect(applyCharacterLibraryPart(vrmPoserHostFixture(h), owner, binding, donor, source,
+        "부위 적용", "hair", false)).toBe("incompatible");
+    }
+    expect(owner.dispatch).not.toHaveBeenCalled();
+    expect(authority.getSnapshot().historyLength).toBe(0);
+  });
+});
 
 describe("저장한 캐릭터 변형에서 외형만 적용", () => {
   it("새 외형과 현재 컷의 손·고정점·표정·카메라·출처를 한 번에 결합하고 실행 취소와 다시 실행으로 복원한다", () => {
@@ -267,7 +323,7 @@ describe("저장한 캐릭터 변형에서 외형만 적용", () => {
     expect(save).toHaveBeenCalledWith(expect.objectContaining({
       revision: canonical.revision + 1, pose: canonical.pose, camera: canonical.camera, sourceReceipts: canonical.sourceReceipts,
       recipe: expect.objectContaining({ handPose: canonical.recipe.handPose, accessories: [part("accessory:glasses")] }),
-    }), { expectedStoredRevision: canonical.revision });
+    }), { expectedStoredRevision: canonical.revision, expectedStoredDocument: canonical });
   });
 
   it("이미 같은 외형이면 기록을 추가하지 않는다", () => {

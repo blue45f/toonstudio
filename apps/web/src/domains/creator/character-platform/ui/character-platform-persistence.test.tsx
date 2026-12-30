@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Bone, Group, Vector3 } from "three";
 
 import { useCharacterShaperBinding } from "../sculpt-workspace/useCharacterSculptBinding";
+import { getCharacterDocumentV3Repository } from "../document/character-document-repository";
 import { createCharacterPartPreset } from "../presets/character-part-preset";
 import { CHARACTER_PART_PRESET_SQLITE_NAMESPACE, createCharacterPartPresetStore } from "../presets/character-part-preset-store";
 import { createEmptyCharacterSurfaceInkDocument } from "../surface-ink/character-surface-ink";
@@ -19,6 +20,7 @@ import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 import type { CharacterSurfaceInkDocument } from "../surface-ink/character-surface-ink";
 
 import { useI18n } from "@/shared/lib/i18n";
+import { useApp } from "@/shared/lib/store";
 
 const database = vi.hoisted(() => ({
   rows: new Map<string, string>(),
@@ -28,6 +30,13 @@ const database = vi.hoisted(() => ({
 }));
 vi.mock("../../workspace/local-database-runtime", () => ({
   acquireStudioLocalDatabase: async () => ({
+    async kvCompareAndSet(namespace: string, key: string, expected: string | null, next: string | null) {
+      const row = rowKey(namespace, key);
+      if ((database.rows.get(row) ?? null) !== expected) return false;
+      if (next === null) database.rows.delete(row);
+      else database.rows.set(row, next);
+      return true;
+    },
     asAsyncKeyValueStore: (namespace: string) => ({
       get: (key: string) => database.get(namespace, key),
       set: (key: string, value: string) => database.set(namespace, key, value),
@@ -37,6 +46,11 @@ vi.mock("../../workspace/local-database-runtime", () => ({
 }));
 
 const MANIFEST_NAMESPACE = "studio-character-canonical-manifests-v12";
+const GUEST_INK_NAMESPACE = CHARACTER_SURFACE_INK_SQLITE_NAMESPACE + "/null";
+const { userId, authGeneration } = useApp.getState();
+function changeAccount(next: string | null) {
+  act(() => { useApp.setState(state => ({ userId: next, authGeneration: state.authGeneration + 1 })); });
+}
 const rowKey = (namespace: string, key: string) => `${namespace}\u0000${key}`;
 const readRow = async (namespace: string, key: string) => database.rows.get(rowKey(namespace, key)) ?? null;
 const writeRow = async (namespace: string, key: string, value: string) => { database.rows.set(rowKey(namespace, key), value); };
@@ -51,6 +65,7 @@ afterEach(async () => {
   cleanup();
   await act(async () => {});
   vi.restoreAllMocks();
+  if (useApp.getState().authGeneration !== authGeneration) useApp.setState({ userId, authGeneration });
   useI18n.getState().setLang("ko");
 });
 
@@ -163,6 +178,102 @@ describe("character SQLite persistence", () => {
     expect(await loadCharacterSurfaceInkDocument("ink-a")).toEqual(ink("second"));
   });
 
+  it("소유자 없는 공용 펜선은 건드리지 않고 같은 문서를 게스트와 계정별로 분리한다", async () => {
+    const key = "character-shaper:shared";
+    const original = JSON.stringify(ink("공용"));
+    await writeRow(CHARACTER_SURFACE_INK_SQLITE_NAMESPACE, key, original);
+    const empty = createEmptyCharacterSurfaceInkDocument();
+    expect(await loadCharacterSurfaceInkDocument(key)).toEqual(empty);
+    await saveCharacterSurfaceInkDocument(key, ink("게스트"));
+    changeAccount("null");
+    expect(await loadCharacterSurfaceInkDocument(key)).toEqual(empty);
+    await saveCharacterSurfaceInkDocument(key, ink("첫 작가"));
+    changeAccount("writer-b");
+    expect(await loadCharacterSurfaceInkDocument(key)).toEqual(empty);
+    await saveCharacterSurfaceInkDocument(key, ink("둘째 작가"));
+    changeAccount("null");
+    expect(await loadCharacterSurfaceInkDocument(key)).toEqual(ink("첫 작가"));
+    changeAccount(null);
+    expect(await loadCharacterSurfaceInkDocument(key)).toEqual(ink("게스트"));
+    expect(await readRow(CHARACTER_SURFACE_INK_SQLITE_NAMESPACE, key)).toBe(original);
+    expect(database.get).not.toHaveBeenCalledWith(CHARACTER_SURFACE_INK_SQLITE_NAMESPACE, key);
+    expect(database.delete).not.toHaveBeenCalled();
+  });
+
+  it.each(["writer-a", "writer-b"])("계정 세대가 바뀌면 뒤늦은 읽기와 예약된 쓰기를 취소한다 (%s)", async next => {
+    changeAccount("writer-a");
+    const first = ink("원본");
+    await saveCharacterSurfaceInkDocument("same", first);
+    database.set.mockClear();
+    const gate = Promise.withResolvers<string | null>();
+    database.get.mockImplementationOnce(() => gate.promise);
+    const read = loadCharacterSurfaceInkDocument("same");
+    const save = saveCharacterSurfaceInkDocument("same", ink("만료"));
+    await waitFor(() => expect(database.get).toHaveBeenCalledOnce());
+    changeAccount(next);
+    if (next !== "writer-a") {
+      // 첫 계정이 대기 중이어도 다른 계정은 자기 문서를 열 수 있다.
+      expect(await loadCharacterSurfaceInkDocument("same")).toEqual(createEmptyCharacterSurfaceInkDocument());
+    }
+    gate.resolve(JSON.stringify(first));
+    await Promise.all([read, save].map(task => expect(task).rejects.toMatchObject({ name: "AbortError" })));
+    expect(database.set).not.toHaveBeenCalled();
+    changeAccount("writer-a");
+    expect(await loadCharacterSurfaceInkDocument("same")).toEqual(first);
+  });
+
+  it("이미 시작한 쓰기의 늦은 완료는 새 계정에서 승인하거나 새 행에 쓰지 않는다", async () => {
+    changeAccount("writer-a");
+    const gate = Promise.withResolvers<void>();
+    database.set.mockImplementationOnce(async (namespace, key, value) => {
+      await gate.promise;
+      await writeRow(namespace, key, value);
+    });
+    const previous = saveCharacterSurfaceInkDocument("same", ink("첫 작가"));
+    await waitFor(() => expect(database.set).toHaveBeenCalledOnce());
+    changeAccount("writer-b");
+    await saveCharacterSurfaceInkDocument("same", ink("둘째 작가"));
+    gate.resolve();
+    await expect(previous).rejects.toMatchObject({ name: "AbortError" });
+    expect(await loadCharacterSurfaceInkDocument("same")).toEqual(ink("둘째 작가"));
+  });
+
+  it("계정이 바뀐 즉시 펜선과 실행 취소 이력을 가리고 이전 편집기의 요청도 무시한다", async () => {
+    const modelKey = "model-a";
+    changeAccount("writer-a");
+    await saveCharacterSurfaceInkDocument(modelKey, ink("첫 작가"));
+    const hook = renderHook(() => useCharacterSurfaceInkRuntime({ h: host(), modelKey, revisionKey: "r1" }));
+    await waitFor(() => expect(hook.result.current.editable).toBe(true));
+    act(() => {
+      hook.result.current.setActive(true);
+      expect(hook.result.current.importJson(JSON.stringify(ink("첫 작가 수정")))).toBe(true);
+    });
+    const previous = hook.result.current;
+    expect(previous.canUndo).toBe(true);
+    expect(await loadCharacterSurfaceInkDocument(modelKey)).toEqual(ink("첫 작가 수정"));
+    const gate = Promise.withResolvers<string | null>();
+    database.get.mockImplementationOnce(() => gate.promise);
+    changeAccount("writer-b");
+    expect(hook.result.current.editable).toBe(false);
+    expect(hook.result.current.active).toBe(false);
+    expect(hook.result.current.canUndo).toBe(false);
+    expect(hook.result.current.document).toEqual(createEmptyCharacterSurfaceInkDocument());
+    await act(async () => { gate.resolve(JSON.stringify(ink("둘째 작가"))); });
+    await waitFor(() => expect(hook.result.current.editable).toBe(true));
+    act(() => {
+      previous.undo();
+      previous.setActive(true);
+      expect(previous.importJson(JSON.stringify(ink("오래된 파일")))).toBe(false);
+    });
+    expect(hook.result.current.active).toBe(false);
+    expect(JSON.parse(previous.exportJson())).toEqual(createEmptyCharacterSurfaceInkDocument());
+    expect(hook.result.current.document).toEqual(ink("둘째 작가"));
+    expect(await loadCharacterSurfaceInkDocument(modelKey)).toEqual(ink("둘째 작가"));
+    changeAccount("writer-a");
+    await waitFor(() => expect(hook.result.current.document).toEqual(ink("첫 작가 수정")));
+    expect(hook.result.current.canUndo).toBe(false);
+  });
+
   it.each(["strokes", "layers", "coordinates"] as const)("rejects unreloadable ink %s before replacing its durable row", async (kind) => {
     const previous = ink("preserved");
     await saveCharacterSurfaceInkDocument("bounded", previous);
@@ -191,7 +302,7 @@ describe("character SQLite persistence", () => {
   it("never saves the initial empty ink over delayed hydration and discards an old model read", async () => {
     const oldRead = Promise.withResolvers<string | null>();
     database.get.mockImplementation((namespace, key) => key === "model-a" ? oldRead.promise : readRow(namespace, key));
-    database.rows.set(rowKey(CHARACTER_SURFACE_INK_SQLITE_NAMESPACE, "model-b"), JSON.stringify(ink("B", "model-b")));
+    database.rows.set(rowKey(GUEST_INK_NAMESPACE, "model-b"), JSON.stringify(ink("B", "model-b")));
     const hook = renderHook(({ modelKey }) => useCharacterSurfaceInkRuntime({ h: host(modelKey), modelKey, revisionKey: "r1" }), { initialProps: { modelKey: "model-a" } });
     await act(async () => {});
     expect(database.set).not.toHaveBeenCalled();
@@ -203,21 +314,21 @@ describe("character SQLite persistence", () => {
   });
 
   it("keeps corrupt ink intact and reports the failed hydration instead of autosaving an empty document", async () => {
-    database.rows.set(rowKey(CHARACTER_SURFACE_INK_SQLITE_NAMESPACE, "corrupt"), "{broken");
+    database.rows.set(rowKey(GUEST_INK_NAMESPACE, "corrupt"), "{broken");
     const hook = renderHook(() => useCharacterSurfaceInkRuntime({ h: host("corrupt"), modelKey: "corrupt", revisionKey: "r1" }));
     await waitFor(() => expect(hook.result.current.notice).toBeTruthy());
     expect(database.set).not.toHaveBeenCalled();
     let accepted = true;
     act(() => { accepted = hook.result.current.importJson(JSON.stringify(createEmptyCharacterSurfaceInkDocument())); });
     expect(accepted).toBe(false);
-    expect(await readRow(CHARACTER_SURFACE_INK_SQLITE_NAMESPACE, "corrupt")).toBe("{broken");
+    expect(await readRow(GUEST_INK_NAMESPACE, "corrupt")).toBe("{broken");
   });
 
   it("separates uncontrolled surface ink persistence by documentId or storageKey while falling back to modelKey", async () => {
     const docAInk = ink("doc-a", "shared-model");
     const docBInk = ink("doc-b", "shared-model");
-    database.rows.set(rowKey(CHARACTER_SURFACE_INK_SQLITE_NAMESPACE, "doc:a"), JSON.stringify(docAInk));
-    database.rows.set(rowKey(CHARACTER_SURFACE_INK_SQLITE_NAMESPACE, "doc:b"), JSON.stringify(docBInk));
+    database.rows.set(rowKey(GUEST_INK_NAMESPACE, "doc:a"), JSON.stringify(docAInk));
+    database.rows.set(rowKey(GUEST_INK_NAMESPACE, "doc:b"), JSON.stringify(docBInk));
 
     const hook = renderHook(
       ({ documentId, storageKey }: { documentId?: string; storageKey?: string }) =>
@@ -227,23 +338,23 @@ describe("character SQLite persistence", () => {
     await waitFor(() => expect(hook.result.current.document).toEqual(docAInk));
     hook.rerender({ documentId: "doc:b" });
     await waitFor(() => expect(hook.result.current.document).toEqual(docBInk));
-    expect(await readRow(CHARACTER_SURFACE_INK_SQLITE_NAMESPACE, "doc:a")).toBe(JSON.stringify(docAInk));
-    expect(await readRow(CHARACTER_SURFACE_INK_SQLITE_NAMESPACE, "shared-model")).toBeNull();
+    expect(await readRow(GUEST_INK_NAMESPACE, "doc:a")).toBe(JSON.stringify(docAInk));
+    expect(await readRow(GUEST_INK_NAMESPACE, "shared-model")).toBeNull();
 
     hook.rerender({ documentId: undefined, storageKey: undefined });
     await waitFor(() => expect(hook.result.current.document).toEqual(createEmptyCharacterSurfaceInkDocument()));
     await waitFor(() => expect(database.set).toHaveBeenCalledWith(
-      CHARACTER_SURFACE_INK_SQLITE_NAMESPACE,
+      GUEST_INK_NAMESPACE,
       "shared-model",
       JSON.stringify(createEmptyCharacterSurfaceInkDocument()),
     ));
-    expect(await readRow(CHARACTER_SURFACE_INK_SQLITE_NAMESPACE, "doc:b")).toBe(JSON.stringify(docBInk));
+    expect(await readRow(GUEST_INK_NAMESPACE, "doc:b")).toBe(JSON.stringify(docBInk));
   });
 
   it("isolates workbench surface ink initialization by documentId on the same model", async () => {
     const inkA = ink("doc-a", "shared-model");
-    database.rows.set(rowKey(CHARACTER_SURFACE_INK_SQLITE_NAMESPACE, "doc:a"), JSON.stringify(inkA));
-    database.rows.set(rowKey(CHARACTER_SURFACE_INK_SQLITE_NAMESPACE, "shared-model"), JSON.stringify(ink("legacy", "shared-model")));
+    database.rows.set(rowKey(GUEST_INK_NAMESPACE, "doc:a"), JSON.stringify(inkA));
+    database.rows.set(rowKey(GUEST_INK_NAMESPACE, "shared-model"), JSON.stringify(ink("legacy", "shared-model")));
 
     const hookA = renderHook(() => {
       const h = host("shared-model");
@@ -258,6 +369,39 @@ describe("character SQLite persistence", () => {
     });
     await waitFor(() => expect(hookB.result.current.authoring.hydrated).toBe(true));
     expect(hookB.result.current.documentV3.surfaceInk).toEqual(createEmptyCharacterSurfaceInkDocument());
+  });
+
+  it("같은 모델의 계정을 바꿀 때 새 문서만 내 펜선에서 시작하고 기존 문서는 저장된 획을 지킨다", async () => {
+    const modelKey = "shared-model";
+    const key = "character-shaper:" + modelKey;
+    const unknown = JSON.stringify(ink("소유자 미확인", modelKey));
+    await writeRow(CHARACTER_SURFACE_INK_SQLITE_NAMESPACE, key, unknown);
+    changeAccount("writer-a");
+    const draft = ink("첫 작가 별도 저장", modelKey);
+    await saveCharacterSurfaceInkDocument(key, draft);
+    const hook = renderHook(() => {
+      const h = host(modelKey);
+      return useCharacterPlatformWorkbench(h, useCharacterShaperBinding(h), { readOnlyCapture: true });
+    });
+    await waitFor(() => expect(hook.result.current.authoring.hydrated).toBe(true));
+    expect(hook.result.current.documentV3.documentId).toBe(key);
+    expect(hook.result.current.surfaceInk.document).toEqual(draft);
+    const canonical = ink("원본에 저장한 수정본", modelKey);
+    await getCharacterDocumentV3Repository().save({ ...hook.result.current.documentV3, surfaceInk: canonical });
+
+    changeAccount("writer-b");
+    expect(hook.result.current.surfaceInk.document).toEqual(createEmptyCharacterSurfaceInkDocument());
+    await waitFor(() => expect(hook.result.current.authoring.hydrated).toBe(true));
+    expect(hook.result.current.documentV3.surfaceInk).toEqual(createEmptyCharacterSurfaceInkDocument());
+    expect(database.get).not.toHaveBeenCalledWith(CHARACTER_SURFACE_INK_SQLITE_NAMESPACE, key);
+    expect(await readRow(CHARACTER_SURFACE_INK_SQLITE_NAMESPACE, key)).toBe(unknown);
+
+    database.get.mockClear();
+    changeAccount("writer-a");
+    await waitFor(() => expect(hook.result.current.authoring.hydrated).toBe(true));
+    expect(hook.result.current.documentV3.surfaceInk).toEqual(canonical);
+    expect(hook.result.current.surfaceInk.document).toEqual(canonical);
+    expect(database.get.mock.calls.some(([namespace]) => namespace.startsWith(CHARACTER_SURFACE_INK_SQLITE_NAMESPACE))).toBe(false);
   });
 
   it("discards a late manifest read on model change and serializes import then removal", async () => {

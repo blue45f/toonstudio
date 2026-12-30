@@ -6,6 +6,8 @@
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { useMemo, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createCharacterAuthoringDatabase } from "../runtime/__fixtures__/character-authoring-database";
+import { getCharacterDocumentV3Repository } from "../document/character-document-repository";
 
 import { vrmPoserHostFixture } from "../runtime/__fixtures__/vrm-poser-host.test-fixture";
 import { HEAD_A, createSyntheticInkHead } from "../surface-ink/character-ink-head.test-fixture";
@@ -21,11 +23,7 @@ import { useCharacterShaperBinding } from "./useCharacterSculptBinding";
 
 const database = vi.hoisted(() => ({ rows: new Map<string, string>() }));
 vi.mock("../../workspace/local-database-runtime", () => ({
-  acquireStudioLocalDatabase: async () => ({ asAsyncKeyValueStore: (namespace: string) => ({
-    get: async (key: string) => database.rows.get(`${namespace}/${key}`) ?? null,
-    set: async (key: string, value: string) => { database.rows.set(`${namespace}/${key}`, value); },
-    delete: async (key: string) => { database.rows.delete(`${namespace}/${key}`); },
-  }) }),
+  acquireStudioLocalDatabase: async () => createCharacterAuthoringDatabase(database.rows),
 }));
 
 const MODEL_ID = "eye-head";
@@ -138,9 +136,12 @@ describe("눈 하이라이트 — V3 문서 바인딩", () => {
   it("저장소에 저장된 문서에 값이 남아 다시 열면 그대로 읽힌다", async () => {
     const hook = await ready();
     act(() => { hook.result.current.workbench.binding.commitEyeHighlight?.(LIGHT, "눈 하이라이트: 위치 기준"); });
-    await act(async () => { await hook.result.current.workbench.authoring.saveNow(); });
-    const stored = [...database.rows.values()].map((raw) => { try { return JSON.parse(raw) as { look?: { eyeHighlight?: unknown } }; } catch { return null; } })
-      .find((row) => row?.look?.eyeHighlight);
-    expect(stored?.look?.eyeHighlight).toEqual(LIGHT);
+    await act(async () => { expect(await hook.result.current.workbench.authoring.saveNow()).toBe(true); });
+    const id = hook.result.current.workbench.authoring.snapshot.document.documentId;
+    hook.unmount();
+    const stored = await getCharacterDocumentV3Repository().load(id);
+    expect(stored?.look.eyeHighlight).toEqual(LIGHT);
+    const reopened = await ready();
+    expect(reopened.result.current.workbench.binding.snapshot.eyeHighlight).toEqual(LIGHT);
   });
 });

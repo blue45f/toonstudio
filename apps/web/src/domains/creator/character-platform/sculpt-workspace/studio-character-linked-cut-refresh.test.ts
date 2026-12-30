@@ -4,7 +4,7 @@ import { createStudioVrmSceneDocument } from "../../vrm/studio-vrm-scene-documen
 import { attachCharacterDrawing } from "../document/character-drawing-snapshot";
 import { fixtureDocument } from "../project/character-project.test-fixture";
 import { addCharacterGroomGroup } from "../groom/character-groom-edit";
-import { applyStudioCharacterCutRefresh, planStudioCharacterCutRefresh } from "./studio-character-linked-cut-refresh";
+import { applyStudioCharacterCutRefresh, planStudioCharacterCutRefresh, resolveStudioCharacterCutCapture } from "./studio-character-linked-cut-refresh";
 
 import type { El } from "../../studio-element-model";
 import type { PageState } from "../../project/page-state";
@@ -52,6 +52,49 @@ describe("연결된 컷의 래스터 일괄 갱신", () => {
       character.documentId, { outline: null, originalHair: null }, ko => ko);
     expect(refresh(page(first), { ...updated, pngDataUrl: red, scene: blank }).updated).toBe(1);
     expect(commit.mock.calls[1][0][0]).toEqual({ ...layer, vrmScene: blank });
+  });
+
+  it("머리 모양·색·가닥만 바뀐 결과를 받되 옷·장식·눈·표정·펜선·카메라가 달라진 픽셀은 거절한다", () => {
+    const layer = cut(1);
+    const doc = fixtureDocument("hero");
+    const scene = attachCharacterDrawing({
+      ...layer.vrmScene, props: [{ id: "glasses" }],
+      appearance: { ...layer.vrmScene.appearance, customColors: { body: "#fedcab", hair: "#442211" },
+        avatarForge: { version: 4, face: { headWidth: 1.01 }, hair: { style: "long" } },
+        wardrobe: { top: "shirt" }, costume: { collar: "white" } },
+    }, doc, character.documentId, { outline: null, originalHair: null, tone: { shadePos: 0.45 } }, ko => ko);
+    const drawing = scene.characterDrawing!;
+    const before = page([{ ...layer, vrmScene: scene }]);
+    const plan = planStudioCharacterCutRefresh(before, character.documentId, character.revision, "hair");
+    const target = plan.targets[0]!;
+    const appearance = { ...scene.appearance, customColors: { body: "#fedcab", hair: "#bb7733" },
+      avatarForge: { version: 4, face: { headWidth: 1.01 }, hair: { style: "bob" } } };
+    const characterDrawing = { ...drawing, hairBase: "#bb7733", groom: addCharacterGroomGroup(drawing.groom, "옆머리") };
+    const output = { ...render(layer), scene: { ...scene, appearance, characterDrawing } };
+    const checked = resolveStudioCharacterCutCapture(target, output);
+    expect(checked?.scene).toEqual(output.scene);
+    expect(checked?.scene.characterDrawing?.ink).toBe(drawing.ink);
+    expect(checked?.scene.pose).toBe(scene.pose);
+    expect(checked?.scene.props).toBe(scene.props);
+    const rounded = { ...appearance, avatarForge: { ...appearance.avatarForge, face: { headWidth: 1.01000001 } } };
+    expect(resolveStudioCharacterCutCapture(target, { ...output, scene: { ...output.scene, appearance: rounded } })?.scene)
+      .toEqual(output.scene);
+    const wrong: Partial<typeof scene>[] = [
+      { props: null }, { expressions: { happy: 0.2 } }, { camera: { ...scene.camera, fovDegrees: 55 } },
+      { pose: { ...scene.pose, yOffset: 0.4 } }, { appearance: { ...appearance, wardrobe: null } },
+      { appearance: { ...appearance, costume: null } }, { appearance: { ...appearance, customColors: { body: "#111111" } } },
+      { appearance: { ...appearance, avatarForge: { ...appearance.avatarForge, face: { headWidth: 1.1 } } } },
+      { characterDrawing: { ...characterDrawing, irisColor: "#882200" } },
+      { characterDrawing: { ...characterDrawing, ink: [] } },
+      { characterDrawing: { ...characterDrawing, tone: { shadePos: 0.3 } } },
+    ];
+    for (const changed of wrong) {
+      expect(resolveStudioCharacterCutCapture(target, { ...output, scene: { ...output.scene, ...changed } })).toBeNull();
+    }
+    const commit = vi.fn(() => true);
+    expect(applyStudioCharacterCutRefresh(before, plan, new Map([[layer.id, output]]), commit, character))
+      .toEqual({ updated: 1, skipped: 0 });
+    expect(commit).toHaveBeenCalledExactlyOnceWith([{ ...layer, src: green, vrmScene: output.scene }], undefined, before.id);
   });
 
   it("같은 모델을 쓰는 두 캐릭터의 8개 컷에서 대상만 한 번에 갱신하고 구도와 편집을 보존한다", () => {

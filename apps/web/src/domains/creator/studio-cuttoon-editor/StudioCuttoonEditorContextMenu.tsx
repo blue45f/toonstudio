@@ -14,6 +14,7 @@ import { BUBBLE_TEXT_MEASURER } from "../lettering/studio-bubble-text-runtime";
 import { studioLayersAtPoint } from "../selection/studio-layers-at-point";
 import type { StudioCanvasMenuState } from "../canvas/studio-canvas-menu-state";
 import type { StudioLayerHere } from "../canvas/StudioLayersHere";
+import type { StudioCharacterCutRefreshScope } from "../character-platform/sculpt-workspace/studio-character-linked-cut-refresh";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
 
 /** 누른 자리에 겹쳐 보이는 레이어. 이름은 레이어 목록에 적힌 것과 같다. */
@@ -44,7 +45,7 @@ function layersUnderMenu({ visible, at }: StudioCanvasMenuState, s: StudioCuttoo
 }
 
 export function StudioCuttoonEditorContextMenu(s: StudioCuttoonEditorViewSession & {
-  readonly onRefreshLinkedCuts?: (documentId: string) => void;
+  readonly onRefreshLinkedCuts?: (documentId: string, scope?: StudioCharacterCutRefreshScope) => void;
 }) {
   const {
     activatePrimaryCanvasTool,
@@ -96,7 +97,7 @@ export function StudioCuttoonEditorContextMenu(s: StudioCuttoonEditorViewSession
         }
         onRefreshLinkedCuts={isStudioVrmCharacterDocumentId(characterId) && s.onRefreshLinkedCuts
           && !s.masterEditMode && !s.pageEditLocked && !s.collaborationDocumentLocked
-          ? () => s.onRefreshLinkedCuts?.(characterId) : undefined}
+          ? scope => s.onRefreshLinkedCuts?.(characterId, scope) : undefined}
         onEditBackground3d={
           contextMenuEl?.type === "image" && contextMenuBg3dEditSource
             ? () => {

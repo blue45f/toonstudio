@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { StudioColorPopover } from "./StudioColorPopover";
 import { StudioColorWorkspaceProvider } from "./color/StudioColorWorkspaceContext";
@@ -26,10 +26,51 @@ describe("StudioColorPopover transactional surface", () => {
     expect(within(popup).getAllByRole("button").some((button) => button.hasAttribute("title"))).toBe(false);
   });
   it("keeps the authored-canvas sampler available without a browser EyeDropper", () => {
+    vi.stubGlobal("isSecureContext", true);
+    vi.stubGlobal("EyeDropper", undefined);
     const sample = vi.fn(); setup({ onRequestCanvasEyedropper: sample });
+    expect(screen.queryByRole("button", { name: "화면에서 색 가져오기" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "캔버스에서 정밀 색 가져오기" }));
     expect(sample).toHaveBeenCalledOnce();
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+  it.each(["적용", "취소"])("화면에서 가져온 색은 팝업에서 미리 본 뒤 %s한다", async (action) => {
+    vi.stubGlobal("isSecureContext", true);
+    vi.stubGlobal("EyeDropper", class { async open() { return { sRGBHex: "#ABCDEF" }; } });
+    const sample = vi.fn();
+    const onCancelColor = vi.fn();
+    const { onChange, onUseColor } = setup({ onRequestCanvasEyedropper: sample, onCancelColor });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "화면에서 색 가져오기" })); });
+    expect(screen.getByLabelText("선택 중인 색상").textContent).toBe("#ABCDEF");
+    expect(screen.getByRole("button", { name: "캔버스에서 정밀 색 가져오기" })).toBeTruthy();
+    expect(sample).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onUseColor).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: action === "적용" ? "색상 적용" : "취소" }));
+    if (action === "적용") {
+      expect(onChange).toHaveBeenCalledExactlyOnceWith("#abcdef");
+      expect(onUseColor).toHaveBeenCalledExactlyOnceWith("#abcdef");
+      expect(onCancelColor).not.toHaveBeenCalled();
+    } else {
+      expect(onCancelColor).toHaveBeenCalledExactlyOnceWith("#123456");
+      expect(onChange).not.toHaveBeenCalled();
+      expect(onUseColor).not.toHaveBeenCalled();
+    }
+  });
+  it("스포이트만 취소하면 열린 팝업과 입력 중인 색상 코드를 보존한다", async () => {
+    vi.stubGlobal("isSecureContext", true);
+    vi.stubGlobal("EyeDropper", class { async open() { throw new DOMException("", "AbortError"); } });
+    const { onChange, onUseColor } = setup();
+    const input = screen.getByRole("textbox", { name: "헥스 색상 코드" });
+    fireEvent.change(input, { target: { value: "#12" } });
+    const pick = screen.getByRole("button", { name: "화면에서 색 가져오기" });
+    fireEvent.blur(input, { relatedTarget: pick });
+    await act(async () => { fireEvent.click(pick); });
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(screen.getByDisplayValue("#12")).toBe(input);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onUseColor).not.toHaveBeenCalled();
   });
   it("previews locally and cancels without changing document state or recent colors", () => {
     const onPreviewColor = vi.fn(); const onCancelColor = vi.fn();

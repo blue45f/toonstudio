@@ -20,7 +20,7 @@ import {
   type StudioLocalDatabase,
   type StudioSqlCompareAndRestoreResult,
 } from "../workspace/local-database";
-import { acquireStudioLocalDatabase } from "../workspace/local-database-runtime";
+import { acquireStudioLocalDatabase, deferDuringStudioLocalDatabaseClose } from "../workspace/local-database-runtime";
 
 import {
   BRUSH_LIBRARY_KEY,
@@ -695,8 +695,16 @@ export function openProductBrushLibraryRepository(
   if (!usesProductBrushLibraryRuntime(options)) {
     return openProductBrushLibraryRepositoryInternal(options);
   }
+  // 닫는 쪽이 보관함 초기화를 기다리므로, 새 개방은 정리가 끝난 뒤에만 공유한다.
+  const deferred = deferDuringStudioLocalDatabaseClose(() => openProductBrushLibraryRepository());
+  if (deferred) return deferred;
   if (!sharedProductBrushLibraryPromise) {
-    const opening = openProductBrushLibraryRepositoryInternal({});
+    const opening: Promise<ProductBrushLibraryRepository> = openProductBrushLibraryRepositoryInternal({}).then(product => {
+      if (sharedProductBrushLibraryPromise !== opening) {
+        throw new BrushLibraryRepositoryError("read-error", "이미 종료한 브러시 보관함입니다.");
+      }
+      return product;
+    });
     sharedProductBrushLibraryPromise = opening;
     void opening.then(
       () => undefined,

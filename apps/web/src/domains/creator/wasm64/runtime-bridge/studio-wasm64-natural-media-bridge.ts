@@ -10,7 +10,7 @@ import type {
   PinholeDefect,
   PinholeFillReason,
   ResolvedPinholeBleedScanOptions,
-} from "../../auto-qa-pixel-engine/pinhole-bleed-scanner";
+} from "./pinhole-bleed-types";
 import {
   getCachedStudioWasmSuiteRuntime,
   recordStudioWasmBridgeOutcome,

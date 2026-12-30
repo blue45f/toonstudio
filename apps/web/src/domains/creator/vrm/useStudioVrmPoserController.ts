@@ -36,7 +36,7 @@ function forwardImpl<K extends keyof StudioVrmPoserImpl>(
   };
 }
 
-export function useStudioVrmPoserController(props: StudioVrmPoserProps): StudioVrmPoserHost {
+export function useStudioVrmPoserController(props: StudioVrmPoserProps, onEscapeClose?: () => void): StudioVrmPoserHost {
   const state = useStudioVrmPoserState(props);
   const pngSessionRef = useRef<StudioVrmPngWorkerSession | null>(null);
   useLayoutEffect(() => {
@@ -62,7 +62,7 @@ export function useStudioVrmPoserController(props: StudioVrmPoserProps): StudioV
   const runtimeA = useStudioVrmPoserRuntimeA(notice);
   const ik = useStudioVrmPoserIk(runtimeA);
   const runtimeB = useStudioVrmPoserRuntimeB(ik);
-  const broadcast = useStudioVrmPoserBroadcast(runtimeB);
+  const broadcast = useStudioVrmPoserBroadcast(runtimeB, onEscapeClose);
   const runtimeC = useStudioVrmPoserRuntimeC(broadcast);
   const poseLibrary = useStudioVrmPoserPoseLibrary(runtimeC);
   const share = useStudioVrmPoserShare(poseLibrary);

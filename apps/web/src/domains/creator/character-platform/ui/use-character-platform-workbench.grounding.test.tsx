@@ -3,6 +3,7 @@ import { useMemo, useRef, useState } from "react";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { Bone, Group, Quaternion, Vector3 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createCharacterAuthoringDatabase } from "../runtime/__fixtures__/character-authoring-database";
 
 import { vrmPoserHostFixture } from "../runtime/__fixtures__/vrm-poser-host.test-fixture";
 import { useCharacterShaperBinding } from "../sculpt-workspace/useCharacterSculptBinding";
@@ -13,11 +14,7 @@ import { useCharacterPlatformWorkbench } from "./use-character-platform-workbenc
 
 const storage = vi.hoisted(() => ({ rows: new Map<string, string>() }));
 vi.mock("../../workspace/local-database-runtime", () => ({
-  acquireStudioLocalDatabase: async () => ({ asAsyncKeyValueStore: (namespace: string) => ({
-    get: async (key: string) => storage.rows.get(`${namespace}/${key}`) ?? null,
-    set: async (key: string, value: string) => { storage.rows.set(`${namespace}/${key}`, value); },
-    delete: async (key: string) => { storage.rows.delete(`${namespace}/${key}`); },
-  }) }),
+  acquireStudioLocalDatabase: async () => createCharacterAuthoringDatabase(storage.rows),
 }));
 
 type HostBones = Record<string, { rotation: readonly [number, number, number] }>;
@@ -96,14 +93,14 @@ describe("Pose V3 authority와 실제 호스트 뼈대 왕복", () => {
     await act(async () => expect(await hook.result.current.workbench.authoring.importJson(serializeCharacterDocumentV3(imported))).toBe(true));
     await waitFor(() => expect(hook.result.current.vrm.nodes.get("leftUpperArm")?.quaternion.angleTo(rotation)).toBeLessThan(1e-7));
     expect(hook.result.current.host.customBones.leftUpperArm?.rotation[2]).toBeCloseTo(0.35, 6);
-    await act(async () => { await hook.result.current.workbench.authoring.saveNow(); });
+    await act(async () => { expect(await hook.result.current.workbench.authoring.saveNow()).toBe(true); });
     hook.unmount();
     const reopened = renderHook(useFixture);
     await waitFor(() => expect(reopened.result.current.workbench.poseRuntime.ready).toBe(true));
     await waitFor(() => expect(reopened.result.current.vrm.nodes.get("leftUpperArm")?.quaternion.angleTo(rotation)).toBeLessThan(1e-7));
     const current = reopened.result.current.workbench.authoring.snapshot.document;
     const reset = { ...current, pose: document.pose };
-    await act(async () => { await reopened.result.current.workbench.authoring.importJson(serializeCharacterDocumentV3(reset)); });
+    await act(async () => { expect(await reopened.result.current.workbench.authoring.importJson(serializeCharacterDocumentV3(reset))).toBe(true); });
     act(() => reopened.result.current.workbench.authoring.undo());
     await waitFor(() => expect(reopened.result.current.vrm.nodes.get("leftUpperArm")?.quaternion.angleTo(rotation)).toBeLessThan(1e-7));
   });

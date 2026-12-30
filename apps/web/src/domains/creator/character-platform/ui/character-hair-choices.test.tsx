@@ -8,6 +8,7 @@ import { useState } from "react";
 import { DataTexture, Group, Material, Mesh, MeshStandardMaterial, SRGBColorSpace, Texture } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { createCharacterAuthoringDatabase } from "../runtime/__fixtures__/character-authoring-database";
 
 import { vrmPoserHostFixture } from "../runtime/__fixtures__/vrm-poser-host.test-fixture";
 import { CharacterShaperSessionSettingsProvider } from "../sculpt-workspace/CharacterSculptSessionSettingsProvider";
@@ -25,11 +26,7 @@ import { useI18n } from "@/shared/lib/i18n";
 
 const rows = vi.hoisted(() => new Map<string, string>());
 vi.mock("../../workspace/local-database-runtime", () => ({
-  acquireStudioLocalDatabase: async () => ({ asAsyncKeyValueStore: (scope: string) => ({
-    get: async (key: string) => rows.get(scope + key) ?? null,
-    set: async (key: string, value: string) => { rows.set(scope + key, value); },
-    delete: async (key: string) => { rows.delete(scope + key); },
-  }) }),
+  acquireStudioLocalDatabase: async () => createCharacterAuthoringDatabase(rows),
 }));
 
 function deferThumbnails() {
