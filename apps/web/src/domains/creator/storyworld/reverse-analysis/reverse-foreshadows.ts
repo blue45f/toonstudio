@@ -9,7 +9,7 @@ const keywords = new Set([
 ]);
 
 // ‘정체는’, ‘진실’ 같은 명사만으로는 회수 여부를 알 수 없다.
-const resolution = /(?:밝혀졌|밝혀진|밝혔|드러났|드러난|회수했|회수됐|회수되었|해결했|해결됐|해결되었|풀렸|알게\s*됐|기억해\s*냈|열렸|돌려받았)/u;
+const resolution = /(?:밝혀졌|밝혀진|밝혀냈|밝혔|드러났|드러난|회수했|회수됐|회수되었|해결했|해결됐|해결되었|풀렸|알게\s*됐|기억해\s*냈|열렸|돌려받았)/u;
 const uncertain = /[?？]|(?:^|\s)(?:안|못)\s+|(?:아직|어쩌면|설마|만약|소문|추측|듯하|지도\s*몰|지\s*않|지\s*못|아니|않았|다면|을까|을지|겠지|는지|나\s*봐|것\s*같)/u;
 const note = /\[소품\s*[:：][^\]]+\]/gu;
 const nounEnding = /^(?:이?(?:다|야|니까|라면|라니|잖아|지|죠|에요|라고|래)|예요|이었(?:어|다)|였(?:어|다)|이다가|일(?:까|지|지도)|인(?:데|가|지)?)(?:요)?$/u;
@@ -78,8 +78,12 @@ export function extractForeshadows(lines: readonly ParsedEpisodeLine[]): readonl
     const raw = line.rawText.trim();
     if (episode !== line.episodeNumber || sceneMarker.test(raw)) cutNumber = undefined;
     episode = line.episodeNumber;
-    if (panelMarker.test(raw)) cutNumber = line.cutNumber > 0 ? line.cutNumber : undefined;
-    if (line.kind === "blank" || line.kind === "header" || line.kind === "silence") continue;
+    const panel = panelMarker.exec(raw);
+    if (panel) cutNumber = line.cutNumber > 0 ? line.cutNumber : undefined;
+    // 컷 번호에 직접 붙은 지문은 헤더로 분류되더라도 읽는다. 명시적인 장소/장면 헤더는 제외한다.
+    const panelDescription = panel?.[3]?.trim();
+    const hasPanelDescription = !!panelDescription && !/^(?:장소|배경|INT\.|EXT\.)\s*[:：]?\s*/iu.test(panelDescription);
+    if (line.kind === "blank" || line.kind === "silence" || (line.kind === "header" && !hasPanelDescription)) continue;
     const content = line.text.normalize("NFC").replace(note, " ");
     for (const part of content.match(/[^.!?。！？…\r\n]+[.!?。！？…]*/gu) ?? []) {
       const sentence = part.trim();

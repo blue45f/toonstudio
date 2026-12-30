@@ -53,6 +53,24 @@ describe("복선과 회수 후보의 순서", () => {
     expect(item).toMatchObject({ status: "paid", openEpisodes: [1], payoffEpisodes: [2] });
   });
 
+  it.each(["컷 1", "1컷", "CUT 1", "Panel 1"])("컷 번호 뒤 지문과 명시적 회수 표현을 읽는다 · %s", marker => {
+    const item = find(`1화\n${marker} 편지를 찾는다\n2화\n${marker} 편지의 비밀을 밝혀냈다`);
+    expect(item).toMatchObject({
+      status: "paid", openEpisodes: [1], payoffEpisodes: [2],
+      evidence: [{ episodeNumber: 1, cutNumber: 1, phase: "setup" }, { episodeNumber: 2, cutNumber: 1, phase: "payoff" }],
+    });
+  });
+
+  it("명시적 장소와 장면 헤더를 복선으로 세지 않는다", () => {
+    expect(find("1화\n장면 1 편지 보관소\n컷 1 장소: 편지 보관소")).toBeUndefined();
+  });
+
+  it("완료 표현이라도 부정·추측이면 회수하지 않는다", () => {
+    expect(find("1화\n1컷 소리: 편지가 없다.\n2화\n1컷 소리: 편지의 비밀을 밝혀냈다는 소문이다.")).toMatchObject({
+      status: "open", payoffEpisodes: [],
+    });
+  });
+
   it("이전 보고서에 없는 회수 구분과 컷 번호는 만들어 내지 않는다", () => {
     expect(foreshadowPosition({ episodeNumber: 5, episodeTitle: "항구", quote: "편지", basis: "inferred" })).toBe("5화 · 근거");
   });
