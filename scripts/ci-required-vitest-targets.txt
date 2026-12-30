@@ -1809,6 +1809,7 @@ apps/web/src/domains/creator/wasm64/capability-thermal-orchestrator/wasm64-capab
 apps/web/src/domains/creator/wasm64/centennial-deterministic-c2pa-archive/centennial-deterministic-c2pa-archive.test.ts
 apps/web/src/domains/creator/wasm64/dependency-auditor/dependency-wasm64-audit.test.tsx
 apps/web/src/domains/creator/wasm64/federated-style-delta/federated-studio-style-delta.test.ts
+apps/web/src/domains/creator/wasm64/multiverse-branching-canon-compiler/multiverse-branching-canon-compiler.test.ts
 apps/web/src/domains/creator/wasm64/neural-brush-3dgs-provenance/neural-brush-3dgs-provenance.test.ts
 apps/web/src/domains/creator/wasm64/onnx-generative-off.test.ts
 apps/web/src/domains/creator/wasm64/parallax-sfx-storyboard-sync/wasm64-parallax-sfx-storyboard-sync.test.ts

@@ -570,6 +570,25 @@ describe("Wave 89: 인터랙티브 웹툰 패키지 및 비주얼 노벨·Mermai
     expect(exported.metricsSummary.reconvergenceCount).toBe(1);
   });
 
+  it("does not mark an edited or different episode DAG as verified by an old audit", () => {
+    const { store, dag } = buildCleanDiamondEpisode();
+    const priorAudit = verifyMultiverseWorldStateInvariants(dag);
+    expect(priorAudit.passed).toBe(true);
+    const merge = dag.cuts["cut-05-merge"];
+    if (merge) store.addCut({ ...merge, conditionalVariants: [] });
+    const editedDag = store.buildEpisodeDag();
+    expect(editedDag.episodeMerkleRoot).not.toBe(dag.episodeMerkleRoot);
+    const stale = compileInteractiveWebtoonBundle(editedDag, priorAudit);
+    expect(stale.verificationStatus).toBe("unverified");
+    expect(stale.endings.every((ending) => ending.verifiedReachable === undefined)).toBe(true);
+    const staleVn = exportMultiverseMermaidAndVnScript(editedDag, priorAudit);
+    expect(staleVn.mermaidFlowchart).not.toContain("도달가능");
+    expect(staleVn.mermaidFlowchart).not.toContain("미도달");
+    const anotherEpisode = compileInteractiveWebtoonBundle(dag, { ...priorAudit, episodeId: "different-synthetic-episode" });
+    expect(anotherEpisode.verificationStatus).toBe("unverified");
+    expect(compileInteractiveWebtoonBundle(dag, priorAudit).verificationStatus).toBe("verified");
+  });
+
   it("전체 컴파일 파이프라인에서 모순이 존재하면 웹툰 패키지에 failed-invariants 상태를 정확히 전파한다", () => {
     const { store, dag } = buildCleanDiamondEpisode();
     const mergeCut = dag.cuts["cut-05-merge"];
