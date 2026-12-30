@@ -6,7 +6,8 @@ import {
 } from "../../lettering/studio-authoring-insertion";
 import type { StudioSmartEditorAsset } from "../../lettering/studio-smart-editor-insertion";
 import type { StudioEditableFrameSource } from "@toonstudio/contracts/studio-authoring-geometry";
-import { copyStudioSmartShapeSnapshot } from "../../workspace/smart-shape-copy";
+import { translateStudioElement } from "../../workspace/element-translate";
+import { planStudioClipSelection } from "../../workspace/clip-selection";
 import { studioTextAiTransportForOperation, translateDialogueBatch } from "../../ai/studio-ai-client-lazy";
 import { useStudioTemplateLayout } from "../../template/studio-template-layout-controller";
 import { svgToDataUrl } from "../../contracts/character-model";
@@ -143,11 +144,10 @@ export function usePixelSelectionSlice({
   } = artboardMacroSlice;
   const { setMenu } = workspacePanelsSlice;
   const {
-    setClipStorageState, clipsRef, clipMemoryModeRef, clipHydrationGenerationRef, clipMutationGenerationRef,
-    clipMutationTailRef, replaceSavedClips, setCurrentTemplate, panelGutter, setContextMenu,
+    clips, commitSavedClipMutation, isClipLibraryCurrent, marqueeIds, setCurrentTemplate, panelGutter, setContextMenu,
     revokeStudioRasterHandoffRef, setTool, setSelectedId, setMarqueeIds
   } = workspacePersistenceSlice;
-  const { announceDrawingShortcut, clipsRepositoryRef, setPixelBusy } = filterBrushStateSlice;
+  const { announceDrawingShortcut, setPixelBusy } = filterBrushStateSlice;
   const {
     studioOptionalAssets, setBg3dSeedTemplateId, setBg3dSeedPrimitiveKind, setBg3dInitialDataUrl,
     setBg3dInitialScene, setBg3dInitialElementId
@@ -403,109 +403,46 @@ export function usePixelSelectionSlice({
     return applied;
   }
 
-  function commitSavedClipMutation(
-    persisted: (
-      repository: import("../../workspace/saved-clip-sqlite-repository").StudioSavedClipSqliteRepository,
-    ) => Promise<StudioClip[]>,
-    memoryUpdate: (current: readonly StudioClip[]) => StudioClip[],
-  ): Promise<"durable" | "memory" | "rejected"> {
-    const run = async (): Promise<"durable" | "memory" | "rejected"> => {
-      const generation = ++clipMutationGenerationRef.current;
-      clipHydrationGenerationRef.current += 1;
-      if (clipMemoryModeRef.current) {
-        try {
-          replaceSavedClips(memoryUpdate(clipsRef.current));
-          setClipStorageState("memory");
-          return "memory";
-        } catch (cause) {
-          if (editorMountedRef.current) {
-            setError(cause instanceof Error ? cause.message : t("studio.hostStatus.clipChangeApplyFailed", "클립 변경을 적용하지 못했어요."));
-          }
-          return "rejected";
-        }
-      }
-      try {
-        const repositoryModule = await import("../../workspace/saved-clip-sqlite-repository");
-        clipsRepositoryRef.current ??= Promise.resolve(
-          repositoryModule.getProductStudioSavedClipSqliteRepository(),
-        );
-        const next = await persisted(await clipsRepositoryRef.current);
-        if (!editorMountedRef.current || generation !== clipMutationGenerationRef.current) {
-          return "rejected";
-        }
-        clipHydrationGenerationRef.current += 1;
-        replaceSavedClips(next);
-        setClipStorageState("sqlite");
-        return "durable";
-      } catch (cause) {
-        if (!editorMountedRef.current || generation !== clipMutationGenerationRef.current) {
-          return "rejected";
-        }
-        const repositoryModule = await import("../../workspace/saved-clip-sqlite-repository").catch(() => null);
-        if (
-          repositoryModule
-          && cause instanceof repositoryModule.StudioSavedClipSqliteRepositoryError
-          && cause.code !== "unavailable"
-        ) {
-          setError(`${cause.message} 기존 클립은 삭제되지 않았고 새 데이터도 잘라내지 않았어요.`);
-          return "rejected";
-        }
-        try {
-          replaceSavedClips(memoryUpdate(clipsRef.current));
-        } catch (validationError) {
-          setError(validationError instanceof Error
-            ? validationError.message
-            : t("studio.hostStatus.clipChangeApplyFailed", "클립 변경을 적용하지 못했어요."));
-          return "rejected";
-        }
-        clipMemoryModeRef.current = true;
-        setClipStorageState("memory");
-        setError(t("studio.hostStatus.clipSaveFallback", { detail: cause instanceof Error ? cause.message : String(cause) }, "SQLite/OPFS 저장에 실패해 클립 변경을 현재 탭 메모리에만 유지해요. 새로고침하면 사라져요: {detail}"));
-        return "memory";
-      }
-    };
-
-    const result = clipMutationTailRef.current.then(run, run);
-    clipMutationTailRef.current = result.then(() => undefined, () => undefined);
-    return result;
-  }
-
-  // 요소 평행이동(draw는 points, 그 외는 x/y) — 클립 정규화·삽입용.
+  // 말풍선의 고정 꼬리와 교정 전 원래 획도 같은 거리만큼 옮긴다.
   function shiftEl(el: El, dx: number, dy: number): El {
-    const shifted = el.type === "draw"
-      ? ({ ...el, points: el.points.map((v, i) => v + (i % 2 === 0 ? dx : dy)) } as El)
-      : ({ ...el, x: (el as { x: number }).x + dx, y: (el as { y: number }).y + dy } as El);
-    return copyStudioSmartShapeSnapshot(el, shifted, { mapPoint: (x, y) => [x + dx, y + dy] });
+    return translateStudioElement(el, dx, dy);
   }
-  // 선택 요소(그룹이면 그룹 전체)를 원점 기준으로 정규화해 재사용 클립으로 저장.
+
   async function saveSelectionAsClip() {
-    if (!selected) return;
-    const members = selected.groupId
-      ? elements.filter((e) => e.groupId === selected.groupId)
-      : [selected];
+    if (!isClipLibraryCurrent()) return;
+    const selection = planStudioClipSelection({ elements, groups, selected, marqueeIds });
+    if (!selection.ok) {
+      setError(selection.reason);
+      return;
+    }
+    const { members } = selection;
     const minX = Math.min(...members.map((m) => elBounds(m).x));
     const minY = Math.min(...members.map((m) => elBounds(m).y));
     const els = members.map((m) => shiftEl(m, -minX, -minY));
     const fallbackName =
-      members.length > 1 ? "내 장면 클립" : selected.type === "bubble" ? "말풍선 클립" : "내 클립";
-    const name = globalThis.prompt("클립 이름을 정해주세요", fallbackName)?.trim();
+      members.length > 1 ? t("studio.clip.scene", "내 장면 클립") : members[0]?.type === "bubble"
+        ? t("studio.clip.bubble", "말풍선 클립") : t("studio.clip.item", "내 클립");
+    const name = globalThis.prompt(t("studio.clip.name", "클립 이름을 정해주세요"), fallbackName)?.trim();
     if (!name) return;
     const clip: StudioClip = { id: uid(), name, createdAt: Date.now(), els };
     const preparedClip = () => ({ ...clip, els: prepareStudioSavedClipElements(clip.els) });
-    await commitSavedClipMutation(
+    const result = await commitSavedClipMutation(
       (repository) => repository.save(preparedClip()),
       (current) => upsertSavedClipInMemory(current, preparedClip()),
     );
-    if (editorMountedRef.current) setMenu("clip");
+    if (result !== "rejected" && editorMountedRef.current && isClipLibraryCurrent()) setMenu("clip");
   }
   // 클립을 캔버스에 삽입 — 새 id·새 그룹으로 화면 중앙 부근에 배치.
   function insertClip(clip: StudioClip) {
+    if (!isClipLibraryCurrent(clip) || activeSurfaceReviewLocked) return;
     runStudioInsertClip({
       clip, setError, spawnCenter, shiftEl, masterEditMode, groups, elements,
       commit, setMenu, setTool,
     });
   }
   async function deleteClip(id: string) {
+    const target = clips.find((clip) => clip.id === id);
+    if (!target || !isClipLibraryCurrent(target)) return;
     await runStudioDeleteClip({ id, commitSavedClipMutation, deleteInMemory: deleteSavedClipInMemory });
   }
   const {

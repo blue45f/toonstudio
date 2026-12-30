@@ -16,7 +16,8 @@ import {
   X,
 } from "lucide-react";
 import { StudioSfxPicker } from "./lettering/StudioSfxPicker";
-import { Suspense, useEffect } from "react";
+import { Suspense, useEffect, useId, useMemo } from "react";
+import { planStudioClipSelection } from "./workspace/clip-selection";
 
 import { StudioSceneTemplateBrowser } from "./catalog/studio-catalog-lazy-ui";
 import { StudioCharmBarToggleButton } from "./charm/StudioCharmBarControls";
@@ -51,6 +52,7 @@ import type {
 
 import { cn } from "@/shared/lib/utils";
 import { useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 const TEMPLATE_GROUPS = groupTemplates(TEMPLATES);
@@ -195,6 +197,16 @@ export function StudioAssetToolPopoverBody({
     saveSelectionAsClip,
     toggleAssetFavorite,
   } = toolBelt.stableHandlers;
+
+  const bt = useBilingual("studio.clipSelection");
+  const hintId = useId();
+  const { marqueeIds = [], elements, activePage } = toolBelt;
+  const clipPlan = useMemo(() => menu === "clip" && (selected || marqueeIds.length)
+    ? planStudioClipSelection({ elements, groups: activePage.groups ?? [], selected, marqueeIds })
+    : null, [menu, selected, marqueeIds, elements, activePage]);
+  const clipHint = !clipPlan ? null : !clipPlan.ok ? clipPlan.reason : clipPlan.detached
+    ? bt("선택 밖의 요소와 연결된 부분은 클립에서만 풀려요.", "Links to unselected items will be removed only in the clip.")
+    : null;
 
   useEffect(() => {
     if (menu !== "asset") return;
@@ -468,15 +480,18 @@ export function StudioAssetToolPopoverBody({
                   <button
                     type="button"
                     onClick={() => void saveSelectionAsClip()}
-                    disabled={!selected}
+                    disabled={!clipPlan?.ok}
+                    aria-describedby={clipHint ? hintId : undefined}
                     className={cn(
                       "mb-2 min-h-11 w-full rounded-lg py-2 text-xs font-semibold transition-colors",
-                      selected ? "bg-accent text-on-accent hover:opacity-90" : "cursor-not-allowed bg-card text-fg-3"
+                      clipPlan?.ok ? "bg-accent text-on-accent hover:opacity-90" : "cursor-not-allowed bg-card text-fg-3"
                     )}
-                    title={selected ? "선택한 요소(그룹)를 클립으로 저장" : "먼저 캔버스에서 요소를 선택하세요"}
+                    title={clipHint ?? (clipPlan?.ok ? bt("선택을 클립으로 저장", "Save selection as a clip") : bt("먼저 캔버스에서 요소를 선택하세요", "Select items on the canvas first"))}
                   >
-                    + 선택을 클립으로 저장
+                    + {bt("선택을 클립으로 저장", "Save selection as a clip")}
+                    {clipPlan?.ok && clipPlan.members.length > 1 && <span> · {clipPlan.members.length}{bt("개", " items")}</span>}
                   </button>
+                  {clipHint && <p id={hintId} role="status" className="mb-2 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">{clipHint}</p>}
                   {clips.length === 0 ? (
                     <p className="rounded-lg border border-dashed border-line px-2 py-4 text-center text-xs leading-relaxed text-fg-3">
                       {panelStatusText("studio.panelStatus.assetToolPopover.clipsEmpty", "저장된 클립이 없어요. 포즈 캐릭터나 말풍선 세트를 저장해 다른 컷·회차에서 재사용하세요.")}
@@ -488,11 +503,12 @@ export function StudioAssetToolPopoverBody({
                           <button
                             type="button"
                             onClick={() => insertClip(c)}
+                            disabled={toolBelt.activeSurfaceReviewLocked}
                             className="flex min-h-11 min-w-0 flex-1 items-center truncate text-left text-xs font-medium text-fg transition-colors hover:text-accent"
                             title="이 클립을 캔버스에 넣기"
                           >
                             <span className="truncate">{c.name}</span>
-                            <span className="ml-1 shrink-0 text-xs text-fg-3">{(c.els as unknown[]).length}개</span>
+                            <span className="ml-1 shrink-0 text-xs text-fg-3">{c.els.length}{bt("개", " items")}</span>
                           </button>
                           <button
                             type="button"

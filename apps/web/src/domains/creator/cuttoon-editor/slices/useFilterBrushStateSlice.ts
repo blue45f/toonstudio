@@ -53,7 +53,6 @@ import type { StudioLivePressureStore } from "../../live/StudioLiveInkHosts";
 import type { StudioEditableRasterCopyPlan } from "../../render/studio-raster-edit-preparation";
 import type { DrawMode, DrawShapeKind } from "../../workspace/editor-tool-model";
 import type { El, ImageEl } from "../../studio-element-model";
-import { translateNow } from "@/shared/lib/i18n";
 import { rememberedOperationForDrawMode } from "../../workspace/cuttoon-editor-host-helpers";
 import type {
   StudioPendingPixelSelectionRasterGesture
@@ -96,11 +95,10 @@ export function useFilterBrushStateSlice({
   } = artboardMacroSlice;
   const {
     currentWorkspaceOwnerScope, setMobileImmersiveEnabled, setMobileSheet, setQuickActionsOpen, studioRootRef,
-    menu, setMenu, setIsFullscreen, setMaximized, maximized, setCanvasOnlyMode, canvasOnlyMode
+    setMenu, setIsFullscreen, setMaximized, maximized, setCanvasOnlyMode, canvasOnlyMode
   } = workspacePanelsSlice;
   const {
-    canvasInteractionUnitIds, setClipStorageState, clipMemoryModeRef, clipHydrationGenerationRef,
-    replaceSavedClips, tool, setTool, groupResizeRef
+    canvasInteractionUnitIds, tool, setTool, groupResizeRef
   } = workspacePersistenceSlice;
   function addEl(...args: Parameters<EditorForwardSlots["addEl"]>): ReturnType<EditorForwardSlots["addEl"]> {
     return forwardSlots.addEl(...args);
@@ -366,40 +364,6 @@ export function useFilterBrushStateSlice({
     }),
     onPersistenceUnavailable: () => setAppSettingsPersistenceState("session-only"),
   });
-  const clipsLoadRef = useRef<Promise<void> | null>(null);
-  const clipsRepositoryRef = useRef<Promise<
-    import("../../workspace/saved-clip-sqlite-repository").StudioSavedClipSqliteRepository
-  > | null>(null);
-  // 저장된 클립 복원 — 클립 메뉴를 열 때만 V12 SQLite repository를 로드해 초기 진입을 가볍게
-  // 유지한다. 이전 브라우저 키는 LEGACY_DATA_MIGRATION=FALSE에 따라 자동으로 읽지 않는다.
-  useEffect(() => {
-    if (menu !== "clip") return;
-    if (clipsLoadRef.current) return;
-    const generation = ++clipHydrationGenerationRef.current;
-    setClipStorageState("loading");
-    clipsRepositoryRef.current ??= import("../../workspace/saved-clip-sqlite-repository")
-      .then(({ getProductStudioSavedClipSqliteRepository }) => getProductStudioSavedClipSqliteRepository());
-    clipsLoadRef.current = clipsRepositoryRef.current
-      .then((repository) => repository.list())
-      .then((loaded) => {
-        if (!editorMountedRef.current || generation !== clipHydrationGenerationRef.current || clipMemoryModeRef.current) {
-          return;
-        }
-        replaceSavedClips(loaded);
-        setClipStorageState("sqlite");
-      })
-      .catch((err) => {
-        if (!editorMountedRef.current || generation !== clipHydrationGenerationRef.current) return;
-        setClipStorageState("unavailable");
-        setError(translateNow("studio.hostStatus.clipStorageOpenFailed", { detail: err instanceof Error ? err.message : String(err) }, "SQLite/OPFS 클립 보관함을 열지 못했어요. 기존 저장 키는 자동으로 읽지 않으며 현재 목록은 저장되지 않았어요: {detail}"));
-        clipsLoadRef.current = null;
-      });
-    return () => {
-      if (clipHydrationGenerationRef.current === generation) clipHydrationGenerationRef.current += 1;
-      clipsLoadRef.current = null;
-    };
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- capture-free host function from an upstream slice; the original single component proved it stable, so it stays out of deps (adding it would re-run every render)
-  }, [clipHydrationGenerationRef, clipMemoryModeRef, editorMountedRef, menu, setClipStorageState, setError]);
   // 전체화면 상태 동기화 — ESC 등으로 빠져나가도 토글 상태가 맞도록 이벤트로 추적.
   useEffect(() => {
     if (typeof document === "undefined") return;
@@ -590,7 +554,7 @@ export function useFilterBrushStateSlice({
     brushSlotsState, proDrawPrefs, commitProDrawPrefsMutation, toggleProDrawFavorite, setBrushCatalogSession,
     brushCatalogSession, drawShape, setDrawShape, shapeFill, setShapeFill, liveDrawPressureStoreRef,
     liveDrawPressureRef, liveDrawPressureRafRef, scheduleLiveDrawPressure, pressureCurve, setPressureCurve,
-    clipsRepositoryRef, otherPixelBusy, setPixelBusy
+    otherPixelBusy, setPixelBusy
   } as const;
 }
 

@@ -13,7 +13,8 @@ import { remapStudioAutoColorLayerPairCopies } from "../contracts/studio-auto-co
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { CANVAS_W } from "../studio-assets";
 import type { StudioClip } from "../workspace/clips";
-import { studioBg3dSixPassCopyUnavailableReason } from "../studio-cuttoon-editor/runtime/bg3d-six-pass/studio-bg3d-six-pass-copy-guard";
+import { inspectStudioClipMembers } from "../workspace/clip-selection";
+import { translateNow } from "@/shared/lib/i18n";
 import type { StudioMenu } from "../workspace/editor-tool-model";
 import { elBounds } from "../workspace/element-geometry";
 import { followStudioElementLinks } from "../workspace/element-links";
@@ -189,13 +190,17 @@ export function runStudioInsertClip({
   readonly setMenu: (update: SetStateAction<StudioMenu | null>) => void;
   readonly setTool: (tool: "select" | "draw") => void;
 }): void {
-  const clipElements = clip.els as El[];
-  if (clipElements.length === 0) return;
-  const unavailable = studioBg3dSixPassCopyUnavailableReason(clipElements);
-  if (unavailable) {
-    setError(unavailable);
+  const plan = inspectStudioClipMembers(clip.els);
+  if (!plan.ok) {
+    setError(plan.reason);
     return;
   }
+  if (masterEditMode && plan.members.some((el) => el.groupId)) {
+    setError(translateNow("studio.clip.masterGroup", "그룹을 그대로 쓰려면 마스터 편집을 마친 뒤 원고에 넣어 주세요."));
+    return;
+  }
+  // 원고에서 삽입본의 대사·포즈·재질을 바꿔도 보관한 클립에는 영향을 주지 않는다.
+  const clipElements = structuredClone(plan.members);
   const clipBounds = unionBounds(clipElements.map((element) => elBounds(element)));
   const [cx, cy] = spawnCenter({
     width: clipBounds.w,
@@ -226,10 +231,14 @@ export function runStudioInsertClip({
           groupMap.size > 1 ? `${clip.name} ${index + 1}` : clip.name,
         ),
       );
-  commit(
+  const inserted = commit(
     [...elements, ...insertedElements],
     clipGroups.length > 0 ? { groups: [...groups, ...clipGroups] } : undefined,
   );
+  if (!inserted) {
+    setError(translateNow("studio.clip.insertFailed", "클립을 넣지 못했어요. 원고의 편집 상태를 확인하고 다시 시도해 주세요."));
+    return;
+  }
   setMenu(null);
   setTool("select");
 }

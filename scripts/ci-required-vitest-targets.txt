@@ -1123,6 +1123,7 @@ apps/web/src/domains/creator/cuttoon-edit/studio-gap-drag-undo.test.ts
 apps/web/src/domains/creator/cuttoon-edit/studio-host-helpers-edit.test.ts
 apps/web/src/domains/creator/cuttoon-edit/studio-host-publish-continuity-helpers.test.ts
 apps/web/src/domains/creator/cuttoon-editor/studio-artwork-prop-source.test.ts
+apps/web/src/domains/creator/cuttoon-editor/useStudioSavedClipLibrary.test.tsx
 apps/web/src/domains/creator/drawing/__tests__/studio-illustration-benchmark-scorecard.test.ts
 apps/web/src/domains/creator/drawing/offscreen-input-pipeline/studio-offscreen-wgsl-cow-render-loop.test.ts
 apps/web/src/domains/creator/drawing/vector-erase-english.test.tsx
@@ -1390,6 +1391,7 @@ apps/web/src/domains/creator/live/studio-project-library-sync.test.ts
 apps/web/src/domains/creator/live/studio-rejected-stroke-recovery-persistence.test.ts
 apps/web/src/domains/creator/live/studio-restore-scene-conflict.test.ts
 apps/web/src/domains/creator/live/studio-retained-stroke-undo-durability.test.ts
+apps/web/src/domains/creator/live/studio-saved-clip-sqlite-repository.test.ts
 apps/web/src/domains/creator/live/studio-scoped-write-wire.test.ts
 apps/web/src/domains/creator/live/studio-ui-preferences-sqlite.test.ts
 apps/web/src/domains/creator/localization-model-sync/__tests__/localization-sync.test.tsx
@@ -2014,6 +2016,7 @@ apps/web/src/domains/creator/workspace/ci-workflow-hygiene.test.ts
 apps/web/src/domains/creator/workspace/clip-convert.test.ts
 apps/web/src/domains/creator/workspace/clip-interchange.test.ts
 apps/web/src/domains/creator/workspace/clip-selection-roundtrip.test.ts
+apps/web/src/domains/creator/workspace/clip-selection.test.ts
 apps/web/src/domains/creator/workspace/clip-sqlite-reader.test.ts
 apps/web/src/domains/creator/workspace/community-marketplace.test.ts
 apps/web/src/domains/creator/workspace/companion-browser-harness-boundary.test.ts
@@ -2041,6 +2044,7 @@ apps/web/src/domains/creator/workspace/draft-collaboration-integration-boundary.
 apps/web/src/domains/creator/workspace/draft-save-center-product-boundary.test.ts
 apps/web/src/domains/creator/workspace/dynamic-dual-tip-webgpu-browser-boundary.test.ts
 apps/web/src/domains/creator/workspace/edit-crop-reachability-boundary.test.ts
+apps/web/src/domains/creator/workspace/element-links.test.ts
 apps/web/src/domains/creator/workspace/element-translate.test.ts
 apps/web/src/domains/creator/workspace/exact-resume-context.test.ts
 apps/web/src/domains/creator/workspace/example-project-content.test.ts

@@ -16,6 +16,13 @@ interface LinkedElement {
   readonly extraTailAnchorIds?: unknown;
 }
 
+/** 선택 밖으로 향하는 실제 연결만 센다. 빈 보조 꼬리 목록은 끊길 연결이 아니다. */
+export function hasExternalStudioElementLink(element: LinkedElement, selected: ReadonlySet<string>): boolean {
+  const external = (target: unknown) => typeof target === "string" && target.length > 0 && !selected.has(target);
+  return LINK_KEYS.some((key) => external(element[key]))
+    || (Array.isArray(element.extraTailAnchorIds) && element.extraTailAnchorIds.some(external));
+}
+
 /**
  * 요소의 연결을 대상의 새 ID로 바꾼다. 새 ID가 없는 요소를 가리키는 연결은 그 요소가 있는 페이지에 놓을 때(`keepsOthers`)만
  * 남기고, 아니면 푼다. 바뀐 연결이 없으면 받은 요소를 그대로 준다.

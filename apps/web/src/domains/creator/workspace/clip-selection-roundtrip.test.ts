@@ -7,12 +7,14 @@ import { studioDrawElementToCrdtStroke } from "../live/studio-crdt-draw-bridge";
 import { studioCrdtStrokeToDrawElement } from "../live/studio-crdt-page-bridge";
 import * as clipRuntime from "./clips";
 import { elBounds } from "./element-geometry";
+import { planStudioClipSelection } from "./clip-selection";
+import { translateStudioElement } from "./element-translate";
 import { openStudioLocalDatabase } from "./local-database";
 import { createStudioSavedClipSqliteRepository } from "./saved-clip-sqlite-repository";
 import { copyStudioSmartShapeSnapshot } from "./smart-shape-copy";
 import { commitStudioSmartShapeEdit, createStudioSmartShapePath, restoreStudioSmartShapeOriginal } from "./smart-shape-edit";
 
-import type { DrawEl } from "../studio-element-model";
+import type { DrawEl, El } from "../studio-element-model";
 import type { StudioLocalDatabase } from "./local-database";
 import type { StudioSavedClipSqliteRepository } from "./saved-clip-sqlite-repository";
 
@@ -51,11 +53,18 @@ function authoredPen(): DrawEl {
   return completed;
 }
 
-function selectionFunctions(selected: DrawEl, repository: StudioSavedClipSqliteRepository, clipId = "saved-clip") {
+function selectionFunctions(
+  selected: DrawEl | null, repository: StudioSavedClipSqliteRepository, clipId = "saved-clip",
+  selection?: { elements: El[]; marqueeIds: string[] },
+) {
   const context = {
-    ...clipRuntime, selected, elements: [selected], elBounds, copyStudioSmartShapeSnapshot,
+    ...clipRuntime, selected, elements: selection?.elements ?? (selected ? [selected] : []), elBounds, planStudioClipSelection, translateStudioElement,
+    groups: [], marqueeIds: selection?.marqueeIds ?? [], isClipLibraryCurrent: () => true, setError: vi.fn(), t: (_key: string, fallback: string) => fallback,
     uid: () => clipId, editorMountedRef: { current: true }, setMenu: vi.fn(),
-    commitSavedClipMutation: async (save: (repository: StudioSavedClipSqliteRepository) => Promise<unknown>) => save(repository),
+    commitSavedClipMutation: async (save: (repository: StudioSavedClipSqliteRepository) => Promise<unknown>) => {
+      await save(repository);
+      return "durable";
+    },
   };
   return new Function(...Object.keys(context), `${executable}; return { saveSelectionAsClip, shiftEl };`)(...Object.values(context)) as {
     saveSelectionAsClip(): Promise<void>;
@@ -64,6 +73,30 @@ function selectionFunctions(selected: DrawEl, repository: StudioSavedClipSqliteR
 }
 
 describe("authored selection to saved clip retains canonical document data", () => {
+  it("대표 요소 없이 선택한 두 그림만 원점 기준으로 저장해 다시 열고, 선택 밖 컷 연결은 원고에만 남긴다", async () => {
+    const database = await openStudioLocalDatabase({ vfs: "memory" });
+    databases.push(database);
+    const open = () => createStudioSavedClipSqliteRepository({ ownerScope: "guest", acquireDatabase: async () => database });
+    const frame: El = { id: "panel", type: "frame", x: 0, y: 0, width: 90, height: 150 };
+    const pen: El = { ...authoredPen(), points: [20, 30, 40, 50, 23, 44], frameClipId: frame.id };
+    const bubble: El = {
+      id: "bubble", type: "bubble", variant: "speech", x: 28, y: 32, width: 42, height: 28,
+      text: "안녕", fill: "#fff", textFill: "#222", rotation: 0, tailAnchorId: pen.id, tailAnchorPoint: { x: 30, y: 55 },
+    };
+    const elements = [frame, pen, bubble];
+    const before = structuredClone(elements);
+    vi.stubGlobal("prompt", () => "말풍선과 그림");
+    await selectionFunctions(null, open(), "together", { elements, marqueeIds: [bubble.id, pen.id] }).saveSelectionAsClip();
+    const saved = await open().list();
+    expect(saved).toHaveLength(1);
+    expect(saved[0]?.els).toMatchObject([
+      { id: pen.id, points: [0, 0, 20, 20, 3, 14] },
+      { id: bubble.id, x: 8, y: 2, tailAnchorId: pen.id, tailAnchorPoint: { x: 10, y: 25 } },
+    ]);
+    expect(saved[0]?.els[0]).not.toHaveProperty("frameClipId");
+    expect(elements).toStrictEqual(before);
+  });
+
   it.each([false, true])("saves a real pen producer through Host and SQLite (Smart Shape=%s)", async (smartShape) => {
     const original = authoredPen();
     // These are real optional own properties from pointer-start, not a synthetic malformed input.
@@ -74,14 +107,14 @@ describe("authored selection to saved clip retains canonical document data", () 
     const before = structuredClone(source);
     const database = await openStudioLocalDatabase({ vfs: "memory" });
     databases.push(database);
-    const repository = createStudioSavedClipSqliteRepository({ acquireDatabase: async () => database });
+    const repository = createStudioSavedClipSqliteRepository({ ownerScope: "guest", acquireDatabase: async () => database });
     await repository.save({ id: "existing", name: "기존 클립", createdAt: 1, els: [{ id: "keep", type: "text", text: "preserve" }] });
     vi.stubGlobal("prompt", () => "교정한 펜");
     const functions = selectionFunctions(source, repository);
 
     await functions.saveSelectionAsClip();
 
-    const reopened = createStudioSavedClipSqliteRepository({ acquireDatabase: async () => database });
+    const reopened = createStudioSavedClipSqliteRepository({ ownerScope: "guest", acquireDatabase: async () => database });
     const clips = await reopened.list();
     expect(clips.map(({ id }) => id)).toEqual(["saved-clip", "existing"]);
     const saved = clips[0]!.els[0] as DrawEl;
@@ -192,7 +225,7 @@ describe("selection projection keeps strict JSON storage", () => {
   it("leaves the existing SQLite library untouched when authored metadata is invalid", async () => {
     const database = await openStudioLocalDatabase({ vfs: "memory" });
     databases.push(database);
-    const repository = createStudioSavedClipSqliteRepository({ acquireDatabase: async () => database });
+    const repository = createStudioSavedClipSqliteRepository({ ownerScope: "guest", acquireDatabase: async () => database });
     const existing = { id: "existing", name: "보존", createdAt: 1, els: [{ id: "keep", type: "text", text: "보존" }] };
     await repository.save(existing);
     const source = Object.assign(authoredPen(), { metadata: { samples: [1, NaN, 3] } });

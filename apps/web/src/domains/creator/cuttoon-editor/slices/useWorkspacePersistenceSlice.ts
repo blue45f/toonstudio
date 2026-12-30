@@ -11,7 +11,7 @@ import type { TemplateSpec } from "../../assets/studio-page-templates";
 import type { StudioPendingStrokeDurabilityReason } from "../../studio-autosave";
 import { recordStudioHotPathRender } from "../../canvas/studio-canvas-shared-runtime";
 import type { StudioCanvasMenuState } from "../../canvas/studio-canvas-menu-state";
-import type { StudioClip } from "../../workspace/clips";
+import { useStudioSavedClipLibrary } from "../useStudioSavedClipLibrary";
 import { type GroupSelectionState, expandSelectionIdsToGroupUnits } from "../../workspace/group-selection";
 import type { StudioGroupUniformResizeBounds } from "../../studio-group-uniform-resize";
 import type { StudioWorkspaceLayoutSource } from "../../studio-menu-session-model";
@@ -201,20 +201,10 @@ export function useWorkspacePersistenceSlice({
     authoredDesktop: viewportPanelMemory.authoredDesktop, authoredDrawingPalettes: viewportPanelMemory.authoredDrawingPalettes,
     quickActionsPreferences, workspaceDeviceKind, persistState: persistStudioWorkspaceStateFromEffect,
   }), [currentWorkspaceOwnerScope, drawingPaletteDragging, viewportPanelMemory.authoredDrawingPalettes, inspectorLayout, viewportPanelMemory.authoredDesktop, leftResize.dragging, pendingExternalWorkspaceSync, quickActionsPreferences, rightResize.dragging, studioAuthUserId, studioDrawingClarityBaseline, workspaceDeviceKind, workspacePersistenceFailure, workspacePersistenceOwnerScope, workspacePersistenceState, workspaceRuntimeRef, studioRootRef]);
-  // 재사용 클립 보관함 — 선택 요소(그룹)를 저장해 다른 컷·회차에서 다시 꺼내 쓴다.
-  const [clips, setClips] = useState<StudioClip[]>([]);
-  const [, setClipStorageState] = useState<
-    "idle" | "loading" | "sqlite" | "memory" | "unavailable"
-  >("idle");
-  const clipsRef = useRef<StudioClip[]>([]);
-  const clipMemoryModeRef = useRef(false);
-  const clipHydrationGenerationRef = useRef(0);
-  const clipMutationGenerationRef = useRef(0);
-  const clipMutationTailRef = useRef<Promise<void>>(Promise.resolve());
-  function replaceSavedClips(next: StudioClip[]): void {
-    clipsRef.current = next;
-    setClips(next);
-  }
+  const { clips, commitSavedClipMutation, isClipLibraryCurrent } = useStudioSavedClipLibrary({
+    ownerId: studioAuthUserId, ownerScope: currentWorkspaceOwnerScope, documentKey: autosaveKey,
+    ready: editorNavigationCrdtSlice.studioAuthReady, open: workspacePanelsSlice.menu === "clip", setError,
+  });
   useEffect(() => {
     if (pageGradeActive) setPageGradePanelOpen(true);
   }, [pageGradeActive, setPageGradePanelOpen]);
@@ -542,8 +532,7 @@ export function useWorkspacePersistenceSlice({
   return {
     canvasInteractionUnitIds, endCanvasNodeInteraction, isCanvasGroupDragActive, workspacePersistenceRef,
     applyStudioWorkspaceLayout, persistStudioWorkspaceState, restoreDrawingWorkbench,
-    undoDrawingWorkbenchRestore, clips, setClipStorageState, clipsRef, clipMemoryModeRef,
-    clipHydrationGenerationRef, clipMutationGenerationRef, clipMutationTailRef, replaceSavedClips,
+    undoDrawingWorkbenchRestore, clips, commitSavedClipMutation, isClipLibraryCurrent,
     setCurrentTemplate, currentTemplate, panelGutter, setPanelGutterState, setPanelGutter, panelSplitRatio,
     setPanelSplitRatio, contextMenu, setContextMenu, setScrollPos, scrollPos, scrollPosRef,
     scrollViewportStore, pendingScrollCommitRef, scrollCommitSettleTimerRef, flushScrollViewportCommitRef,

@@ -15,6 +15,14 @@ import type { StudioLocalDatabase } from "./local-database";
 export const STUDIO_SAVED_CLIP_SQLITE_NAMESPACE = "studio-saved-clips-v12";
 export const STUDIO_SAVED_CLIP_SQLITE_KEY = "library-v1";
 
+/** 소유자가 불명확한 공용 키는 읽거나 덮지 않는다. 원고가 달라도 같은 계정이면 같은 보관함을 쓴다. */
+export function studioSavedClipLibraryKey(ownerScope: string): string {
+  if (ownerScope !== "guest" && !/^owner-[0-9a-f]{16}$/u.test(ownerScope)) {
+    throw new StudioSavedClipSqliteRepositoryError("invalid", "클립 보관함의 계정을 확인하지 못했어요.");
+  }
+  return STUDIO_SAVED_CLIP_SQLITE_KEY + ":" + ownerScope;
+}
+
 export type StudioSavedClipSqliteRepositoryErrorCode = "invalid" | "limit" | "unavailable";
 
 export class StudioSavedClipSqliteRepositoryError extends Error {
@@ -40,6 +48,7 @@ export interface StudioSavedClipSqliteRepository {
 }
 
 export interface StudioSavedClipSqliteRepositoryOptions {
+  readonly ownerScope: string;
   readonly acquireDatabase?: () => Promise<StudioLocalDatabase>;
 }
 
@@ -61,14 +70,15 @@ function repositoryError(error: unknown, operation: string): never {
   );
 }
 
-async function readLibrary(database: StudioLocalDatabase): Promise<StudioClip[]> {
-  const raw = await database.kvGet(STUDIO_SAVED_CLIP_SQLITE_NAMESPACE, STUDIO_SAVED_CLIP_SQLITE_KEY);
+async function readLibrary(database: StudioLocalDatabase, key: string): Promise<StudioClip[]> {
+  const raw = await database.kvGet(STUDIO_SAVED_CLIP_SQLITE_NAMESPACE, key);
   return raw === null ? [] : parseCanonicalStudioSavedClipLibrary(raw);
 }
 
 export function createStudioSavedClipSqliteRepository(
-  options: StudioSavedClipSqliteRepositoryOptions = {},
+  options: StudioSavedClipSqliteRepositoryOptions,
 ): StudioSavedClipSqliteRepository {
+  const key = studioSavedClipLibraryKey(options.ownerScope);
   const acquireDatabase = options.acquireDatabase ?? acquireStudioLocalDatabase;
   const listeners = new Set<() => void>();
   let mutationTail: Promise<void> = Promise.resolve();
@@ -95,10 +105,10 @@ export function createStudioSavedClipSqliteRepository(
     update: (items: readonly StudioClip[]) => StudioClip[],
   ): Promise<StudioClip[]> {
     const database = await open();
-    const next = update(await readLibrary(database));
+    const next = update(await readLibrary(database, key));
     await database.kvSet(
       STUDIO_SAVED_CLIP_SQLITE_NAMESPACE,
-      STUDIO_SAVED_CLIP_SQLITE_KEY,
+      key,
       serializeStudioSavedClipLibrary(next),
     );
     notify();
@@ -116,7 +126,7 @@ export function createStudioSavedClipSqliteRepository(
     async list() {
       await mutationTail;
       try {
-        return await readLibrary(await open());
+        return await readLibrary(await open(), key);
       } catch (error) {
         repositoryError(error, "읽기");
       }
@@ -144,9 +154,12 @@ export function createStudioSavedClipSqliteRepository(
   };
 }
 
-let productRepository: StudioSavedClipSqliteRepository | null = null;
+const repositories = new Map<string, StudioSavedClipSqliteRepository>();
 
-export function getProductStudioSavedClipSqliteRepository(): StudioSavedClipSqliteRepository {
-  productRepository ??= createStudioSavedClipSqliteRepository();
-  return productRepository;
+export function getProductStudioSavedClipSqliteRepository(ownerScope: string): StudioSavedClipSqliteRepository {
+  const previous = repositories.get(ownerScope);
+  if (previous) return previous;
+  const repository = createStudioSavedClipSqliteRepository({ ownerScope });
+  repositories.set(ownerScope, repository);
+  return repository;
 }
