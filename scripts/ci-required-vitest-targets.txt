@@ -269,6 +269,7 @@ apps/web/src/domains/creator/ai/StudioAiToolPopoverBody.agent-handoff.test.tsx
 apps/web/src/domains/creator/ai/StudioAiToolPopoverBody.lora-keyless-routes.test.tsx
 apps/web/src/domains/creator/ai/StudioAiToolPopoverBody.production.test.ts
 apps/web/src/domains/creator/ai/StudioComicCoverActions.test.tsx
+apps/web/src/domains/creator/ai/StudioComicDraftWorkbench.test.tsx
 apps/web/src/domains/creator/ai/StudioModelOrientationPreview.test.tsx
 apps/web/src/domains/creator/ai/__tests__/StudioStoryWorkspace.conversation.test.tsx
 apps/web/src/domains/creator/ai/__tests__/StudioStoryWorkspace.cover.test.tsx
@@ -805,6 +806,7 @@ apps/web/src/domains/creator/bg3d/studio-vending-display.test.ts
 apps/web/src/domains/creator/bg3d/useStageSelectionPreview.test.tsx
 apps/web/src/domains/creator/bg3d/useStudioBg3dAssetRights.test.tsx
 apps/web/src/domains/creator/bg3d/useStudioBg3dCanonicalDocumentState.test.tsx
+apps/web/src/domains/creator/bg3d/useStudioBg3dCatalogModelSeed.test.tsx
 apps/web/src/domains/creator/bg3d/useStudioBg3dDollyZoom.test.tsx
 apps/web/src/domains/creator/bg3d/useStudioBg3dGlbTexturePaintHost.test.tsx
 apps/web/src/domains/creator/bg3d/useStudioBg3dLinkedVrmSurfacePaint.test.ts
@@ -1433,6 +1435,7 @@ apps/web/src/domains/creator/lettering/StudioDialogueBatchPanel.test.tsx
 apps/web/src/domains/creator/lettering/StudioDialogueImportReview.test.tsx
 apps/web/src/domains/creator/lettering/StudioDialogueRegisterSection.test.tsx
 apps/web/src/domains/creator/lettering/StudioDictationMicButton.test.tsx
+apps/web/src/domains/creator/lettering/StudioEpisodeLocalizationBatchSection.test.tsx
 apps/web/src/domains/creator/lettering/StudioParametricEmotionBubblePanel.test.tsx
 apps/web/src/domains/creator/lettering/StudioSfxPicker.test.tsx
 apps/web/src/domains/creator/lettering/StudioStoryEditorSurface.test.tsx
@@ -1991,6 +1994,7 @@ apps/web/src/domains/creator/studio-shell/usePersonalCloudConnections.test.tsx
 apps/web/src/domains/creator/studio-shell/useStudioModalSheet.details.test.ts
 apps/web/src/domains/creator/studio-shell/useStudioProjectLibrary.test.tsx
 apps/web/src/domains/creator/studio-workspaces.test.ts
+apps/web/src/domains/creator/studio/components/runtime/studio-companion-reference-source-runtime.test.ts
 apps/web/src/domains/creator/support-chat-ai/__tests__/support-chat-ai.test.tsx
 apps/web/src/domains/creator/team-collab/studio-role-pipeline-mutation.test.ts
 apps/web/src/domains/creator/team-collab/studio-scoped-asset-context.test.ts

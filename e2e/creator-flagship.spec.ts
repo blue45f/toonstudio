@@ -264,10 +264,19 @@ test("task-first search opens the global command palette without losing the quer
   // 비로그인 /home에는 머리 검색이 없다. 공개 머리의 검색 단추로 연다.
   await page.goto("/about/studio");
   await page.locator("header").getByRole("button", { name: /^검색 ⌘K/u }).click();
-  const search = page.getByPlaceholder(/작품, 작가, 도구 검색/u);
+  const palette = page.getByRole("dialog", { name: /^(통합 검색|Search)$/u });
+  await expect(palette).toBeVisible();
+  const search = palette.getByRole("combobox");
   await expect(search).toBeVisible();
-  await search.fill("비 오는 교실 배경");
-  await expect(search).toHaveValue("비 오는 교실 배경");
+  await expect(search).toBeFocused();
+  const query = "비 오는 교실 배경";
+  await search.fill(query);
+  await expect(search).toHaveValue(query);
+  const titles = palette.getByRole("tab", { name: /^(작품|Titles)(?:\s*@)?$/u });
+  await titles.click();
+  await expect(titles).toHaveAttribute("aria-selected", "true");
+  await expect(search).toHaveValue(query);
+  await expect(search).toBeFocused();
 });
 
 test("the front door exposes planning, 2D, 3D, assets, collaboration and publishing", async ({ page }) => {

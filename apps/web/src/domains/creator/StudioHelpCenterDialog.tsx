@@ -30,6 +30,7 @@ import { getStudioGpuFabricCapabilities } from "./render/studio-gpu-fabric";
 import { scanStudioRecoveryStorage, studioRecoveryActions } from "./storage/recovery-guide";
 import { reclaimStudioStorage } from "./storage/storage-recovery-runtime";
 import { frozenStatus3Text } from "./studio-authoring-tools-status-i18n";
+import { probeStudioCapabilitySnapshot, studioCapabilityProbeInputFromGlobals } from "./studio-capability-probe";
 import { classifyStudioCapabilityTier } from "./studio-capability-tier";
 import { buildStudioToolHelp } from "./studio-current-tool-help";
 import { STUDIO_HELP_CENTER_SECTIONS } from "./studio-help-center-channel";
@@ -89,8 +90,6 @@ function useStudioDiagnostics(active: boolean) {
     let cancelled = false;
     setState((current) => ({ ...current, running: true }));
     const collect = async () => {
-      const { probeStudioCapabilitySnapshot, studioCapabilityProbeInputFromGlobals } =
-        await import("./studio-capability-probe");
       const [snapshot, sqlite, storage] = await Promise.all([
         probeStudioCapabilitySnapshot(studioCapabilityProbeInputFromGlobals()).catch(
           () => null,

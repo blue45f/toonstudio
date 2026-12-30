@@ -2,7 +2,7 @@
  * Demand-owned source runtime for the detached Studio reference companion.
  *
  * The primary editor dynamically imports this module only after a companion asks for reference
- * pixels. This module then dynamically imports the local asset/board decoders, resolves content by
+ * pixels. This module then dynamically imports the local asset and raster decoders, resolves content by
  * canonical SHA-256 before considering the device-local asset id hint, and owns every resulting
  * canvas and RGBA buffer until demand ends. Nothing in this file serializes an asset id, data URL,
  * editable reference record, or source pixel buffer to the companion window.
@@ -14,10 +14,11 @@ import type {
   StudioCompanionReferencePreviewItem,
   StudioCompanionReferencePreviewSource,
 } from "@/domains/creator/workspace/companion-reference-preview";
-import type {
-  StudioReferenceBoardDocument,
-  StudioReferenceBoardItem,
-  StudioReferenceBoardSha256,
+import {
+  parseStudioReferenceBoardDocument,
+  type StudioReferenceBoardDocument,
+  type StudioReferenceBoardItem,
+  type StudioReferenceBoardSha256,
 } from "@/domains/creator/studio-reference-board";
 import type { StudioReferenceImageRaster } from "@/domains/creator/workspace/reference-color-sampler";
 
@@ -449,9 +450,8 @@ function materializeStudioCompanionReferenceRaster(
 }
 
 async function loadDefaultDependencies(): Promise<StudioCompanionReferenceSourceDependencies> {
-  const [assetLibrary, referenceBoard, colorSampler, rasterWorker] = await Promise.all([
+  const [assetLibrary, colorSampler, rasterWorker] = await Promise.all([
     import("@/domains/creator/assets/asset-library"),
-    import("@/domains/creator/studio-reference-board"),
     import("@/domains/creator/workspace/reference-color-sampler"),
     import("./studio-companion-reference-raster-worker-client"),
   ]);
@@ -469,7 +469,7 @@ async function loadDefaultDependencies(): Promise<StudioCompanionReferenceSource
     },
   });
   return {
-    parseDocument: referenceBoard.parseStudioReferenceBoardDocument,
+    parseDocument: parseStudioReferenceBoardDocument,
     findAssetCandidates: (descriptors, signal) => (
       assetLibrary.findStudioAssetCandidatesByContentIdentities(
         descriptors.map((descriptor) => ({
