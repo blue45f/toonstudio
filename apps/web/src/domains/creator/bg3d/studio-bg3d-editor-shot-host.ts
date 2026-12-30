@@ -6,6 +6,10 @@ import { constrainStudioBg3dPerspectiveCameraForEdit } from "../contracts/studio
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
 import { appendStageDialogueSequence, type StageDialogueSequence } from "./studio-stage-dialogue-sequence";
+import { applyStageShotActing } from "../contracts/studio-stage-shot-acting";
+import { readCurrentStageActing, stageActingKeys } from "./studio-stage-framing-acting";
+import { projectStageShotActors } from "./studio-bg3d-shot-runtime";
+import { isStudioBg3dSceneEditReady } from "./studio-bg3d-scene-edit-readiness";
 import { createStageFramingExport, framingExportIssue } from "./studio-stage-framing-export";
 import { readStageAutomaticAspect } from "./studio-stage-framing-viewport";
 import { createStageShotFileExport, stageShotCastReady } from "./studio-stage-shot-file";
@@ -248,10 +252,18 @@ export function attachStudioBg3dEditorShotHost(h: StudioBg3dEditorHostBag) {
       setError("조명 설정과 함께 카메라나 객체가 바뀌어 현재 편집 상태를 보존할 수 없어요.");
       return false;
     }
+    const acting = !options.preserveEditingState
+      && appliedDocument.shots?.find(shot => shot.id === appliedDocument.activeShotId)?.acting;
+    if (acting && (!canEditActing() || !readCurrentStageActing(h, beforeDocument, stageActingKeys(acting))
+      || applyStageShotActing(appliedDocument, acting) !== appliedDocument)) {
+      setError("저장한 두 배역의 원본과 표시·잠금 상태를 확인해 주세요. 현재 장면을 유지했어요.");
+      return false;
+    }
     const projected = projectStudioBg3dShotVisibilityToRuntime(
       primitives,
       customModels,
       appliedDocument,
+      !options.preserveEditingState,
     );
     if (!projected) {
       setError("컷의 오브젝트 표시 상태를 현재 장면에 안전하게 적용하지 못했어요.");
@@ -300,23 +312,42 @@ export function attachStudioBg3dEditorShotHost(h: StudioBg3dEditorHostBag) {
         : { ...shot, output: { ...shot.output, exportAspectRatio: ratio } }),
     });
   }
-  function captureCurrentShot(scope: "scene" | "camera") {
-    if (cameraLensInteractionLocked() || h.immersiveSceneActive) return;
+  function canEditActing() {
+    const live = physicsRuntimeSourceRef.current;
+    return isStudioBg3dSceneEditReady(h) && !h.frozenCut && !h.immersiveSceneActive && !h.immersiveTransitionActive
+      && !cameraLensInteractionLocked() && !cameraLensGestureBeforeViewRef.current && !h.physicsInteractionLocked
+      && !h.isTransforming && !h.placementActive && (h.placementSessionRef?.current ?? h.placementSession)?.phase !== "preview"
+      && !h.actorDetailPreview
+      && !h.isUploadingModel && !h.applyingTemplateId && !h.deletingModelId && h.stageCharacterGesture?.current !== live
+      && !h.objectClipboard?.busy && !h.objectClipboard?.preview
+      && live.revision === h.canonicalRevision && live.customModels === customModels && live.document === sceneBaseDocument;
+  }
+  function captureCurrentShot(scope: "scene" | "camera", keys?: readonly [string, string]) {
+    if (cameraLensInteractionLocked() || h.immersiveSceneActive || (keys && !canEditActing())) return false;
     const currentDocument = readCurrentCanonicalSceneForShot();
-    if (!currentDocument) return;
+    if (!currentDocument) return false;
+    const acting = keys && readCurrentStageActing(h, currentDocument, keys);
+    if (keys && !acting) return false;
     const shotCount = currentDocument.shots?.length ?? 0;
     if (shotCount >= STUDIO_BG3D_SCENE_DOCUMENT_MAX_SHOTS) {
       setError(`컷은 장면당 최대 ${STUDIO_BG3D_SCENE_DOCUMENT_MAX_SHOTS}개까지 저장할 수 있어요.`);
-      return;
+      return false;
     }
     const name = scope === "camera" ? `구도 ${shotCount + 1}` : shotNameDraft.trim() || `컷 ${shotCount + 1}`;
-    const captured = withDestinationRatio(currentDocument, captureStudioBg3dShot(currentDocument, {
+    let captured = withDestinationRatio(currentDocument, captureStudioBg3dShot(currentDocument, {
       id: createStudioBg3dShotId(currentDocument.shots),
       name,
     }, scope));
+    if (captured && acting) {
+      const id = captured.activeShotId;
+      captured = canonicalSceneDocument({
+        ...captured, shots: captured.shots?.map(shot => shot.id === id ? { ...shot, acting } : shot),
+      });
+      if (!captured?.shots?.find(shot => shot.id === id)?.acting || !canEditActing()) return false;
+    }
     if (!captured) {
       setError("컷 이름 또는 장면 데이터가 저장 한도를 벗어나 현재 구도를 기록하지 못했어요.");
-      return;
+      return false;
     }
     commitImmediateHistoryTransition(
       primitives,
@@ -333,9 +364,11 @@ export function attachStudioBg3dEditorShotHost(h: StudioBg3dEditorHostBag) {
     if (scope === "scene") setShotNameDraft("");
     setViewportHinted(true);
     setError(null);
+    return true;
   }
   h.captureCurrentShot = () => captureCurrentShot("scene");
   h.captureCurrentFraming = () => captureCurrentShot("camera");
+  h.saveActingFraming = keys => captureCurrentShot("camera", keys);
   h.saveDialogueSequence = (sequence: StageDialogueSequence) => {
     if (cameraLensInteractionLocked() || h.immersiveSceneActive || h.placementActive
       || h.placementSession?.phase === "preview" || cameraLensGestureBeforeViewRef.current) return false;
@@ -363,6 +396,34 @@ export function attachStudioBg3dEditorShotHost(h: StudioBg3dEditorHostBag) {
     commitAppliedShot(currentDocument, applied);
   }
   h.applySavedShot = applySavedShot;
+  h.recallActingFraming = shotId => {
+    if (!canEditActing()) return false;
+    const before = readCurrentCanonicalSceneForShot();
+    const shot = before?.shots?.find(item => item.id === shotId);
+    if (!before || !shot?.acting || !shot.camera || !readCurrentStageActing(h, before, stageActingKeys(shot.acting))) return false;
+    const scene = applyStageShotActing(before, shot.acting);
+    const ratio = shot.output?.exportAspectRatio;
+    const output = studioBg3dFramingOutput(before.output, ratio);
+    if (!scene || !output) return false;
+    const copy = h.cutCopy;
+    const after = canonicalSceneDocument({
+      ...scene, output: copy ? before.output : output,
+      camera: constrainStudioBg3dPerspectiveCameraForEdit({ ...before.camera, ...shot.camera }),
+    });
+    const models = after && projectStageShotActors(customModels, after, shot.acting);
+    if (!after || !models || !canEditActing()) return false;
+    // 두 사람과 카메라를 한 번에 되돌린다. 선택·조명·현재 편집 컷은 구도만 여는 동작과 같다.
+    if (scene !== before || after.output.exportAspectRatio !== before.output.exportAspectRatio
+      || JSON.stringify(before.camera) !== JSON.stringify(after.camera)) {
+      commitImmediateHistoryTransition(primitives, models, after,
+        createStudioBg3dHistorySnapshot({ primitives, customModels, document: before }), { preserveBeforeCamera: true });
+      h.replaceCanonicalDocumentState({ customModels: models, document: after });
+    }
+    applyOrDeferStudioBg3dHistoryCamera(viewportApiRef.current, pendingInitialCameraRef, after.camera);
+    if (copy && ratio !== undefined && copy.previewAspectRatio !== ratio) h.setCutCopy({ ...copy, previewAspectRatio: ratio });
+    setError(null);
+    return true;
+  };
   function duplicateActiveShot() {
     const currentDocument = readCurrentCanonicalSceneForShot();
     if (!currentDocument) return;

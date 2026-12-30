@@ -44,7 +44,8 @@ function previewAspect(shot: StudioBg3dShot, pageAspect?: number | null) {
 
 // 연기와 조명을 편집하는 동안은 원래 사진을 유지한다. 대화 상대·카메라·비율을 바꾸면 다시 찍는다.
 export function stageFramingPreviewKey(shot: StudioBg3dShot, pageAspect?: number | null) {
-  return JSON.stringify([shot.id, shot.camera, previewAspect(shot, pageAspect), shot.dialogue?.actorKeys]);
+  return JSON.stringify([shot.id, shot.camera, previewAspect(shot, pageAspect), shot.dialogue?.actorKeys,
+    ...(shot.acting ? [shot.acting] : [])]);
 }
 
 function supportsFrameCopy(backend: string) {

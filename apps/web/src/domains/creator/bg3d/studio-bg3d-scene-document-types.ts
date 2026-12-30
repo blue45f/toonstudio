@@ -727,6 +727,8 @@ export interface StudioBg3dShotNodeVisibilityOverride {
 export interface StudioBg3dShot {
   readonly id: string;
   readonly name: string;
+  /** 배역을 교체해도 이전 사람의 표정과 시선은 새 인물에게 넘기지 않는다. */
+  readonly acting?: import("../contracts/studio-stage-shot-acting").StageShotActing;
   /** 구도를 다시 맞출 때 두 사람과 화자를 구별한다. 모델이나 자세는 복제하지 않는다. */
   readonly dialogue?: {
     readonly actorKeys: readonly [string, string];

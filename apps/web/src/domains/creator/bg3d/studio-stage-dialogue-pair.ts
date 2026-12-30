@@ -1,5 +1,6 @@
 import type { StudioShared3dCharacterRuntimeStatus, StudioShared3dCharacterSource } from "../workspace/shared-3d-scene-bridge";
 import { createStageModelResolver } from "./studio-stage-model-identity";
+import { isStageShotSource, matchesStageShotPerformance } from "../contracts/studio-stage-shot-acting";
 import type { StudioBg3dPoseLayer, StudioBg3dShot } from "./studio-bg3d-scene-document";
 import type { StudioBg3dHandGrip } from "./studio-bg3d-scene-document-types";
 
@@ -22,13 +23,14 @@ export interface StudioStageModel {
   readonly rotation?: Vec3;
   readonly scale?: Vec3;
   readonly pose?: StudioBg3dPoseLayer;
+  readonly morph?: import("./studio-bg3d-scene-document").StudioBg3dMorphLayer;
 }
 
 export interface StageDialogueHost {
   readonly effectivelyVisibleLayerIds?: ReadonlySet<string>;
   readonly customModels?: readonly StudioStageModel[];
   readonly genericModelClassifications?: ReadonlyMap<string, string>;
-  readonly attachmentByStorageModelIdRef?: { readonly current: ReadonlyMap<string, { readonly hash: string; readonly byteSize?: number }> };
+  readonly attachmentByStorageModelIdRef?: { readonly current: ReadonlyMap<string, { readonly id?: string; readonly hash: string; readonly byteSize?: number }> };
   readonly modelLibrary?: readonly {
     readonly id: string;
     readonly name?: string;
@@ -166,14 +168,31 @@ export function resolveStageCast(h: StageDialogueHost, selection?: StageDialogue
   return resolveStageCameraSubjects(h, undefined, selection, models);
 }
 
+/** 두 사람의 연기는 원고에 직접 배치하고 원본을 확인한 웹툰 배역에만 기록한다. */
+export function canRememberStageActor(h: StageDialogueHost, actor?: StageDialogueActor) {
+  const model = actor?.model;
+  if (!actor || !model?.modelId || actor.status !== "ready" || actor.locked || actor.layerHidden || actor.previewOnly
+    || model.parentId || model.linkedSourceId) return false;
+  const file = h.attachmentByStorageModelIdRef?.current.get(model.modelId);
+  return file?.hash === actor.contentHash && isStageShotSource(file);
+}
+
 /** 같은 목록의 대화 컷을 검사할 때만 배역을 한 번 읽는다. 촬영할 때는 최신 레이어 상태로 다시 검사한다. */
-export function createFramingCastCheck(h: StageDialogueHost) {
-  let ready: Set<string> | undefined;
-  return ({ dialogue }: StudioBg3dShot) => {
-    if (!dialogue) return true;
-    ready ??= new Set(resolveStageCast(h).actors
+export function createFramingCastCheck(h: StageDialogueHost, cameraOnly = false) {
+  let ready: Map<string, StageDialogueActor> | undefined;
+  return ({ dialogue, acting }: StudioBg3dShot) => {
+    if (!dialogue && !acting) return true;
+    ready ??= new Map(resolveStageCast(h).actors
       .filter(actor => actor.status === "ready" && !actor.previewOnly && !actor.layerHidden)
-      .map(actor => actor.key));
+      .map(actor => [actor.key, actor] as const));
+    if (acting && !acting.every(saved => {
+      const actor = ready?.get(stageModelContentKey(saved.nodeId, saved.hash));
+      const model = actor?.model;
+      return model?.modelId && canRememberStageActor(h, actor)
+        && h.attachmentByStorageModelIdRef?.current.get(model.modelId)?.id === saved.attachmentId
+        && (!cameraOnly || matchesStageShotPerformance(model, saved));
+    })) return false;
+    if (!dialogue) return true;
     const [first, second] = dialogue.actorKeys;
     return first !== second && ready.has(first) && ready.has(second);
   };

@@ -37,6 +37,10 @@ function blockedReason(h: StageFramingExportHost, ids: readonly string[], bt: Tr
     return bt("원고 인물 연결을 확인해 주세요.", "Check the linked characters on the page.");
   }
   const canPhotograph = createFramingCastCheck(h);
+  if (h.savedShots?.some(shot => shot.acting && ids.includes(shot.id) && !canPhotograph(shot))) {
+    return bt("표정과 시선을 저장한 두 배역의 원본과 표시·잠금 상태를 확인하거나 해당 구도의 표시를 해제하세요.",
+      "Check the two original characters, visibility and locks, or unmark the framing with saved expressions and gaze.");
+  }
   if (h.savedShots?.some(shot => ids.includes(shot.id) && !canPhotograph(shot))) {
     return bt("대화 컷의 두 인물이 모두 보이도록 연결과 레이어를 확인하거나 해당 컷의 표시를 해제해 주세요.",
       "Check the links and layers so both characters are visible, or unmark the dialogue shots.");

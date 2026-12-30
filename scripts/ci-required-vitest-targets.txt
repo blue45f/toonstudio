@@ -418,6 +418,7 @@ apps/web/src/domains/creator/bg3d/StudioMarketplaceModelImport.test.tsx
 apps/web/src/domains/creator/bg3d/StudioMarketplaceModelImportMount.failure.test.tsx
 apps/web/src/domains/creator/bg3d/StudioMarketplaceModelImportMount.test.tsx
 apps/web/src/domains/creator/bg3d/StudioMultiObjectPanel.test.tsx
+apps/web/src/domains/creator/bg3d/StudioStageActingFraming.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageActorDetailView.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageAssistantLibrary.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageAssistantPanel.test.tsx
@@ -433,6 +434,7 @@ apps/web/src/domains/creator/bg3d/StudioStagePrivateAssets.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStagePropTemplates.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageRoomDisclosure.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageRoomLayout.test.tsx
+apps/web/src/domains/creator/bg3d/StudioStageSavedFraming.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageSeatTools.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageShotFile.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageShotIntents.test.tsx
@@ -454,6 +456,7 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-a11y-boundary.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-actor-detail.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-alpha-geometry.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-alpha-shadows.test.ts
+apps/web/src/domains/creator/bg3d/studio-bg3d-applied-shot-editing-state.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-asset-library-boundary.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-asset-placement-copy.guard.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-asset-placement-recipes.test.ts
@@ -632,6 +635,7 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-shot-framing-plan.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-shot-integration-boundary.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-shot-output-aspect-ratio.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-shot-psd.test.ts
+apps/web/src/domains/creator/bg3d/studio-bg3d-shot-runtime.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-shot-thumbnail-cache.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-shot-thumbnail-capture.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-shot-thumbnail-viewport-owner.test.tsx
@@ -701,6 +705,7 @@ apps/web/src/domains/creator/bg3d/studio-stage-dialogue-pair.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-display-surfaces.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-face-offsets.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-floor-prop-clearance.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-framing-acting.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-grip-occupancy.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-grip-rig.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-grip-scale.test.ts
@@ -757,6 +762,7 @@ apps/web/src/domains/creator/bg3d/useStudioBg3dPrimitivePaintHost.test.tsx
 apps/web/src/domains/creator/bg3d/useStudioBg3dSectionAuthoring.test.tsx
 apps/web/src/domains/creator/bg3d/useStudioBg3dShotThumbnails.test.tsx
 apps/web/src/domains/creator/bg3d/useStudioStageFraming.test.ts
+apps/web/src/domains/creator/bg3d/useStudioStageFramingPreviews.test.tsx
 apps/web/src/domains/creator/branching-cuttoon/BranchingCuttoonLabPage.test.tsx
 apps/web/src/domains/creator/branching-cuttoon/BranchingCuttoonPlayer.test.tsx
 apps/web/src/domains/creator/branching-cuttoon/BranchingTransferPanel.test.tsx

@@ -8,6 +8,9 @@
 import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import type { BgPrimitive } from "../studio-background-3d-primitives";
 import type { StudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
+import { applyStageShotActing, type StageShotActing } from "../contracts/studio-stage-shot-acting";
+import { STAGE_FACE_BROW_KEYS } from "./studio-stage-face-binding";
+import { stageFaceMeasurements } from "./studio-stage-face-measurements";
 
 export interface StudioBg3dShotRuntimeProjection {
   readonly primitives: BgPrimitive[];
@@ -41,6 +44,7 @@ export function projectStudioBg3dShotVisibilityToRuntime(
   primitives: readonly BgPrimitive[],
   customModels: readonly BgCustomModelInstance[],
   document: StudioBg3dSceneDocument,
+  applyActing = true,
 ): StudioBg3dShotRuntimeProjection | null {
   if (document.nodes.length !== primitives.length + customModels.length) return null;
 
@@ -55,8 +59,11 @@ export function projectStudioBg3dShotVisibilityToRuntime(
     nodeById.delete(primitive.id);
   }
 
+  const acting = applyActing && document.shots?.find(shot => shot.id === document.activeShotId)?.acting;
+  const models = acting ? projectStageShotActors(customModels, document, acting) : customModels;
+  if (!models) return null;
   const nextCustomModels: BgCustomModelInstance[] = [];
-  for (const model of customModels) {
+  for (const model of models) {
     const node = nodeById.get(model.id);
     if (!node || node.kind !== "model") return null;
     nextCustomModels.push({
@@ -72,4 +79,22 @@ export function projectStudioBg3dShotVisibilityToRuntime(
   return nodeById.size === 0
     ? { primitives: nextPrimitives, customModels: nextCustomModels }
     : null;
+}
+
+/** 촬영과 편집 모두 검증이 끝난 같은 장면에서 두 배역만 읽는다. 한쪽이라도 빠지면 둘 다 변경하지 않는다. */
+export function projectStageShotActors(
+  models: readonly BgCustomModelInstance[], scene: StudioBg3dSceneDocument, acting: StageShotActing,
+) {
+  if (applyStageShotActing(scene, acting) !== scene) return null;
+  const result = [...models];
+  for (const actor of acting) {
+    const face = stageFaceMeasurements(actor.hash);
+    if (!face || !face.hasBrows && actor.face?.targets.some(target => STAGE_FACE_BROW_KEYS.has(target.targetKey))) return null;
+    const index = models.findIndex(model => model.id === actor.nodeId);
+    const model = models[index], node = scene.nodes.find(item => item.id === actor.nodeId);
+    if (!model || node?.kind !== "model" || model.visible === false || model.locked || model.linkedSourceId
+      || model.parentId || model.handGrip || model.animation || model.billboard) return null;
+    result[index] = { ...model, pose: node.pose, morph: node.morph };
+  }
+  return result;
 }
