@@ -1,6 +1,8 @@
+import { Pin } from "lucide-react";
 import { useEffect, useState, type FocusEvent, type KeyboardEvent, type MouseEvent } from "react";
 
 import { adjustStudioBrushSize } from "./brush/studio-draw-ux";
+import { canPinBrushSize } from "./brush/studio-pinned-brush-sizes";
 import { useActiveEmptyCutGuide } from "./canvas/studio-empty-cut-guide-state";
 import { StudioLiveGhostPreviewOverlay } from "./canvas/StudioLiveGhostPreviewOverlay";
 import { triggerTactileTick } from "./studio-shell/studio-tactile-feedback";
@@ -8,7 +10,7 @@ import { triggerTactileTick } from "./studio-shell/studio-tactile-feedback";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
-/** CSP식 크기 프리셋 후보 — 렌더 시 STUDIO_BRUSH_SIZE_RANGE로 클램프한 뒤 중복은 하나로 합친다. */
+/** 허용 범위에 맞춘 뒤 중복된 크기는 하나로 합친다. */
 const STUDIO_BRUSH_SIZE_PRESETS = [1, 2, 3, 5, 8, 10, 15, 20, 30, 50, 80, 100] as const;
 
 /** 그리드에 노출하는 "최근 크기" 최대 개수. */
@@ -40,19 +42,20 @@ function captureRect(element: HTMLElement): PreviewTarget["rect"] {
 }
 
 /**
- * CSP식 클릭 크기 프리셋 그리드 — 크기 슬라이더 옆의 보조 진입점.
- * 순수 표현 컴포넌트: 값 소유는 부모(strokeWidth)에 있고, 커밋은 onCommit 한 곳으로만
- * 나간다. 범위 밖 프리셋(예: max 80에서 100)은 클램프 후 중복 제거되어 버튼이 겹치지 않는다.
+ * 고정한 굵기를 앞에 놓되 첫 줄의 네 칸과 기존 적용 경로를 유지한다.
+ * 밀려난 기본 굵기와 앞줄에 들어가지 못한 고정값은 더 보기에서 고를 수 있다.
  */
 export function StudioBrushSizePresetGrid({
   activeSize,
   recentSizes,
+  pinnedSizes = [],
   onCommit,
   color,
   opacity,
 }: {
   activeSize: number;
   recentSizes: readonly number[];
+  pinnedSizes?: readonly number[];
   onCommit: (size: number) => void;
   color?: string;
   opacity?: number;
@@ -88,12 +91,13 @@ export function StudioBrushSizePresetGrid({
   const presetSizes = [
     ...new Set(STUDIO_BRUSH_SIZE_PRESETS.map((size) => adjustStudioBrushSize(size, 0))),
   ];
-  const primarySizes = [...new Set(PRIMARY_BRUSH_SIZES.map((size) => adjustStudioBrushSize(size, 0)))];
-  const extraSizes = presetSizes.filter((size) => !primarySizes.includes(size));
+  const pinned = new Set(pinnedSizes.filter(canPinBrushSize));
+  const primarySizes = [...new Set([...pinned, ...PRIMARY_BRUSH_SIZES])].slice(0, PRIMARY_BRUSH_SIZES.length);
+  const extraSizes = [...new Set([...pinned, ...presetSizes])].filter((size) => !primarySizes.includes(size));
   const recentOnly = [
     ...new Set(recentSizes.map((size) => adjustStudioBrushSize(size, 0))),
   ]
-    .filter((size) => !presetSizes.includes(size))
+    .filter((size) => !pinned.has(size) && !presetSizes.includes(size))
     .slice(0, STUDIO_BRUSH_SIZE_RECENT_LIMIT);
   const sizeButtonClass = (active: boolean) =>
     cn(
@@ -102,23 +106,36 @@ export function StudioBrushSizePresetGrid({
         ? "border-accent/60 bg-accent-soft/50 font-semibold text-accent"
         : "border-line bg-card text-fg-2 hover:bg-raised"
     );
-  const sizeButton = (size: number, recent = false) => (
-    <button key={size} type="button" aria-pressed={activeSize === size}
-      aria-label={recent ? bt(`최근 브러시 크기 ${size}px`, `Recent brush size ${size}px`) : bt(`브러시 크기 ${size}px`, `Brush size ${size}px`)}
-      title={`${size}px`} onClick={() => { triggerTactileTick(); onCommit(size); }}
-      onMouseEnter={(event) => handleMouseEnter(size, event)}
-      onMouseLeave={clearPreview}
-      onFocus={(event) => showPreview(size, event.currentTarget)}
-      onBlur={handleBlur}
-      onKeyDown={handleKeyDown}
-      className={sizeButtonClass(activeSize === size)}>
-      {/* 굵기의 차이를 보여 주는 기호이며 실제 브러시 획 견본을 대신하지 않는다. */}
-      <span className="grid size-6 shrink-0 place-items-center" aria-hidden="true">
-        <span className="block rounded-full bg-current" style={{ width: Math.min(22, Math.max(2, Math.sqrt(size) * 2)), height: Math.min(22, Math.max(2, Math.sqrt(size) * 2)) }} />
-      </span>
-      <span className="tabular-nums">{size}</span>
-    </button>
-  );
+  const sizeButton = (size: number, recent = false) => {
+    const isPinned = pinned.has(size);
+    const label = isPinned
+      ? bt(`고정한 브러시 크기 ${size}px`, `Pinned brush size ${size}px`)
+      : recent
+        ? bt(`최근 브러시 크기 ${size}px`, `Recent brush size ${size}px`)
+        : bt(`브러시 크기 ${size}px`, `Brush size ${size}px`);
+    return (
+      <button key={size} type="button" aria-pressed={activeSize === size}
+        aria-label={label} title={label}
+        onClick={(event) => {
+          if (event.currentTarget.matches(":disabled")) return;
+          triggerTactileTick();
+          onCommit(size);
+        }}
+        onMouseEnter={(event) => handleMouseEnter(size, event)}
+        onMouseLeave={clearPreview}
+        onFocus={(event) => showPreview(size, event.currentTarget)}
+        onBlur={handleBlur}
+        onKeyDown={handleKeyDown}
+        className={cn("relative", sizeButtonClass(activeSize === size))}>
+        {isPinned && <Pin size={11} aria-hidden="true" className="absolute end-0.5 top-0.5 fill-warn text-fg" />}
+        {/* 굵기의 차이를 보여 주는 기호이며 실제 브러시 획 견본을 대신하지 않는다. */}
+        <span className="grid size-6 shrink-0 place-items-center" aria-hidden="true">
+          <span className="block rounded-full bg-current" style={{ width: Math.min(22, Math.max(2, Math.sqrt(size) * 2)), height: Math.min(22, Math.max(2, Math.sqrt(size) * 2)) }} />
+        </span>
+        <span className="tabular-nums">{size}</span>
+      </button>
+    );
+  };
   return (
     <div className="space-y-1.5 [word-break:keep-all]" role="group" aria-label={bt("브러시 크기 프리셋", "Brush size presets")}>
       <div className="grid grid-cols-4 gap-1.5" data-studio-brush-primary-sizes="true">

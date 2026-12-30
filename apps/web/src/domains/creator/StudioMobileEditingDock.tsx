@@ -992,6 +992,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                 프리셋·선 보정보다 먼저 와야 compact 스냅에서도 스크롤 없이 손이 닿는다. */}
             {/* 지금 획 + 굵기 + 투명도 — 큰 터치 슬라이더 */}
             <StudioMobileBrushTuning
+              active={drawSettingsVisible}
               drawMode={drawMode} color={color} strokeWidth={strokeWidth} brushOpacity={brushOpacity} viewScale={viewScale}
               opacityAvailable={drawMode !== "eraser" || eraserPresetActive}
               onStrokeWidth={setStrokeWidth} onOpacity={setBrushOpacity}
