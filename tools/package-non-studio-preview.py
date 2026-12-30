@@ -32,7 +32,8 @@ STUDIO_EDITOR_ONLY_CHUNK = re.compile(
 )
 
 # 기본 QA에는 없는 고급 PPT 선택 탭과 원고 편집기 진단 팩은 같은 빌드의
-# 별도 사본으로 제공한다. 3D 에셋 가공 Worker와 전용 자식 청크도 함께 옮긴다.
+# 별도 사본으로 제공한다. 3D 에셋 가공 Worker·전용 자식 청크와
+# 스튜디오 전용 대용량 지연 청크(VRM 포저 컨트롤러·캐릭터 스컬프트·스토리 워크벤치·가상 공간)도 함께 옮긴다.
 # 두 사본을 같은 디렉터리에 풀면 해당 파일도 복원된다.
 SUPPLEMENTAL_STUDIO_PACK = re.compile(
     r"^(?:studio-(?:supergap|capability)-(?:brush-surface|scene-rig|lettering-pacing|"
@@ -41,7 +42,9 @@ SUPPLEMENTAL_STUDIO_PACK = re.compile(
     r"three-d-character-panels-pack|creator-hardware-lab-panels-pack|"
     r"brush-wasm-frontier-panels-pack|open-ecosystem-panels-pack|"
     r"specialist\.worker|specialist-(?:textures|ik|csg|navigation|assets|geometry)|"
-    r"recast-navigation\.wasm-compat)"
+    r"recast-navigation\.wasm-compat|"
+    r"useStudioVrmPoserController|StudioCharacterSculpt|StoryBeatStoryAtelierWorkbench|"
+    r"StudioVirtualSpacePage)"
     r"-[A-Za-z0-9_-]{8}\.js$"
 )
 

@@ -252,6 +252,7 @@ class PreviewPackageTests(unittest.TestCase):
             "assets/recast-navigation.wasm-compat-public-AbCd1234.js",
             "assets/studio-capability-brush-surface-pack-public-AbCd1234.js",
             "assets/studio-capability-unknown-pack-AbCd1234.js",
+            "assets/StudioVirtualSpacePage-public-AbCd1234.js",
             "data/catalog/01.json",
         }
         supplement = {
@@ -271,6 +272,10 @@ class PreviewPackageTests(unittest.TestCase):
             "assets/specialist.worker-ClD2yJBm.js",
             "assets/specialist-navigation-DmDOGldD.js",
             "assets/recast-navigation.wasm-compat-DGsZMHOc.js",
+            "assets/useStudioVrmPoserController-BeGWsMrw.js",
+            "assets/StudioCharacterSculpt-COSYn4E_.js",
+            "assets/StoryBeatStoryAtelierWorkbench-DaA35K7G.js",
+            "assets/StudioVirtualSpacePage-CXKX8rB7.js",
         }
         supplement.update(
             name.replace("studio-supergap-", "studio-capability-")
