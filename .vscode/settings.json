@@ -37,5 +37,21 @@
   // with what `cargo test` actually compiles on track A.
   "rust-analyzer.cargo.features": [],
 
-  "rust-analyzer.check.command": "clippy"
+  "rust-analyzer.check.command": "clippy",
+
+  // TypeScript/IDE 메모리 급증 방지: 대규모 3D/빌드 산출물 감시 제외 및 TS 서버 상한 4 GiB.
+  "typescript.tsserver.maxTsServerMemory": 4096,
+  "files.watcherExclude": {
+    "**/.git/objects/**": true,
+    "**/.pnpm-store/**": true,
+    "**/artifacts/**": true,
+    "**/bundle/**": true,
+    "**/coverage/**": true,
+    "**/dist/**": true,
+    "**/node_modules/**": true,
+    "**/openwiki/**": true,
+    "**/target/**": true,
+    "**/test-results/**": true,
+    "apps/web/public/assets/**": true
+  }
 }
