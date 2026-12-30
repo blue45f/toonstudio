@@ -134,7 +134,7 @@ export interface FederatedStyleDeltaEnvelope {
   readonly deltaVector: StyleAdapterVector;
   readonly dpReceipt: {
     readonly epsilon: number; readonly delta: number; readonly maxL2Norm: number;
-    readonly sigma: number; readonly clippedL2Norm: number; readonly wasClipped: boolean;
+    readonly sigma: number;
   };
   readonly rawArtworkUploaded: false;
 }
@@ -416,6 +416,15 @@ export class PrivacyBudgetLedger {
 // 6. 제로 원본 원고 송출 가드 (`validateZeroRawArtworkPayload`)
 // ---------------------------------------------------------------------------
 
+// Public DP receipt parameters describe the mechanism, never a private input statistic.
+const PUBLIC_DP_RECEIPT_KEYS: ReadonlySet<string> = new Set([
+  "epsilon", "delta", "maxL2Norm", "sigma",
+]);
+const LOCAL_STYLE_DIAGNOSTIC_KEYS: ReadonlySet<string> = new Set([
+  "localdiagnostics", "localmeanvector", "rawdelta", "clippeddelta", "noisevector",
+  "rawl2norm", "clippedl2norm", "wasclipped", "budgetafterround",
+]);
+
 const FORBIDDEN_KEY_PATTERN =
   /^(?:pixels?|pixelbuffer|rgba|rgb|bitmap|raster|imagedata|canvasdata|psd|psdbytes|rawimage|rawartwork|png|webp|jpeg|jpg|base64image|dataurl|layerpixels|tilebuffer|strokes?|strokepoints|strokecoordinates|points|polyline|bezierpoints|pensamples|pressurepoints|pathcoords|rawstrokes|dialogues?|script|scripttext|bubbletext|speechbubble|balloontext|transcript|manuscript|storyboardtext|unredactedtext|narration)$/i;
 const RAW_BINARY_STRING_PATTERN = /^(?:data:image\/|data:application\/octet-stream|8BPS|iVBORw0KGgo|\/9j\/|UklGR)/;
@@ -492,12 +501,27 @@ export function validateZeroRawArtworkPayload(payload: unknown): ZeroRawArtworkG
     }
 
     const record = node as Record<string, unknown>;
+    // Enforce the exact current outbound receipt shape, including for envelopes nested in a batch.
+    const receipt = record.dpReceipt;
+    if ("dpReceipt" in record && isRecordObject(receipt)) {
+      for (const key of Object.keys(receipt)) {
+        if (!PUBLIC_DP_RECEIPT_KEYS.has(key)) {
+          violations.push({ path: `${path}.dpReceipt.${key}`, code: "FORBIDDEN_KEY_NAME",
+            detail: "공개 DP 영수증에 허용되지 않은 로컬 통계 또는 확장 필드." });
+        }
+      }
+    }
     if (typeof record.width === "number" && typeof record.height === "number" && "data" in record) {
       violations.push({ path, code: "RAW_IMAGE_OR_PSD_DATA", detail: "ImageData 형태 래스터 객체 송출 차단." });
     }
     for (const key of Object.keys(record)) {
       const childPath = `${path}.${key}`;
-      if (FORBIDDEN_KEY_PATTERN.test(key.replace(/[_-]/g, ""))) {
+      const normalizedKey = key.replace(/[_-]/g, "").toLowerCase();
+      if (LOCAL_STYLE_DIAGNOSTIC_KEYS.has(normalizedKey)) {
+        violations.push({ path: childPath, code: "FORBIDDEN_KEY_NAME", detail: "로컬 화풍 진단 정보 송출 차단." });
+        continue;
+      }
+      if (FORBIDDEN_KEY_PATTERN.test(normalizedKey)) {
         violations.push({ path: childPath, code: "FORBIDDEN_KEY_NAME", detail: `금지된 원본 원고·스트로크·대사 키(${key}) 감지.` });
         continue;
       }
@@ -576,7 +600,7 @@ export function extractLocalStyleDelta(
     deltaVector: noisedDelta,
     dpReceipt: {
       epsilon: dpConfig.epsilon, delta: dpConfig.delta, maxL2Norm: dpConfig.maxL2Norm,
-      sigma, clippedL2Norm: clipResult.clippedL2Norm, wasClipped: clipResult.wasClipped,
+      sigma,
     },
     rawArtworkUploaded: false,
   };
