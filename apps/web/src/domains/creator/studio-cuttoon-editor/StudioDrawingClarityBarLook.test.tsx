@@ -12,6 +12,7 @@ import { STUDIO_STAGE_TRANSITION_ATTRIBUTE, runStudioStageTransition } from "./S
 
 const read = (path: string) => readFileSync(`apps/web/src/${path}`, "utf8");
 const clarityCss = read("domains/creator/studio-cuttoon-editor/StudioDrawingClarity.css");
+const menuCss = read("domains/creator/studio-cuttoon-editor/StudioDrawingClarityMenuPopover.css");
 const lookCss = read("domains/creator/studio-cuttoon-editor/StudioDrawingClarityBarLook.css");
 const jewelCss = read("domains/creator/studio-cuttoon-editor/StudioDrawingJewelChrome.css");
 const documentCss = read("domains/creator/studio-cuttoon-editor/StudioDrawingDocument.css");
@@ -47,8 +48,19 @@ describe("에디터 크롬의 면 — 유리 없음·한 가지 단추 꼴", () 
   });
 
   it("메뉴 팝오버의 최소 폭은 route-stage 규칙(min-width:0)보다 구체적이다", () => {
-    expect(clarityCss).toContain(".studio-drawing-row-popover.studio-drawing-menu-popover{min-width:min(232px,calc(100vw - 1.5rem));padding:6px}");
-    expect(clarityCss).not.toMatch(/\n\.studio-drawing-menu-popover\{min-width:/u);
+    expect(menuCss).toContain(".studio-drawing-row-popover.studio-drawing-menu-popover{min-width:min(232px,calc(100vw - 1.5rem));padding:6px}");
+    expect(`${clarityCss}\n${menuCss}`).not.toMatch(/\n\.studio-drawing-menu-popover\{min-width:/u);
+  });
+
+  it("메뉴 서랍의 스타일은 소유 컴포넌트로 분리하고 공통 크롬에 다시 쌓지 않는다", () => {
+    const barSource = read("domains/creator/studio-cuttoon-editor/StudioDrawingClarityBar.tsx");
+    expect(barSource).toContain('import "./StudioDrawingClarity.css";\nimport "./StudioDrawingClarityMenuPopover.css";');
+    expect(clarityCss).not.toMatch(/\.studio-(?:menu-switch|drawing-menu-quick|drawing-menu-popover)\b/u);
+    expect(menuCss.split("\n").length).toBeLessThanOrEqual(58);
+    expect(menuCss).toContain("min-height:44px");
+    expect(menuCss).toContain("@media (forced-colors: active)");
+    expect(menuCss).toContain("@media (prefers-reduced-motion:reduce)");
+    expect(menuCss).toContain(":focus-visible");
   });
 
   it("레일·고정 도구의 선택 표시는 채움 한 겹이다", () => {
