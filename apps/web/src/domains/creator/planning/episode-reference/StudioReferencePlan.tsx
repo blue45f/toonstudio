@@ -10,6 +10,7 @@ import { ReferenceCheck } from "./ReferenceCheck";
 import { referenceButton, referenceField } from "./reference-styles";
 import { referenceTurn } from "./reference-turn";
 import { StudioReferenceEvidence } from "./StudioReferenceEvidence";
+import { StudioScriptComparison } from "./StudioScriptComparison";
 
 export interface ReferenceDestination {
   readonly start: number;
@@ -30,6 +31,10 @@ export function StudioReferencePlan({ episodes, start, count, reserved, manual, 
   const t = useBilingual("StudioEpisodeSequence");
   const [values, setValues] = useState(() => episodes.map(item => item.count ? String(item.count) : ""));
   const [confirmed, setConfirmed] = useState(false);
+  const changeCount = (i: number, value: string) => {
+    setValues(values.map((n, index) => i === index ? value : n));
+    setConfirmed(false);
+  };
   const [method, setMethod] = useState<ReferenceMethod>("cycle");
   const [budget, setBudget] = useState("");
   const budgetHint = useId();
@@ -67,14 +72,13 @@ export function StudioReferencePlan({ episodes, start, count, reserved, manual, 
             <span className="sr-only">{t(`${i + 1}번째 원고 `, `Source ${i + 1} `)}</span>
             {t("참고할 컷 수", "Panel count")}
             <input type="number" min={1} max={MAX_STORY_PANELS} step={1} inputMode="numeric"
-              aria-invalid={!valid[i]} className={`${referenceField} max-w-28`} value={values[i] ?? ""} onChange={event => {
-                const value = event.target.value;
-                setValues(values.map((n, index) => i === index ? value : n));
-                setConfirmed(false);
-              }} />
+              aria-invalid={!valid[i]} className={`${referenceField} max-w-28`} value={values[i] ?? ""}
+              onChange={event => changeCount(i, event.target.value)} />
           </label>
         </div>
         <StudioReferenceEvidence episode={episode} />
+        {episode.comparison && <StudioScriptComparison episode={episode} value={values[i] ?? ""} order={i + 1}
+          onCount={value => changeCount(i, value)} />}
         {!valid[i] && <p role="alert">{t(`1~${MAX_STORY_PANELS}컷 사이로 적어 주세요.`, `Enter 1–${MAX_STORY_PANELS} panels.`)}</p>}
       </li>)}
     </ol>

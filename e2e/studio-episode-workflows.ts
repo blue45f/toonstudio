@@ -77,6 +77,9 @@ export async function checkReferenceSequence(page: Page, info: TestInfo) {
   });
   const read = analysis.getByRole("button", { name: "원고 분석하기" });
   await expect(read).toBeDisabled();
+  await analysis.getByRole("combobox", { name: "이미지와 대조할 대본" }).selectOption("paste");
+  await analysis.getByRole("textbox", { name: "대조할 대본 본문" }).fill("1화\n1컷 표가 떨어진다.\n2컷 지우: Hello!");
+  await expect(read).toBeDisabled();
   await analysis.getByRole("checkbox", { name: /내가 권리를 가진/ }).check();
   // 넓은 화면에서는 번들 모델까지 실제로 실행하고, 좁은 화면에서는 선택하지 않은 상태를 검증한다.
   const recognize = (page.viewportSize()?.width ?? 0) >= 1000;
@@ -96,6 +99,15 @@ export async function checkReferenceSequence(page: Page, info: TestInfo) {
   await expect(analysis.getByRole("list", { name: "컷별 분석" }).getByRole("listitem")).toHaveCount(3);
   await peak.evaluate(el => el.scrollIntoView({ block: "center" }));
   await checkPage(page, info, "웹툰 컷과 여백 분석", surface);
+  const counts = analysis.getByText("대본 2컷 · 이미지 3컷 감지", { exact: true });
+  await expect(counts).toBeVisible();
+  await expect(analysis.getByText(/컷 번호가 다른 대사/u)).toHaveCount(recognize ? 1 : 0);
+  await analysis.getByRole("button", { name: "1번째 원고 대본 2컷 참고하기" }).click();
+  await expect(reference).toHaveValue("2");
+  await counts.evaluate(el => el.scrollIntoView({ block: "center" }));
+  await checkPage(page, info, "대본과 이미지의 컷 대조", surface);
+  await analysis.getByRole("button", { name: "1번째 원고 이미지 3컷 참고하기" }).click();
+  await expect(reference).toHaveValue("3");
   await planner.getByRole("combobox", { name: "전개 방향" }).selectOption("clue");
   await analysis.getByRole("button", { name: "여러 화 붙여넣기" }).click();
   await analysis.getByRole("textbox", { name: "분석할 대본", exact: true })

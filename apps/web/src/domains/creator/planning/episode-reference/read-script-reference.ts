@@ -8,7 +8,7 @@ import type { ReferenceEpisode } from "./episode-reference";
 const cut = /^(?:\[\s*)?(?:(?:컷|CUT|PANEL)\s*#?(\d{1,4})|(\d{1,4})\s*컷)(?=$|[\]\s:：.\-–—])\s*\]?(?:\s*[:：.\-–—])?\s*(.*)$/iu;
 const scene = /^(?:\[\s*)?(?:장면|씬|S#|SCENE)\s*\d{1,4}(?=$|[\]\s:：.\-–—])/iu;
 
-function scriptMetrics(episode: EpisodeSource): ReferenceEpisode {
+function scriptMetrics(episode: EpisodeSource, onDialogue?: (panel: number, text: string) => void): ReferenceEpisode {
   const panels: { number: number; dialogue: number; characters: number; cues: string[] }[] = [];
   const indexByLine: number[] = [];
   let numberingIssue = false;
@@ -43,6 +43,7 @@ function scriptMetrics(episode: EpisodeSource): ReferenceEpisode {
     if (line.kind !== "dialogue") continue;
     dialogue++;
     if (line.speakerName) speakers.add(line.speakerName);
+    onDialogue?.(panel?.number ?? dialogue, line.text);
     if (panel) {
       panel.dialogue++;
       panel.characters += Array.from(line.text.replace(/\s/gu, "")).length;
@@ -66,7 +67,9 @@ export type ScriptReferenceResult =
   | { readonly error: "empty" | "size" | "episodes" | "empty-episode" }
   | { readonly episodes: readonly ReferenceEpisode[] };
 
-export function readScriptReference(text: string, title: string, split: boolean): ScriptReferenceResult {
+export function readScriptReference(
+  text: string, title: string, split: boolean, onDialogue?: (index: number, position: number, text: string) => void,
+): ScriptReferenceResult {
   if (!text.trim()) return { error: "empty" };
   if (text.length > MAX_STORY_SCRIPT_CHARS) return { error: "size" };
   const rawText = text.replace(/\r\n?/gu, "\n");
@@ -78,5 +81,6 @@ export function readScriptReference(text: string, title: string, split: boolean)
     const lines = source.rawText.split("\n");
     if (lines.length > 8000 || lines.some(line => line.length > 4096)) return { error: "size" };
   }
-  return { episodes: sources.map(scriptMetrics) };
+  return { episodes: sources.map((source, i) => scriptMetrics(source,
+    onDialogue && ((panel, line) => onDialogue(i, panel, line)))) };
 }

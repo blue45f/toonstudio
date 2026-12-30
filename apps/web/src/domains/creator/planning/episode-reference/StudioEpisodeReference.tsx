@@ -6,6 +6,7 @@ import { MAX_STORY_CHAPTERS, MAX_STORY_SCRIPT_CHARS } from "../story-adaptation"
 import type { ReferenceEpisode } from "./episode-reference";
 import type { ImageProgress } from "./read-image-reference";
 import { ReferenceCheck } from "./ReferenceCheck";
+import type { ComparisonSession } from "./script-comparison";
 import { referenceButton, referenceField } from "./reference-styles";
 import { StudioReferencePlan, type ReferenceDestination } from "./StudioReferencePlan";
 
@@ -25,6 +26,7 @@ export function StudioEpisodeReference({ title, body, ...destination }: Props) {
   const [files, setFiles] = useState<readonly File[]>([]);
   const [licensed, setLicensed] = useState(false);
   const [recognize, setRecognize] = useState(false);
+  const [compare, setCompare] = useState<"none" | "current" | "paste">("none");
   const [combine, setCombine] = useState(true);
   const [sensitivity, setSensitivity] = useState<PanelDetectSensitivity>("normal");
   const [episodes, setEpisodes] = useState<readonly ReferenceEpisode[]>([]);
@@ -51,10 +53,13 @@ export function StudioEpisodeReference({ title, body, ...destination }: Props) {
     setFiles([]);
     setLicensed(false);
     setRecognize(false);
+    setCompare("none");
   };
-  const script = mode === "current" ? body : text;
-  const overLimit = mode === "images" ? files.length > MAX_STORY_CHAPTERS : script.length > MAX_STORY_SCRIPT_CHARS;
-  const ready = mode === "images" ? files.length && licensed : script.trim();
+  const comparing = mode === "images" && compare !== "none";
+  const script = mode === "current" || (comparing && compare === "current") ? body : text;
+  const tooManyFiles = mode === "images" && files.length > MAX_STORY_CHAPTERS;
+  const overLimit = tooManyFiles || ((mode !== "images" || comparing) && script.length > MAX_STORY_SCRIPT_CHARS);
+  const ready = mode === "images" ? files.length && licensed && (!comparing || script.trim()) : script.trim();
   const analyze = async () => {
     if (task.current || overLimit || !ready) return;
     const controller = new AbortController();
@@ -65,11 +70,29 @@ export function StudioEpisodeReference({ title, body, ...destination }: Props) {
     let fileIndex = 0;
     try {
       if (mode === "images") {
+        let comparison: ComparisonSession | undefined;
+        if (comparing) {
+          const { prepareScriptComparison } = await import("./script-comparison");
+          if (signal.aborted) return;
+          const result = prepareScriptComparison(script, combine ? 1 : files.length, recognize);
+          if ("error" in result) {
+            setError({
+              script: t("대조할 대본의 회차 구분과 본문을 확인해 주세요.", "Check the episode headings and text in your comparison script."),
+              count: t("이미지 묶음과 대본의 편수가 달라요. 파일을 묶는 방식이나 대본의 회차 구분을 확인해 주세요.",
+                "Image groups and script episodes differ in number. Check the grouping or the episode headings."),
+              numbering: t("컷 번호를 표시할 때는 회차마다 1컷부터 차례로 쓰고 대사는 컷 번호 뒤에 적어 주세요.",
+                "Number panels from 1 in each episode and put each line of dialogue after its panel number."),
+              size: t("대조할 대본은 한 줄 4,096자, 한 화 8,000줄까지 읽어요.", "Use at most 4,096 characters per line and 8,000 lines per episode."),
+            }[result.error]);
+            return;
+          }
+          comparison = result.session;
+        }
         const { readImageReference, imageFailure } = await import("./read-image-reference");
         if (signal.aborted) return;
         try {
           const result = await readImageReference(files, {
-            signal, licensed, sensitivity, recognize, combine, title: t("한 화로 묶은 원고", "Pages from one episode"),
+            signal, licensed, sensitivity, recognize, combine, comparison, title: t("한 화로 묶은 원고", "Pages from one episode"),
             onProgress(value) {
               if (signal.aborted) return;
               fileIndex = value.index;
@@ -132,8 +155,18 @@ export function StudioEpisodeReference({ title, body, ...destination }: Props) {
       </div>
       {mode === "current" && !body.trim() && <p>{t("현재 대본이 비어 있어요. 다른 대본이나 이미지를 골라 주세요.",
         "The current script is empty. Choose another script or image.")}</p>}
-      {mode === "paste" && <div>
-        <label className="block font-semibold">{t("분석할 대본", "Reference scripts")}
+      {mode === "images" && <label className="block font-semibold">{t("이미지와 대조할 대본", "Compare images with")}
+        <select className={referenceField} value={compare} onChange={event => {
+          const value = event.target.value;
+          if (value === "none" || value === "current" || value === "paste") { reset(); setCompare(value); }
+        }}>
+          <option value="none">{t("이미지만 분석", "Images only")}</option>
+          <option value="current" disabled={!body.trim()}>{t("현재 대본", "Current script")}</option>
+          <option value="paste">{t("붙여 넣은 대본", "Pasted scripts")}</option>
+        </select>
+      </label>}
+      {(mode === "paste" || (comparing && compare === "paste")) && <div>
+        <label className="block font-semibold">{comparing ? t("대조할 대본 본문", "Comparison scripts") : t("분석할 대본", "Reference scripts")}
         <textarea className={referenceField} rows={5} value={text} spellCheck={false} autoComplete="off" aria-describedby={scriptHint}
           placeholder={t("1화\n컷 1 창문이 열린다.\n컷 2 하은: 누구야?\n2화\n컷 1 새벽의 부두.", "Ep. 1\nPanel 1 A window opens.\nPanel 2 Mira: Who's there?\nEp. 2\nPanel 1 Dawn on the pier.")}
           onChange={event => { reset(); setText(event.target.value); }} />
@@ -176,12 +209,19 @@ export function StudioEpisodeReference({ title, body, ...destination }: Props) {
         </label>
         <ReferenceCheck label={t("기기에서 말풍선 글자도 읽기", "Read bubble text on this device")} checked={recognize}
           onChange={value => { reset(); setRecognize(value); }} />
+        {comparing && <p className="text-sm leading-6">{combine
+          ? t("여러 장을 한 화로 이어 대본 한 편과 비교해요.", "Compare all pages as one episode with a single script.")
+          : t("파일 이름의 숫자 순서와 대본의 회차 순서대로 한 편씩 비교해요.", "Compare files in numeric filename order with scripts in the order entered.")}
+          {" "}{recognize
+            ? t("같은 대사가 나온 컷을 찾아요. 대본에 컷 번호가 없으면 대사 순서로 표시해요.", "Find matching lines by panel number or dialogue order if panels are unnumbered.")
+            : t("말풍선 글자를 읽으면 같은 대사가 나온 컷도 찾을 수 있어요.", "Enable text recognition to locate matching dialogue.")}
+        </p>}
         {recognize && <p className="leading-6">{t("처음엔 글자 인식 모델 약 24.5MB와 실행 파일을 받아요. 원고는 전송하지 않아요. 세로쓰기는 건너뛰어요.",
           "First use downloads about 24.5 MB of model data plus the runtime. Images stay here. Vertical text is skipped.")}</p>}
         <ReferenceCheck label={t(PANEL_IMPORT_RIGHTS_STATEMENT_KO, "I own or have permission to use these images.")}
           checked={licensed} onChange={value => { reset(); setLicensed(value); }} />
       </>}
-      {overLimit && <p role="alert">{mode === "images" ? t(`한 번에 ${MAX_STORY_CHAPTERS}장까지 골라 주세요.`,
+      {overLimit && <p role="alert">{tooManyFiles ? t(`한 번에 ${MAX_STORY_CHAPTERS}장까지 골라 주세요.`,
         `Choose up to ${MAX_STORY_CHAPTERS} images at once.`) : t("한 번에 12만 자까지 읽을 수 있어요.", "Supply up to 120,000 characters at once.")}</p>}
     </fieldset>
     {busy ? <div className="flex flex-wrap items-center gap-2">

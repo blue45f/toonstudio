@@ -38,7 +38,9 @@ export interface PageAnalysis {
   readonly check: boolean;
 }
 
-export function measurePage(name: string, layout: Layout, read?: ReadBubbles | "failed"): PageAnalysis {
+export function measurePage(
+  name: string, layout: Layout, read?: ReadBubbles | "failed", onDialogue?: (panel: number, text: string) => void,
+): PageAnalysis {
   const frames = [...layout.panels].sort((a, b) => a.order - b.order);
   const counts = frames.map(() => ({ dialogue: 0, characters: 0, cues: new Set<string>() }));
   let ocr: ReferencePage["ocr"];
@@ -48,9 +50,12 @@ export function measurePage(name: string, layout: Layout, read?: ReadBubbles | "
     let weak = 0, unplaced = 0, freeText = 0;
     for (const block of read.blocks) {
       if (block.kind !== "bubble-text") { freeText++; continue; }
-      if (block.confidence < STUDIO_COMIC_OCR_LIMITS.lowConfidence || !block.text.trim()) { weak++; continue; }
-      const tally = counts[locateBox(block.textBox, frames)];
-      if (!tally) { unplaced++; continue; }
+      if (!Number.isFinite(block.confidence) || block.confidence > 1
+        || block.confidence < STUDIO_COMIC_OCR_LIMITS.lowConfidence || !block.text.trim()) { weak++; continue; }
+      const index = locateBox(block.textBox, frames);
+      const frame = frames[index], tally = counts[index];
+      if (!frame || !tally) { unplaced++; continue; }
+      if (layout.level !== "low" && frame.level !== "low" && !frame.warnings.length) onDialogue?.(index + 1, block.text);
       tally.dialogue++;
       tally.characters += Array.from(block.text.replace(/\s/gu, "")).length;
       for (const word of readSubplotCues(block.text)) tally.cues.add(word);

@@ -4,6 +4,7 @@ import type { PanelDetectSensitivity } from "../../panel-detect/panel-detect-typ
 import { loadPanelSourceImage, PanelSourceError } from "../../panel-detect/panel-source-image";
 import { MAX_STORY_CHAPTERS } from "../story-adaptation";
 import { combinePages, measurePage, type PageAnalysis, type ReadBubbles } from "./image-reference";
+import type { ComparisonSession } from "./script-comparison";
 
 export interface ImageProgress {
   readonly index: number;
@@ -17,6 +18,7 @@ interface ReadOptions {
   readonly recognize: boolean;
   readonly combine: boolean;
   readonly title: string;
+  readonly comparison?: ComparisonSession;
   readonly onProgress: (progress: ImageProgress) => void;
 }
 
@@ -49,9 +51,10 @@ async function readText(file: File, { signal, onProgress }: ReadOptions, index: 
 }
 
 export async function readImageReference(files: readonly File[], options: ReadOptions) {
-  const { signal, licensed, combine, title, onProgress } = options;
+  const { signal, licensed, combine, title, onProgress, comparison } = options;
   if (!licensed || !files.length || files.length > MAX_STORY_CHAPTERS) throw new RangeError("Invalid selection");
   const pages: PageAnalysis[] = [];
+  let offset = 0;
   // 앞 장의 원본 픽셀과 인식 세션을 모두 돌려준 뒤 다음 장을 연다.
   for (const [index, file] of files.entries()) {
     signal.throwIfAborted();
@@ -60,9 +63,13 @@ export async function readImageReference(files: readonly File[], options: ReadOp
     signal.throwIfAborted();
     const read = options.recognize ? await readText(file, options, index) : undefined;
     signal.throwIfAborted();
-    pages.push(measurePage(file.name, layout, read));
+    const page = measurePage(file.name, layout, read, comparison &&
+      ((panel, text) => comparison.read(combine ? 0 : index, offset + panel, text)));
+    pages.push(page);
+    if (combine) offset += page.panels.length;
   }
-  return combine ? [combinePages(title, pages)] : pages.map(page => combinePages(page.page.name, [page]));
+  const episodes = combine ? [combinePages(title, pages)] : pages.map(page => combinePages(page.page.name, [page]));
+  return comparison ? episodes.map((episode, i) => ({ ...episode, comparison: comparison.report(i) })) : episodes;
 }
 
 export function imageFailure(error: unknown) {
