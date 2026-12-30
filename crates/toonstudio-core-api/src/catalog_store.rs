@@ -14,6 +14,8 @@ pub use crate::catalog_intern::InternedStr;
 use crate::catalog_intern::StringInterner;
 use crate::catalog_query_cache::{next_catalog_generation, CatalogQueryCache, PinnedCatalogSlot};
 use crate::crypto::sha256_hex;
+use crate::gzip_inflate::GzipStreamReader;
+#[cfg(test)]
 use crate::gzip_inflate::inflate_gzip;
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse, ResponseBody};
 use crate::routes::production_collaboration::gzip_response::{
@@ -597,30 +599,28 @@ fn resolve_catalog_path(explicit_file: Option<&str>) -> Option<PathBuf> {
     None
 }
 
-fn load_catalog_from_disk(
-    explicit_file: Option<&str>,
-) -> Option<(Vec<CatalogTitle>, String, Option<String>)> {
-    let path = resolve_catalog_path(explicit_file)?;
-    let raw = std::fs::read(&path).ok()?;
-    let is_gz = Path::new(&path).extension().and_then(|s| s.to_str()) == Some("gz");
-    let json_bytes = if is_gz {
-        let inflated = inflate_gzip(&raw).ok()?;
-        drop(raw);
-        inflated
+fn parse_catalog_file<T: serde::de::DeserializeOwned>(path: &Path, is_gz: bool) -> Result<T, serde_json::Error> {
+    let file = std::fs::File::open(path).map_err(serde_json::Error::io)?;
+    if is_gz {
+        let mut gz = GzipStreamReader::new(file);
+        let value = serde_json::from_reader(std::io::BufReader::with_capacity(65_536, &mut gz))?;
+        gz.verify_eof().map_err(serde_json::Error::io)?;
+        Ok(value)
     } else {
-        raw
-    };
-    if let Ok(wrapper) = serde_json::from_slice::<CatalogWrapper>(&json_bytes) {
-        return Some((
-            wrapper.titles,
-            "file-snapshot".into(),
-            wrapper.source_version,
-        ));
+        serde_json::from_reader(std::io::BufReader::new(file))
     }
-    if let Ok(titles) = serde_json::from_slice::<Vec<CatalogTitle>>(&json_bytes) {
-        return Some((titles, "file-snapshot".into(), None));
+}
+
+fn load_catalog_from_disk(explicit_file: Option<&str>) -> Option<(Vec<CatalogTitle>, String, Option<String>)> {
+    let path = resolve_catalog_path(explicit_file)?;
+    let is_gz = Path::new(&path).extension().and_then(|s| s.to_str()) == Some("gz");
+    match parse_catalog_file::<CatalogWrapper>(&path, is_gz) {
+        Ok(w) => return Some((w.titles, "file-snapshot".into(), w.source_version)),
+        Err(e) if e.is_io() => return None,
+        Err(_) => {}
     }
-    None
+    let titles = parse_catalog_file::<Vec<CatalogTitle>>(&path, is_gz).ok()?;
+    Some((titles, "file-snapshot".into(), None))
 }
 
 pub fn platform_coverage(titles: &[&CatalogTitle]) -> Value {
