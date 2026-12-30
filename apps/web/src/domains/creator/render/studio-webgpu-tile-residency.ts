@@ -5,9 +5,9 @@
  * Safety invariants:
  * - Signed 16-bit coordinate validation (`-32768..32767`) before `packSparseTileKey(tx, ty)` so
  *   out-of-range coordinates or `bigint` tile indices can never wrap silently.
- * - Dirty tile protection: `onEvict` synchronously calls `onFlushDirtyTile(tx, ty, entry)` whenever
- *   a dirty tile is evicted, so painted pixels are never silently discarded.
- * - Active pin tracking: pinned tiles are protected from LRU eviction during budget pressure.
+ * - Dirty tile protection: flush synchronously while the tile is still resident. A missing or failed
+ *   acknowledgement prevents removal or replacement; the underlying LRU eviction callback is cleanup only.
+ * - Active pins protect tiles from replacement/removal, including clear and dispose.
  */
 
 import {
@@ -38,7 +38,7 @@ export interface StudioWebGpuResidentTile {
 
 export interface StudioWebGpuTileResidencyOptions {
   readonly maxBytes?: number;
-  /** Synchronously invoked whenever a dirty tile is evicted so changes are flushed before release. */
+  /** Synchronous flush acknowledgement; throwing or returning without a synchronous receipt prevents removal. */
   readonly onFlushDirtyTile?: (
     tx: number,
     ty: number,
@@ -90,6 +90,7 @@ export class StudioWebGpuTileResidency {
   private readonly meta = new Map<number, ResidentMeta>();
   private readonly pinCounts = new Map<number, number>();
   private flushedDirtyCount = 0;
+  private flushing = false;
 
   constructor(options: StudioWebGpuTileResidencyOptions = {}) {
     this.maxBytes = options.maxBytes ?? DEFAULT_SPARSE_TILE_LRU_MAX_BYTES;
@@ -128,13 +129,14 @@ export class StudioWebGpuTileResidency {
     readonly dirty?: boolean;
   }): boolean {
     const key = assertValidSparseTileCoord(input.tx, input.ty);
-    if (this.cache.isDisposed()) return false;
+    if (this.cache.isDisposed() || this.flushing || (this.pinCounts.get(key) ?? 0) > 0) return false;
     const opticalMass64K = input.opticalMass64K ?? EMPTY_OPTICAL_MASS;
     const page = { rgba8: input.bytes, opticalMass64K };
     const byteLength = measureCowTilePageBytes(page);
     if (byteLength > this.maxBytes) return false;
 
     const existingPage = this.cache.peek(key);
+    if (existingPage && this.cache.isDirty(key) && !this.flushKey(key)) return false;
     const deltaBytes = existingPage ? byteLength - measureCowTilePageBytes(existingPage) : byteLength;
     const required = Math.max(0, this.cache.stats().residentBytes + deltaBytes - this.maxBytes);
     if (required > 0 && !this.evictUnpinnedBytes(required, key)) {
@@ -157,10 +159,12 @@ export class StudioWebGpuTileResidency {
   }
 
   markDirty(tx: number, ty: number): boolean {
+    if (this.flushing) return false;
     return this.cache.markDirty(assertValidSparseTileCoord(tx, ty));
   }
 
   clearDirty(tx: number, ty: number): boolean {
+    if (this.flushing) return false;
     return this.cache.clearDirty(assertValidSparseTileCoord(tx, ty));
   }
 
@@ -170,7 +174,7 @@ export class StudioWebGpuTileResidency {
 
   pin(tx: number, ty: number): boolean {
     const key = assertValidSparseTileCoord(tx, ty);
-    if (!this.cache.has(key)) return false;
+    if (this.flushing || !this.cache.has(key)) return false;
     this.cache.get(key);
     this.pinCounts.set(key, (this.pinCounts.get(key) ?? 0) + 1);
     return true;
@@ -179,7 +183,7 @@ export class StudioWebGpuTileResidency {
   unpin(tx: number, ty: number): boolean {
     const key = assertValidSparseTileCoord(tx, ty);
     const count = this.pinCounts.get(key) ?? 0;
-    if (count <= 0) return false;
+    if (this.flushing || count <= 0) return false;
     if (count === 1) this.pinCounts.delete(key);
     else this.pinCounts.set(key, count - 1);
     return true;
@@ -190,15 +194,7 @@ export class StudioWebGpuTileResidency {
   }
 
   flushTile(tx: number, ty: number): boolean {
-    const key = assertValidSparseTileCoord(tx, ty);
-    if (!this.cache.isDirty(key)) return false;
-    const page = this.cache.peek(key);
-    if (!page) return false;
-    const entry = this.materialize(tx, ty, key, page.rgba8, page.opticalMass64K, true);
-    this.onFlushDirtyTile?.(tx, ty, entry);
-    this.flushedDirtyCount += 1;
-    this.cache.clearDirty(key);
-    return true;
+    return this.flushKey(assertValidSparseTileCoord(tx, ty));
   }
 
   flushAllDirty(): number {
@@ -212,18 +208,52 @@ export class StudioWebGpuTileResidency {
 
   evict(tx: number, ty: number): boolean {
     const key = assertValidSparseTileCoord(tx, ty);
-    this.pinCounts.delete(key);
+    if (this.flushing || (this.pinCounts.get(key) ?? 0) > 0
+      || (this.cache.isDirty(key) && !this.flushKey(key))) return false;
     return this.cache.evict(key);
   }
 
   clear(): number {
-    this.pinCounts.clear();
+    if (!this.prepareClear()) return 0;
     return this.cache.clear();
   }
 
-  dispose(): void {
-    this.pinCounts.clear();
+  dispose(): boolean {
+    if (this.cache.isDisposed()) return true;
+    if (!this.prepareClear()) return false;
     this.cache.dispose();
+    return true;
+  }
+
+  private prepareClear(): boolean {
+    if (this.flushing || this.pinCounts.size > 0) return false;
+    this.flushAllDirty();
+    return this.cache.getDirtyKeys().length === 0;
+  }
+
+  private flushKey(key: number): boolean {
+    if (this.flushing || !this.cache.isDirty(key) || !this.onFlushDirtyTile) return false;
+    const page = this.cache.peek(key);
+    if (!page) return false;
+    const { tx, ty } = unpackSparseTileKey(key);
+    this.flushing = true;
+    try {
+      // Snapshot the bytes so a failing consumer cannot mutate the resident page passed to it.
+      const entry = this.materialize(tx, ty, key, page.rgba8.slice(), page.opticalMass64K.slice(), true);
+      const result: unknown = this.onFlushDirtyTile(tx, ty, entry);
+      if (result !== undefined && result !== true) {
+        // A thenable is not a synchronous durability acknowledgement.
+        if (result && typeof (result as PromiseLike<unknown>).then === "function") void Promise.resolve(result).catch(() => {});
+        return false;
+      }
+      if (!this.cache.clearDirty(key)) return false;
+      this.flushedDirtyCount += 1;
+      return true;
+    } catch {
+      return false;
+    } finally {
+      this.flushing = false;
+    }
   }
 
   stats(): StudioWebGpuTileResidencyStats {
@@ -240,7 +270,8 @@ export class StudioWebGpuTileResidency {
     let available = 0;
     for (let i = order.length - 1; i >= 0 && available < bytesNeeded; i -= 1) {
       const key = order[i]!;
-      if (key === protectedKey || (this.pinCounts.get(key) ?? 0) > 0) continue;
+      if (key === protectedKey || (this.pinCounts.get(key) ?? 0) > 0
+        || (this.cache.isDirty(key) && !this.onFlushDirtyTile)) continue;
       const page = this.cache.peek(key);
       if (!page) continue;
       const bytes = measureCowTilePageBytes(page);
@@ -248,28 +279,17 @@ export class StudioWebGpuTileResidency {
       available += bytes;
     }
     if (available < bytesNeeded) return false;
-    for (const candidate of candidates) {
-      this.cache.evict(candidate.key);
+    for (const { key } of candidates) {
+      if (this.cache.isDirty(key) && !this.flushKey(key)) return false;
     }
+    for (const candidate of candidates) this.cache.evict(candidate.key);
     return true;
   }
 
   private handleEviction(event: SparseTileEvictionEvent): void {
-    const { tx, ty } = unpackSparseTileKey(event.key);
-    const entry = this.materialize(
-      tx,
-      ty,
-      event.key,
-      event.page.rgba8,
-      event.page.opticalMass64K,
-      event.dirty,
-    );
+    // The underlying LRU has already released the page. Flush must happen before entering it.
     this.meta.delete(event.key);
     this.pinCounts.delete(event.key);
-    if (event.dirty && this.onFlushDirtyTile) {
-      this.onFlushDirtyTile(tx, ty, entry);
-      this.flushedDirtyCount += 1;
-    }
   }
 
   private materialize(

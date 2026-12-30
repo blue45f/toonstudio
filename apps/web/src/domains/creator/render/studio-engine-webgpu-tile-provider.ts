@@ -13,8 +13,6 @@
 import { lowerStudioCanonicalBrushPlanToWebGpuDabs } from "../brush/canonical-brush-webgpu-lowering";
 import { STUDIO_ENGINE_TILE_AUTHORITY_VERSION, STUDIO_ENGINE_TILE_ENCODING, studioEngineRgba16FloatTileDigest, studioEngineTileProviderBatchDigest } from "./studio-engine-tile-authority";
 import { adaptLoweredStudioCanonicalBrushWebGpuDabs, packStudioEngineWebGpuBrushDabs, STUDIO_ENGINE_WEBGPU_BRUSH_INSTANCE_BYTES, STUDIO_ENGINE_WEBGPU_BRUSH_TEXTURE_FORMAT } from "./studio-engine-webgpu-brush-runtime";
-import { DEFAULT_SPARSE_TILE_LRU_MAX_BYTES } from "@toonstudio/studio-brush-platform/sparse-tile-lru-cache";
-import { isValidSparseTileCoord, StudioWebGpuTileResidency, type StudioWebGpuResidentTile, type StudioWebGpuTileResidencyStats } from "./studio-webgpu-tile-residency";
 import type { StudioEngineTileProviderBaseTile, StudioEngineTileProviderDelta, StudioEngineTileProviderDeltaBatch, StudioEngineTileProviderInput } from "./studio-engine-tile-authority";
 import type { StudioEngineWebGpuBrushPlan } from "./studio-engine-webgpu-brush-runtime";
 
@@ -556,7 +554,6 @@ export class StudioEngineWebGpuTileProviderV1 {
   private readonly resources: PipelineResources;
   private readonly onDeviceLost: ((info: GPUDeviceLostInfo) => void) | undefined;
   private readonly activeSequences = new Set<number>();
-  private readonly residency: StudioWebGpuTileResidency;
   private readonly deviceLostGate: Promise<void>;
   private resolveDeviceLostGate: (() => void) | null = null;
 
@@ -576,9 +573,6 @@ export class StudioEngineWebGpuTileProviderV1 {
     this.limits = options.limits;
     this.resources = options.resources;
     this.onDeviceLost = options.onDeviceLost;
-    this.residency = new StudioWebGpuTileResidency({
-      maxBytes: Math.min(options.limits.maxStagingBytes, DEFAULT_SPARSE_TILE_LRU_MAX_BYTES),
-    });
     this.deviceLostGate = new Promise((resolve) => {
       this.resolveDeviceLostGate = resolve;
     });
@@ -618,14 +612,6 @@ export class StudioEngineWebGpuTileProviderV1 {
     });
     if (result.status === "rejected") throw new ProviderFailure(result.reason);
     return result.batch;
-  }
-
-  public getResidentTile(column: number, row: number): StudioWebGpuResidentTile | undefined {
-    return isValidSparseTileCoord(column, row) ? this.residency.get(column, row) : undefined;
-  }
-
-  public residencyStats(): StudioWebGpuTileResidencyStats {
-    return this.residency.stats();
   }
 
   public execute(
@@ -683,7 +669,6 @@ export class StudioEngineWebGpuTileProviderV1 {
   public dispose(): void {
     if (this.status === "disposed") return;
     this.status = "disposed";
-    this.residency.dispose();
     this.resolveDeviceLostGate?.();
     this.resolveDeviceLostGate = null;
     safeDestroyDevice(this.device, this.ownsDevice);
@@ -1013,10 +998,8 @@ export class StudioEngineWebGpuTileProviderV1 {
         throw new ProviderFailure("submission-failed");
       }
       const contentDigest = studioEngineRgba16FloatTileDigest(encoded);
-      if (isValidSparseTileCoord(target.column, target.row)) {
-        const bytes = new Uint8Array(encoded.buffer, encoded.byteOffset, encoded.byteLength);
-        this.residency.put({ tx: target.column, ty: target.row, bytes, revision: target.baseTileRevision, contentDigest, dirty: false });
-      }
+      // This delta is speculative until authority accepts its complete batch. Do not publish a
+      // coordinate-only resident mirror here; it lacks document/layer and committed revision identity.
       deltas.push(Object.freeze({
         index: target.index,
         tileId: target.tileId,
@@ -1094,7 +1077,6 @@ export class StudioEngineWebGpuTileProviderV1 {
     if (this.status === "disposed" || this.status === "device-lost") return;
     this.status = "device-lost";
     if (this.deviceEpoch < Number.MAX_SAFE_INTEGER) this.deviceEpoch += 1;
-    this.residency.clear();
     this.resolveDeviceLostGate?.();
     this.resolveDeviceLostGate = null;
     this.onDeviceLost?.(info);
