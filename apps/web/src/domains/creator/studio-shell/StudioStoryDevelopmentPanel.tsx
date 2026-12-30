@@ -172,6 +172,7 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, fromSeason, c
   const ko = useI18n(state => state.lang).startsWith("ko");
   const [adjusting, setAdjusting] = useState(false);
   const [draftCounts, setDraftCounts] = useState<ReadonlyMap<string, string>>(() => new Map());
+  const [targetError, setTargetError] = useState("");
   const [drafting, setDrafting] = useState(false);
   const nextNumber = nextChapterNumber(development.chapters);
   const remaining = MAX_STORY_CHAPTERS - development.chapters.length;
@@ -270,6 +271,7 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, fromSeason, c
   };
 
   const setAnalysisCount = (value: string | null) => {
+    setTargetError("");
     setDraftCounts(counts => {
       const next = new Map(counts);
       if (value === null) next.delete(chapter.id);
@@ -287,16 +289,18 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, fromSeason, c
     setDevelopment((current) => ({ ...current, ...patch, updatedAt: new Date().toISOString() }));
     setNotice(null);
   };
+  const withChapterEdit = (current: StudioStoryDevelopmentDocument, patch: Partial<StudioStoryChapter>) => ({
+    ...current,
+    chapters: current.chapters.map(item => item.id === chapter.id ? { ...item, ...patch } : item),
+    lastEditedChapterId: chapter.id,
+    updatedAt: new Date().toISOString(),
+  });
   const patchChapter = (patch: Partial<StudioStoryChapter>) => {
+    setTargetError("");
     setChapterNotice("");
     setSaveState("saving");
     setPending(null);
-    setDevelopment((current) => ({
-      ...current,
-      chapters: current.chapters.map((item) => item.id === chapter.id ? { ...item, ...patch } : item),
-      lastEditedChapterId: chapter.id,
-      updatedAt: new Date().toISOString(),
-    }));
+    setDevelopment(current => withChapterEdit(current, patch));
     setNotice(null);
   };
 
@@ -308,6 +312,27 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, fromSeason, c
     setSaveState("failed");
     return false;
   };
+  const savePanelTarget = (value: number | undefined) => {
+    if (chapter.status === "locked") return;
+    if (value === undefined && (chapter.sequenceId || hasDraftTarget(chapter))) return;
+    if (value !== undefined && (!complete || !preview)) return;
+    setTargetError("");
+    setNotice(null);
+    if (!scriptIsCurrent()) return;
+    // 저장 실패 시 입력값과 이전 목표를 둘 다 유지해야 같은 숫자로 재시도할 수 있다.
+    const next = withChapterEdit(development, { targetCutCount: value });
+    if (!persist(next)) {
+      setTargetError(bt("목표 컷 수를 저장하지 못했어요. 다른 탭의 변경과 저장 공간을 확인한 뒤 다시 시도하세요.",
+        "Could not save the target. Check other tabs and device storage, then retry."));
+      return;
+    }
+    setDevelopment(next);
+    setAnalysisCount(null);
+    setChapterNotice("");
+    setNotice(value === undefined
+      ? bt("대본에 맞춰 컷 수를 자동으로 계산해요. 기존 컷은 그대로예요.", "Panel counts now follow the script. Existing panels are unchanged.")
+      : bt(`목표를 ${value}컷으로 저장했어요. 기존 컷은 그대로예요.`, `Saved a target of ${value} panels. Existing panels are unchanged.`));
+  };
   const appendToCurrentChapter = (body: string) => {
     if (chapter.status === "locked" || body.length > MAX_STORY_SCRIPT_CHARS || !scriptIsCurrent()) return false;
     patchChapter({ body });
@@ -315,6 +340,7 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, fromSeason, c
   };
 
   const selectChapter = (id: string) => {
+    setTargetError("");
     setRemoving(null);
     setDrafting(false);
     setSequence(null);
@@ -705,12 +731,19 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, fromSeason, c
             <StudioStoryPanelCount inputRef={scriptCountRef} label={bt("이 대본으로 만들 컷 수", "Panels for this script")} count={target}
               beats={rawPlan.beats} preview={preview}
               onChange={setAnalysisCount} />
-            {chapter.targetCutCount !== undefined && chapter.status !== "locked" && <button type="button"
-              className={buttonClass({ variant: "outline", className: "mt-2 min-h-11" })}
-              disabled={!complete || !preview || Number(target) === chapter.targetCutCount || saveState !== "saved"}
-              onClick={() => { if (preview && scriptIsCurrent()) patchChapter({ targetCutCount: Number(target) }); }}>
-              {bt("목표 컷 수 저장", "Save panel target")}
-            </button>}
+            {chapter.status !== "locked" && <div className="mt-2 flex flex-wrap gap-2">
+              <button type="button" className={buttonClass({ variant: "outline", className: "min-h-11" })}
+                disabled={!complete || !preview || Number(target) === chapter.targetCutCount || saveState !== "saved"}
+                onClick={() => savePanelTarget(Number(target))}>
+                {bt("목표 컷 수 저장", "Save panel target")}
+              </button>
+              {!chapter.sequenceId && chapter.targetCutCount !== undefined && !hasDraftTarget(chapter) && <button type="button"
+                className={buttonClass({ variant: "outline", className: "min-h-11" })}
+                disabled={saveState !== "saved"} onClick={() => savePanelTarget(undefined)}>
+                {bt("자동 계산으로 저장", "Save automatic count")}
+              </button>}
+            </div>}
+            {targetError && <p role="alert" className="mt-2 text-sm text-bad">{targetError}</p>}
           </div>}
           {!complete && <p role="alert" className="mt-2 text-sm text-fg">
             {bt("대본 뒷부분이 컷 계획에서 빠져요. 대본을 나눈 뒤 다시 시도해 주세요.",

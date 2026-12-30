@@ -485,6 +485,67 @@ describe("집중 대본 화면", () => {
     expect(Number(count().value)).toBeGreaterThan(Number(initial));
   });
 
+  it("기존 한 화에 처음 정한 목표를 다시 열고 자동 계산으로 바꿔도 다른 원고와 컷은 그대로다", () => {
+    const doc = saved();
+    const original = doc.chapters[0];
+    if (!original) throw new Error("첫 대본이 필요해요.");
+    const metadata = { notes: ["편집자 메모"], version: 1 };
+    const first = { ...original, metadata };
+    const last = { ...original, id: "last", title: "2화", targetCutCount: 9 };
+    localStorage.setItem(storyDevelopmentStorageKey(PROJECT), JSON.stringify({
+      ...doc, metadata, chapters: [first, last], lastEditedChapterId: first.id,
+    }));
+    const apply = vi.fn();
+    const show = () => render(<StudioStoryDevelopmentPanel projectId={PROJECT} focused onApplyBeats={apply} />);
+    const view = show();
+    openAnalysis();
+    const automatic = count().value;
+    target("11");
+    expect(saved().chapters).toEqual([first, last]);
+    fireEvent.click(button("목표 컷 수 저장"));
+    expect(saved()).toMatchObject({ metadata, chapters: [{ ...first, targetCutCount: 11 }, last] });
+    view.unmount();
+    show();
+    openAnalysis();
+    expect(count().value).toBe("11");
+    target("181");
+    expect(button("목표 컷 수 저장").disabled).toBe(true);
+    expect(screen.queryByText("자동 계산으로 저장")).toBeNull();
+    fireEvent.click(button("저장한 11컷으로 되돌리기"));
+    fireEvent.click(button("자동 계산으로 저장"));
+    expect(count().value).toBe(automatic);
+    expect(saved().chapters).toEqual([first, last]);
+    expect(saved()).toMatchObject({ metadata });
+    expect(apply).not.toHaveBeenCalled();
+  });
+
+  it("처음 정한 목표를 저장하지 못하면 입력을 남기고 같은 숫자로 재시도한다", () => {
+    render(<StudioStoryDevelopmentPanel projectId={PROJECT} focused onApplyBeats={vi.fn()} />);
+    openAnalysis();
+    const before = saved();
+    target("13");
+    vi.spyOn(Storage.prototype, "setItem").mockImplementationOnce(() => { throw new DOMException("공간 부족", "QuotaExceededError"); });
+    fireEvent.click(button("목표 컷 수 저장"));
+    expect(saved()).toEqual(before);
+    expect(screen.getByRole("alert").textContent).toContain("목표 컷 수를 저장하지 못했어요");
+    expect(count().value).toBe("13");
+    fireEvent.click(button("목표 컷 수 저장"));
+    expect(saved().chapters[0]?.targetCutCount).toBe(13);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("다른 탭에서 대본을 고치면 첫 목표도 저장하지 않고 새 원고와 입력한 숫자를 남긴다", () => {
+    render(<StudioStoryDevelopmentPanel projectId={PROJECT} focused onApplyBeats={vi.fn()} />);
+    openAnalysis();
+    target("17");
+    const other = JSON.stringify({ ...saved(), title: "다른 탭에서 붙인 제목" });
+    localStorage.setItem(storyDevelopmentStorageKey(PROJECT), other);
+    fireEvent.click(button("목표 컷 수 저장"));
+    expect(screen.getByText("이 기기 저장 실패")).toBeTruthy();
+    expect(count().value).toBe("17");
+    expect(localStorage.getItem(storyDevelopmentStorageKey(PROJECT))).toBe(other);
+  });
+
   it("대본과 현재 컷 수를 먼저 보여 주고 재분석·작품 설정을 접어 둔다", () => {
     render(<StudioStoryDevelopmentPanel projectId={PROJECT} focused currentPanelCount={8} onApplyBeats={vi.fn()} />);
     expect(screen.getByRole("heading", { name: "내 대본" })).toBeTruthy();
