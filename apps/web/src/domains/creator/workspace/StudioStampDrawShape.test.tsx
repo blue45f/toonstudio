@@ -29,7 +29,7 @@ function element(overrides: Partial<DrawEl> = {}): DrawEl {
   };
 }
 
-function invokeScene(el: DrawEl): void {
+function invokeScene(el: DrawEl, native?: CanvasRenderingContext2D): void {
   const node = StudioStampDrawShape({
     composite: "source-over",
     el,
@@ -45,6 +45,7 @@ function invokeScene(el: DrawEl): void {
   sceneFunc({
     restore: vi.fn(),
     save: vi.fn(),
+    ...(native ? { _context: native } : {}),
   } as unknown as CanvasRenderingContext2D);
 }
 
@@ -53,6 +54,12 @@ beforeEach(() => {
 });
 
 describe("StudioStampDrawShape render-path ownership", () => {
+  it("uses the native Canvas2D context for grain-tip sampling when wrapped by Konva", () => {
+    const native = { imageSmoothingEnabled: true, imageSmoothingQuality: "low" } as unknown as CanvasRenderingContext2D;
+    invokeScene(element(), native);
+    expect(stampRendererCapture.draw.mock.calls[0]![0]).toBe(native);
+  });
+
   it("keeps modern accepted points and pressures index-aligned without an explicit pipeline tag", () => {
     const points = [0, 0, 1, 0, 2, 0, 10, 0];
     const pressures = [0.1, 0.2, 0.3, 0.9];

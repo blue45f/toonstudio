@@ -64,8 +64,12 @@ export function StudioStampDrawShape({
     <Shape
       sceneFunc={(context) => {
         context.save();
+        // Konva's wrapper does not forward every native sampling property. The live
+        // stamp surface uses Canvas2D directly; replay must use the same native state,
+        // including imageSmoothingQuality, while preserving the shape's transform.
+        const wrapped = context as unknown as CanvasRenderingContext2D & { _context?: CanvasRenderingContext2D };
         drawStudioStampStrokeWithSymmetry(
-          context as unknown as CanvasRenderingContext2D,
+          wrapped._context ?? wrapped,
           stampStyle,
           stampPoints,
           stampPressures,

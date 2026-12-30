@@ -345,6 +345,10 @@ export class StudioLiveStampOverlayRenderer {
     context.lineCap = "round";
     context.lineJoin = "round";
     context.globalCompositeOperation = "source-over";
+    // Match drawStudioStampBrushDabs: the grain-tip cache is resampled identically
+    // in the active surface and in canonical canvas replay, even with reused contexts.
+    context.imageSmoothingEnabled = true;
+    if ("imageSmoothingQuality" in context) context.imageSmoothingQuality = "low";
     return context;
   }
 
