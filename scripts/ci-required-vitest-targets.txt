@@ -268,6 +268,7 @@ apps/web/src/domains/creator/ai/StudioAiSuperSuiteModal.test.tsx
 apps/web/src/domains/creator/ai/StudioAiToolPopoverBody.agent-handoff.test.tsx
 apps/web/src/domains/creator/ai/StudioAiToolPopoverBody.lora-keyless-routes.test.tsx
 apps/web/src/domains/creator/ai/StudioAiToolPopoverBody.production.test.ts
+apps/web/src/domains/creator/ai/StudioComicCoverActions.test.tsx
 apps/web/src/domains/creator/ai/StudioModelOrientationPreview.test.tsx
 apps/web/src/domains/creator/ai/__tests__/StudioStoryWorkspace.conversation.test.tsx
 apps/web/src/domains/creator/ai/__tests__/StudioStoryWorkspace.cover.test.tsx
@@ -328,6 +329,7 @@ apps/web/src/domains/creator/assets/StudioReverseAssetSaveBar.test.tsx
 apps/web/src/domains/creator/assets/asset-library-sqlite-opfs-product-boundary.test.ts
 apps/web/src/domains/creator/assets/cc0-mypaint-stamp-tuning.test.ts
 apps/web/src/domains/creator/assets/marketplace-catalog-open.test.ts
+apps/web/src/domains/creator/assets/marketplace-cc0-model.test.ts
 apps/web/src/domains/creator/assets/marketplace-cc0-provenance.test.ts
 apps/web/src/domains/creator/assistant/StudioWebtoonTensionMapEntry.test.tsx
 apps/web/src/domains/creator/assistant/StudioWebtoonTensionMapTab.test.tsx
@@ -607,6 +609,7 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-model-facing-editor.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-model-import-canonical.test.tsx
 apps/web/src/domains/creator/bg3d/studio-bg3d-model-metric-placement.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-model-thumbnail-integration-boundary.test.ts
+apps/web/src/domains/creator/bg3d/studio-bg3d-model-thumbnail-three-capture.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-mood-integration-boundary.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-object-clipboard-cache.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-object-clipboard-controller.test.ts
@@ -628,6 +631,7 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-portrait-visibility.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-pose-grounding.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-pose-grounding.test.tsx
 apps/web/src/domains/creator/bg3d/studio-bg3d-prop-import-layout.test.tsx
+apps/web/src/domains/creator/bg3d/studio-bg3d-realtime-insert-materialization.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-recovery-capture.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-recovery-quality.integration.test.tsx
 apps/web/src/domains/creator/bg3d/studio-bg3d-recovery-quality.test.ts
@@ -803,6 +807,7 @@ apps/web/src/domains/creator/bg3d/useStudioBg3dAssetRights.test.tsx
 apps/web/src/domains/creator/bg3d/useStudioBg3dCanonicalDocumentState.test.tsx
 apps/web/src/domains/creator/bg3d/useStudioBg3dDollyZoom.test.tsx
 apps/web/src/domains/creator/bg3d/useStudioBg3dGlbTexturePaintHost.test.tsx
+apps/web/src/domains/creator/bg3d/useStudioBg3dLinkedVrmSurfacePaint.test.ts
 apps/web/src/domains/creator/bg3d/useStudioBg3dLiveLightRigPoseSync.test.tsx
 apps/web/src/domains/creator/bg3d/useStudioBg3dLiveSceneObjectGizmoSync.test.tsx
 apps/web/src/domains/creator/bg3d/useStudioBg3dLocationChange.test.tsx
@@ -1959,6 +1964,7 @@ apps/web/src/domains/creator/studio-shell/StudioLocalizationPanel.triage.test.ts
 apps/web/src/domains/creator/studio-shell/StudioMarketplaceSellerPanel.async-ownership.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioMenubarStatusPlacement.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioProjectAssistantPanel.test.tsx
+apps/web/src/domains/creator/studio-shell/StudioProjectCardThumbnail.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioProjectCreatePage.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioProjectIntegratedPage.views.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioProjectLibraryManagementHeader.clarity.test.tsx

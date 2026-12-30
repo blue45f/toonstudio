@@ -5,13 +5,13 @@ import type { StudioBackground3DInsertResult } from "../scene-3d/studio-3d-inser
 import type { FrameEl } from "../studio-element-model";
 import { findStudioShared3dStageEntryByBundleId } from "../contracts/studio-shared-3d-stage-collection-eager-ops";
 import { planStudioBg3dCutPlacement } from "./studio-bg3d-cut-placement";
-import { findEmptyStudioBg3dCuts, readStudioBg3dCopySource } from "./studio-bg3d-cut-targets";
 import { planStudioBg3dNextFrame } from "./studio-bg3d-next-frame";
 import { editStudioBg3dShotAspect } from "./studio-bg3d-shot-aspect-authoring";
 import { studioBg3dTargetCut } from "./studio-bg3d-target-cut";
 
 /** 적용 직전에 새 원고로 다시 판단한다. 선택이 만료되면 현재 컷에 덮어쓰지 않는다. */
-export function planStudioBg3dCutCopy(page: PageState, sourceId: string | undefined, result: StudioBackground3DInsertResult) {
+export async function planStudioBg3dCutCopy(page: PageState, sourceId: string | undefined, result: StudioBackground3DInsertResult) {
+  const { findEmptyStudioBg3dCuts, readStudioBg3dCopySource } = await import("./studio-bg3d-cut-targets");
   const { cutCopy, ...capture } = result;
   const { elements, groups = [] } = page;
   const source = elements.find(element => element.id === sourceId);

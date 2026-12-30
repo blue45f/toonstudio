@@ -4,7 +4,7 @@ import { Suspense, useEffect, useRef, useState, type ReactElement, type RefObjec
 import { formatI18nTemplate, useBilingual, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
-import type { StudioAutosavePayload, studioAutosaveKey } from "../studio-autosave";
+import { readStudioAutosave, studioAutosaveKey, type StudioAutosavePayload } from "../studio-autosave";
 import { readStudioProjectDocuments } from "../project/project-document-reader";
 import type { StudioProjectLibraryEntry } from "../project/project-library-reader";
 import { studioProjectFormatProfile } from "../project/project-format-catalog";
@@ -140,10 +140,10 @@ function startProjectPreviewLoad(
   project: StudioProjectLibraryEntry,
   authUserId: string | null,
 ): ProjectPreviewLoad {
-  // 자동저장 해석기와 내구 저장소는 미리보기가 필요할 때만 불러온다.
-  const browserRead = import("../studio-autosave").then(({ readStudioAutosave, studioAutosaveKey: autosaveKey }) => {
-    const keys = studioProjectPreviewAutosaveKeys(storage, project, authUserId, autosaveKey);
-    return { keys, payloads: keys.map((key) => readStudioAutosave(storage, key)?.payload ?? null) };
+  const previewKeys = studioProjectPreviewAutosaveKeys(storage, project, authUserId, studioAutosaveKey);
+  const browserRead = Promise.resolve({
+    keys: previewKeys,
+    payloads: previewKeys.map((key) => readStudioAutosave(storage, key)?.payload ?? null),
   });
   const browser = browserRead.then(({ payloads }) => newestCandidate(payloads));
   const opfsRows = browserRead.then(({ keys }) => readPreviewOpfsRows(keys));
