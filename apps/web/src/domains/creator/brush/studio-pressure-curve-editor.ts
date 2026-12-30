@@ -178,22 +178,22 @@ export function moveStudioPressureCurvePoint(
   output: number,
 ): StudioPressureCurveEditResult {
   const normalized = normalizeStudioPressureCurvePoints(points);
-  if (index < 0 || index >= normalized.length || isEndpointIndex(normalized, index)) {
-    return { points: normalized, applied: false };
-  }
-  const previous = normalized[index - 1]!;
-  const next = normalized[index + 1]!;
-  const clampedInput = Math.min(
-    Math.max(clamp01(input), previous.input + STUDIO_PRESSURE_CURVE_MIN_POINT_DISTANCE),
-    next.input - STUDIO_PRESSURE_CURVE_MIN_POINT_DISTANCE,
-  );
+  const previous = normalized[index - 1];
+  const current = normalized[index];
+  const next = normalized[index + 1];
+  if (!previous || !current || !next) return { points: normalized, applied: false };
+  // 정규화할 때 끝점과의 간격이 정확히 최솟값이면 내부 점에서 제외된다.
+  const gap = STUDIO_PRESSURE_CURVE_MIN_POINT_DISTANCE + Number.EPSILON;
+  const minInput = Math.min(current.input, previous.input + gap);
+  const maxInput = Math.max(current.input, next.input - gap);
+  const clampedInput = Math.min(Math.max(clamp01(input), minInput), maxInput);
   const clampedOutput = Math.min(
     Math.max(clamp01(output), previous.output),
     next.output,
   );
   const moved = normalized.map((point, pointIndex) =>
     pointIndex === index
-      ? Object.freeze({ input: clampedInput, output: clampedOutput })
+      ? Object.freeze({ ...point, input: clampedInput, output: clampedOutput })
       : point,
   );
   return { points: normalizeStudioPressureCurvePoints(moved), applied: true };

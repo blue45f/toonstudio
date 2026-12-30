@@ -113,4 +113,37 @@ describe("studio-pressure-curve-editor", () => {
     const smooth = toggleStudioPressureCurveCorner(corner.points, 1);
     expect(smooth.points[1]?.corner).toBeUndefined();
   });
+
+  it("각진 점을 옮겨도 꺾임, 다른 점, 기존 보정 범위를 유지한다", () => {
+    const before = toggleStudioPressureCurveCorner(studioPressureCurvePreset("inking"), 2).points;
+    const moved = moveStudioPressureCurvePoint(before, 2, 0.3, 0.4);
+    expect(moved.points).toEqual(before.map((point, index) => index === 2
+      ? { input: 0.3, output: 0.4, corner: true }
+      : point));
+    expect(before[2]).toEqual({ input: 0.24, output: 0.34, corner: true });
+    const profile = studioPressureCurveToProfile(moved.points, { deadZone: 0.1, saturation: 0.9 });
+    expect(profile).toMatchObject({ deadZone: 0.1, saturation: 0.9 });
+    expect(profile.points[2]?.corner).toBe(true);
+    expect(studioStylusPressureProfileMap(0.1 + 0.8 * 0.19, profile)).toBeCloseTo(0.22, 5);
+  });
+
+  it.each([0, 1])("입력 %s까지 끌어도 각진 점이 끝점에 흡수되지 않는다", (input) => {
+    const added = addStudioPressureCurvePoint(studioPressureCurvePreset("linear"), 0.5, 0.4);
+    const corner = toggleStudioPressureCurveCorner(added.points, 1);
+    const moved = moveStudioPressureCurvePoint(corner.points, 1, input, 0.3);
+    expect(moved.points).toHaveLength(3);
+    expect(moved.points[1]).toMatchObject({ output: 0.3, corner: true });
+    expect(studioPressureCurveToProfile(moved.points).points).toEqual(moved.points);
+  });
+
+  it("이웃 점과 이미 최소 간격이면 점을 합치지 않고 세로로만 옮긴다", () => {
+    const points = normalizeStudioPressureCurvePoints([
+      { input: 0.1, output: 0.25 },
+      { input: 0.115, output: 0.5, corner: true },
+      { input: 0.13, output: 0.75 },
+    ]);
+    const moved = moveStudioPressureCurvePoint(points, 2, 1, 0.6);
+    expect(moved.points).toHaveLength(5);
+    expect(moved.points[2]).toEqual({ input: 0.115, output: 0.6, corner: true });
+  });
 });
