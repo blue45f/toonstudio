@@ -182,6 +182,32 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
       const advanced = await openModelPanel(page);
       await activateDrawingControl(advanced.getByRole("button", { name: "내가 완성한 3D 모델 불러오기" }));
       await activateDrawingControl(advanced.getByRole("button", { name: /이미지 → 3D · 사용 준비 완료/u }));
+      expect(requests).toEqual(["GET jobs"]);
+      await activateDrawingControl(advanced.getByRole("button", { name: "모델 미리보기" }));
+      const views = new Set<string>();
+      for (const angle of [0, 90, 180, -90]) {
+        if (angle !== 0) await activateDrawingControl(advanced.getByRole("button", { name: "오른쪽으로 90° 돌리기" }));
+        const image = advanced.getByRole("img", { name: `모델 배치 방향 ${angle}°` });
+        await expect(image).toBeVisible({ timeout: 90_000 });
+        await image.scrollIntoViewIfNeeded();
+        await expect(image).toBeInViewport({ ratio: 0.95 });
+        const pixels = await image.evaluate(async (node: HTMLImageElement) => {
+          await node.decode();
+          const canvas = document.createElement("canvas");
+          canvas.width = 96;
+          canvas.height = 54;
+          const ctx = canvas.getContext("2d");
+          if (!ctx) throw new Error("모델 방향을 확인할 수 없어요.");
+          ctx.drawImage(node, 0, 0, 96, 54);
+          return canvas.toDataURL();
+        });
+        views.add(createHash("sha256").update(pixels).digest("hex"));
+        if (angle === 90) await page.screenshot({ path: info.outputPath("generated-side.png") });
+      }
+      expect(views.size).toBe(4);
+      expect(requests).toEqual(["GET jobs", "GET artifacts/" + revision]);
+      await activateDrawingControl(advanced.getByRole("button", { name: "원래 방향으로 되돌리기" }));
+      await expect(advanced.getByRole("img", { name: "모델 배치 방향 0°" })).toBeVisible();
       await activateDrawingControl(advanced.getByRole("button", { name: "인물", exact: true }));
       const field = advanced.getByRole("spinbutton", { name: "전체 높이 (cm)" });
       await expect(field).toHaveValue("170");
