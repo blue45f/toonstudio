@@ -427,7 +427,9 @@ apps/web/src/domains/creator/bg3d/StudioStageBodyControls.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageCatalogPlacement.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageCatalogShelf.review.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageGripTools.test.tsx
+apps/web/src/domains/creator/bg3d/StudioStageHandControls.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageHandProp.test.tsx
+apps/web/src/domains/creator/bg3d/StudioStageHandScan.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageHandSelection.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageMotionPosePicker.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStagePoseLayer.test.tsx

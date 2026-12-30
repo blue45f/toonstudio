@@ -12,7 +12,12 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 import { HAND_QUICK_GRIP_PRESETS, applyMultiHandSyncToStageHost } from "./studio-head-guide-and-hand-sync";
-import { applyStagePose, type StageCharacterPoseHost } from "./studio-stage-character-controls";
+import { applyStagePose, editableStageCharacter, type StageCharacterPoseHost } from "./studio-stage-character-controls";
+import { StudioStageHandScan } from "./StudioStageHandScan";
+import type { StageFingerPatch } from "./studio-stage-hand-scan";
+import { hasDrawingPalmContact } from "./studio-stage-drawing-palm-contact";
+import { highFiveShoulder } from "./studio-stage-high-five-shoulder";
+import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
 import { canEditStageHands, type readStageHeldProps } from "./studio-stage-grip-occupancy";
 import { readStageHand, stageHandRig, STAGE_OPEN_HAND, type StageHandValues } from "./studio-stage-hand-values";
 import { STAGE_FLAT_HAND, STAGE_VICTORY_HAND } from "./studio-stage-illustrated-hands";
@@ -37,7 +42,8 @@ type HandEdit = {
   readonly pending?: readonly HandState[];
 };
 type Props = {
-  readonly h: StageCharacterPoseHost;
+  readonly h: StageCharacterPoseHost & Parameters<typeof hasDrawingPalmContact>[0] & Pick<StudioUnifiedStageHostLike,
+    "open" | "cutWorkId" | "cutDocumentKey" | "frozenCut" | "isTransforming" | "renderingThumbnail">;
   readonly joints: readonly StageJointDescriptorLike[];
   readonly held: ReturnType<typeof readStageHeldProps>;
   readonly handSelection?: StageHandSelection;
@@ -184,28 +190,15 @@ export function StudioStageHandControls({ h, joints, held, handSelection, busy, 
     if ((live && "pose" in live ? live.pose : undefined) !== actor.pose) return false;
     return !h.selectedModelJoints || (h.selectedModelJoints === joints && createStageModelResolver(h)(actor).contentHash === hash);
   };
-  const edit = (
+  const commit = (
     selected: readonly HandState[],
-    change: ((hand: HandState) => StageHandValues | null) | null,
+    patch: StageFingerPatch | null,
+    next: Inputs,
     continuous = false,
   ) => {
-    // 복사는 원본 손과 대상 손이 모두 비어 있을 때만 시작한다.
-    if (!editable()) return;
-    const patch: Array<ReturnType<HandState["pose"]>[number]> = [];
-    const next: Inputs = {};
-    if (change) {
-      for (const hand of selected) {
-        const values = change(hand);
-        if (!values) return;
-        if (values.gesture && (!verified || h.selectedModelJoints !== joints)) return;
-        const fingers = hand.pose(values);
-        if (!fingers.length) return;
-        if (hand.complete) next[hand.side] = values;
-        patch.push(...fingers);
-      }
-    }
+    if (!editable()) return false;
     const updated = applyStagePose(h, actor.id, current => {
-      if (!change) {
+      if (!patch) {
         const keys = new Set(selected.flatMap(hand => hand.keys));
         return { joints: current.joints.filter(joint => !keys.has(joint.jointKey)) };
       }
@@ -224,12 +217,46 @@ export function StudioStageHandControls({ h, joints, held, handSelection, busy, 
     else if (!continuous) {
       onNotice?.(bt("손 모양이 그대로예요. 선택한 인물과 잠금을 확인해 주세요.", "Hand pose unchanged. Check the character and its lock."));
     }
+    return updated;
+  };
+  const edit = (
+    selected: readonly HandState[],
+    change: ((hand: HandState) => StageHandValues | null) | null,
+    continuous = false,
+  ) => {
+    if (!change) return commit(selected, null, {});
+    const patch: StageFingerPatch[number][] = [];
+    const next: Inputs = {};
+    for (const hand of selected) {
+      const values = change(hand);
+      if (!values || (values.gesture && (!verified || h.selectedModelJoints !== joints))) return;
+      const fingers = hand.pose(values);
+      if (!fingers.length) return;
+      if (hand.complete) next[hand.side] = values;
+      patch.push(...fingers);
+    }
+    return commit(selected, patch, next, continuous);
   };
   const adjust = (change: Partial<StageHandValues>, continuous = false) =>
     edit(targets, hand => hand.values && { ...hand.values, ...change }, continuous);
   const point = targets.every(hand => hand.values?.keepIndexExtended);
   const mixedPoint = !point && targets.some(hand => hand.values?.keepIndexExtended);
   const source = targets[0]?.values;
+  const scanHand = side !== "both" && targets[0]?.complete ? targets[0] : null;
+  const scanAllowed = () => active && !busy && h.open !== false && !h.frozenCut && !h.isTransforming
+    && !h.isRestoringScene && !h.renderingThumbnail && !h.isCapturing && !h.captureInFlightRef?.current
+    && !h.physicsInteractionLocked && !h.isBatchRenderingShots && !h.isUploadingModel && !h.applyingTemplateId
+    && !h.deletingModelId && !h.dollyZoom?.isActive() && h.effectivelyVisibleLayerIds?.has(actor.id) !== false
+    && editableStageCharacter(h)?.id === actor.id;
+  const canScan = scanAllowed();
+  const touching = () => {
+    if (!scanHand || !actor.pose?.enabled || actor.pose.weight !== 1) return false;
+    const raised = highFiveShoulder(joints, actor.pose.joints);
+    if (!raised) return hasDrawingPalmContact(h);
+    const shoulder = scanHand.side === "left" ? "LeftShoulder" : "RightShoulder";
+    return joints.some(joint => joint.key === raised.key && joint.name.endsWith(shoulder));
+  };
+  const scene = h.physicsRuntimeSourceRef?.current;
 
   const controls = (
     <fieldset aria-label={title} disabled={busy} className="min-w-0 space-y-2 border-t border-line pt-3" data-testid="unified-independent-hand-pose-panel">
@@ -259,6 +286,22 @@ export function StudioStageHandControls({ h, joints, held, handSelection, busy, 
           </span>
         )}
       </div>
+      {canScan && side === "both" && hands.some(hand => hand.complete) && (
+        <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+          {bt("한쪽 손을 고르면 카메라로 손 모양을 스캔할 수 있어요.", "Choose one hand to scan it with your camera.")}
+        </p>
+      )}
+      {scanHand && canScan && (touching() ? (
+        <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+          {bt("손바닥이 맞닿은 자세를 유지하려면 손 스캔을 사용할 수 없어요.",
+            "Scanning is unavailable while the palms are touching.")}
+        </p>
+      ) : (
+        <StudioStageHandScan key={JSON.stringify([h.cutWorkId, h.cutDocumentKey, sliderScope, hash])} hand={scanHand} joints={joints}
+          scene={scene} pose={actor.pose}
+          isCurrent={() => editable() && h.physicsRuntimeSourceRef?.current === scene && scanAllowed() && !touching()}
+          onApply={patch => commit([scanHand], patch, {})} />
+      ))}
       {active && side === "both" && names[0] !== names[1] && (
         <p className="flex flex-wrap justify-between gap-1 text-xs text-fg-2 [word-break:keep-all]">
           <span>{labels.left} · {names[0]}</span><span>{labels.right} · {names[1]}</span>
