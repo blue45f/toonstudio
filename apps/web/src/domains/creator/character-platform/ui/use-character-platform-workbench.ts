@@ -232,6 +232,7 @@ export function useCharacterPlatformWorkbench(
   binding: CharacterShaperBinding,
   options: {
     readonly documentAuthority?: boolean; readonly legacyEditing?: boolean; readonly readOnlyCapture?: boolean;
+    readonly captureHairOnly?: boolean;
     readonly documentId?: string; readonly placementScene?: StudioVrmSceneDocument; readonly surfaceInkOutline?: string | null;
   } = {},
 ): CharacterPlatformWorkbenchState {
@@ -245,6 +246,9 @@ export function useCharacterPlatformWorkbench(
   const [canonicalManifest, setCanonicalManifest] =
     useState<CharacterCanonicalManifestV2 | null>(null);
   const [canonicalError, setCanonicalError] = useState<string | null>(null);
+  const manifestIdentity = useMemo(() => ({ modelId, loadedVersion, loadedContentSha256 }),
+    [modelId, loadedVersion, loadedContentSha256]);
+  const [resolvedManifest, setResolvedManifest] = useState<typeof manifestIdentity | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [selectedPoseRegions, setSelectedPoseRegionsState] = useState<
     readonly CharacterPoseRegion[]
@@ -264,15 +268,18 @@ export function useCharacterPlatformWorkbench(
     const generation = ++manifestGenerationRef.current;
     setCanonicalManifest(null);
     setCanonicalError(null);
+    setResolvedManifest(null);
     void readManifest(modelId, { version: loadedVersion, contentSha256: loadedContentSha256 }).then((manifest) => {
       if (scope.active && generation === manifestGenerationRef.current) setCanonicalManifest(manifest);
     }).catch((error: unknown) => {
       if (scope.active && generation === manifestGenerationRef.current) {
         setCanonicalError(error instanceof Error ? error.message : "공식 캐릭터 매니페스트를 읽지 못했어요.");
       }
+    }).finally(() => {
+      if (scope.active && generation === manifestGenerationRef.current) setResolvedManifest(manifestIdentity);
     });
     return () => { scope.active = false; };
-  }, [modelId, loadedVersion, loadedContentSha256]);
+  }, [modelId, loadedVersion, loadedContentSha256, manifestIdentity]);
 
   const compatibility = useMemo(
     () =>
@@ -399,12 +406,15 @@ export function useCharacterPlatformWorkbench(
     sourceFingerprint,
     {
       placementScene: options.placementScene,
+      captureHairOnly: options.captureHairOnly,
       projectPlacementFingers: (fingers, hands) => projectCharacterHostFingerBones(h.vrm, fingers, { presetHands: hands }),
       modelBaseYaw,
       autosave: !options.readOnlyCapture,
       synchronizeProjection: options.documentAuthority !== true || options.legacyEditing === true,
       lockedPoseBones: rotationLocks,
-      enabled: !options.documentAuthority || (h.status === "ready" && Boolean(h.vrm)),
+      // 부위별 복원에서 뼈대 호환성을 검사하기 전 공식 모델의 정보까지 기다린다.
+      enabled: (!options.documentAuthority || (h.status === "ready" && Boolean(h.vrm)))
+        && (!options.captureHairOnly || (resolvedManifest === manifestIdentity && Boolean(options.placementScene))),
       initializeDocument: async (initial) => validateCharacterDocumentV3({
         ...initial,
         surfaceInk: await loadCharacterSurfaceInkDocument(

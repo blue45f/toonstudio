@@ -21,6 +21,7 @@ import {
   Plus,
   Redo2,
   RefreshCw,
+  Scissors,
   Shapes,
   Compass,
   Trash2,
@@ -35,6 +36,7 @@ import {
 } from "../workspace/chrome-ui";
 
 import { StudioLayersHere, type StudioLayerHere } from "./StudioLayersHere";
+import type { StudioCharacterCutRefreshScope } from "../character-platform/sculpt-workspace/studio-character-linked-cut-refresh";
 
 export type StudioCanvasLayerReorder = "front" | "forward" | "backward" | "back";
 
@@ -48,7 +50,7 @@ export interface StudioCanvasContextMenuProps {
   layersHere?: readonly StudioLayerHere[];
   onPickLayer?: (elementId: string) => void;
   onEditVrm?: () => void;
-  onRefreshLinkedCuts?: () => void;
+  onRefreshLinkedCuts?: (scope?: StudioCharacterCutRefreshScope) => void;
   onEditBackground3d?: () => void;
   onPreloadBackground3d: () => void;
   onSaveAsEmeres: () => void;
@@ -260,12 +262,20 @@ export function StudioCanvasContextMenu({
             </>
           )}
           {onRefreshLinkedCuts && (
-            <button type="button" role="menuitem" tabIndex={-1}
-              onClick={() => runAndClose(onRefreshLinkedCuts, onClose)}
-              className="flex min-h-11 w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-xs font-semibold text-fg hover:bg-raised">
-              <RefreshCw size={STUDIO_ICON_SIZE.contextMenu} strokeWidth={STUDIO_ICON_STROKE} aria-hidden />
-              {bt("이 페이지의 같은 캐릭터 컷 갱신", "Refresh this character’s cuts on this page")}
-            </button>
+            <>
+              <button type="button" role="menuitem" tabIndex={-1}
+                onClick={() => runAndClose(onRefreshLinkedCuts, onClose)}
+                className="flex min-h-11 w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-xs font-semibold text-fg hover:bg-raised">
+                <RefreshCw size={STUDIO_ICON_SIZE.contextMenu} strokeWidth={STUDIO_ICON_STROKE} aria-hidden />
+                {bt("이 페이지의 같은 캐릭터 컷 갱신", "Refresh this character’s cuts on this page")}
+              </button>
+              <button type="button" role="menuitem" tabIndex={-1}
+                onClick={() => runAndClose(() => onRefreshLinkedCuts("hair"), onClose)}
+                className="flex min-h-11 w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-xs font-semibold text-fg [word-break:keep-all] hover:bg-raised">
+                <Scissors className="shrink-0" size={STUDIO_ICON_SIZE.contextMenu} strokeWidth={STUDIO_ICON_STROKE} aria-hidden />
+                {bt("이 페이지의 같은 캐릭터 머리 모양·색만 갱신", "Update only this character’s hair style and color on this page")}
+              </button>
+            </>
           )}
           {onEditBackground3d && (
             <>

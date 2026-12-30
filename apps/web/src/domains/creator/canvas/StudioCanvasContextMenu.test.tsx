@@ -86,6 +86,19 @@ describe("StudioCanvasContextMenu", () => {
     expect(order).toEqual(["refresh", "close"]);
   });
 
+  it("전체 컷 갱신 다음에 키보드로 머리만 갱신할 수 있고 선택한 범위를 전달한다", () => {
+    const order: string[] = [];
+    const props = createProps({ onRefreshLinkedCuts: scope => order.push(scope ?? "appearance"), onClose: () => order.push("close") });
+    render(<StudioCanvasContextMenu {...props} />);
+    const all = screen.getByRole("menuitem", { name: /같은 캐릭터 컷 갱신|Refresh this character/ });
+    const hair = screen.getByRole("menuitem", { name: /머리 모양·색만 갱신|hair style and color/ });
+    all.focus();
+    fireEvent.keyDown(all, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(hair);
+    fireEvent.click(hair);
+    expect(order).toEqual(["hair", "close"]);
+  });
+
   it("renders nothing while closed", () => {
     render(<StudioCanvasContextMenu {...createProps({ open: false })} />);
     expect(screen.queryByRole("menu")).toBeNull();

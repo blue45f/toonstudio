@@ -20,6 +20,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal } from "react-dom";
 
 import { characterDocumentHair } from "../application/character-sculpt-document-plan";
+import { getCharacterDocumentV3Repository } from "../document/character-document-repository";
 import { attachCharacterDrawing } from "../document/character-drawing-snapshot";
 import { withCharacterCutPresetHands } from "../runtime/character-finger-authoring-projection";
 import { characterSurfaceInkSessionOutlineColor } from "../surface-ink/character-surface-ink-outline-color";
@@ -48,7 +49,7 @@ import { ExpressionActor, hasOriginalExpressionLook, useExpressionActor } from "
 import { CharacterFaceRenderSourceBridge } from "./character-face-render-source";
 import { canOrbitCharacterWithLeftMouse } from "./character-sculpt-camera-runtime";
 import { applyCharacterSavedPose, type ApplyCharacterSavedPose } from "./character-saved-pose";
-import { applySavedAppearance, createCharacterVariantRequests, type RecallSavedAppearance } from "./character-saved-appearance";
+import { applyCharacterLibraryPart, applySavedAppearance, createCharacterVariantRequests, type RecallSavedAppearance } from "./character-saved-appearance";
 import { characterVariantView, prepareSavedCharacterEdit } from "./character-saved-stage";
 import { useCharacterHandItemCommand } from "./character-hand-item-command";
 import { characterForgeMaterialKey, syncCharacterShaperMaterials } from "./character-sculpt-material-sync";
@@ -59,13 +60,16 @@ import { useCharacterShaperMaterialSettings } from "./character-sculpt-session-s
 import { isCharacterShaperTypingTarget, pushCharacterShaperKeyLayer } from "./character-sculpt-ui-model";
 import { CharacterShaperSessionSettingsProvider } from "./CharacterSculptSessionSettingsProvider";
 import { StudioCharacterShaperDialog } from "./StudioCharacterSculptDialog";
-import { sceneUsesCharacterModel, type StudioCharacterAsset } from "./studio-character-asset-library";
+import { readStudioCharacterAssets, sceneUsesCharacterModel, type StudioCharacterAsset } from "./studio-character-asset-library";
 import { useCharacterProjectFile, withCharacterProjectFileLock } from "./use-character-project-file";
 import { useLinkedCutCapture, type LinkedCutCaptureRequest } from "./use-linked-cut-capture";
+import type { StudioCharacterCutRefreshScope } from "./studio-character-linked-cut-refresh";
 import { useStudioCharacterAssets } from "./use-studio-character-assets";
 import { useCharacterShaperBinding } from "./useCharacterSculptBinding";
 
+import type { CharacterAssetLibraryActions } from "./CharacterAssetLibraryControls";
 import type { CharacterShaperOutputTarget } from "./character-sculpt-ui-contract";
+import { useApp } from "@/shared/lib/store";
 import type { StudioVrmSceneDocument } from "../../contracts/studio-vrm-scene-document";
 import type { StudioVrmPoserProps } from "../../vrm/StudioVrmPoserTypes";
 import type { VrmLibraryEntry } from "../../vrm/vrm-library";
@@ -103,7 +107,7 @@ const RETURN_BUTTON_CLASS = cn(
 );
 
 export type StudioCharacterShaperProps = StudioVrmPoserProps & {
-  readonly linkedCutCapture?: LinkedCutCaptureRequest;
+  readonly linkedCutCapture?: LinkedCutCaptureRequest & { readonly scope?: StudioCharacterCutRefreshScope };
   readonly stageReturn?: import("../../runtime-leaves/studio-character-stage-edit").CharacterStageReturn;
   readonly stageDestinations?: readonly { readonly id: string; readonly label: string }[];
   readonly onOpenBackground?: (src: string, destination?: string, cast?: StudioCharacterStageCast, floorPropId?: string) => void;
@@ -214,20 +218,39 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
   const bt = useBilingual("StudioCharacterShaper");
   const { open } = props;
   const materialRef = useRef<ToonMaterialSettings>(DEFAULT_TOON_MATERIAL_SETTINGS);
+  const userId = useApp(state => state.userId);
+  const authGeneration = useApp(state => state.authGeneration);
+  const origin = useMemo(() => ({ userId, authGeneration, scene: props.initialScene, src: props.initialDataUrl }),
+    [userId, authGeneration, props.initialScene, props.initialDataUrl]);
   const [selection, setSelection] = useState<{
-    origin: StudioVrmPoserProps["initialScene"]; asset: StudioCharacterAsset | null;
+    origin: typeof origin; asset: StudioCharacterAsset | null;
     copiedMaterial?: ToonMaterialSettings;
   }>();
-  const selected = selection?.origin === props.initialScene ? selection?.asset : undefined;
+  const selected = selection?.origin === origin ? selection.asset : undefined;
   const copiedMaterial = selected ? selection?.copiedMaterial : undefined;
   const setSelected = (asset: StudioCharacterAsset | null, action?: "save-as") => setSelection({
-    origin: props.initialScene, asset, ...(action === "save-as" ? { copiedMaterial: materialRef.current } : {}),
+    origin, asset, ...(action === "save-as" ? { copiedMaterial: materialRef.current } : {}),
   });
   // 캡처가 PNG 인코딩을 기다리는 동안 같은 모델의 다른 캐릭터나 다른 컷이 열릴 수 있다.
-  const captureScope = useMemo(() => ({ open, scene: props.initialScene, selected }), [open, props.initialScene, selected]);
-  const place = useRef<{ scope: typeof captureScope; insert: StudioVrmPoserProps["onInsert"] } | null>(null);
-  const onInsert = useCallback<StudioVrmPoserProps["onInsert"]>((result) =>
-    place.current?.scope === captureScope ? place.current.insert(result) : false, [captureScope]);
+  const job = linkedCutCapture?.onFailure;
+  const captureScope = useMemo(() => ({ open, origin, selected, job }), [open, origin, selected, job]);
+  const place = useRef<{
+    scope: typeof captureScope; insert: StudioVrmPoserProps["onInsert"];
+    owner: ReturnType<typeof useCharacterPlatformWorkbench>["authoring"]["authority"];
+    model: ReturnType<typeof useStudioVrmPoserController>["vrm"];
+    switching: boolean;
+  } | null>(null);
+  const pending = useRef<typeof captureScope | null>(null);
+  const accepted = useRef(new WeakSet<object>());
+  const onInsert = useCallback<StudioVrmPoserProps["onInsert"]>(async result => {
+    if (place.current?.scope !== captureScope || pending.current === captureScope || accepted.current.has(result)) return false;
+    pending.current = captureScope;
+    try {
+      return await place.current.insert(result);
+    } finally {
+      if (pending.current === captureScope) pending.current = null;
+    }
+  }, [captureScope]);
   const h = useStudioVrmPoserController(open ? { ...props, onInsert } : props);
   const models: readonly VrmLibraryEntry[] = Array.isArray(h.libraryEntries) ? h.libraryEntries : [];
   const activeModel = models.find(entry => entry.id === h.activeModelId);
@@ -251,17 +274,18 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
     setOutline(characterSurfaceInkSessionOutlineColor(value));
   }, []);
   const runtimeBinding = useCharacterShaperBinding(h, { runtimeOnly: true });
-  // 자동 새로 고침은 최신 원본의 외형을 요청한 작업이다. 직접 다시 열 때만 이 컷의 가닥·펜선을 복원한다.
+  // 전체 갱신에서만 원본 그림으로 바꾼다. 머리만 바꿀 때도 컷의 펜선과 눈 설정이 필요하다.
+  const captureHairOnly = linkedCutCapture?.scope === "hair";
   const initialPlacement = useMemo(() => {
     if (!placement || placement.characterDocumentId !== documentId) return;
-    if (!linkedCutCapture || !placement.characterDrawing) return placement;
+    if (!linkedCutCapture || captureHairOnly || !placement.characterDrawing) return placement;
     const { characterDrawing: _previous, ...current } = placement;
     return current;
-  }, [placement, documentId, linkedCutCapture]);
+  }, [placement, documentId, linkedCutCapture, captureHairOnly]);
   const controller = useCharacterPlatformWorkbench(h, runtimeBinding, {
     // 장면에서 편집할 때는 원본과 배경을 확인한 뒤 승인된 캡처에서만 문서를 저장한다.
     documentAuthority: true, legacyEditing: advanced, readOnlyCapture: Boolean(linkedCutCapture || stageReturn), documentId,
-    placementScene: initialPlacement, surfaceInkOutline: outline,
+    placementScene: initialPlacement, captureHairOnly, surfaceInkOutline: outline,
   });
   const linked = useLinkedCutCapture({ request: linkedCutCapture, scene: props.initialScene, src: props.initialDataUrl, documentId, h, controller });
   const assets = useStudioCharacterAssets(h, controller.authoring, documentId, setSelected, open);
@@ -270,22 +294,37 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
   const authoring = controller.authoring.authority;
   const groomReady = controller.groom?.status === "ready" && !controller.groom.skippedGuideCount;
   const originalHair = runtimeBinding.profile.originalHairColors?.dominantMaterial ?? null;
-  const captureDocument = useRef<ReturnType<typeof authoring.getSnapshot>["document"] | null>(null);
-  const captureTone = useRef<ToonMaterialSettings | null>(null);
+  // 손의 장착 대기부터 원고 반영까지 같은 편집본만 허용한다. 컷의 포즈 수정 번호는 보관함 원본과 다를 수 있다.
+  const beginCapture = useCallback((host: typeof h) => {
+    const document = authoring.getSnapshot().document, session = authoring.documentSession;
+    const material = materialRef.current, model = host.vrm;
+    const generation = host.insertCaptureGenerationRef?.current, request = host.captureRequestRef?.current;
+    const current = () => {
+      const live = place.current;
+      const account = useApp.getState();
+      const snapshot = authoring.getSnapshot();
+      return live?.scope === captureScope && !live.switching && live.owner === authoring && live.model === model
+        && account.userId === captureScope.origin.userId && account.authGeneration === captureScope.origin.authGeneration
+        && authoring.documentSession === session && snapshot.document === document && !snapshot.previewDocument
+        && materialRef.current === material && host.insertCaptureGenerationRef?.current === generation
+        && host.captureRequestRef?.current === request && !host.insertCaptureAbortRef?.current?.signal.aborted;
+    };
+    return { document, material, generation, current, delivered: false };
+  }, [authoring, captureScope]);
+  const capture = useRef<ReturnType<typeof beginCapture> | null>(null);
   useLayoutEffect(() => {
-    captureDocument.current = h.isCapturing ? authoring.getSnapshot().document : null;
-    captureTone.current = h.isCapturing ? materialRef.current : null;
-  }, [authoring, h.isCapturing]);
+    if (!h.isCapturing && !h.insertPreparationMessage) capture.current = null;
+    else if (!capture.current || capture.current.generation !== h.insertCaptureGenerationRef?.current) capture.current = beginCapture(h);
+  }, [beginCapture, h]);
   useLayoutEffect(() => {
-    place.current = { scope: captureScope, insert: async result => {
-      const { document, previewDocument } = authoring.getSnapshot();
-      if (previewDocument || (captureDocument.current && captureDocument.current !== document)
-        || (captureTone.current && captureTone.current !== materialRef.current)) return false;
+    place.current = { scope: captureScope, owner: authoring, model: h.vrm, switching: Boolean(documentId && assets.busy), insert: async result => {
+      const receipt = capture.current ?? beginCapture(h);
+      const { document, material, current } = receipt;
+      if (receipt.delivered || !current()) return false;
       if (!groomReady && document.groom.groups.some(group => group.visible && group.guides.length)) {
         throw new Error(bt("헤어 가닥에서 가닥이 모두 보이는지 확인한 뒤 다시 시도해 주세요.",
           "Check that all hair guides are visible in the hair editor, then try again."));
       }
-      const material = materialRef.current;
       const cut = withCharacterCutPresetHands(result.scene, document, !props.initialScene && !props.initialDataUrl);
       const captured = attachCharacterDrawing(cut, document, documentId, {
         originalHair, outline: characterSurfaceInkSessionOutlineColor(material), tone: captureCharacterTone(material),
@@ -294,20 +333,51 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
         throw new Error(bt("모델 표면과 맞지 않는 3D 펜선이 있어요. 펜선에서 해당 획을 수정하거나 숨긴 뒤 다시 시도해 주세요.",
           "Some 3D strokes no longer match the model. Edit or hide them in 3D ink, then try again."));
       }
+      const commit: StudioVrmPoserProps["onInsert"] = async output => {
+        const id = output.scene.characterDocumentId;
+        if (!id || (documentId && id !== documentId) || !current() || receipt.delivered) return false;
+        // assets.insert는 원본을 저장한 뒤에만 여기로 온다. 연결 컷 새로 고침은 저장 없이 바로 들어온다.
+        const sourceSaved = !linkedCutCapture && outputTarget === "canvas";
+        const placementError = (detail: string) => new Error(sourceSaved
+          ? `${bt("캐릭터 원본은 저장했지만 컷에 반영하지 못했어요.", "The character was saved, but the cut was not updated.")} ${detail}`
+          : detail);
+        const issue = stageReturn?.check(output.scene, id);
+        if (issue) throw placementError(issue);
+        let applied: boolean | void;
+        try {
+          applied = await deliver(output);
+        } catch (cause) {
+          if (!sourceSaved) throw cause;
+          if (!current()) return false;
+          throw new Error(bt("캐릭터 원본을 저장했어요. 원고에서 컷에 반영됐는지 확인해 주세요.",
+            "The character was saved. Check the page to see whether the cut was updated."), { cause });
+        }
+        if (applied === false) {
+          if (!sourceSaved || !current()) return false;
+          throw placementError(bt("컷과 편집 권한을 확인한 뒤 다시 시도해 주세요.",
+            "Check the cut and your editing permissions, then try again."));
+        }
+        // 수락된 PNG를 다시 보내지 않고, 배치 중에 새로 열린 편집기는 닫지 않는다.
+        receipt.delivered = true;
+        accepted.current.add(result);
+        const live = place.current?.scope;
+        const created = !documentId && live?.origin === captureScope.origin && live.selected?.documentId === id;
+        return current() || created ? applied : false;
+      };
       if (!linkedCutCapture) {
         const scene = placement && documentId && placement.characterDocumentId === documentId
           ? preserveUneditedCutPose(placement, captured) : captured;
         const issue = stageReturn?.check(scene, documentId);
         if (issue) throw new Error(issue);
-        return assets.insert({ ...result, scene }, deliver);
+        return assets.insert({ ...result, scene }, commit);
       }
-      if (!await admitOutput() || place.current?.scope !== captureScope) return false;
+      if (!await admitOutput() || !current()) return false;
       const scene = linkStudioVrmCapturedScene(captured, linkedCutCapture.documentId);
-      return scene ? deliver({ ...result, scene }) : false;
+      return scene ? commit({ ...result, scene }) : false;
     } };
     return () => { place.current = null; };
-  }, [admitOutput, assets, authoring, bt, captureScope, deliver, documentId, groomReady, linkedCutCapture,
-    h.vrm, originalHair, placement, props.initialScene, props.initialDataUrl, stageReturn]);
+  }, [admitOutput, assets, authoring, beginCapture, bt, captureScope, deliver, documentId, groomReady, linkedCutCapture,
+    h, originalHair, outputTarget, placement, props.initialScene, props.initialDataUrl, stageReturn]);
   // 프로젝트 파일 열기는 다른 모델로 바꿀 수 있으므로 캐릭터 자산 선택을 먼저 푼다(모델 바꾸기와 같은 규칙).
   // 열지 못하면(모델을 찾지 못함 등) 풀었던 선택과 컷 연결을 되돌린다.
   const projectFile = useCharacterProjectFile({ h, controller, onBeforeOpen: () => {
@@ -337,7 +407,6 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
     handleFileChange: async () => { rejectSourceChange(); }, handleGeneratedVrmFile: refuse,
     handleDeleteEntry: async () => { rejectSourceChange(); },
   } : undefined;
-  const dialogAssets = stageReturn ? { ...assets, select: refuse, create: refuse } : assets;
   const workbenchController = stageReturn ? { ...controller, binding, authoring: {
     ...controller.authoring, importJson: refuse, saveNow: async () => {
       h.setError(bt("‘저장하고 장면으로 돌아가기’로 원고에 반영해 주세요.", "Use Save and return to scene to update the page."));
@@ -380,6 +449,58 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
   };
   const [variantRequests] = useState(createCharacterVariantRequests);
   const variantSession = authoring.documentSession;
+  const partContext = {
+    captureScope, assets, binding, inputHost, owner: controller.authoring, groomSupported: Boolean(controller.groom?.supported),
+    ready: open && !advanced && !linkedCutCapture && !projectFile.busyReason && !projectFile.review
+      && !assets.busy && !assets.error && controller.authoring.hydrated && h.status === "ready"
+      && !controller.hostRuntime?.pending && !controller.hostRuntime?.error && !h.idleAnimation && !h.insertPreparationMessage,
+  };
+  const liveParts = useRef(partContext);
+  useLayoutEffect(() => { liveParts.current = partContext; });
+  const applyPart: NonNullable<CharacterAssetLibraryActions["applyPart"]> = async (asset, part, signal) => {
+    const { userId, authGeneration } = useApp.getState();
+    const document = authoring.getSnapshot().document;
+    const current = () => {
+      const account = useApp.getState();
+      const live = liveParts.current;
+      const snapshot = authoring.getSnapshot();
+      return !signal.aborted && live.ready && account.userId === userId && account.authGeneration === authGeneration
+        && live.captureScope === captureScope && live.owner.authority === authoring && authoring.documentSession === variantSession
+        && live.assets.entries === assets.entries && assets.entries.includes(asset)
+        && live.inputHost.vrm === inputHost.vrm && live.inputHost.activeModelId === asset.modelId
+        && document.documentId !== asset.documentId && snapshot.document === document && !snapshot.previewDocument;
+    };
+    if (!current() || !variantRequests.start(signal)) return "busy";
+    const finish = () => variantRequests.finish(signal);
+    signal.addEventListener("abort", finish, { once: true });
+    try {
+      // 열린 목록과 실제 계정의 목록이 모두 같은 원고를 가리켜야 한다. 원본 전환·저장은 호출하지 않는다.
+      const listed = async () => {
+        const list = await readStudioCharacterAssets();
+        return list.length === assets.entries.length && list.filter(entry => entry.documentId === asset.documentId).length === 1
+          && list.every((entry, index) => {
+            const shown = assets.entries[index];
+            return shown?.documentId === entry.documentId && shown.modelId === entry.modelId && shown.name === entry.name;
+          });
+      };
+      if (!await listed() || !current()) return "unavailable";
+      const source = await getCharacterDocumentV3Repository().load(asset.documentId);
+      if (!source || !current() || !await listed() || !current()) return "unavailable";
+      const live = liveParts.current;
+      const label = part === "hair" ? bt("다른 원고의 머리 적용", "Apply hair from another character")
+        : bt("다른 원고의 의상 적용", "Apply outfit from another character");
+      return applyCharacterLibraryPart(live.inputHost, live.owner, live.binding, asset, source, label, part, live.groomSupported);
+    } catch {
+      return "unavailable";
+    } finally {
+      signal.removeEventListener("abort", finish);
+      finish();
+    }
+  };
+  const dialogAssets: CharacterAssetLibraryActions = {
+    ...assets, ...(stageReturn ? { select: refuse, create: refuse } : {}),
+    ...(modelId && !linkedCutCapture ? { partModelId: modelId, applyPart } : {}),
+  };
   const variantProps = useRef(characterVariantView(h, variantSession));
   useLayoutEffect(() => {
     variantProps.current = characterVariantView(h, variantSession);

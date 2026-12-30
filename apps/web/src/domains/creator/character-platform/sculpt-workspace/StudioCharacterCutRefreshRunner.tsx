@@ -6,6 +6,7 @@ import { getCharacterDocumentV3Repository } from "../document/character-document
 import { StudioSurfaceErrorBoundary } from "../../workspace/StudioSurfaceErrorBoundary";
 import {
   applyStudioCharacterCutRefresh, planStudioCharacterCutRefresh, resolveStudioCharacterCutCapture,
+  type StudioCharacterCutRefreshScope,
 } from "./studio-character-linked-cut-refresh";
 
 import type { StudioVrmPoserInsertResult } from "../../scene-3d/studio-3d-insert-contract";
@@ -16,6 +17,7 @@ import type { PageState } from "../../project/page-state";
 const StudioCharacterShaper = lazy(() => import("./StudioCharacterSculpt").then(module => ({ default: module.StudioCharacterShaper })));
 
 export interface StudioLinkedCutRefreshRequest {
+  readonly scope?: StudioCharacterCutRefreshScope;
   readonly documentId: string;
   readonly page: PageState;
   readonly ticket: StudioEditorMutationTicket;
@@ -115,7 +117,7 @@ export default function StudioCharacterCutRefreshRunner({ request, session, onCl
       if (signal.aborted) return;
       if (!writablePage(latest.current.session, request)) throw new Error(moved);
       if (!document) throw new Error(t("이 기기에서 캐릭터 원본을 찾지 못했어요.", "The source character is unavailable on this device."));
-      const plan = planStudioCharacterCutRefresh(request.page, request.documentId, document.revision);
+      const plan = planStudioCharacterCutRefresh(request.page, request.documentId, document.revision, request.scope);
       matching = plan.skipped + plan.targets.length;
       // 이 요청의 캐릭터와 revision은 고정이다. 전체 장면과 포즈 정보까지 포함한 PNG를 따로 비교해 큰 문자열 복제를 피한다.
       const completed = new Map<string, Map<string, StudioVrmPoserInsertResult>>();
@@ -136,8 +138,16 @@ export default function StudioCharacterCutRefreshRunner({ request, session, onCl
           continue;
         }
         const { result } = captured;
+        const checked = resolveStudioCharacterCutCapture(target, result);
+        if (!checked && target.scope === "hair") {
+          failures.push({ elementId: target.elementId, reason: t(
+            "머리 외에 바뀐 부분이 없는지 확인할 수 없어 기존 컷을 유지했어요.",
+            "Could not verify that only the hair changed. The original cut was kept.",
+          ) });
+          continue;
+        }
         results.set(target.elementId, result);
-        if (resolveStudioCharacterCutCapture(target, result)) {
+        if (checked) {
           const sources = sameScene ?? new Map<string, StudioVrmPoserInsertResult>();
           sources.set(target.src, result);
           if (!sameScene) completed.set(target.sceneFingerprint, sources);
@@ -166,19 +176,27 @@ export default function StudioCharacterCutRefreshRunner({ request, session, onCl
     cancel.current?.abort();
     onClose();
   };
+  const title = request.scope === "hair"
+    ? bt("머리 모양·색만 갱신", "Update hair style and color only")
+    : bt("캐릭터 컷 갱신", "Refresh character cuts");
   return <>
     {job && <StudioSurfaceErrorBoundary key={job.target.elementId} resetKey={job.target.elementId}
       surfaceLabel={bt("캐릭터 컷 렌더", "Character cut render")} onError={error => job.onFailure(error.message)} onExit={job.onClose}>
       <Suspense fallback={null}>
         <StudioCharacterShaper open recoverFromRenderFailure={false} initialScene={job.target.scene}
-          initialDataUrl={job.target.src} linkedCutCapture={{ documentId: request.documentId, revision: job.revision, onFailure: job.onFailure }}
+          initialDataUrl={job.target.src} linkedCutCapture={{ documentId: request.documentId, scope: job.target.scope,
+            revision: job.revision, onFailure: job.onFailure }}
           onInsert={job.onInsert} onClose={job.onClose} />
       </Suspense>
     </StudioSurfaceErrorBoundary>}
-    {createPortal(<dialog ref={dialog} aria-label={bt("캐릭터 컷 갱신", "Refresh character cuts")}
+    {createPortal(<dialog ref={dialog} aria-label={title}
       onCancel={event => { event.preventDefault(); close(); }}
       className="m-auto max-h-[80dvh] max-w-[min(32rem,94vw)] overflow-auto rounded-xl border border-line bg-panel p-5 text-fg shadow-lg backdrop:bg-scrim/45">
-      <h2 className="mb-3 text-base font-semibold">{bt("캐릭터 컷 갱신", "Refresh character cuts")}</h2>
+      <h2 className="mb-3 text-base font-semibold">{title}</h2>
+      {request.scope === "hair" && <p className="mb-2 text-sm [word-break:keep-all]">
+        {bt("캐릭터 랩에 저장한 머리만 적용하고 각 컷의 옷과 포즈는 유지해요.",
+          "Use the hair saved in Character Lab and keep each cut’s outfit and pose.")}
+      </p>}
       <div role="status" aria-live="polite" className="text-sm">
         {summary ? <>
           <p>{bt("갱신", "Updated")} {summary.updated} · {bt("건너뜀", "Skipped")} {summary.skipped} · {bt("실패", "Failed")} {summary.failures.length}</p>

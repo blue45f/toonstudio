@@ -3,7 +3,8 @@ import { studioLinked3dPassSourceReplacementReason } from "../../workspace/linke
 import { studioWorkAssetSourceReplacementReason } from "../../project/work-asset-edit-guard";
 import { isEffectivelyLocked } from "../../layer/layers";
 import { isPageReviewLocked } from "../../studio-page-review";
-import { linkedCutContextMatches, readLinkedCutPngSize } from "../../vrm/studio-vrm-linked-cut-frame";
+import { firstCutDifference, linkedCutContextMatches, readLinkedCutPngSize } from "../../vrm/studio-vrm-linked-cut-frame";
+import { sanitizeAvatarForgeState } from "../../vrm/studio-vrm-avatar-forge";
 import { serializeStudioVrmSceneDocument } from "../../vrm/studio-vrm-scene-document";
 
 import type { StudioVrmPoserInsertResult } from "../../scene-3d/studio-3d-insert-contract";
@@ -12,8 +13,10 @@ import type { PageState } from "../../project/page-state";
 import type { StudioVrmSceneDocument } from "../../vrm/studio-vrm-scene-document";
 
 type ImageLayer = Extract<El, { type: "image" }>;
+export type StudioCharacterCutRefreshScope = "appearance" | "hair";
 
 export interface StudioCharacterCutRefreshTarget {
+  readonly scope: StudioCharacterCutRefreshScope;
   readonly elementId: string;
   readonly src: string;
   readonly scene: StudioVrmSceneDocument;
@@ -53,7 +56,7 @@ function isSealedImage(layer: ImageLayer): boolean {
 
 /** 한 페이지에서 같은 캐릭터에 명시적으로 연결된 편집 가능 컷만 캡처한다. */
 export function planStudioCharacterCutRefresh(
-  page: PageState, documentId: string, revision: number,
+  page: PageState, documentId: string, revision: number, scope: StudioCharacterCutRefreshScope = "appearance",
 ): StudioCharacterCutRefreshPlan {
   const targets: StudioCharacterCutRefreshTarget[] = [];
   let skipped = 0;
@@ -74,11 +77,52 @@ export function planStudioCharacterCutRefresh(
         skipped++;
         continue;
       }
-      targets.push({ elementId: element.id, src: element.src, scene, pixelWidth: png.width, pixelHeight: png.height,
+      targets.push({ scope, elementId: element.id, src: element.src, scene, pixelWidth: png.width, pixelHeight: png.height,
         layerFingerprint: layerFingerprint(element), sceneFingerprint });
     }
   }
   return { pageId: page.id, documentId, revision, targets, skipped };
+}
+
+function fixedAppearance(scene: StudioVrmSceneDocument) {
+  const { avatarForge, customColors: { hair: _hairColor, ...colors }, ...appearance } = scene.appearance;
+  // 커트를 조절하면 전체 프리셋 이름이 풀릴 수 있다. 실제 얼굴·체형 수치는 비교한다.
+  const { hair: _cut, presetId: _preset, bodyPresetId: _bodyPreset, ...shape } = sanitizeAvatarForgeState(avatarForge);
+  const drawing = scene.characterDrawing;
+  return {
+    appearance, colors, shape, props: scene.props,
+    ink: drawing?.ink.filter(layer => layer.strokes.length) ?? [],
+    eyeHighlight: drawing?.eyeHighlight, irisColor: drawing?.irisColor ?? null,
+    outline: drawing?.outline ?? null,
+    tone: drawing?.tone ?? (drawing?.outline ? { outlineColorHex: drawing.outline } : {}),
+  };
+}
+
+type Forge = StudioVrmSceneDocument["appearance"]["avatarForge"];
+function forgeRecord(value: Forge): value is Readonly<Record<string, Forge>> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+/** 원래의 체형 수치와 프리셋 정보는 반올림이나 런타임 정규화로 바뀌지 않도록 둔다. */
+function withHairCut(original: Forge, rendered: Forge): Forge {
+  if (!forgeRecord(original)) return rendered;
+  const { hair: _previous, ...body } = original;
+  return forgeRecord(rendered) && rendered.hair !== undefined ? { ...body, hair: rendered.hair } : body;
+}
+
+/** 렌더에 쓰인 나머지 설정도 같을 때만 머리 색·커트·가닥을 원래 컷에 붙인다. */
+function withCapturedHair(source: StudioVrmSceneDocument, rendered: StudioVrmSceneDocument): StudioVrmSceneDocument | null {
+  if (firstCutDifference(fixedAppearance(source), fixedAppearance(rendered))) return null;
+  const before = source.characterDrawing, after = rendered.characterDrawing;
+  const characterDrawing = before && after
+    ? { ...before, groom: after.groom, hairBase: after.hairBase, originalHair: after.originalHair, materials: after.materials }
+    : after;
+  return {
+    ...source,
+    appearance: { ...source.appearance, customColors: rendered.appearance.customColors,
+      avatarForge: withHairCut(source.appearance.avatarForge, rendered.appearance.avatarForge) },
+    ...(characterDrawing ? { characterDrawing } : {}),
+  };
 }
 
 /** 촬영 결과의 재사용과 실제 반영에 같은 원본·구도·픽셀 검사를 적용한다. */
@@ -94,10 +138,11 @@ export function resolveStudioCharacterCutCapture(
     || result.width !== size.width || result.height !== size.height) return null;
   // 가닥과 펜선을 전부 지운 경우도 새 픽셀과 같은 원고 상태로 남긴다.
   const { characterDrawing: _previous, ...cut } = source;
-  const scene = {
+  const scene = target.scope === "hair" ? withCapturedHair(source, result.scene) : {
     ...cut, appearance: result.scene.appearance, props: result.scene.props,
     ...(Object.hasOwn(result.scene, "characterDrawing") ? { characterDrawing: result.scene.characterDrawing } : {}),
   };
+  if (!scene) return null;
   const fingerprint = serializeStudioVrmSceneDocument(scene);
   return fingerprint ? { scene, fingerprint } : null;
 }

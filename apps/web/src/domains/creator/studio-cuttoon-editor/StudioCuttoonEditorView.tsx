@@ -649,9 +649,9 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
           <StudioCuttoonEditorWorkspace {...s} />
         </StudioOfflineOwnerPreviewVisibility.Provider>
         {s.contextMenu.visible && <Suspense fallback={null}>
-          <StudioCuttoonEditorContextMenu {...s} onRefreshLinkedCuts={(documentId) => {
+          <StudioCuttoonEditorContextMenu {...s} onRefreshLinkedCuts={(documentId, scope = "appearance") => {
             if (!cutRefresh && s.currentPageIdRef.current === s.activePage.id) {
-              setCutRefresh({ documentId, page: s.activePage, ticket: s.captureStudioMutationTicket() });
+              setCutRefresh({ documentId, scope, page: s.activePage, ticket: s.captureStudioMutationTicket() });
             }
           }} />
         </Suspense>}

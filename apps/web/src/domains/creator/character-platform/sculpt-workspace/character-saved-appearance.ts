@@ -1,7 +1,7 @@
 import { CHARACTER_BODY_LAYER, readCharacterBodyLayer } from "../application/character-document-body";
 import { characterDocumentCompatibilityView, characterDocumentHair } from "../application/character-sculpt-document-plan";
 import { parseCharacterDocumentV3 } from "../document/character-document-document";
-import { recallCharacterAppearance, type CharacterAppearanceScope } from "../document/character-placement-session";
+import { recallCharacterAppearance, reuseCharacterPart, type CharacterAppearancePart, type CharacterAppearanceScope } from "../document/character-placement-session";
 import { GARMENT_LOOK_SLOTS, normalizeGarmentHex } from "../../contracts/character-document/character-garment-look";
 import { createAvatarForgeState, sanitizeAvatarForgeState } from "../../vrm/studio-vrm-avatar-forge";
 import { listStudioVrmCostumeRegions } from "../../vrm/studio-vrm-costume-runtime";
@@ -15,6 +15,7 @@ import type { CharacterAuthoringAuthorityHookResult } from "../ui/use-character-
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 import type { FullVrmState } from "../../vrm/studio-vrm-poser-utils";
 import type { CharacterShaperBinding } from "./character-sculpt-ui-contract";
+import type { StudioCharacterAsset } from "./studio-character-asset-library";
 
 type SavedAppearance = Pick<FullVrmState, "modelId" | "characterDocumentV3" | "wardrobe">;
 type Owner = Pick<CharacterAuthoringAuthorityHookResult, "authority" | "snapshot" | "hydrated" | "persistenceStatus" | "dispatch">;
@@ -61,7 +62,7 @@ function sameStoredValues(raw: unknown, checked: unknown): boolean {
 
 /** 원본 모델 의상에 딸린 장식도 의상 색상 표에 들어 있으므로 별도로 보호한다. */
 function prepareOutfit(
-  h: StudioVrmPoserHost, current: CharacterDocumentV3, saved: CharacterDocumentV3, source: SavedAppearance,
+  h: StudioVrmPoserHost, current: CharacterDocumentV3, saved: CharacterDocumentV3, wardrobeData?: SavedAppearance["wardrobe"],
 ): CharacterDocumentV3 {
   const equipped = new Map<string, string>();
   for (const slot of ["top", "bottom", "shoes"] as const) {
@@ -86,7 +87,7 @@ function prepareOutfit(
   if ((equipped.get("top") === "dress" && equipped.has("bottom"))
     || (saved.look.colors.shoes && !equipped.has("shoes"))) throw new Error("함께 적용할 수 없는 의상 구성이에요.");
   // 현재 겹쳐 입은 옷도 되돌릴 수 있는 문서가 있어야 교체한다.
-  const wardrobe = parseWardrobeDocument(source.wardrobe);
+  const wardrobe = parseWardrobeDocument(wardrobeData);
   const worn = h.wardrobeState;
   const previous = current.look.garments?.slots.top;
   if (!wardrobe.supported || (worn?.outer && worn.top && (!previous?.innerColor
@@ -184,6 +185,38 @@ function canReplayAppearance(
   return true;
 }
 
+function commitAppearance(
+  h: StudioVrmPoserHost, owner: Owner, binding: Binding, target: CharacterDocumentV3, label: string, scope: CharacterAppearanceScope,
+): AppearanceRecallResult {
+  const { document } = owner.snapshot;
+  if (!canReplayAppearance(h, binding, document, target, scope)) return "incompatible";
+  const result = owner.dispatch({
+    commandId: `character.appearance/${document.revision + 1}`, label, source: "user",
+    expectedDocumentId: document.documentId, expectedRevision: document.revision,
+    operations: [{ kind: "restore-document", document: target }],
+  });
+  if (result.status === "applied") return "applied";
+  return result.status === "noop" ? "unchanged" : "busy";
+}
+
+/** 다른 캐릭터를 열지 않고 목록에서 고른 원고의 머리나 의상만 현재 편집 이력에 넣는다. */
+export function applyCharacterLibraryPart(
+  h: StudioVrmPoserHost, owner: Owner, binding: Binding, asset: StudioCharacterAsset, source: CharacterDocumentV3,
+  label: string, scope: CharacterAppearancePart, groomSupported: boolean,
+): AppearanceRecallResult {
+  const { document, previewDocument } = owner.authority.getSnapshot();
+  if (appearanceRecallBusy(h, owner, binding) || previewDocument || owner.snapshot.document !== document) return "busy";
+  if (document.documentId === asset.documentId || asset.documentId !== source.documentId
+    || asset.modelId !== h.activeModelId || source.model.assetId !== asset.modelId
+    || (scope === "hair" && source.groom.groups.length && !groomSupported)) return "incompatible";
+  try {
+    const selected = scope === "outfit" ? prepareOutfit(h, document, source) : source;
+    return commitAppearance(h, owner, binding, reuseCharacterPart(document, selected, scope), label, scope);
+  } catch {
+    return "incompatible";
+  }
+}
+
 /** 원본 전환이나 대기열 없이 선택한 순간의 원고에 편집 명령 하나만 보낸다. */
 export function applySavedAppearance(
   h: StudioVrmPoserHost, owner: Owner, binding: Binding, name: string, source: SavedAppearance, label: string,
@@ -205,16 +238,9 @@ export function applySavedAppearance(
       && typeof raw.look === "object" && raw.look && "garments" in raw.look
       && !sameStoredValues(raw.look.garments, variant.look.garments)) return "incompatible";
     if (scope === "hair" && variant.groom.groups.length && !groomSupported) return "incompatible";
-    const selected = scope === "outfit" ? prepareOutfit(h, document, variant, source) : variant;
+    const selected = scope === "outfit" ? prepareOutfit(h, document, variant, source.wardrobe) : variant;
     const target = recallCharacterAppearance(document, selected, scope);
-    if (!canReplayAppearance(h, binding, document, target, scope)) return "incompatible";
-    const result = owner.dispatch({
-      commandId: `character.appearance/${document.revision + 1}`, label, source: "user",
-      expectedDocumentId: document.documentId, expectedRevision: document.revision,
-      operations: [{ kind: "restore-document", document: target }],
-    });
-    if (result.status === "applied") return "applied";
-    return result.status === "noop" ? "unchanged" : "busy";
+    return commitAppearance(h, owner, binding, target, label, scope);
   } catch {
     return "incompatible";
   }
