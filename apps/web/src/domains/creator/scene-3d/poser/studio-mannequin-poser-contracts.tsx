@@ -45,6 +45,8 @@ export type StudioMannequinPoserPanelProps = StudioMannequinPoserPanelContract<S
 
 export interface StudioPoserPageChrome {
   readonly leading: ReactNode;
+  /** 편집할 원고가 없을 때 캡처 전에 원고 선택을 연다. */
+  readonly onChooseDestination?: () => void;
   readonly more: readonly MoreItem[];
   readonly tools: readonly StudioPoserPageTool[];
 }

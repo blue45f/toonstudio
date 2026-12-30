@@ -13,12 +13,10 @@ import { StudioDocumentLayoutContext, type StudioDocumentLayoutRuntime } from ".
 import { createStudioProject } from "../project/project-library-store";
 import { createStudioProjectDocument } from "../project/project-document-store";
 import { StudioPoserPage } from "./StudioPoserPage";
-import { StudioPoserPageTools } from "./StudioPoserPageHeader";
+import { StudioPoserPageHeader, StudioPoserPageTools } from "./StudioPoserPageHeader";
 import * as stageHandoff from "./studio-mannequin-stage-handoff";
 import type { StudioMannequinCameraReading, StudioMannequinCameraRequest } from "./studio-mannequin-poser-panel-contract";
 import type { Studio3dQuickPoseHandle, StudioPoserPageChrome } from "./poser/studio-mannequin-poser-contracts";
-
-import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 
 import { SessionContext, type SessionContextValue } from "@/domains/auth/public/session/auth-session-store";
 import { useI18n } from "@/shared/lib/i18n";
@@ -55,7 +53,7 @@ vi.mock("./StudioMannequinPoserPanel", () => ({
     captureTarget,
     externalCameraRequest, onCameraChange,
     externalSolverRequest,
-    pageChrome,
+    pageChrome, isKo,
   }: {
     open: boolean;
     applyBodyRef: { current: typeof applyBody };
@@ -68,6 +66,7 @@ vi.mock("./StudioMannequinPoserPanel", () => ({
     onCameraChange?: (reading: StudioMannequinCameraReading) => void;
     externalSolverRequest?: { readonly solverId: string; readonly nonce: number };
     pageChrome: StudioPoserPageChrome;
+    isKo: boolean;
   }) => {
     const [tool, setTool] = useState<string | null>(null);
     applyBodyRef.current = applyBody;
@@ -90,24 +89,16 @@ vi.mock("./StudioMannequinPoserPanel", () => ({
       data-solver-id={externalSolverRequest?.solverId ?? ""}
     >
       <button type="button" data-testid="orbit" onClick={() => onCameraChange?.({ cameraXDeg: -5, cameraYDeg: -70, fovDeg: 53 })}>시점 돌리기</button>
-      {pageChrome.leading}
-      <MoreMenu label="포즈 더보기" items={pageChrome.more} />
-      <StudioPoserPageTools chrome={pageChrome} tool={tool} fallback={null} isKo onChoose={setTool} />
-      {/* 실제 패널의 엔진 상태 배지 — 부팅 안내가 준비됨을 읽는 계약이다. */}
-      <span data-testid="studio-poser-engine-status" data-engine-state="ready" />
-      <button type="button" onClick={onClose}>
-        닫기
-      </button>
-      <button
-        type="button"
-        onClick={() => {
+      <StudioPoserPageHeader chrome={pageChrome} titleId="poser-title" engineState="ready" saveStatus="ready"
+        notice={null} download={captureTarget === "download"} busy={false} copiedLink={false} isKo={isKo}
+        onPhotoPose={vi.fn()} onExportJson={vi.fn()} onImportJson={vi.fn()} onCopyLink={vi.fn()}
+        onCapture={() => {
           try {
             if (onInsert({ pngDataUrl: "data:image/png;base64,AAAA", width: 4, height: 4 }) && captureTarget !== "download") onClose();
           } catch (error) { useToastStore.getState().show(String(error), { tone: "error" }); }
-        }}
-      >
-        캡처 저장
-      </button>
+        }} />
+      <StudioPoserPageTools chrome={pageChrome} tool={tool} fallback={null} isKo={isKo} onChoose={setTool} />
+      <button type="button" onClick={onClose}>닫기</button>
     </div>;
   },
 }));
@@ -201,6 +192,37 @@ describe("StudioPoserPage (/studio/poser)", () => {
     expect(screen.getByTestId("location").textContent).toBe("/studio");
   });
 
+  it("원고가 없는 작품에서는 캡처 전에 로컬 초안을 고를 수 있다", async () => {
+    createStudioProject(localStorage, { id: "empty", title: "새 작품", kind: "webtoon" });
+    renderPage("/studio/poser?project=empty");
+    expect(screen.queryByRole("button", { name: "컷에 넣기" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "원고 선택" }));
+    const picker = await screen.findByRole("dialog");
+    expect(picker.textContent).toContain("편집할 원고가 없어요.");
+    expect(screen.queryByRole("combobox", { name: "대상 원고 문서" })).toBeNull();
+    expect(Object.keys(sessionStorage).some(key => key.startsWith("toonstudio:poser:cut:"))).toBe(false);
+    fireEvent.click(within(picker).getByRole("button", { name: "로컬 초안 선택" }));
+    closeSheet();
+    fireEvent.click(screen.getByRole("button", { name: "컷에 넣기" }));
+    expect(screen.getAllByAltText("포즈 레이어")).toHaveLength(1);
+  });
+
+  it("주소에 적힌 회차가 없으면 다른 회차에 자동 삽입하지 않고 선택을 기다린다", async () => {
+    createStudioProject(localStorage, { id: "p1", title: "연재", kind: "webtoon" });
+    createStudioProjectDocument(localStorage, "p1", { id: "d1", title: "1화", kind: "webtoon" });
+    renderPage("/studio/poser?project=p1&document=removed");
+    fireEvent.click(screen.getByRole("button", { name: "원고 선택" }));
+    const picker = await screen.findByRole("dialog");
+    expect(picker.textContent).toContain("지정한 원고를 열 수 없어요.");
+    const target = within(picker).getByRole("combobox", { name: "대상 원고 문서" });
+    expect(target.querySelector("option:checked")?.getAttribute("value")).toBe("");
+    fireEvent.change(target, { target: { value: "d1" } });
+    closeSheet();
+    fireEvent.click(screen.getByRole("button", { name: "컷에 넣기" }));
+    expect(screen.getByTestId("location").textContent).toBe("/studio/p/p1/d/d1");
+    expect(screen.getAllByAltText("포즈 레이어")).toHaveLength(1);
+  });
+
   it("독립 포저의 캡처를 실제 원고 선택 경로로 전달하고 레이어 하나만 소비한다", async () => {
     createStudioProject(localStorage, { id: "p1", title: "연재", kind: "webtoon" });
     createStudioProjectDocument(localStorage, "p1", { id: "d1", title: "1화", kind: "webtoon" });
@@ -209,7 +231,7 @@ describe("StudioPoserPage (/studio/poser)", () => {
     await openMore("넣을 곳");
     fireEvent.change(screen.getByRole("combobox", { name: "대상 원고 문서" }), { target: { value: "d2" } });
     closeSheet();
-    fireEvent.click(screen.getByRole("button", { name: "캡처 저장" }));
+    fireEvent.click(screen.getByRole("button", { name: "컷에 넣기" }));
     expect(screen.getByTestId("location").textContent).toBe("/studio/p/p1/d/d2");
     expect(screen.getAllByAltText("포즈 레이어")).toHaveLength(1);
     expect(screen.getByAltText("포즈 레이어").getAttribute("src")).toBe("data:image/png;base64,AAAA");
@@ -280,16 +302,16 @@ describe("StudioPoserPage (/studio/poser)", () => {
       }
       setItem.call(this, key, value);
     });
-    fireEvent.click(screen.getByRole("button", { name: "캡처 저장" }));
+    fireEvent.click(screen.getByRole("button", { name: "컷에 넣기" }));
     expect(screen.getByTestId("poser-panel")).toBeTruthy();
     expect(useToastStore.getState().toasts.at(-1)?.tone).toBe("error");
-    fireEvent.click(screen.getByRole("button", { name: "캡처 저장" }));
+    fireEvent.click(screen.getByRole("button", { name: "컷에 넣기" }));
     expect(screen.getByAltText("포즈 레이어")).toBeTruthy();
   });
 
   it("계정 확인 전에는 전달을 등록하지 않는다", () => {
     renderPage("/studio/poser", { ...readyGuest, ready: false });
-    fireEvent.click(screen.getByRole("button", { name: "캡처 저장" }));
+    fireEvent.click(screen.getByRole("button", { name: "컷에 넣기" }));
     expect(screen.getByTestId("poser-panel")).toBeTruthy();
     expect(useToastStore.getState().toasts.at(-1)?.message).toContain("계정을 확인한 뒤");
     expect(Object.keys(sessionStorage).some((key) => key.startsWith("toonstudio:poser:cut:"))).toBe(false);
@@ -310,7 +332,7 @@ describe("StudioPoserPage (/studio/poser)", () => {
     fireEvent.click(screen.getByTestId("studio-poser-capture-mode-download"));
     closeSheet();
     expect(screen.getByTestId("poser-panel").getAttribute("data-capture-target")).toBe("download");
-    fireEvent.click(screen.getByRole("button", { name: "캡처 저장" }));
+    fireEvent.click(screen.getByRole("button", { name: "PNG 저장" }));
     expect(click).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId("location")).toBeNull();
   });
@@ -411,7 +433,7 @@ describe("StudioPoserPage (/studio/poser)", () => {
       useI18n.setState({ lang: "en" });
     });
     expect(bar.textContent).not.toMatch(/[가-힣]/u);
-    fireEvent.keyDown(screen.getByRole("button", { name: "포즈 더보기" }), { key: "Enter" });
+    fireEvent.keyDown(screen.getByRole("button", { name: "More for this pose" }), { key: "Enter" });
     for (const item of screen.getAllByRole("menuitem")) expect(item.textContent).not.toMatch(/[가-힣]/u);
   });
 
