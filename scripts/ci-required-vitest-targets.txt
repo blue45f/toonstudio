@@ -990,6 +990,7 @@ apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculpt
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSlotCard.accessibility.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/StudioCharacterSculptDialog.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-camera-contacts.test.ts
+apps/web/src/domains/creator/character-platform/sculpt-workspace/character-hair-combinations.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-psd-eye-highlight.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-psd-ink-layer-capture.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-psd-ink-layers.test.ts
@@ -1011,6 +1012,7 @@ apps/web/src/domains/creator/character-platform/thumbnail/character-runtime-thum
 apps/web/src/domains/creator/character-platform/ui/CharacterPlatformWorkbench.drawing.test.tsx
 apps/web/src/domains/creator/character-platform/ui/character-document-binding.integration.test.tsx
 apps/web/src/domains/creator/character-platform/ui/character-expression-replay.integration.test.tsx
+apps/web/src/domains/creator/character-platform/ui/character-hair-choices.test.tsx
 apps/web/src/domains/creator/character-platform/ui/character-pose-intensity.test.tsx
 apps/web/src/domains/creator/character-platform/ui/character-preset-ink-actions.test.ts
 apps/web/src/domains/creator/character-platform/ui/character-role-looks.integration.test.tsx
