@@ -95,12 +95,6 @@ vello_hybrid = { path = "../vendor/vello-hybrid" }
 velato = { path = "../vendor/velato" }
 vello_svg = { path = "../vendor/vello-svg" }
 
-[profile.dev]
-debug = "line-tables-only"
-
-[profile.dev.package."*"]
-debug = 0
-
 [profile.release]
 opt-level = "s"
 lto = true
