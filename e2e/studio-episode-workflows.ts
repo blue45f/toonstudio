@@ -4,7 +4,10 @@ import { expect, type Page, type TestInfo } from "@playwright/test";
 import { createStudioProject, STUDIO_PROJECT_LIBRARY_STORAGE_KEY } from "../apps/web/src/domains/creator/project/project-library-store";
 
 export async function closeNotice(page: Page) {
-  const notice = page.getByRole("button", { name: "알림 닫기" });
+  // showModal() 뒤의 알림은 화면에 남아도 클릭할 수 없다. 현재 조작할 수 있는 창에서만 찾는다.
+  const modal = page.locator("dialog:modal");
+  const scope = await modal.count() ? modal : page;
+  const notice = scope.getByRole("button", { name: "알림 닫기", exact: true });
   if (await notice.isVisible()) await notice.click();
 }
 
@@ -48,6 +51,7 @@ export async function checkScriptPicker(page: Page, info: TestInfo) {
   const picker = page.getByRole("dialog", { name: "대본을 쓸 작품 선택" });
   await expect(guest.or(picker).first()).toBeVisible();
   if (!await picker.isVisible()) await guest.click();
+  await expect(picker).toHaveAttribute("aria-modal", "true");
   const search = picker.getByRole("searchbox", { name: "작품 제목 검색" });
   await search.fill("편지");
   const result = picker.getByRole("button", { name: /바닷가의 편지/u });
@@ -56,7 +60,8 @@ export async function checkScriptPicker(page: Page, info: TestInfo) {
   await search.press("ArrowDown");
   await expect(result).toBeFocused();
   await checkPage(page, info, "대본을 쓸 작품 선택", ".workspace-project-picker");
-  await result.press("Enter");
+  await expect(result).toBeFocused();
+  await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/studio\/p\/episode-letter\/story\?uiMode=focus&view=script$/u);
   const editor = page.getByRole("region", { name: "내 대본" });
   await expect(editor.getByRole("button", { name: "다음 화 초안 만들기" })).toBeEnabled();
