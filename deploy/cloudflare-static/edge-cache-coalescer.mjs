@@ -688,7 +688,12 @@ export function createEdgeApiCacheCoalescer(options = {}) {
       // await 이후 동기 구간에서 즉시 inFlightMisses를 확인·등록해 N건 동시 미스를 정확히 1건으로 병합한다.
       const existingFlight = inFlightMisses.get(flightKey);
       if (!existingFlight && inFlightBufferedBytes >= maxInFlightBufferedBytes) {
-        return buildBypassResponse(await originFetch(request), classification, false);
+        const originResponse = await originFetch(request);
+        if (STALE_IF_ERROR_STATUSES.has(originResponse.status)) {
+          const fallback = await consumeStaleIfError(originResponse);
+          if (fallback) return fallback;
+        }
+        return buildBypassResponse(originResponse, classification, false);
       }
       const isLeader = !existingFlight;
       const flightPromise = existingFlight ?? (() => {
