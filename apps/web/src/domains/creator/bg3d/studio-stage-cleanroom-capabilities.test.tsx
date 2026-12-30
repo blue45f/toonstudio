@@ -4,6 +4,8 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioUnifiedStageInspector } from "./StudioUnifiedStageInspector";
+import { webtoonStageModel } from "./studio-stage-webtoon-scenes";
+import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
 import {
   STUDIO_STAGE_DYNAMIC_CROQUIS_DECK,
   computeForeshorteningCameraPlan,
@@ -64,7 +66,7 @@ describe("통합 3D 스테이지 클린룸 인체 비례·IK·크로키·만화 
     expect(tall.groundedPelvisHeightM).toBeGreaterThan(chibi.groundedPelvisHeightM);
   });
 
-  it("양발 바닥 고정 전신 IK와 30관절 손가락 포저 쿼터니언을 생성한다", () => {
+  it("무릎과 발목 각도 보정 및 30관절 손가락 포저 쿼터니언을 생성한다", () => {
     const ik = solveFootPinnedPelvisIkPose(MOCK_RIGGED_JOINTS, {
       pelvisDropMeters: 0.25,
       weightShiftXMeters: 0.12,
@@ -145,8 +147,9 @@ describe("통합 3D 스테이지 클린룸 인체 비례·IK·크로키·만화 
     expect(hair.guideSamples.length).toBe(9);
   });
 
-  it("통합 스테이지 인스펙터 2·3·4단계에서 비례 태그·손가락·만화 컷 구도·감정 기호를 실시간 조작한다", () => {
+  it("통합 스테이지에서 배역 체형을 한 번에 적용하고 손가락·만화 컷 구도·감정 기호를 조작한다", () => {
     const updateCustomModelTransform = vi.fn();
+    const commitStageBodyProportions = vi.fn<NonNullable<StudioUnifiedStageHostLike["commitStageBodyProportions"]>>().mockReturnValue(true);
     const updateCustomModelPose = vi.fn();
     const updateCustomModelMorph = vi.fn();
     const updateCameraLens = vi.fn();
@@ -160,19 +163,21 @@ describe("통합 3D 스테이지 클린룸 인체 비례·IK·크로키·만화 
         {
           id: "actor-1",
           modelId: "m-1",
-          name: "루미 캐릭터",
+          name: "서윤",
           position: [-0.5, 0, 0] as const,
           rotation: [0, 0, 0] as const,
           scale: [1, 1, 1] as const,
         },
       ],
       selectedIds: new Set(["actor-1"]),
+      modelLibrary: [{ id: "m-1", contentHash: "sha256:" + webtoonStageModel("seoyun", "desktop").sha256 }],
+      commitStageBodyProportions,
       genericModelClassifications: new Map([["m-1", "character"]]),
       sceneBaseDocument: { camera: { position: [0.1, 1.8, 3] as const } },
       selectedCustomModel: {
         id: "actor-1",
         modelId: "m-1",
-        name: "루미 캐릭터",
+        name: "서윤",
         position: [-0.5, 0, 0] as const,
         rotation: [0, 0, 0] as const,
         scale: [1, 1, 1] as const,
@@ -200,8 +205,15 @@ describe("통합 3D 스테이지 클린룸 인체 비례·IK·크로키·만화 
     );
 
     expect(screen.getByTestId("unified-stage-com-badge").textContent).toContain("안정적 무게중심");
-    fireEvent.click(screen.getByTestId(`unified-proportion-preset-${STUDIO_STAGE_PROPORTION_PRESETS[3]!.id}`));
-    expect(updateCustomModelTransform).toHaveBeenCalledWith("actor-1", "scale", 1, expect.any(Number));
+    fireEvent.click(screen.getByTestId("unified-proportion-preset-rofan-tall-lead"));
+    expect(commitStageBodyProportions).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId("stage-body-apply"));
+    expect(commitStageBodyProportions).toHaveBeenCalledOnce();
+    expect(commitStageBodyProportions).toHaveBeenCalledWith({
+      actorId: "actor-1", actorModelId: "m-1", heightMeters: 1.86,
+      proportions: { headScale: 0.893, shoulderRatio: 1.12, torsoRatio: 1.02, armRatio: 1.06, legRatio: 1.14 },
+    });
+    expect(updateCustomModelTransform).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByTestId("unified-hand-preset-index-point"));
     expect(updateCustomModelPose).toHaveBeenCalled();

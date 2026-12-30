@@ -381,6 +381,7 @@ apps/web/src/domains/creator/bg3d/StudioBg3dQuadView.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dRenderEffects.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dRenderEffectsPanel.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dRoomBuilderPanel.cutaway.test.tsx
+apps/web/src/domains/creator/bg3d/StudioBg3dSceneAssistantArrangeStep.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dSceneAssistantWorkspace.character-navigation.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dSceneAssistantWorkspace.preview.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dSceneAssistantWorkspace.private-assets.test.tsx
@@ -417,6 +418,7 @@ apps/web/src/domains/creator/bg3d/StudioMultiObjectPanel.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageActorDetailView.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageAssistantPanel.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageBackdropReplacement.test.tsx
+apps/web/src/domains/creator/bg3d/StudioStageBodyControls.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageGripTools.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageHandSelection.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStagePoseLayer.test.tsx
@@ -666,6 +668,7 @@ apps/web/src/domains/creator/bg3d/studio-stage-backdrop-replacement.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-backrest-seat.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-body-fit.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-body-height.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-body-outline.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-body-proportions.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-body-rig.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-body-seat.test.ts
@@ -673,6 +676,7 @@ apps/web/src/domains/creator/bg3d/studio-stage-bundled-export.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-cast-placement.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-character-controls.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-character-gaze.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-cleanroom-capabilities.test.tsx
 apps/web/src/domains/creator/bg3d/studio-stage-companion-placement.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-cone-grip.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-cone-stand.test.ts
@@ -689,6 +693,7 @@ apps/web/src/domains/creator/bg3d/studio-stage-hand-view.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-high-five.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-iris-surface.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-layout-catalog.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-leg-lengths.test.tsx
 apps/web/src/domains/creator/bg3d/studio-stage-mascot-pair.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-mcp-asset-packs.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-numbered-fingers.test.ts

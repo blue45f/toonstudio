@@ -13,9 +13,10 @@ import type { StageFloorViewport } from "./studio-stage-floor-frame";
 import { StudioStageLinkedPlacement } from "./StudioStageLinkedPlacement";
 import { StudioStageTabletopTools } from "./StudioStageTabletopTools";
 import { StudioStageFaceControls } from "./StudioStageFaceControls";
+import { StudioStageBodyControls } from "./StudioStageBodyControls";
 import { StudioStageHandControls } from "./StudioStageHandControls";
 import { StudioStageGripTools } from "./StudioStageGripTools";
-import { readStageHeldProps } from "./studio-stage-grip-occupancy";
+import { isStagePoseTarget, readStageHeldProps } from "./studio-stage-grip-occupancy";
 import { StudioStageSeatTools, type AddStageFurniture } from "./StudioStageSeatTools";
 import { StudioStageActorSteps, StudioStageNudgeControls } from "./StudioStageNudgeControls";
 import { stageHeldPropNudgeIssue, stageSelectionIssue, stageSelectionNotice } from "./studio-stage-selection";
@@ -283,6 +284,16 @@ export function SceneAssistantArrangeStep({
         <StudioStageHandControls key={"hands:" + model.id} h={h} joints={joints}
           held={readStageHeldProps(h, model.id)} handSelection={handSelection} busy={editBlocked} collapsible />
       )}
+      {!placementActive && model && h.commitStageBodyProportions && stageWebtoonActorForHash(hash)
+        && isStagePoseTarget(h, model) && (
+          <details key={"body:" + model.id + ":" + model.modelId} data-testid="stage-body-disclosure"
+            className="min-w-0 rounded-xl border border-line bg-card px-2 open:pb-2">
+            <summary className="min-h-11 cursor-pointer py-3 text-xs font-semibold text-fg focus-visible:outline-accent [word-break:keep-all]">
+              {bt("체형과 키", "Body & height")}
+            </summary>
+            <StudioStageBodyControls h={h} busy={editBlocked} />
+          </details>
+        )}
       {!placementActive && model && onAddFurniture && h.commitStageHandProp && (
         <StudioStageGripTools key={"grip:" + model.id} actorId={model.id} h={h} busy={editBlocked}
           handSelection={handSelection} onAdd={onAddFurniture} />
