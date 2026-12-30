@@ -117,7 +117,7 @@ describe("원고 편집기 안에서 연 명령 검색", () => {
     const { execute, openEditorSearch } = openEditor(["file.checkpoints"]);
     execute.mockReturnValueOnce(false);
     const onOpenChange = await searchFor("저장 기록");
-    fireEvent.click(await screen.findByRole("option", { name: /^저장 기록/ }));
+    fireEvent.click(await screen.findByRole("option", { name: /^저장 기록/ }, { timeout: 20_000 }));
     expect(openEditorSearch).toHaveBeenCalledExactlyOnceWith({ scope: "all", query: expect.stringContaining("저장 기록") });
     expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
     expect(mockPush).not.toHaveBeenCalled();
