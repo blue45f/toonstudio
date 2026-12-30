@@ -79,6 +79,8 @@ export interface EngineeringAtlasSample {
   /** `simplified`일 때 단순화 전의 실제 구현 경로. */
   readonly source?: string;
   readonly verify?: EngineeringAtlasSampleVerify;
+  /** API 호환성 테스트 전용 개발 의존성을 쓰는 샘플의 타입 해석 범위. */
+  readonly verifyWorkspace?: "api-test";
 }
 
 export type EngineeringAtlasLinkKind = "spec" | "docs" | "guide" | "repo" | "article";
