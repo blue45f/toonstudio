@@ -288,3 +288,232 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
     });
   });
 }
+
+/** 오른쪽 손잡이와 유약 무늬가 있는 직접 그린 화병. 빈 모서리는 투명하게 둔다. */
+async function paintedVase(page: Page) {
+  const png = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 176;
+    canvas.height = 224;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("그림을 준비할 수 없어요.");
+    ctx.strokeStyle = "#ed9c41";
+    ctx.lineWidth = 13;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(94, 60);
+    ctx.bezierCurveTo(177, 14, 172, 129, 119, 141);
+    ctx.stroke();
+    const shape = new Path2D("M47 16 Q80 8 105 16 L97 26 L97 62 C97 87 158 84 138 165 L121 204 Q79 213 35 204 L18 165 C0 84 57 87 57 62 L57 26 Z");
+    const glaze = ctx.createLinearGradient(13, 25, 136, 179);
+    glaze.addColorStop(0, "#11456b");
+    glaze.addColorStop(0.37, "#52dfc6");
+    glaze.addColorStop(0.74, "#16859b");
+    glaze.addColorStop(1, "#143562");
+    ctx.fillStyle = glaze;
+    ctx.fill(shape);
+    ctx.clip(shape);
+    ctx.strokeStyle = "#ffe7a2";
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(44, 23);
+    ctx.lineTo(109, 23);
+    for (const y of [112, 170, 193]) {
+      ctx.moveTo(4, y);
+      ctx.quadraticCurveTo(69, y + 22, 155, y - 3);
+    }
+    ctx.stroke();
+    ctx.fillStyle = "#fff2c2";
+    ctx.fill(new Path2D("M61 125 L67 141 L85 146 L67 151 L61 168 L55 151 L39 146 L55 141 Z"));
+    return canvas.toDataURL("image/png").split(",")[1];
+  });
+  return { name: "glazed-vase.png", mimeType: "image/png", buffer: Buffer.from(png, "base64") };
+}
+
+/** 다운로드한 장면 소품의 실제 정점 범위와 저장된 인스턴스 배율을 대조한다. */
+async function inspectVase(page: Page, downloadButton: Locator, activate: (target: Locator) => Promise<void>) {
+  const [download] = await Promise.all([page.waitForEvent("download"), activate(downloadButton)]);
+  expect(download.suggestedFilename()).toMatch(/\.glb$/iu);
+  const stream = await download.createReadStream();
+  if (!stream) throw new Error("저장한 화병 파일을 읽지 못했어요.");
+  const { buffer } = await import("node:stream/consumers");
+  const { createHash } = await import("node:crypto");
+  const bytes = await buffer(stream);
+  expect(bytes.toString("ascii", 0, 4)).toBe("glTF");
+  expect(bytes.readUInt32LE(4)).toBe(2);
+  expect(bytes.readUInt32LE(8)).toBe(bytes.length);
+  expect(bytes.toString("ascii", 16, 20)).toBe("JSON");
+  const glb: {
+    meshes: { primitives: { attributes: { POSITION: number } }[] }[];
+    accessors: { min: number[]; max: number[] }[];
+    images: { bufferView: number }[];
+  } = JSON.parse(bytes.toString("utf8", 20, 20 + bytes.readUInt32LE(12)));
+  expect(glb.images[0].bufferView).toBeGreaterThanOrEqual(0);
+  const positions = glb.accessors[glb.meshes[0].primitives[0].attributes.POSITION];
+  const size = positions.max.map((high, axis) => high - positions.min[axis]);
+  expect(size).toHaveLength(3);
+  expect(Math.min(...size)).toBeGreaterThan(0);
+  expect(size[1]).toBeCloseTo(0.86, 3);
+  return { hash: "sha256:" + createHash("sha256").update(bytes).digest("hex"), size };
+}
+
+for (const [width, height] of [[1440, 900], [375, 812]] as const) {
+  const mobile = width < 768;
+  test.describe(width + "px 원고 소품", () => {
+    test.use({ viewport: { width, height }, deviceScaleFactor: 1, hasTouch: mobile, isMobile: mobile,
+      locale: "ko-KR", serviceWorkers: "block", reducedMotion: "reduce" });
+
+    test("투명 PNG 화병을 돌려 보고 창가 인물 곁에 놓은 뒤 실행 취소·다시 실행과 원고 재개방을 확인한다",
+      async ({ page, context, baseURL }, info) => {
+        test.setTimeout(480_000);
+        const { prepare, openTool, activate, saveDraft, diagnostics, assertClean } = createStudioStageJourney(baseURL, mobile);
+        let current = page;
+        const external: string[] = [];
+        page.on("request", request => {
+          if (new URL(request.url()).pathname.includes("/studio-ai/3d/")) external.push(request.method());
+        });
+        const open = async (target: Page) => {
+          await openTool(target, "bg3d");
+          const dialog = target.getByTestId("studio-bg3d-dialog").filter({ visible: true });
+          return { dialog, editor: await waitForStageAssistant(dialog, activate) };
+        };
+        const objects = async (editor: Locator) => {
+          await expect(editor).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
+          if (await editor.getAttribute("data-sheet-state") === "peek") {
+            await activate(editor.getByRole("button", { name: "도구 패널 펼치기", exact: true }));
+          }
+          return editor.getByRole("combobox", { name: "장면에서 편집할 물체" }).locator("option:enabled");
+        };
+        const viewport = (editor: Locator) => editor.getByTestId("studio-bg3d-viewport").locator("canvas:visible").first();
+        try {
+          await prepare(page, "/studio/draft/painted-vase-" + randomUUID() + "?workspace=draw");
+          const url = page.url();
+          const { dialog, editor } = await open(page);
+          const library = editor.getByTestId("webtoon-stage-library");
+          await openStageFilters(library, activate);
+          await library.getByRole("searchbox", { name: "장면 검색" }).fill("아침 창가");
+          await activate(library.getByTestId("webtoon-stage-add-window-call"));
+          const initial = await objects(editor);
+          await expect(initial).toHaveCount(2, { timeout: PREPARE });
+          const before = await initial.allTextContents();
+          expect(before.join(" ")).toContain("시안");
+          const ids = await initial.evaluateAll(options => options.map(option => option.getAttribute("value")));
+          await activate(editor.getByRole("button", { name: "이전", exact: true }));
+          const props = editor.locator('[data-scene-goal="props"]');
+          if (!await props.isVisible()) await activate(editor.locator("[data-scene-goal-toggle]"));
+          await activate(props);
+          await activate(editor.getByRole("button", { name: "원고에서 추출", exact: true }));
+          const panel = editor.getByTestId("studio-reverse-asset-kit-panel");
+          const manual = panel.getByRole("button", { name: "투명 PNG로 바로 입체화", exact: true });
+          const preview = panel.getByRole("img", { name: /방향키/u });
+          await test.step("원고를 열고 분석 권한을 확인한 뒤 투명 영역으로 입체화한다", async () => {
+            await panel.getByTestId("reverse-kit-source-file-input").setInputFiles(await paintedVase(page));
+            const consent = panel.getByRole("checkbox", { name: /이용 허락을 받은/u });
+            await expect(consent).toBeVisible();
+            await expect(consent).not.toBeChecked();
+            await expect(preview).toHaveCount(0);
+            await activate(consent);
+            await expect(consent).toBeChecked();
+            await activate(manual);
+            await activate(panel.getByRole("button", { name: "둥글게", exact: true }));
+            const heightCm = panel.getByLabel(/^높이/u);
+            await heightCm.fill("86");
+            await heightCm.blur();
+            await expect(heightCm).toHaveValue("86");
+            const thickness = panel.getByLabel(/^두께/u);
+            const thicknessBefore = await thickness.inputValue();
+            await thickness.press(await thickness.getAttribute("type") === "range" ? "ArrowRight" : "ArrowUp");
+            await expect(thickness).not.toHaveValue(thicknessBefore);
+            await expect(preview).toBeVisible({ timeout: PREPARE });
+            await preview.scrollIntoViewIfNeeded();
+            await preview.focus();
+            const front = await renderedStageSample(preview);
+            for (let i = 0; i < 5; i++) await preview.press("ArrowRight");
+            await expect.poll(async () => changedArea(front, await frameSample(preview)),
+              { message: "손잡이가 한쪽에 있는 화병을 옆으로 돌려 봅니다." }).toBeGreaterThan(0.025);
+            await checkStageAssistantLayout(page, info, "vase-preview");
+            await page.screenshot({ path: info.outputPath("vase-side.png") });
+          });
+          const rights = panel.getByRole("combobox", { name: /원화 이용 권리/u });
+          const commercial = panel.getByRole("checkbox", { name: /상업적 이용 가능/u });
+          await expect(commercial).not.toBeChecked();
+          await rights.selectOption("owned");
+          await activate(commercial);
+          await expect(commercial).toBeChecked();
+          const model = await inspectVase(page, panel.getByText("GLB 파일 받기", { exact: true }), activate);
+          const place = panel.getByRole("button", { name: "장면에 놓기", exact: true });
+          await place.scrollIntoViewIfNeeded();
+          await expect(place).toBeInViewport({ ratio: 0.98 });
+          await checkStageAssistantLayout(page, info, "vase-placement");
+          await activate(place);
+          const items = await objects(editor);
+          await expect(items).toHaveCount(3, { timeout: PREPARE });
+          const added = await items.allTextContents();
+          expect(added).toEqual(expect.arrayContaining(before));
+          const propId = await items.evaluateAll((options, existing) => options.map(option => option.getAttribute("value"))
+            .find(id => id && !existing.includes(id)), ids);
+          if (!propId) throw new Error("추가한 화병을 찾지 못했어요.");
+          await test.step("화병만 한 번에 되돌리고 다시 실행해 원래 장면과 비교한다", async () => {
+            const canvas = viewport(editor);
+            const placed = await renderedStageSample(canvas);
+            await page.screenshot({ path: info.outputPath("vase-on-stage.png") });
+            await activate(editor.getByRole("button", { name: "장면 실행 취소" }));
+            await expect(items).toHaveText(before);
+            const undone = await renderedStageSample(canvas);
+            const difference = changedArea(placed, undone);
+            expect(difference, "배경과 배역은 그대로 두고 화병만 사라져야 합니다.").toBeGreaterThan(0.005);
+            await activate(editor.getByRole("button", { name: "장면 다시 실행" }));
+            await expect(items).toHaveText(added);
+            const restored = await renderedStageSample(canvas);
+            expect(changedArea(placed, restored)).toBeLessThan(difference / 2);
+          });
+          const next = editor.locator(".scene-assistant__primary");
+          await activate(next);
+          await expect(editor).toHaveAttribute("data-step", "frame");
+          await activate(next);
+          await expect(editor).toHaveAttribute("data-step", "finish");
+          await activate(next);
+          await waitForStageInsertion(dialog, editor, info);
+          const saved = await readStage(page, info, "vase-applied");
+          expect(saved.scene.nodes).toHaveLength(3);
+          expect(saved.scene.attachments).toHaveLength(3);
+          expect(saved.scene.nodes.map(node => node.id)).toEqual(expect.arrayContaining(ids));
+          const vase = saved.scene.nodes.find(node => node.id === propId);
+          if (!vase || !("scale" in vase.transform) || !Array.isArray(vase.transform.scale)) {
+            throw new Error("저장한 화병의 크기를 확인할 수 없습니다.");
+          }
+          const file = saved.scene.attachments.find(item => item.id === vase.attachmentId);
+          expect(file?.hash).toBe(model.hash);
+          expect(file?.rights).toMatchObject({ status: "owned", commercialUse: true });
+          // 무대에 불러올 때 가장 긴 변을 2m로 맞추므로, 저장된 배율까지 반영한 실제 높이를 비교한다.
+          expect(model.size[1] * 2 / Math.max(...model.size) * vase.transform.scale[1]).toBeCloseTo(0.86, 3);
+          await saveDraft(page);
+          await page.close();
+          current = await context.newPage();
+          await prepare(current, url);
+          await waitForStudioPageRestored(current, saved.sheet);
+          await selectStudioLayerThroughNavigator(current, saved.layerId);
+          const sheet = current.locator('#studio-inspector[data-studio-mobile-sheet="true"]');
+          if (await sheet.isVisible()) await activate(sheet.locator('[data-inspector-control-id="panel.chrome.close"]'));
+          await expect(sheet).toBeHidden();
+          expect((await readStage(current, info, "vase-restored")).scene).toEqual(saved.scene);
+          const reopened = (await open(current)).editor;
+          await expect(await objects(reopened)).toHaveText(added);
+          await renderedStageSample(viewport(reopened), undefined, PREPARE);
+          await current.screenshot({ path: info.outputPath("vase-restored.png") });
+          expect(external).toEqual([]);
+          assertClean();
+        } catch (error) {
+          if (!current.isClosed()) {
+            await current.screenshot({ path: info.outputPath("vase-failure.png") });
+            await info.attach("vase-messages", { contentType: "text/plain",
+              body: (await current.locator('[role="alert"]:visible, [data-testid="studio-reverse-asset-kit-panel"]:visible').allInnerTexts()).join("\n") });
+          }
+          throw error;
+        } finally {
+          await info.attach("vase-diagnostics", { body: JSON.stringify(diagnostics, null, 2), contentType: "application/json" });
+          if (current !== page) await current.close();
+        }
+      });
+  });
+}
