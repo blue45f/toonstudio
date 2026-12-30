@@ -127,11 +127,13 @@ function StorySuite({
   locale,
   view,
   focused = false,
+  throughEpisode,
 }: {
   readonly projectId: string;
   readonly locale: "ko" | "en";
   readonly view: string;
   readonly focused?: boolean;
+  readonly throughEpisode?: number;
 }) {
   const bt = useBilingual("studioFeatureSuite.story");
   const suite = useStudioProjectFeatureSuite(projectId, locale);
@@ -169,11 +171,13 @@ function StorySuite({
   };
 
   const showPlanner = ["overview", "episodes", "script"].includes(view);
+  const fromSeason = view === "episodes" || throughEpisode !== undefined
+    ? { throughEpisode, editingPanel: Boolean(summary || dialogue) } : undefined;
   const showContinuity = ["overview", "characters", "world", "timeline", "relations", "references"].includes(view);
 
   if (!state) return suite.error ? <div className="space-y-5">
     <p role="alert" className="text-sm text-bad">{bt("기존 컷 계획을 읽지 못했어요. 저장된 컷을 보호하려고 컷 편집을 잠시 멈췄어요.", "Could not read the panel plan. Panel edits are paused to protect your work.")}</p>
-    {showPlanner && <StudioStoryDevelopmentPanel projectId={projectId} focused={focused} onApplyBeats={() => false} />}
+    {showPlanner && <StudioStoryDevelopmentPanel projectId={projectId} focused={focused} fromSeason={fromSeason} onApplyBeats={() => false} />}
   </div> : null;
 
   const applyAdaptationBeats = (beats: readonly StudioStoryBeat[], mode: "replace" | "append") => {
@@ -267,7 +271,7 @@ function StorySuite({
     <div className="space-y-5">
       {suite.error && <p role="alert" className="text-sm text-bad">{suite.error}</p>}
       {showPlanner ? state.projectId === projectId && (
-        <StudioStoryDevelopmentPanel projectId={projectId} focused={focused} currentBeats={state.storyBeats} onApplyBeats={applyAdaptationBeats}>
+        <StudioStoryDevelopmentPanel projectId={projectId} focused={focused} fromSeason={fromSeason} currentBeats={state.storyBeats} onApplyBeats={applyAdaptationBeats}>
           {target => (
             <details className="rounded-2xl border border-line bg-card" data-studio-current-panel-plan="true">
               <summary className="min-h-12 cursor-pointer px-4 py-3 text-sm font-bold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
@@ -353,15 +357,17 @@ export function StudioProjectFeatureSuitePanel({
   view,
   locale,
   focusedStory = false,
+  throughEpisode,
 }: {
   readonly projectId: string;
   readonly section: StudioProjectSection;
   readonly view: string;
   readonly locale: "ko" | "en";
   readonly focusedStory?: boolean;
+  readonly throughEpisode?: number;
 }) {
   if (section === "story" && view !== "localization") {
-    return <StorySuite projectId={projectId} locale={locale} view={view} focused={focusedStory} />;
+    return <StorySuite projectId={projectId} locale={locale} view={view} focused={focusedStory} throughEpisode={throughEpisode} />;
   }
   if (section === "production" && ["board", "pipeline", "calendar", "workload"].includes(view)) {
     return <ProductionPipeline projectId={projectId} locale={locale} />;

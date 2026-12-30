@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { StudioProjectSection } from "../studio-project-views";
+import { storyDevelopmentStorageKey } from "../planning/story-adaptation";
 import { StudioProjectIntegratedPage } from "./StudioProjectIntegratedPage";
 
 vi.mock("./StudioProjectShellPage", () => ({
@@ -49,6 +50,22 @@ beforeEach(() => window.localStorage.clear());
 afterEach(cleanup);
 
 describe("StudioProjectIntegratedPage 화면별 본문", () => {
+  it("시즌에서 9화까지 기획 고르기를 열면 빈 1화 다음부터 8편을 보여 주고 대본은 저장하지 않는다", async () => {
+    const { primary } = await open("story", "script&uiMode=focus#episode-plans-9");
+    const planner = await within(primary).findByRole("region", { name: "여러 화 미리 짜기" });
+    expect(within(planner).getByLabelText<HTMLInputElement>("추가할 회차 수").value).toBe("8");
+    expect(within(planner).getByText(/9화 기획을 찾지 못했어요/u)).toBeTruthy();
+    expect(window.localStorage.getItem(storyDevelopmentStorageKey("harbor"))).toBeNull();
+  });
+
+  it.each(["script#episode-plans-5", "script&uiMode=focus#episode-plans-2.5", "script&uiMode=focus#episode-plans-9007199254740992"])(
+    "일반 보기와 잘못된 기획 번호에서는 자동으로 펼치지 않는다 (%s)", async view => {
+      const { primary } = await open("story", view);
+      expect(await within(primary).findByRole("button", { name: "여러 화 미리 짜기" })).toBeTruthy();
+      expect(within(primary).queryByRole("region", { name: "여러 화 미리 짜기" })).toBeNull();
+    },
+  );
+
   it("최근 작업은 지어낸 독자 수치 대신 이 작품의 문서를 보인다", async () => {
     const { primary, tools } = await open("overview", "activity");
     expect(within(primary).getByTestId("documents").textContent).toBe("harbor");

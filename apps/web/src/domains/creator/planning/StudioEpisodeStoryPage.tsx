@@ -15,6 +15,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 import { EpisodePacingVisualStrip } from "./StudioStoryPlanningVisuals";
 import { StudioEpisodeOpeningHandoff } from "./StudioEpisodeOpeningHandoff";
+import { StudioScriptPlanLink } from "./StudioSeasonScriptHandoff";
 import { r3c04StatusText } from "../studio-creator-workflow-status-i18n";
 import type { SeasonPlan } from "@toonstudio/contracts/production";
 import {
@@ -458,6 +459,10 @@ function EpisodeSynopsisEditor({
   );
 
   const canExtend = plans.includes(plan) && !cannotSave && season.status === "draft" && (!dirty || plan.status === "draft");
+  // 기획을 다시 고치는 동안에는 대본으로 이동해 입력을 잃지 않게 한다.
+  const canChoosePlans = !continuing && !dirty && !cannotSave && !scriptTooLong && !pendingSeed
+    && plans.includes(plan) && plan.episodeNumber > 1 && plan.synopsis?.trim()
+    && plan.status !== "archived" && plan.status !== "superseded";
   const labels = {
     title: bt("기획 제목", "Plan title"), targetCutCount: bt("이번 화 목표 컷 수", "Target panels for this episode"),
     goal: bt("이번 화의 목표", "Episode goal"), synopsis: bt("줄거리", "Synopsis"),
@@ -486,6 +491,7 @@ function EpisodeSynopsisEditor({
         className="inline-flex min-h-11 items-center rounded-lg border border-line-strong bg-card px-3.5 text-sm font-semibold text-fg disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-accent">
         {bt("여러 화 미리 짜기", "Plan several episodes")}
       </button>}
+      {canChoosePlans && <StudioScriptPlanLink projectId={plan.projectId} through={plan.episodeNumber} />}
       </div>
       {!canExtend && !cannotSave && <p className="mt-2 text-sm text-fg-2">{bt("시즌이 초안 상태여야 해요. 확정한 회차는 내용을 바꾸지 않고 이어 쓸 수 있어요.", "The season must be a draft. Leave finalized episodes unchanged to continue from them.")}</p>}
       {continuing === "sequence" && <Suspense fallback={<p role="status">{bt("전개 도구를 여는 중…", "Opening the episode planner…")}</p>}>

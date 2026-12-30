@@ -7,7 +7,7 @@ import * as clipboard from "@/shared/lib/copy-text";
 import { createStudioStoryDevelopmentDocument, storyDevelopmentStorageKey, type StudioStoryDevelopmentDocument } from "../planning/story-adaptation";
 import { appendStudioEpisodeDraft } from "../planning/studio-episode-continuation";
 import { ensureStudioProjectPlanning, studioPlanningStorageKey, writeStudioProjectPlanning } from "../planning/studio-planning-store";
-import { readStudioProjectFeatureSuite, studioProjectFeatureSuiteStorageKey } from "../project/project-feature-suite-store";
+import { ensureStudioProjectFeatureSuite, readStudioProjectFeatureSuite, studioProjectFeatureSuiteStorageKey } from "../project/project-feature-suite-store";
 import { StudioStoryDevelopmentPanel } from "./StudioStoryDevelopmentPanel";
 import { StudioProjectFeatureSuitePanel } from "./StudioProjectFeatureSuitePanel";
 
@@ -57,6 +57,111 @@ afterEach(() => {
 });
 
 describe("여러 화 미리 짜기", () => {
+  const chooseThrough = (throughEpisode: number) => render(
+    <StudioProjectFeatureSuitePanel projectId={projectId} section="story" view="script" locale="ko" focusedStory throughEpisode={throughEpisode} />,
+  );
+  const quantityField = () => screen.findByLabelText<HTMLInputElement>("추가할 회차 수");
+
+  it("시즌의 끝 번호를 대본의 다음 번호와 맞추고 선택한 기획만 원문으로 가져온다", async () => {
+    const state = ensureStudioProjectPlanning(localStorage, projectId);
+    const first = state.plans[0];
+    if (!first) throw new Error("첫 기획이 필요합니다.");
+    const drafts = [2, 3, 4, 5, 6, 7, 8, 9].map(episodeNumber => ({
+      episodeNumber, title: `열차 ${episodeNumber}`, body: `${episodeNumber}호차에 편지가 있다.`, targetCutCount: episodeNumber,
+    }));
+    const plans = appendStudioEpisodeDraft(localStorage, state, first, drafts)?.planning;
+    expect(plans?.plans).toHaveLength(9);
+    const saved = JSON.stringify({ ...initial, chapters: [{ ...original, episodeNumber: 4 }] });
+    localStorage.setItem(key, saved);
+    const existing = ensureStudioProjectFeatureSuite(localStorage, projectId);
+    const writes = vi.spyOn(Storage.prototype, "setItem");
+    chooseThrough(9);
+    expect((await quantityField()).value).toBe("5");
+    expect(screen.queryByLabelText("4화 기획")).toBeNull();
+    expect(screen.getByLabelText<HTMLSelectElement>("5화 기획").value).toBe("");
+    expect(screen.getByLabelText<HTMLSelectElement>("9화 기획").value).toBe("");
+    expect(screen.getByText("5~9화 · 기획 0편 선택 · 새로 쓸 대본 5편")).toBeTruthy();
+    fireEvent.click(button("기획이 하나인 회차 모두 선택"));
+    expect(screen.getByText("5~9화 · 기획 5편 선택 · 새로 쓸 대본 0편")).toBeTruthy();
+    preview();
+    expect(script().value).toBe("5호차에 편지가 있다.");
+    expect(writes.mock.calls.some(([k]) => k === key)).toBe(false);
+    expect(localStorage.getItem(key)).toBe(saved);
+    fireEvent.click(button("대본 5편 추가"));
+    expect(stored().chapters.slice(1).map(c => [c.episodeNumber, c.body, c.targetCutCount]))
+      .toEqual(drafts.slice(3).map(c => [c.episodeNumber, c.body, c.targetCutCount]));
+    expect(stored().chapters[0]).toEqual({ ...original, episodeNumber: 4 });
+    expect(readStudioProjectFeatureSuite(localStorage, projectId)).toEqual(existing);
+    expect(writes.mock.calls.some(([k]) => k === panelKey)).toBe(false);
+    expect(JSON.parse(localStorage.getItem(studioPlanningStorageKey(projectId)) ?? "null")).toEqual(plans);
+    fireEvent.click(button("여러 화 미리 짜기"));
+    expect((await quantityField()).value).toBe("3");
+  });
+
+  it("시즌 링크보다 이 탭의 편수와 메모를 먼저 복구하고 취소 후에는 기본 편수로 연다", async () => {
+    const page = showSuite();
+    await open();
+    fill("추가할 회차 수", "7");
+    fill("회차별 사건", "첫차가 출발한다.");
+    page.unmount();
+    chooseThrough(6);
+    expect((await quantityField()).value).toBe("7");
+    expect(screen.getByDisplayValue("첫차가 출발한다.")).toBeTruthy();
+    expect(screen.queryByText(/6화 기획을 찾지 못했어요/u)).toBeNull();
+    fireEvent.click(button("취소"));
+    fireEvent.click(button("버리고 닫기"));
+    await open();
+    expect((await quantityField()).value).toBe("3");
+    expect(stored()).toEqual(initial);
+  });
+
+  it("대본이 이미 해당 회차를 지났다면 앞 회차의 대본을 덮어쓰지 않는다", async () => {
+    localStorage.setItem(key, JSON.stringify({ ...initial, chapters: [{ ...original, episodeNumber: 9 }] }));
+    const before = localStorage.getItem(key);
+    chooseThrough(6);
+    expect(await screen.findByText(/내 대본은 10화부터 이어져요/u)).toBeTruthy();
+    expect(screen.queryByLabelText("추가할 회차 수")).toBeNull();
+    expect(localStorage.getItem(key)).toBe(before);
+  });
+
+  it("남은 자리를 넘는 기획은 가져올 수 있는 마지막 번호를 밝히고 선택을 기다린다", async () => {
+    chooseThrough(104);
+    expect((await quantityField()).value).toBe("99");
+    expect(screen.getByText(/100화까지만 추가할 수 있어요/u)).toBeTruthy();
+    expect(stored()).toEqual(initial);
+  });
+
+  it("이야기 짜기의 접힌 대본과 기획 고르기를 거쳐도 첫 대본은 추가를 누를 때까지 생기지 않는다", async () => {
+    localStorage.removeItem(key);
+    const previous = render(<StudioProjectFeatureSuitePanel projectId={projectId} section="story" view="episodes" locale="ko" />);
+    expect(await screen.findByRole("region", { name: "내 대본" })).toBeTruthy();
+    expect(localStorage.getItem(key)).toBeNull();
+    previous.unmount();
+    chooseThrough(6);
+    expect((await quantityField()).value).toBe("5");
+    expect(screen.getByText("새 대본 · 아직 저장 전")).toBeTruthy();
+    fill("회차별 사건", "막차가 떠났다.");
+    preview();
+    expect(localStorage.getItem(key)).toBeNull();
+    fireEvent.click(button("대본 5편 추가"));
+    expect(stored().chapters).toHaveLength(6);
+    expect(screen.getByText("이 기기에 대본 저장됨")).toBeTruthy();
+  });
+
+  it("기획을 고르는 동안 다른 탭에서 만든 대본과 지금 쓰는 초안을 모두 지킨다", async () => {
+    localStorage.removeItem(key);
+    chooseThrough(6);
+    await quantityField();
+    fill("회차별 사건", "고장 난 시계가 움직인다.");
+    preview();
+    fill("회차별 대본", "막차에 오르던 지우가 뒤를 돌아본다.");
+    localStorage.setItem(key, JSON.stringify(initial));
+    fireEvent.click(button("대본 5편 추가"));
+    expect(screen.getByText(/이 초안은 남아 있어요/u)).toBeTruthy();
+    expect(stored()).toEqual(initial);
+    expect(script().value).toBe("막차에 오르던 지우가 뒤를 돌아본다.");
+  });
+
   it("3·5화와 직접 입력을 오가며 제목, 사건, 대본, 마지막 장면과 목표 컷 수를 따로 고친다", async () => {
     const page = show();
     const region = await open();

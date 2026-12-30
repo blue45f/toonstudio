@@ -21,6 +21,7 @@ import {
 } from "../planning/story-adaptation";
 import { MAX_STORY_PANELS, previewStoryPanelCount } from "../planning/story-panel-count";
 import { interruptedSequence, sequenceScope } from "../planning/story-sequence-recovery";
+import { useSeasonScriptEditor } from "../planning/season-script-handoff";
 import { canLinkPanel, chapterPanelPosition, panelSourceForChapter } from "../planning/story-panel-source";
 import { StudioCurrentPanelCount, StudioStoryPanelCount } from "../planning/StudioStoryPanelCount";
 import { episodeDisplayTitle, nextChapterNumber, type EpisodeSequenceDraft, type StoryDraft } from "../planning/story-continuation";
@@ -148,6 +149,7 @@ function unplannedForEpisode(chapter: StudioStoryChapter, beats: readonly Studio
 interface StoryDevelopmentProps {
   readonly projectId: string;
   readonly focused?: boolean;
+  readonly fromSeason?: { readonly throughEpisode?: number; readonly editingPanel: boolean };
   readonly currentPanelCount?: number;
   readonly currentBeats?: readonly StudioStoryBeat[];
   readonly children?: (target: ChapterPanelTarget) => ReactNode;
@@ -158,25 +160,42 @@ export function StudioStoryDevelopmentPanel(props: StoryDevelopmentProps) {
   return <ProjectScript key={props.projectId} {...props} />;
 }
 
-function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats, currentPanelCount = currentBeats?.length ?? 0, children }: StoryDevelopmentProps) {
+function ProjectScript({ projectId, onApplyBeats, focused = false, fromSeason, currentBeats, currentPanelCount = currentBeats?.length ?? 0, children }: StoryDevelopmentProps) {
   const bt = useBilingual("StudioStoryDevelopmentPanel");
   const [initial] = useState(() => ({
     ...loadDevelopment(projectId), owner: getAuthUserId(), revision: getAuthSessionRevision(),
+    preview: Boolean(fromSeason), throughEpisode: fromSeason?.throughEpisode,
   }));
+  const { throughEpisode } = initial;
   const [development, setDevelopment] = useState(initial.development);
   const lastStored = useRef(initial.raw);
   const ko = useI18n(state => state.lang).startsWith("ko");
   const [adjusting, setAdjusting] = useState(false);
   const [draftCounts, setDraftCounts] = useState<ReadonlyMap<string, string>>(() => new Map());
   const [drafting, setDrafting] = useState(false);
-  const [sequencing, setSequencing] = useState(false);
+  const nextNumber = nextChapterNumber(development.chapters);
+  const remaining = MAX_STORY_CHAPTERS - development.chapters.length;
+  // 첫 진입에만 저장한 기획의 범위를 연다. 닫거나 저장한 뒤에는 일반 편수로 시작한다.
+  const [sequence, setSequence] = useState<{ throughEpisode?: number } | null>(() =>
+    throughEpisode !== undefined && throughEpisode >= nextNumber && remaining > 0 && initial.raw !== undefined
+      ? { throughEpisode } : null);
+  const sequencing = sequence !== null;
   const [sequenceError, setSequenceError] = useState("");
-  const [chapterNotice, setChapterNotice] = useState("");
+  const [chapterNotice, setChapterNotice] = useState(() => throughEpisode !== undefined && throughEpisode < nextNumber
+    ? bt(`내 대본은 ${nextNumber}화부터 이어져요. 앞 회차의 대본은 그대로예요.`,
+      `Your scripts continue at episode ${nextNumber}. Earlier scripts are unchanged.`) : "");
   const scriptRef = useRef<HTMLTextAreaElement>(null);
   const scriptCountRef = useRef<HTMLInputElement>(null);
   const [selectedChapterId, setSelectedChapterId] = useState(() => currentStoryChapter(projectId, development));
   const [notice, setNotice] = useState<string | null>(null);
-  const [saveState, setSaveState] = useState<"saving" | "saved" | "failed">("saving");
+  // 기획을 살펴볼 때는 빈 첫 회차를 만들거나 기존 대본을 다시 쓰지 않는다.
+  const [saveState, setSaveState] = useState<"saving" | "saved" | "failed">(
+    !initial.preview ? "saving" : initial.raw === undefined ? "failed" : "saved");
+  const blankPreview = initial.preview && initial.raw === null && development === initial.development;
+  const hasDraftTarget = (item: StudioStoryChapter) => draftCounts.has(item.id) && Number(draftCounts.get(item.id)) !== item.targetCutCount;
+  const seasonEditor = useSeasonScriptEditor(Boolean(fromSeason) && (
+    saveState !== "saved" || drafting || sequencing || adjusting || fromSeason?.editingPanel || development.chapters.some(hasDraftTarget)
+  ));
   const [confirmation, setConfirmation] = useState<{
     action: ScriptPlanAction; beats: readonly StudioStoryBeat[] | undefined; count: number;
   } | null>(null);
@@ -225,10 +244,9 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
   const waiting = currentBeats ? unplannedSequence(development.chapters, currentBeats, chapter.sequenceId) : [];
   const otherPlan = unplannedForEpisode(chapter, currentBeats, chapterCount);
   const waitingPanels = waiting.reduce((total, item) => total + (item.targetCutCount ?? 0), 0);
-  const remaining = MAX_STORY_CHAPTERS - development.chapters.length;
   const recoveryOnly = remaining === 0 && Boolean(interruptedSequence(sequenceScope(projectId, chapter.id, false)));
   const unplanned = currentBeats !== undefined && chapterCount === 0;
-  const unsaved = waiting.filter(item => draftCounts.has(item.id) && Number(draftCounts.get(item.id)) !== item.targetCutCount);
+  const unsaved = waiting.filter(hasDraftTarget);
   const targetChanged = unsaved.includes(chapter);
   const nextUnsaved = unsaved.find(item => item !== chapter);
   const preferAppend = unplanned && currentPanelCount > 0;
@@ -248,7 +266,6 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
     input.focus({ preventScroll: true });
     input.scrollIntoView?.({ block: "center" });
   };
-  const nextNumber = nextChapterNumber(development.chapters);
 
   const setAnalysisCount = (value: string | null) => {
     setDraftCounts(counts => {
@@ -298,7 +315,7 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
   const selectChapter = (id: string) => {
     setRemoving(null);
     setDrafting(false);
-    setSequencing(false);
+    setSequence(null);
     setSequenceError("");
     setAdjusting(false);
     setChapterNotice("");
@@ -498,7 +515,7 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
   );
 
   return <>
-    <section aria-labelledby="story-development-title" className="min-w-0 [word-break:keep-all]">
+    <section ref={seasonEditor} tabIndex={-1} aria-labelledby="story-development-title" className="min-w-0 scroll-mt-20 [word-break:keep-all]">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="story-development-title" className="text-lg font-bold text-fg">{bt("내 대본", "My script")}</h2>
         <span className="flex flex-wrap gap-x-3 text-sm font-semibold text-fg-2">
@@ -506,7 +523,9 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
             ? bt(`컷 계획 ${currentPanelCount}컷 준비됨`, `${currentPanelCount}-panel plan ready`)
             : bt("컷 계획 전", "No panel plan yet")}</span> : null}
           <span>
-          {saveState === "saved" ? bt("이 기기에 대본 저장됨", "Script saved on this device") : saveState === "failed" ? bt("이 기기 저장 실패", "Device save failed") : bt("대본 저장 중…", "Saving script…")}
+          {saveState === "saved" && blankPreview
+            ? bt("새 대본 · 아직 저장 전", "New script · Not saved yet")
+            : saveState === "saved" ? bt("이 기기에 대본 저장됨", "Script saved on this device") : saveState === "failed" ? bt("이 기기 저장 실패", "Device save failed") : bt("대본 저장 중…", "Saving script…")}
           </span>
         </span>
       </div>
@@ -564,7 +583,7 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
             </button>
             {!sequencing && <button type="button" className={buttonClass({ variant: "outline", className: "min-h-11" })}
               disabled={drafting || (remaining === 0 && !recoveryOnly)}
-              onClick={() => { setSequencing(true); setRemoving(null); setAdjusting(false); setPending(null); setChapterNotice(""); }}>
+              onClick={() => { setSequence({}); setRemoving(null); setAdjusting(false); setPending(null); setChapterNotice(""); }}>
               {recoveryOnly ? bt("작성 중인 초안 보기", "View unsaved drafts") : bt("여러 화 미리 짜기", "Plan several episodes")}
             </button>}
             {unplanned && rawPlan.beats.length > 0 && <button type="button" onClick={openScriptCount}
@@ -583,9 +602,9 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
           {remaining === 0 && <p className="mt-2 text-sm text-fg-2">{bt("한 작품에 회차를 100개까지 저장할 수 있어요.", "Each project holds up to 100 chapters.")}</p>}
           {chapterNotice && <p role="status" className="mt-2 text-sm text-fg">{chapterNotice}</p>}
           {sequencing && <Suspense fallback={<p role="status">{bt("전개 도구를 여는 중…", "Opening the episode planner…")}</p>}>
-            <EpisodeSequence key={chapter.id} sourceId={chapter.id} projectId={projectId} available={remaining}
+            <EpisodeSequence key={chapter.id} sourceId={chapter.id} projectId={projectId} available={remaining} throughEpisode={sequence.throughEpisode}
               source={{ title: chapter.title, body: chapter.body, logline: development.logline, synopsis: development.synopsis, number: nextNumber }}
-              canAppend={remaining > 0 && saveState === "saved"} onCancel={() => setSequencing(false)} onCreate={appendChapters} />
+              canAppend={remaining > 0 && saveState === "saved"} onCancel={() => setSequence(null)} onCreate={appendChapters} />
           </Suspense>}
           {drafting && <Suspense fallback={<p role="status">{bt("초안 도구를 여는 중…", "Opening draft tools…")}</p>}>
             <NextEpisodeDraft key={chapter.id} projectId={projectId}
