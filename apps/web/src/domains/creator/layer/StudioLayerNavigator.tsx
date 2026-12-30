@@ -60,6 +60,7 @@ import type { LayerGroup, LayerItemReorderDirection, LayerSelectionDropSide } fr
 import type { StudioCompositeChange } from "./studio-composite-folders";
 
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { isImeKeyboardEvent } from "@/shared/lib/palette-ime-guard";
 import { cn } from "@/shared/lib/utils";
 
 const EMPTY_LIVE_LAYER_OWNERSHIP_BY_ITEM_ID: ReadonlyMap<
@@ -455,13 +456,24 @@ export function StudioLayerNavigator({
   const activeGroupAllSelected =
     activeGroupItemIds.length > 0 &&
     activeGroupItemIds.every((id) => selectedIdSet.has(id));
-  const activeItemGroup = activeItem?.groupId
-    ? (availableGroups.find((group) => group.id === activeItem.groupId) ?? null)
-    : null;
+  const activeItemGroup = activeItem?.groupId ? availableGroupById.get(activeItem.groupId) : undefined;
   const activeItemHiddenByGroup = activeItemGroup?.hidden === true && activeItem?.hidden !== true;
   const activeItemLockedByGroup = activeItemGroup?.locked === true && activeItem?.locked !== true;
   const activeItemEffectivelyLocked = activeItem?.locked === true || activeItemGroup?.locked === true;
   const activeItemLocallyHidden = activeItem ? effectiveLocalHiddenIds.has(activeItem.id) : false;
+  const frameFolderSeeds = activeItem?.type === "frame" ? batchSelectedIds.filter((id) => id !== activeItem.id) : [];
+  const frameFolderUnavailable = activeItem?.type === "frame" ? frameFolderBlocker(activeItem) : undefined;
+  function frameFolderBlocker(frame: StudioLayerNavigatorItem): string | undefined {
+    if (createGroupUnavailableReason) return createGroupUnavailableReason;
+    if (liveOwnershipByItemId.get(frame.id)?.blocksLocalEdit) return frozenStatus3Text("studio.frozenStatus3.layer.otherEditingLayer", "다른 참가자가 편집 중인 레이어예요.");
+    if (!frameFolderSeeds.length) return bt("컷 폴더에 넣을 다른 레이어를 선택하세요.", "Select another layer to put in the cut folder.");
+    if (activeItemEffectivelyLocked || batchSelectedItems.some((item) => item.locked)) return bt("잠금을 해제한 뒤 컷 폴더로 묶을 수 있어요.", "Unlock the cut and selected layers first.");
+    const hidden = [frame, ...batchSelectedItems].some((item) => item.hidden || effectiveLocalHiddenIds.has(item.id));
+    if (outsideSelectionCount || hiddenSelectedItemCount || activeItemHiddenByGroup || hidden) {
+      return bt("컷과 선택한 레이어를 모두 표시한 뒤 묶을 수 있어요.", "Show the cut and all selected layers before grouping.");
+    }
+    return undefined;
+  }
   const menuMerge = activeItem || actionTargetKind === "batch" ? prepareMerge(activeItem?.id) : null;
   const activeItemMergeDownFallbackNote = activeItem ? menuMerge?.note : null;
   const mergePending = Boolean(menuMerge?.key && menuMerge.key === pendingMergeKey && !menuMerge.reason && !menuMerge.note);
@@ -1296,7 +1308,7 @@ export function StudioLayerNavigator({
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               onKeyDown={(event) => {
-                if (event.key === "Backspace" || event.key === "Delete") {
+                if (isImeKeyboardEvent(event.nativeEvent) || event.key === "Backspace" || event.key === "Delete") {
                   event.stopPropagation();
                   return;
                 }
@@ -1678,10 +1690,7 @@ export function StudioLayerNavigator({
               </label>
               <button
                 type="button"
-                disabled={
-                  createGroupUnavailableReason !== undefined ||
-                  batchSelectedIds.length === 0
-                }
+                disabled={createGroupUnavailableReason !== undefined || batchSelectedIds.length === 0}
                 onClick={() => { onAction({ type: "create-group", seedIds: batchSelectedIds }); keepStudioLayerRowFocus(rowRefs.current); }}
                 className={compactControl}
                 aria-label={`${bt("새 그룹으로 묶기", "Put in a new group")}${unavailable(createGroupUnavailableReason ?? selectLayerFirst)}`}
@@ -1724,20 +1733,11 @@ export function StudioLayerNavigator({
               {activeItem.type === "frame" ? (
                 <button
                   type="button"
-                  disabled={
-                    readOnly
-                    || groupingDisabled
-                    || selectedIds.filter((id) => id !== activeItem.id).length === 0
-                  }
-                  onClick={() =>
-                    onAction({
-                      type: "create-frame-folder",
-                      frameId: activeItem.id,
-                      seedIds: selectedIds,
-                    })
-                  }
+                  disabled={frameFolderUnavailable !== undefined}
+                  onClick={() => onAction({ type: "create-frame-folder", frameId: activeItem.id, seedIds: frameFolderSeeds })}
                   className={compactControl}
-                  title={bt("선택한 다른 레이어를 이 컷의 폴더로 묶고 패널 클립을 켜요 (공유 거터 편집은 후속)", "Puts the other selected layers in this cut's folder and clips them to the cut (shared gutters can't be edited yet)")}
+                  aria-label={`${bt("컷 폴더로 묶기", "Put in cut folder")}${unavailable(frameFolderUnavailable)}`}
+                  title={frameFolderUnavailable ?? bt("선택한 레이어를 이 컷에 맞춰 잘라 보이도록 묶어요.", "Groups the selected layers and clips them to this cut.")}
                 >
                   <FolderPlus size={13} /> {bt("컷 폴더로 묶기", "Put in cut folder")}
                 </button>
