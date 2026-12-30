@@ -48,7 +48,6 @@ function makeCleanEnvelope(
     dpReceipt: {
       epsilon: 1.0, delta: 1e-5, maxL2Norm: 1.0,
       sigma: computeGaussianDpSigma(1.0, 1.0, 1e-5),
-      clippedL2Norm: computeL2Norm(deltaVector), wasClipped: false,
     },
     rawArtworkUploaded: false,
   };
@@ -192,6 +191,29 @@ describe("Wave 93: 프라이버시 보존 팀 화풍 연합 가중치 델타 엔
     expect(verdict.safe).toBe(true);
     expect(verdict.rawArtworkUploaded).toBe(false);
     expect(verdict.violations).toHaveLength(0);
+  });
+
+  it("keeps unnoised style diagnostics local and admits only public mechanism parameters", () => {
+    const base = createDefaultStyleAdapterVector();
+    const config = { epsilon: 1, delta: 1e-5, maxL2Norm: 0.05, seed: 77 };
+    const createLedger = () => new PrivacyBudgetLedger({ studioId: "s", participantId: "p", maxEpsilonBudget: 2 });
+    const zero = extractLocalStyleDelta(base, [{ sessionId: "zero", observedStyle: base }], config, createLedger());
+    const changed = extractLocalStyleDelta(base, [{ sessionId: "changed",
+      observedStyle: createDefaultStyleAdapterVector({ lineWeightGamma: base.lineWeightGamma + 1 }) }], config, createLedger());
+
+    expect(zero.localDiagnostics.clippedL2Norm).toBe(0);
+    expect(changed.localDiagnostics.clippedL2Norm).toBeGreaterThan(0);
+    expect(changed.localDiagnostics.wasClipped).toBe(true);
+    expect(zero.envelope.dpReceipt).toEqual(changed.envelope.dpReceipt);
+    expect(Object.keys(changed.envelope.dpReceipt).sort()).toEqual(["delta", "epsilon", "maxL2Norm", "sigma"]);
+    expect(validateZeroRawArtworkPayload(changed.envelope).safe).toBe(true);
+    expect(validateZeroRawArtworkPayload(changed).safe).toBe(false);
+    expect(validateZeroRawArtworkPayload({ ...changed.envelope, dpReceipt: {
+      ...changed.envelope.dpReceipt, clippedL2Norm: 0, wasClipped: false,
+    } }).safe).toBe(false);
+    expect(validateZeroRawArtworkPayload({ ...changed.envelope, dpReceipt: {
+      ...changed.envelope.dpReceipt, arbitraryLocalStatistic: 0,
+    } }).safe).toBe(false);
   });
 
   it("13. 제로 원본 원고 가드: 은닉된 Uint8Array·Float32Array 래스터 버퍼를 차단한다", () => {
