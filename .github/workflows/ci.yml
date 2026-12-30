@@ -383,7 +383,8 @@ jobs:
     name: Core preflight and application typecheck
     if: github.event_name != 'workflow_dispatch' || inputs.pigment_diagnostics != true || github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # Existing runner only; the scoped Rust step may need a cold compilation after TS receipts.
+    timeout-minutes: 45
     env:
       NODE_OPTIONS: --max-old-space-size=12288
       TOONSTUDIO_TYPECHECK_ENGINE: 'tsgo'
@@ -392,6 +393,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+          fetch-depth: 0
           filter: blob:none
           sparse-checkout-cone-mode: false
           sparse-checkout: |
@@ -423,13 +425,58 @@ jobs:
             /docs/AGENTS.md
             /docs/operations/agent-harness.md
             !/tests/benchmarks/results/
+      - name: Detect Core API Rust changes
+        id: core-api-rust-changes
+        shell: bash
+        env:
+          API_PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          API_PUSH_BASE_SHA: ${{ github.event.before }}
+          API_MERGE_BASE_SHA: ${{ github.event.merge_group.base_sha }}
+        run: |
+          set -euo pipefail
+          case "$GITHUB_EVENT_NAME" in
+            pull_request) base_sha="$API_PR_BASE_SHA" ;;
+            push) base_sha="$API_PUSH_BASE_SHA" ;;
+            merge_group) base_sha="$API_MERGE_BASE_SHA" ;;
+            workflow_dispatch)
+              printf 'required=true\n' >> "$GITHUB_OUTPUT"
+              exit 0
+              ;;
+            *) printf 'Unsupported Core API CI event.\n' >&2; exit 1 ;;
+          esac
+          if [[ "$GITHUB_EVENT_NAME" == push && "$base_sha" == 0000000000000000000000000000000000000000 ]]; then
+            printf 'required=true\n' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [[ ! "$base_sha" =~ ^[0-9a-f]{40}$ ]]; then
+            printf 'Invalid Core API Rust comparison SHA.\n' >&2
+            exit 1
+          fi
+          git cat-file -e "$base_sha^{commit}"
+          changed_file_path="$RUNNER_TEMP/core-api-rust-changed-files"
+          git diff --name-only -z --no-renames "$base_sha" HEAD -- \
+            .cargo Cargo.toml Cargo.lock rust-toolchain rust-toolchain.toml \
+            crates/.cargo crates/Cargo.toml crates/Cargo.lock crates/rust-toolchain crates/rust-toolchain.toml \
+            crates/toonstudio-core-api crates/toonstudio-rust-db crates/studio-ai-stream-gateway \
+            crates/studio-crdt-sync-kernel crates/studio-llm-hybrid-store crates/studio-realtime-data-plane \
+            crates/studio-unified-fabric crates/studio-glb-envelope \
+            apps/api/src/modules apps/api/package.json packages/contracts deploy/core-api \
+            package.json pnpm-lock.yaml scripts/replay-api-contract-diff.mjs \
+            scripts/verify-core-api-integration-inventory.mjs scripts/ci-core-api-rust-gate.test.mjs \
+            scripts/ci-core-gate.test.mjs .github/workflows/ci.yml > "$changed_file_path"
+          if test -s "$changed_file_path"; then
+            printf 'required=true\n' >> "$GITHUB_OUTPUT"
+          else
+            printf 'required=false\n' >> "$GITHUB_OUTPUT"
+            printf 'No Core API Rust or contract inputs changed.\n'
+          fi
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
           cache: pnpm
       - name: Verify mandatory CI wiring before installing dependencies
-        run: node --test scripts/ci-core-gate.test.mjs scripts/ci-assisted-production-contract.test.mjs scripts/agent-harness.test.mjs scripts/deployment-preflight.test.mjs scripts/ci-core-regression-shards.test.mjs scripts/ci-regression-registration.test.mjs scripts/ci-executed-gates.test.mjs scripts/ci-vello-gate.test.mjs scripts/lint-changed-policy.test.mjs scripts/run-core-vitest.test.mjs scripts/studio-bundle-temporary-allowance.test.mjs scripts/ci-merge-reliability.test.mjs scripts/architecture-workflow-concurrency.test.mjs scripts/ci-throughput-policy.test.mjs scripts/ci-queue-and-typecheck-cache.test.mjs scripts/type-coverage-gate-contract.test.mjs scripts/code-structure-gates-contract.test.mjs scripts/check-source-file-size.test.mjs scripts/typecheck-memory-budget.test.mjs scripts/ci-shared-typecheck.test.mjs scripts/ci-typecheck-receipt.test.mjs scripts/ci-typecheck-lookup.test.mjs scripts/onpod-admin-db-audit-payload.test.mjs scripts/run-onpod-admin-readonly-audit.test.mjs
+        run: node --test scripts/ci-core-gate.test.mjs scripts/ci-assisted-production-contract.test.mjs scripts/agent-harness.test.mjs scripts/deployment-preflight.test.mjs scripts/ci-core-regression-shards.test.mjs scripts/ci-regression-registration.test.mjs scripts/ci-executed-gates.test.mjs scripts/ci-vello-gate.test.mjs scripts/ci-core-api-rust-gate.test.mjs scripts/lint-changed-policy.test.mjs scripts/run-core-vitest.test.mjs scripts/studio-bundle-temporary-allowance.test.mjs scripts/ci-merge-reliability.test.mjs scripts/architecture-workflow-concurrency.test.mjs scripts/ci-throughput-policy.test.mjs scripts/ci-queue-and-typecheck-cache.test.mjs scripts/type-coverage-gate-contract.test.mjs scripts/code-structure-gates-contract.test.mjs scripts/check-source-file-size.test.mjs scripts/typecheck-memory-budget.test.mjs scripts/ci-shared-typecheck.test.mjs scripts/ci-typecheck-receipt.test.mjs scripts/ci-typecheck-lookup.test.mjs scripts/onpod-admin-db-audit-payload.test.mjs scripts/run-onpod-admin-readonly-audit.test.mjs
       - name: Verify QA classification and failure exit codes before installing dependencies
         run: node --test scripts/lib/qa-page-state.test.mjs scripts/qa-studio-cross-browser-soak.test.mjs
       - name: 수동 배포의 CI 승인·실행 추적 계약
@@ -471,6 +518,7 @@ jobs:
             core-ts-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'tsconfig*.json', 'apps/**/tsconfig*.json', 'deploy/**/tsconfig*.json', 'packages/**/tsconfig*.json') }}-
       - name: Typecheck application, API and realtime worker
         id: application-typecheck
+        timeout-minutes: 30
         run: |
           set -euo pipefail
           pnpm run typecheck
@@ -493,6 +541,47 @@ jobs:
             apps/api/tools/.work-session.native.tsbuildinfo
             apps/api/tools/.postgres-tools.native.tsbuildinfo
           key: core-ts-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'tsconfig*.json', 'apps/**/tsconfig*.json', 'deploy/**/tsconfig*.json', 'packages/**/tsconfig*.json') }}-${{ github.sha }}
+      - name: Core API Rust toolchain
+        if: steps.core-api-rust-changes.outputs.required == 'true'
+        run: rustup toolchain install 1.97.0 --profile minimal
+      - name: Restore Core API Cargo cache
+        id: core-api-cargo-cache
+        if: steps.core-api-rust-changes.outputs.required == 'true'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            ~/.cargo/registry/cache
+            ~/.cargo/registry/index
+            ~/.cargo/git/db
+            ${{ runner.temp }}/core-api-rust-target
+          key: core-api-rust-v1-1.97-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('crates/Cargo.lock', 'crates/Cargo.toml', 'crates/toonstudio-core-api/Cargo.lock') }}
+          restore-keys: core-api-rust-v1-1.97-${{ runner.os }}-${{ runner.arch }}-
+      - name: Core API Rust integration inventory and tests
+        if: steps.core-api-rust-changes.outputs.required == 'true'
+        timeout-minutes: 15
+        env:
+          CARGO_TARGET_DIR: ${{ runner.temp }}/core-api-rust-target
+          CARGO_BUILD_JOBS: '2'
+          CARGO_INCREMENTAL: '0'
+          CARGO_PROFILE_TEST_DEBUG: '0'
+          CARGO_PROFILE_DEV_DEBUG: '0'
+        run: |
+          set -euo pipefail
+          # The runner contains no production credentials or database services.
+          unset DATABASE_URL TOONSTUDIO_RUST_DB_PATH
+          cargo +1.97.0 test --locked --manifest-path crates/Cargo.toml -p toonstudio-core-api --test integration -- --list | tee "$RUNNER_TEMP/core-api-integration-list.txt"
+          node scripts/verify-core-api-integration-inventory.mjs "$RUNNER_TEMP/core-api-integration-list.txt"
+          cargo +1.97.0 test --locked --manifest-path crates/Cargo.toml -p toonstudio-core-api --lib --test integration
+      - name: Save Core API Cargo cache on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.core-api-rust-changes.outputs.required == 'true' && steps.core-api-cargo-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            ~/.cargo/registry/cache
+            ~/.cargo/registry/index
+            ~/.cargo/git/db
+            ${{ runner.temp }}/core-api-rust-target
+          key: core-api-rust-v1-1.97-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('crates/Cargo.lock', 'crates/Cargo.toml', 'crates/toonstudio-core-api/Cargo.lock') }}
   static:
     name: Core regression shard / ${{ matrix.shard }}
     if: github.event_name != 'workflow_dispatch' || inputs.pigment_diagnostics != true || github.ref == 'refs/heads/main'
