@@ -30,6 +30,25 @@ describe("간단한 그리기의 실제 핵심 도구 연결", () => {
     expect(value.studioMenubarContentHandlers.redo).toHaveBeenCalledOnce();
     expect(document.getElementById("studio-drawing-clarity-desktop-more-slot")).not.toBeNull();
   });
+  it("색상 단추 이름은 유지하고 현재 주 색과 색상 창의 상태를 알린다", () => {
+    const value = session();
+    const { rerender } = render(<StudioDrawingClarityCoreTools session={value} compact />);
+    const color = screen.getByRole<HTMLButtonElement>("button", { name: "색상" });
+    expect(color.tabIndex).toBe(0);
+    expect(color.getAttribute("aria-haspopup")).toBe("dialog");
+    expect(color.getAttribute("aria-description")).toBe("주 색 #7C5CFC");
+    fireEvent.click(color);
+    expect(value.setColorWheelOpen).toHaveBeenCalledOnce();
+    expect(value.activatePrimaryCanvasTool).not.toHaveBeenCalled();
+    rerender(<StudioDrawingClarityCoreTools session={{ ...value, colorWheelOpen: true, color: "#ffffff" }} compact />);
+    expect(color.getAttribute("aria-expanded")).toBe("true");
+    expect(color.getAttribute("aria-description")).toBe("주 색 #FFFFFF");
+    rerender(<StudioDrawingClarityCoreTools session={{ ...value, pageEditLocked: true }} compact />);
+    expect(color.hasAttribute("aria-description")).toBe(false);
+    expect(color.getAttribute("aria-describedby")).toBeTruthy();
+    fireEvent.click(color);
+    expect(value.setColorWheelOpen).toHaveBeenCalledOnce();
+  });
   it("투명색으로 칠하는 동안 색상 단추의 작은 색 점을 바둑판으로 보이고, 색 값은 그대로 둔다", () => {
     render(<StudioDrawingClarityCoreTools session={session()} />);
     const dot = document.querySelector<HTMLElement>('[data-studio-rail-tool-id="color"] .studio-drawing-clarity-swatch');

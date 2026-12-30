@@ -252,8 +252,26 @@ describe("StudioPixelSelectionHud", () => {
     });
     flushFrames();
     expect(hud.style.maxWidth).toBe("304px");
+    expect(hud.hasAttribute("data-pixel-tools-grid")).toBe(true);
     expect(hud.style.visibility).toBe("visible");
     expect(hud.style.transform).toBe("translate3d(8px, 300px, 0px)");
+  });
+
+  it("두 줄에 담을 공간이 없거나 화면이 넓어지면 도구 줄을 다시 계산한다", () => {
+    let width = 260;
+    renderHud({}, placementHandlers({ getCanvasRect: () => ({ ...CANVAS_RECT, left: 0, width }) }));
+    flushFrames();
+    const hud = hudNode();
+    expect(hud.hasAttribute("data-pixel-tools-grid")).toBe(false);
+    width = 375;
+    fireEvent.resize(window);
+    flushFrames();
+    expect(hud.hasAttribute("data-pixel-tools-grid")).toBe(true);
+    width = 900;
+    fireEvent.resize(window);
+    flushFrames();
+    expect(hud.hasAttribute("data-pixel-tools-grid")).toBe(false);
+    expect(screen.getByRole("spinbutton", { name: "선택 페더 픽셀" }).getAttribute("aria-valuetext")).toBe("4px");
   });
 
   it("avoids covering a small selection near the top even if the toolbar is wider than the reach budget", () => {

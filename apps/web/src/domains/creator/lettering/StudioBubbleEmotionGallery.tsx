@@ -1,6 +1,6 @@
 /** 여섯 가지 감정의 말풍선을 내 대사로 보고, 마음에 드는 것을 보이는 그대로 캔버스에 넣는다. */
 import { PenLine, Plus } from "lucide-react";
-import { useEffect, useState, type ReactElement } from "react";
+import { useEffect, useId, useState, type ReactElement } from "react";
 
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -9,6 +9,8 @@ import { StudioShapedBalloonPreview } from "./StudioShapedBalloonPreview";
 
 import type { SpeechEmotionKind } from "../ai/studio-ai-emotion-bubble-matcher";
 import type { StudioShapedBalloon } from "./studio-shaped-balloon";
+
+import "./studio-emotion-balloon.css";
 
 type Copy = readonly [ko: string, en: string];
 
@@ -45,55 +47,68 @@ function EmotionBalloonCard({ card, text, strength, onInsertBalloon }: {
   const name = bt(...card.name);
   const balloon = planned?.balloon ?? null;
   // 대사나 강도를 바꾼 뒤 새로 그리기 전에 누르면 앞의 모양이 들어간다.
-  const isReady = balloon !== null && planned?.text === text && planned.strength === strength;
+  const settled = planned?.text === text && planned.strength === strength;
+  const description = useId();
   return (
-    <li className="flex flex-col gap-2 rounded-xl border border-line bg-card/60 p-2">
-      <div className="grid h-28 place-items-center">
-        {balloon ? <StudioShapedBalloonPreview balloon={balloon} label={formatI18nTemplate(bt("{name} 말풍선 미리보기", "{name} balloon preview"), { name })} className="h-full max-h-28 w-full" /> : null}
+    <li aria-busy={!settled} className="min-w-0" title={bt(...card.look)}>
+      <div className="emotion-balloon-preview">
+        {balloon ? <StudioShapedBalloonPreview balloon={balloon} label={formatI18nTemplate(bt("{name} 말풍선 미리보기", "{name} balloon preview"), { name })} />
+          : settled && <span role="status">{bt("강도를 바꿔 보세요.", "Try another strength.")}</span>}
       </div>
-      <p className="text-xs font-semibold text-fg-2">{name}</p>
-      <p className="flex-1 text-xs leading-relaxed text-fg-3">{bt(...card.look)}</p>
+      <p id={description} className="sr-only">{bt(...card.look)}</p>
       {onInsertBalloon ? (
-        <button type="button" disabled={!isReady} onClick={() => { if (balloon) onInsertBalloon(balloon); }}
+        <button type="button" disabled={!settled || !balloon} onClick={() => { if (settled && balloon) onInsertBalloon(balloon); }}
           aria-label={formatI18nTemplate(bt("{name} 말풍선 넣기", "Add the {name} balloon"), { name })}
-          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-panel px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised disabled:opacity-50">
-          <Plus size={14} aria-hidden />
-          {bt("넣기", "Add")}
+          aria-describedby={description}
+          className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-panel px-1 font-semibold text-fg hover:bg-raised disabled:opacity-60">
+          <Plus size={15} className="shrink-0 text-accent" aria-hidden />
+          <span>{name}</span>
         </button>
-      ) : null}
+      ) : <p className="py-1 text-center font-semibold">{name}</p>}
     </li>
   );
 }
 
-export function StudioBubbleEmotionGallery({ onInsertBalloon }: {
+export function StudioBubbleEmotionGallery({ onInsertBalloon, controls }: {
   /** 보이는 말풍선을 열린 원고에 넣는다. 원고가 열려 있지 않으면 주지 않는다. */
   readonly onInsertBalloon?: ((balloon: StudioShapedBalloon) => void) | undefined;
+  readonly controls?: {
+    readonly line: string;
+    readonly setLine: (value: string) => void;
+    readonly strength: number;
+    readonly setStrength: (value: number) => void;
+  };
 }): ReactElement {
   const bt = useBilingual("studio.emotionBalloon");
-  const [draft, setDraft] = useState("");
-  const [strength, setStrength] = useState(80);
-  const line = draft.trim();
+  const [localLine, setLocalLine] = useState("");
+  const [localStrength, setLocalStrength] = useState(80);
+  const { line, setLine, strength, setStrength } = controls ?? {
+    line: localLine, setLine: setLocalLine, strength: localStrength, setStrength: setLocalStrength,
+  };
+  const dialogue = line.trim();
+  const draftId = useId();
+  const strengthId = useId();
   return (
-    <section aria-label={bt("감정 말풍선 갤러리", "Mood balloon gallery")} className="space-y-3">
-      <div className="space-y-2 rounded-xl border border-line/60 bg-panel/70 p-2">
-        <label htmlFor="studio-emotion-gallery-line" className="flex items-center gap-1.5 text-xs font-semibold text-fg-2">
+    <section aria-label={bt("감정 말풍선 갤러리", "Mood balloon gallery")} className="emotion-balloon-gallery">
+      <div>
+        <label htmlFor={draftId} className="mb-1 flex items-center gap-1.5 font-semibold">
           <PenLine size={14} className="text-accent" aria-hidden />
           {bt("내 대사로 미리보기", "Preview with your line")}
         </label>
-        <textarea id="studio-emotion-gallery-line" value={draft} onChange={(event) => setDraft(event.target.value)} rows={2} maxLength={120}
+        <textarea id={draftId} value={line} onChange={(event) => setLine(event.currentTarget.value)} rows={1} maxLength={120}
           placeholder={bt("예: 절대 안 돼!!!", "e.g. No way!!!")}
-          className="w-full resize-none rounded-lg border border-line bg-card px-2.5 py-2 text-xs text-fg outline-none placeholder:text-fg-3/80 focus:border-accent" />
-        {line ? null : <p className="text-xs text-fg-3">{bt("아직 대사가 없어요. 지금은 본보기 대사로 보여 드려요.", "No line yet, so you're seeing sample lines.")}</p>}
-        <div className="grid grid-cols-[6rem_1fr_3rem] items-center gap-2">
-          <label htmlFor="studio-emotion-gallery-strength" className="text-xs font-medium text-fg-2">{bt("감정 강도", "Mood strength")}</label>
-          <input id="studio-emotion-gallery-strength" type="range" min={0} max={100} value={strength} aria-valuetext={`${strength}%`}
-            onChange={(event) => setStrength(Number(event.target.value))} className="w-full accent-accent" />
-          <span className="text-right text-xs font-semibold tabular-nums text-fg-3">{strength}%</span>
+          className="w-full resize-y rounded-lg border border-line bg-panel px-2 py-2.5 text-base text-fg" />
+        {!dialogue && <p className="text-fg-2">{bt("아직 대사가 없어요. 예시로 보여 드려요.", "Showing sample lines until you type.")}</p>}
+        <div className="emotion-balloon-range">
+          <label htmlFor={strengthId}>{bt("감정 강도", "Mood strength")}</label>
+          <input id={strengthId} type="range" min={0} max={100} value={strength} aria-valuetext={`${strength}%`}
+            onChange={(event) => setStrength(event.currentTarget.valueAsNumber)} />
+          <span aria-hidden="true">{strength}%</span>
         </div>
       </div>
       <ul className="grid grid-cols-2 gap-2">
         {EMOTION_CARDS.map((card) => (
-          <EmotionBalloonCard key={card.emotion} card={card} text={line || bt(...card.sample)} strength={strength / 100} onInsertBalloon={onInsertBalloon} />
+          <EmotionBalloonCard key={card.emotion} card={card} text={dialogue || bt(...card.sample)} strength={strength / 100} onInsertBalloon={onInsertBalloon} />
         ))}
       </ul>
     </section>

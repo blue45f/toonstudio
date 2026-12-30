@@ -11,7 +11,7 @@ import type { BubbleEl } from "../studio-element-model";
 /** 자리와 이름 없이 모양과 글만 정해진 말풍선. */
 export type StudioShapedBalloon = Pick<BubbleEl,
   "variant" | "text" | "width" | "height" | "fill" | "textFill" | "stroke" | "strokeWidth" | "fontSize" | "autoShrinkText"
-  | "tail" | "tailDirection" | "tailXRatio" | "tailHeight" | "tailBase"> & { readonly customShapePoints: number[] };
+  | "font" | "strokeStyle" | "tail" | "tailDirection" | "tailXRatio" | "tailHeight" | "tailBase"> & { readonly customShapePoints: number[] };
 
 /** 꼬리의 생김새. `puffs`는 구름 방울을 겹쳐 이은 것이다. 떨어진 방울은 한 윤곽에 담을 수 없다. */
 export type BalloonTailKind = "curved" | "bolt" | "puffs";

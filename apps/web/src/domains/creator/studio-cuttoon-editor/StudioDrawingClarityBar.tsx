@@ -459,9 +459,9 @@ function StudioDrawingClarityDesktopBar({
           <StudioToolArtwork tool="export" /><span>{bt("내보내기", "Export")}</span>
         </button>
         {extras ? <StudioDrawingClarityMore id="studio-drawing-clarity-more-menu" hostId="studio-drawing-clarity-desktop-more-slot" purpose={bt("작업 설정과 도움말", "Work settings and help")} presentation="tasks" triggerRef={moreRef} filterItems={filterItems} panel={clarity.panel} actions={[
-          { id: "layers", label: bt("레이어·속성 보기", "View layers and properties"), run: (trigger) => { clarity.open("layers", trigger); s.studioMobileEditingDockHandlers.openInspectorRoute({ primary: "layers" }); } },
-          { id: "brush", label: bt("펜·브러시 설정", "Pen and brush settings"), run: (trigger) => clarity.open("brush", trigger) },
-          { id: "pages", label: bt("페이지 보기", "View pages"), run: (trigger) => clarity.open("pages", trigger) },
+          { id: "layers", label: bt("레이어·속성 보기", "View layers and properties"), run: (trigger) => { clarity.reveal("layers", trigger); s.studioMobileEditingDockHandlers.openInspectorRoute({ primary: "layers" }); } },
+          { id: "brush", label: bt("펜·브러시 설정", "Pen and brush settings"), run: (trigger) => clarity.reveal("brush", trigger) },
+          { id: "pages", label: bt("페이지 보기", "View pages"), run: (trigger) => clarity.reveal("pages", trigger) },
           { id: "preview", label: bt("미리보기 · 독자 뷰", "Previews & reader view"), run: (trigger) => previewCtx ? previewCtx.togglePreviewOverlay(trigger) : s.studioMenubarContentHandlers?.openScrollPreview?.() },
           { id: "assets", label: bt("소재 찾기", "Find assets"), run: () => { clarity.close(); preloadStudioAssetToolPopoverBody(); s.setMenu("asset"); } },
           { id: "export", label: bt("원고 내보내기", "Export draft"), run: (trigger) => { clarity.close(); onExportTrigger(trigger); s.setExportMenuOpen(true); } },

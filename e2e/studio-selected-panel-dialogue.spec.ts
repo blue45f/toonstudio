@@ -4,6 +4,10 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { openStudioLayerNavigator, openStudioMainMenu } from "../scripts/lib/studio-shell-interactions";
 
+import { prepareDrawingGuest } from "./fixtures/studio-drawing-guest";
+
+test.beforeEach(prepareDrawingGuest);
+
 async function archive(page: Page) {
   const file = await openStudioMainMenu(page, "file");
   const [download] = await Promise.all([
@@ -130,7 +134,7 @@ test.describe("터치 원고의 사선 컷", () => {
 });
 
 for (const [label, variant] of [["추천 모양", "whisper"], ["직접 고른 모양", "explosive"]] as const) {
-  test(`${label}에 입력한 대사를 넣고 한 번에 되돌리거나 저장할 수 있다`, async ({ page }) => {
+  test(`${label}에 입력한 대사를 넣고 한 번에 되돌리거나 저장할 수 있다`, { tag: "@drawing-canvas" }, async ({ page }) => {
     test.setTimeout(180_000);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`/studio/draft/dialogue-shape-${variant}`, { waitUntil: "domcontentloaded" });
@@ -159,6 +163,68 @@ for (const [label, variant] of [["추천 모양", "whisper"], ["직접 고른 �
     expect(elements).toMatchObject([{ type: "frame" }, { type: "bubble", variant, text: line }]);
     if (variant === "explosive") expect(elements[1].customShapePoints).toHaveLength(64);
     for (const [id, expected] of [["undo", baseline], ["redo", updated]] as const) {
+      const edit = await openStudioMainMenu(page, "edit");
+      await edit.locator(`[data-studio-menu-item-id="${id}"]`).click();
+      expect((await archive(page)).payload.data.pagesList).toEqual(expected);
+    }
+    const save = await openStudioMainMenu(page, "file");
+    await save.locator('[data-studio-menu-item-id="save-draft"]').click();
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expect(canvas).toHaveAttribute("data-studio-canvas-input-state", "ready", { timeout: 90_000 });
+    expect((await archive(page)).payload.data.pagesList).toEqual(updated);
+  });
+}
+
+for (const prefilled of [true, false]) {
+  test(`말풍선 스타일과 ${prefilled ? "미리 쓴 대사를 함께 넣고" : "새 대사를 바로 쓰고"} 저장한 원고를 다시 연다`, { tag: "@drawing-canvas" }, async ({ page }) => {
+    test.setTimeout(180_000);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const entry = prefilled ? "filled" : "dotted";
+    await page.goto(`/studio/draft/dialogue-style-${entry}`, { waitUntil: "domcontentloaded" });
+    const canvas = page.locator("[data-studio-canvas-viewport]").first();
+    await expect(canvas).toHaveAttribute("data-studio-canvas-input-state", "ready", { timeout: 90_000 });
+    const baseline = (await archive(page)).payload.data.pagesList;
+    const menu = await openStudioMainMenu(page, "text");
+    await menu.locator('[data-studio-menu-item-id="bubble"]').press("Enter");
+    const panel = page.locator('[data-studio-tool-popover="bubble-menu"]:visible');
+    const line = "같이 갈래?";
+    if (prefilled) {
+      await panel.getByRole("tab", { name: "대사", exact: true }).click();
+      await panel.getByRole("textbox", { name: "대사 스크립트" }).fill(`은우: ${line}`);
+    }
+    await panel.getByRole("tab", { name: "꾸미기", exact: true }).click();
+    const chooser = panel.locator('[data-bubble-style="presets"]');
+    await chooser.locator(":scope > summary").click();
+    if (prefilled) {
+      await chooser.getByTestId("ggumtoon-bubble-number-search").fill("57");
+    } else {
+      await chooser.getByTestId("ggumtoon-tpl-bubble-4").click();
+      await chooser.getByRole("button", { name: "점선", exact: true }).click();
+      await expect(chooser.getByTestId("ggumtoon-tpl-bubble-37")).toBeChecked();
+    }
+    await chooser.getByTestId("ggumtoon-font-select").selectOption("Gowun Batang");
+    await chooser.getByTestId("ggumtoon-tail-bottom-right").click();
+    await chooser.getByRole("button", { name: prefilled ? "대사와 함께 넣기" : "이 모양으로 대사 쓰기" }).click();
+    await expect(panel).toBeHidden();
+    const editor = page.getByRole("textbox", { name: "말풍선 대사 편집" });
+    await expect(editor).toBeFocused();
+    await expect(editor).toHaveValue(prefilled ? line : "");
+    if (!prefilled) await editor.fill(line);
+    await page.getByTestId("studio-text-edit-commit").click();
+    await expect(editor).toBeHidden();
+    const updated = (await archive(page)).payload.data.pagesList;
+    expect(updated[0].elements).toMatchObject([{
+      type: "bubble", text: line, tail: "right", font: "Gowun Batang", strokeStyle: { dash: prefilled ? "solid" : "dot" },
+      fill: prefilled ? "#111111" : "#ffffff", textFill: prefilled ? "#ffffff" : "#111111",
+    }]);
+    expect(updated[0].elements[0].customShapePoints.length).toBeGreaterThan(10);
+    // 한 줄을 미리 쓰면 한 번에 넣고, 빈 모양부터 넣었으면 대사만 먼저 되돌릴 수 있다.
+    const empty = structuredClone(updated);
+    empty[0].elements[0].text = "";
+    const steps = prefilled
+      ? [["undo", baseline], ["redo", updated]] as const
+      : [["undo", empty], ["undo", baseline], ["redo", empty], ["redo", updated]] as const;
+    for (const [id, expected] of steps) {
       const edit = await openStudioMainMenu(page, "edit");
       await edit.locator(`[data-studio-menu-item-id="${id}"]`).click();
       expect((await archive(page)).payload.data.pagesList).toEqual(expected);

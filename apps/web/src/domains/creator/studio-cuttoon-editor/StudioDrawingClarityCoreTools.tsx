@@ -1,3 +1,4 @@
+import { ActionIcon } from "@/shared/components/icons/ActionIcon";
 import { Redo2, Undo2 } from "lucide-react";
 import { useEffect, useId, useState, type ComponentProps, type PointerEvent as ReactPointerEvent } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -7,6 +8,8 @@ import { drawingCommandShortcut, type DrawingCommandSettings } from "./studio-dr
 import { StudioDrawingRailPanelTools } from "./StudioDrawingRailPanelTools";
 import type { StudioDrawingClarityPanel } from "./StudioDrawingClarityContext";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
+
+import "../workspace/studio-color-trigger.css";
 
 export type StudioDrawingClarityCoreSession = Pick<StudioCuttoonEditorViewSession,
   "activeSurfaceReviewLocked" | "pageEditLocked" | "canvasInteractionBlocked" | "scopedCanvasDrawingAvailable"
@@ -211,13 +214,15 @@ export function StudioDrawingClarityCoreTools({ session: s, layersShown = s.clar
         <StudioToolArtwork tool="eraser" />
         <span className="studio-drawing-rail-label">{bt("지우개", "Eraser")}</span>
       </RailCommand>
-      {<button
+      <button
         type="button"
         data-studio-rail-tool-id="color"
         data-studio-rail-core-group="true"
         className="studio-drawing-clarity-button"
         disabled={blocked}
         aria-expanded={s.colorWheelOpen}
+        aria-haspopup="dialog"
+        aria-description={!blocked && s.color ? `${bt("주 색", "Main color")} ${s.color.toUpperCase()}` : undefined}
         aria-describedby={blocked && blockedReason ? blockedReasonId : undefined}
         {...tip(colorTitle, blocked)}
         onClick={() => s.setColorWheelOpen((value) => !value)}
@@ -229,7 +234,7 @@ export function StudioDrawingClarityCoreTools({ session: s, layersShown = s.clar
           </span>
         </span>
         <span className="studio-drawing-rail-label">{bt("색상", "Color")}</span>
-      </button>}
+      </button>
       {onOpenLayers && !compact ? (
         <button
           type="button"
@@ -376,7 +381,7 @@ export function StudioDrawingClarityHistory({ session: s }: { readonly session: 
         {...railTooltip(undoCaption, s.menuEditUndoDisabled, undoDisabledReason, undoShortcut.display)}
         aria-keyshortcuts={undoKeys}
       >
-        <Undo2 size={18} aria-hidden />
+        <ActionIcon icon={Undo2} glyph="undo" size={20} />
         <span>{undoCaption}</span>
       </button>
       <button
@@ -389,7 +394,7 @@ export function StudioDrawingClarityHistory({ session: s }: { readonly session: 
         {...railTooltip(redoCaption, s.menuEditRedoDisabled, redoDisabledReason, redoShortcut.display)}
         aria-keyshortcuts={redoKeys}
       >
-        <Redo2 size={18} aria-hidden />
+        <ActionIcon icon={Redo2} glyph="redo" size={20} />
         <span>{redoCaption}</span>
       </button>
       {undoDisabledReason ? <span id={undoReasonId} className="sr-only">{undoDisabledReason}</span> : null}

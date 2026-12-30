@@ -13,11 +13,14 @@ import { useI18n } from "@/shared/lib/i18n";
 
 afterEach(() => { cleanup(); useI18n.setState({ lang: "ko" }); });
 
-function open() {
-  const details = document.querySelector<HTMLDetailsElement>("[data-studio-parametric-emotion-bubble]")!;
-  details.open = true;
+function setPanelOpen(open: boolean) {
+  const details = document.querySelector<HTMLDetailsElement>("[data-studio-parametric-emotion-bubble]");
+  if (!details) throw new Error("감정 말풍선 패널이 없습니다.");
+  details.open = open;
   fireEvent(details, new Event("toggle"));
 }
+
+function open() { setPanelOpen(true); }
 
 /** 미리보기에 그려진 테두리의 점과 굵기. */
 function drawn(label: string) {
@@ -33,6 +36,61 @@ async function add(name = "캔버스에 넣기") {
 }
 
 describe("감정 말풍선 만들기", () => {
+  it("처음에는 접혀 있고 직접 다듬고 접으면 넣을 윤곽과 대사를 기억한다", async () => {
+    const insert = vi.fn<(balloon: StudioShapedBalloon) => void>();
+    render(<StudioParametricEmotionBubblePanel onInsertBalloon={insert} />);
+    const details = document.querySelector<HTMLDetailsElement>("details.bubble-style-section");
+    const summary = details?.querySelector("summary");
+    expect(details?.open).toBe(false);
+    expect(details?.hasAttribute("name")).toBe(false);
+    expect(summary?.querySelector('[aria-hidden="true"] svg')).toBeTruthy();
+    expect(summary?.textContent).toContain("외침");
+    expect(screen.queryByRole("slider")).toBeNull();
+    open();
+    fireEvent.change(screen.getByLabelText("내 대사로 미리보기"), { target: { value: "조금만 더!" } });
+    fireEvent.change(screen.getByLabelText("가시 개수"), { target: { value: "11" } });
+    fireEvent.click(screen.getByRole("button", { name: "꼬리" }));
+    await add();
+    const first = insert.mock.calls[0]?.[0];
+    expect(first).toMatchObject({ text: "조금만 더!", tail: "none" });
+    setPanelOpen(false);
+    expect(summary?.querySelector("polygon")?.getAttribute("points")).toBe(first?.customShapePoints.join(" "));
+    expect(summary?.textContent).toContain("직접 다듬음");
+    open();
+    expect(screen.getByRole<HTMLInputElement>("slider", { name: "가시 개수" }).value).toBe("11");
+    expect(screen.getByRole("button", { name: "꼬리" }).getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByRole<HTMLTextAreaElement>("textbox", { name: "내 대사로 미리보기" }).value).toBe("조금만 더!");
+    await add();
+    expect(insert.mock.calls[1]?.[0]).toEqual(first);
+  });
+
+  it("모양과 갤러리를 오가도 대사를 공유하고 조절값은 각자 유지한다", async () => {
+    const insert = vi.fn<(balloon: StudioShapedBalloon) => void>();
+    render(<StudioParametricEmotionBubblePanel onInsertBalloon={insert} />);
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "둥근 사각" }));
+    fireEvent.change(screen.getByLabelText("선 두께"), { target: { value: "5.5" } });
+    fireEvent.change(screen.getByLabelText("내 대사로 미리보기"), { target: { value: "여기야!" } });
+    fireEvent.click(screen.getByRole("button", { name: "감정 갤러리" }));
+    const strength = await screen.findByRole("slider", { name: "감정 강도" }, { timeout: 15_000 });
+    expect(screen.getByRole<HTMLTextAreaElement>("textbox").value).toBe("여기야!");
+    fireEvent.change(strength, { target: { value: "37" } });
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "이쪽이야!" } });
+    setPanelOpen(false);
+    open();
+    expect(screen.getByRole("button", { name: "감정 갤러리" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByLabelText("감정 강도").getAttribute("aria-valuetext")).toBe("37%");
+    await add("놀람 말풍선 넣기");
+    fireEvent.click(screen.getByRole("button", { name: "모양 다듬기" }));
+    expect(screen.getByRole("button", { name: "둥근 사각" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByLabelText("선 두께").getAttribute("aria-valuetext")).toBe("5.5px");
+    await add();
+    expect(insert.mock.calls.map(([balloon]) => balloon.text)).toEqual(["이쪽이야!", "이쪽이야!"]);
+    expect(insert.mock.calls[1]?.[0].strokeWidth).toBe(5.5);
+    fireEvent.click(screen.getByRole("button", { name: "감정 갤러리" }));
+    expect(screen.getByLabelText("감정 강도").getAttribute("aria-valuetext")).toBe("37%");
+  }, 30_000);
+
   it("다듬은 값이 미리보기에 나타나고, 보이는 윤곽과 선 굵기 그대로 넣는다", async () => {
     const insert = vi.fn<(balloon: StudioShapedBalloon) => void>();
     render(<StudioParametricEmotionBubblePanel onInsertBalloon={insert} />);
@@ -59,6 +117,7 @@ describe("감정 말풍선 만들기", () => {
     open();
     const sliders = () => screen.getAllByRole("slider").map((slider) => slider.closest("div")!.querySelector("label")!.textContent);
     expect(sliders()).toEqual(["가시 개수", "가시 길이", "흐트러짐", "선 두께"]);
+    expect(screen.getByLabelText("흐트러짐").getAttribute("aria-valuetext")).toBe("65%");
     fireEvent.click(screen.getByRole("button", { name: "둥근 사각" }));
     expect(sliders()).toEqual(["볼록함", "흐트러짐", "선 두께"]);
     fireEvent.click(screen.getByRole("button", { name: "설렘" }));

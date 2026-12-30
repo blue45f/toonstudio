@@ -31,6 +31,7 @@ function toolBelt(): StudioToolBeltContentProps {
     setMenu: vi.fn(),
     stableHandlers: {
       addBubble: vi.fn(),
+      addShapedBubble: vi.fn(() => true),
       addCatalogElement: vi.fn(() => true),
       addDialogueBubbles: vi.fn(),
       openFeatureTutorial: vi.fn(),
@@ -135,6 +136,34 @@ describe("말풍선 작업 전환", () => {
     expect(screen.queryByRole("button", { name: "추천 넣기" })).toBeNull();
     fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter", ctrlKey: true });
     expect(value.stableHandlers.addDialogueBubbles).toHaveBeenCalledExactlyOnceWith();
+  });
+
+  it("꾸미기는 펼친 도구만 불러오고 편집 잠금에서도 미리보기와 검색을 보존한다", async () => {
+    const value = { ...toolBelt(), pageEditLocked: true };
+    render(<StudioBubbleToolPopoverBody toolBelt={value} />);
+    fireEvent.click(screen.getByRole("tab", { name: "꾸미기" }));
+    expect(document.querySelectorAll("details.bubble-style-section")).toHaveLength(3);
+    expect(screen.queryByTestId("ggumtoon-bubble-editor-panel")).toBeNull();
+    expect(screen.queryByTestId("tooning-editor-bubble-character-panel")).toBeNull();
+    const toggle = (open: boolean) => {
+      const presets = document.querySelector<HTMLDetailsElement>('[data-bubble-style="presets"]');
+      if (!presets) throw new Error("말풍선 스타일 선택기가 없습니다.");
+      presets.open = open;
+      fireEvent(presets, new Event("toggle"));
+    };
+    toggle(true);
+    const editor = within(await screen.findByTestId("ggumtoon-bubble-editor-panel", {}, { timeout: 5000 }));
+    fireEvent.change(editor.getByRole("searchbox"), { target: { value: "57" } });
+    toggle(false);
+    fireEvent.click(screen.getByRole("tab", { name: "모양" }));
+    fireEvent.click(screen.getByRole("tab", { name: "꾸미기" }));
+    toggle(true);
+    expect(editor.getByRole("searchbox")).toHaveProperty("value", "57");
+    const insert = editor.getByRole("button", { name: "이 모양으로 대사 쓰기" });
+    expect(insert).toHaveProperty("disabled", true);
+    fireEvent.click(insert);
+    expect(value.stableHandlers.addBubble).not.toHaveBeenCalled();
+    expect(value.stableHandlers.addShapedBubble).not.toHaveBeenCalled();
   });
 
   it("검수·편집 잠금은 모양과 대사 삽입만 막고 검색을 허용한다", () => {

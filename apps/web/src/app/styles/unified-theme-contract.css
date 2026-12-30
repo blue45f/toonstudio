@@ -360,7 +360,7 @@ h1[data-type-variant="editorial"] {
   background: var(--color-accent-soft) !important;
   color: var(--color-fg) !important;
 }
-:root[data-design-theme] .workspace-task-route-content :where(input, textarea, select) {
+:root[data-design-theme] .workspace-task-route-content :where(input, textarea:not([data-studio-text-overlay]), select) {
   border-color: var(--color-control-border) !important;
   /* 배경을 통째로 바꾸면 선택 상자의 펼침 화살표까지 지워진다. */
   background-color: var(--color-card) !important;

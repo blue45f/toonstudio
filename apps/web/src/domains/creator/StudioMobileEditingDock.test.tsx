@@ -6,10 +6,7 @@ import { runMobileDockLateNotice } from "./brush/studio-mobile-brush-readiness.t
 import { isStudioTransparentColorActive } from "./brush/studio-transparent-color-store";
 import { StudioColorWorkspaceProvider } from "./color/StudioColorWorkspaceContext";
 import { DEFAULT_STUDIO_LIVING_INK_MATERIAL_CONTROLS } from "./brush/living-ink-gpu-protocol";
-import {
-  STUDIO_MOBILE_DRAW_SHEET_DEFAULT_SNAP,
-  STUDIO_MOBILE_PAGES_SHEET_ID,
-} from "./hardware/mobile-sheet-snap";
+import { STUDIO_MOBILE_DRAW_SHEET_DEFAULT_SNAP, STUDIO_MOBILE_PAGES_SHEET_ID } from "./hardware/mobile-sheet-snap";
 import {
   StudioBrushLibraryPanel,
   StudioBrushStudio,
@@ -17,11 +14,7 @@ import {
   StudioUnifiedBrushPicker,
   loadStudioBrushStudio,
 } from "./studio-page-lazy-ui";
-import {
-  StudioMobileEditingDock,
-  type StudioMobileEditingDockHandlers,
-  type StudioMobileEditingDockProps,
-} from "./StudioMobileEditingDock";
+import { StudioMobileEditingDock, type StudioMobileEditingDockHandlers, type StudioMobileEditingDockProps } from "./StudioMobileEditingDock";
 import { StudioMobileSheetHandle } from "./hardware/StudioMobileSheetHandle";
 import { studioTouchGestureHint } from "./studio-cuttoon-editor/studio-palm-rejection";
 import { DrawingClarityContext, type DrawingClarityState } from "./studio-cuttoon-editor/StudioDrawingClarityContext";
@@ -1999,16 +1992,13 @@ describe("StudioMobileEditingDock", () => {
     expect(stableHandlers.dismissMobileHint).toHaveBeenCalledOnce();
   });
   it("puts brush size and opacity above the presets so a compact sheet still exposes them", () => {
-    render(
-      <StudioMobileEditingDock {...createProps({ isMobile: true, mobileSheet: "draw" })} />,
-    );
+    render(<StudioMobileEditingDock {...createProps({ isMobile: true, mobileSheet: "draw" })} />);
     const sheet = screen.getByRole("dialog", { name: "브러시 설정" });
     const size = within(sheet).getByLabelText("브러시 굵기 슬라이더");
     const opacity = within(sheet).getByLabelText("브러시 불투명도 슬라이더");
     const modeSwitch = within(sheet).getByRole("group", { name: "그리기 모드" });
     const follows = Node.DOCUMENT_POSITION_FOLLOWING;
-    // Size/opacity were below the preset shelf, the catalog picker and the swatch grid, so on a
-    // 360×640 viewport they sat off the bottom of the sheet at every snap.
+    // 360×640에서도 기본 조절이 프리셋 아래로 밀리지 않아야 한다.
     expect(size.compareDocumentPosition(opacity) & follows).toBe(follows);
     expect(opacity.compareDocumentPosition(modeSwitch) & follows).toBe(follows);
     for (const name of ["펜", "픽셀 펜", "지우개", "도형"]) {
@@ -2024,33 +2014,36 @@ describe("StudioMobileEditingDock", () => {
     fireEvent.click(eraser);
     view.rerender(<StudioMobileEditingDock {...props} mobileSheet="draw" />);
     const sheet = screen.getByRole("dialog", { name: "브러시 설정" });
-    if (method === "Escape") fireEvent.keyDown(sheet, { key: "Escape" });
-    else fireEvent.click(within(sheet).getByRole("button", { name: "브러시 설정 닫기" }));
+    if (method === "Escape") {
+      const number = within(sheet).getByRole<HTMLInputElement>("spinbutton", { name: "지우개 굵기 숫자" });
+      number.focus();
+      fireEvent.change(number, { target: { value: "12" } });
+      fireEvent.keyDown(number, { key: "Escape" });
+      expect(number.value).toBe(String(props.strokeWidth));
+      expect(props.setStrokeWidth).not.toHaveBeenCalled();
+      expect(props.setMobileSheet).not.toHaveBeenCalledWith(null);
+      expect(document.activeElement).toBe(number);
+      fireEvent.keyDown(number, { key: "Escape" });
+    } else fireEvent.click(within(sheet).getByRole("button", { name: "브러시 설정 닫기" }));
     expect(props.setMobileSheet).toHaveBeenLastCalledWith(null);
     expect(document.activeElement).toBe(eraser);
   });
-  it("shows the named kneaded eraser identity and low-density opacity on mobile", () => {
+  it("떡지우개 이름과 낮은 강도를 표시하고 숫자 입력은 확정할 때만 반영한다", () => {
     const stableHandlers = createHandlers();
-    render(
-      <StudioMobileEditingDock
-        {...createProps({
-          isMobile: true,
-          mobileSheet: "draw",
-          drawMode: "eraser",
-          brush: "kneaded-eraser",
-          activeCatalogBrushId: "kneaded-eraser",
-          activeCatalogBrushName: "떡지우개(저농도)",
-          brushOpacity: 0.38,
-          strokeWidth: 26,
-          stableHandlers,
-        })}
-      />,
-    );
+    const props = createProps({
+      isMobile: true, mobileSheet: "draw", drawMode: "eraser", stableHandlers,
+      brush: "kneaded-eraser", activeCatalogBrushId: "kneaded-eraser",
+      activeCatalogBrushName: "떡지우개(저농도)", brushOpacity: 0.38, strokeWidth: 26,
+    });
+    render(<StudioMobileEditingDock {...props} />);
     const sheet = screen.getByRole("dialog", { name: "브러시 설정" });
     expect(within(sheet).getByText("떡지우개(저농도) 설정")).toBeTruthy();
-    expect(
-      within(sheet).getByLabelText<HTMLInputElement>("지우기 강도 슬라이더").value,
-    ).toBe("38");
+    expect(within(sheet).getByLabelText<HTMLInputElement>("지우기 강도 슬라이더").value).toBe("38");
+    const number = within(sheet).getByRole("spinbutton", { name: "지우기 강도 숫자" });
+    fireEvent.change(number, { target: { value: "20" } });
+    expect(props.setBrushOpacity).not.toHaveBeenCalled();
+    fireEvent.blur(number);
+    expect(props.setBrushOpacity).toHaveBeenCalledExactlyOnceWith(0.2);
     fireEvent.click(within(sheet).getByRole("button", { name: "지우개" }));
     expect(stableHandlers.activateCanvasTool).not.toHaveBeenCalled();
   });
@@ -2196,12 +2189,18 @@ describe("명료한 그리기의 기존 모바일 도크 재사용", () => {
     const tools = within(primary), names = [...primary.querySelectorAll("button, summary")].map((el) => el.getAttribute("aria-label") ?? el.textContent?.trim());
     expect(names.slice(0, 6)).toEqual(["펜", "지우개", "브러시 색상", "되돌리기", "다시 하기", "레이어 열기"]);
     expect(tools.queryByRole("button", { name: "브러시" })).toBeNull(); expect(document.getElementById("studio-drawing-clarity-history-slot")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "레이어 열기" })); expect(props.stableHandlers.openInspectorRoute).toHaveBeenCalledWith({ primary: "layers" }, "props");
-    fireEvent.click(screen.getByRole("button", { name: "브러시 색상" })); expect(document.querySelector('[data-studio-mobile-color-controls="true"]')?.hasAttribute("hidden")).toBe(false);
+    const color = tools.getByRole("button", { name: "브러시 색상" });
+    const more = primary.querySelector("summary");
+    if (!more) throw new Error("더보기를 열 수 없습니다.");
+    fireEvent.click(color); fireEvent.click(tools.getByRole("button", { name: "레이어 열기" }));
+    expect(props.stableHandlers.openInspectorRoute).toHaveBeenCalledWith({ primary: "layers" }, "props"); expect(color.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(color); fireEvent.click(more);
+    expect(color.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(more);
+    fireEvent.click(color); expect(document.querySelector('[data-studio-mobile-color-controls="true"]')?.hasAttribute("hidden")).toBe(false);
     const undo = tools.getByRole("button", { name: "되돌리기" }); expect(undo.matches(":disabled")).toBe(false); expect(undo.textContent).toBe("되돌리기"); fireEvent.click(undo);
     expect(props.stableHandlers.undo).toHaveBeenCalledOnce(); expect(document.querySelector('[data-studio-mobile-color-controls="true"]')?.hasAttribute("hidden")).toBe(true);
     fireEvent.click(tools.getByRole("button", { name: "다시 하기" })); expect(props.stableHandlers.redo).toHaveBeenCalledOnce();
-    // 보이는 이름과 접근 이름이 같은 짝이다(예전에는 보이는 글자가 '다시', 접근 이름이 '다시 하기'로 어긋났다).
     expect(tools.getByRole("button", { name: "다시 하기" }).textContent).toBe("다시 하기");
   });
   it("공동 문서에서는 내 편집에 허용된 기록 버튼만 실행하고, 할 일이 없는 버튼도 자리를 지킨다", async () => {

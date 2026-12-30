@@ -189,6 +189,38 @@ describe("studio drawing pointer transport", () => {
     controller.dispose();
   });
 
+  it.each(["release", "dispose"] as const)("획 종료(%s) 후 원래 입력을 받던 레이어만 복원한다", (finish) => {
+    const controller = createStudioDrawingPointerTransportController({
+      windowTarget: new TestEventTarget(),
+      documentTarget: new TestVisibilityTarget(),
+    });
+    controller.updatePorts(portSpies().ports);
+    const layer = (initial: boolean) => {
+      let active = initial;
+      return {
+        listening(value?: boolean) {
+          if (value !== undefined) active = value;
+          return active;
+        },
+        getHitCanvas: () => ({ width: 0, height: 0 }),
+        batchDraw: vi.fn(),
+      };
+    };
+    const editable = layer(true);
+    const passive = layer(false);
+    const stage = { content: new TestCaptureTarget(), getLayers: () => [editable, passive] };
+    const down = pointerEvent("pointerdown");
+    expect(controller.start({ pointerEvent: down, session: pointerSession(down), stage }).started).toBe(true);
+    expect(editable.listening()).toBe(false);
+    expect(passive.listening()).toBe(false);
+    controller[finish]();
+    controller.dispose();
+    expect(editable.listening()).toBe(true);
+    expect(passive.listening()).toBe(false);
+    expect(editable.batchDraw).toHaveBeenCalledTimes(1);
+    expect(passive.batchDraw).not.toHaveBeenCalled();
+  });
+
   it("rolls back capture and every partially installed listener when a host listener throws", () => {
     const windowTarget = new TestEventTarget();
     windowTarget.throwOnAddType = "pointercancel";

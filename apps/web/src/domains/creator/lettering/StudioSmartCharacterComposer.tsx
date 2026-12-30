@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { StudioVectorToggle } from "./StudioVectorToggle";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { ED_SMART_CHARACTER_PART_SLOTS, type EdSmartCharacterPartSlot, type EdSmartCharacterState } from "./studio-smart-editor-magic-suite";
 import { buildSmartCharacterSvgAsset, smartCharacterPartVariant } from "./studio-smart-character-svg";
@@ -88,11 +89,10 @@ export function StudioSmartCharacterComposer({
             className="min-h-11 w-full rounded border border-line bg-field p-1" />
         </label>
       </div>
-      <div className="flex flex-wrap gap-2">
-        {(["flipX", "flipY"] as const).map((axis) => <label key={axis} className="inline-flex min-h-11 items-center gap-2">
-          <input type="checkbox" checked={state[axis]} onChange={(event) => onChange({ ...state, [axis]: event.target.checked })} />
-          {axis === "flipX" ? pick("좌우 반전", "Flip horizontally") : pick("상하 반전", "Flip vertically")}
-        </label>)}
+      <div className="grid grid-cols-2 gap-2">
+        {(["flipX", "flipY"] as const).map(axis => <StudioVectorToggle key={axis} option={axis}
+          label={axis === "flipX" ? pick("좌우 반전", "Flip horizontally") : pick("상하 반전", "Flip vertically")}
+          pressed={state[axis]} onChange={next => onChange({ ...state, [axis]: next })} />)}
       </div>
       {onInsertAsset ? <button type="button" disabled={disabled} onClick={() => onInsertAsset(asset)}
         className="min-h-11 rounded-lg bg-accent px-3 font-semibold text-on-accent disabled:opacity-50">

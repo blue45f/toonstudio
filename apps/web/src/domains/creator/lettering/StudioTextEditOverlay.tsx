@@ -8,7 +8,7 @@ import {
   MoveVertical,
   X,
 } from "lucide-react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 
 import {
@@ -32,6 +32,8 @@ import type { El } from "../studio-element-model";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 
+import "./studio-lettering-edit.css";
+
 const OVERLAY_BUBBLE_TEXT_MEASURER = createCanvasBubbleTextMeasurer();
 
 type EditableEl = Extract<El, { type: "text" | "bubble" | "sticker" }>;
@@ -45,43 +47,18 @@ function LetteringFormatIndicators({
   readonly vertical: boolean;
   readonly autoShrinkText: boolean;
 }) {
+  const bt = useBilingual("studio.letteringEdit");
+  const Alignment = align === "right" ? AlignRight : align === "left" ? AlignLeft : AlignCenter;
+  const alignment = align === "right" ? bt("오른쪽 정렬", "Right")
+    : align === "left" ? bt("왼쪽 정렬", "Left") : bt("가운데 정렬", "Centered");
+  const direction = vertical ? bt("세로쓰기", "Vertical") : bt("가로쓰기", "Horizontal");
+  const fit = autoShrinkText ? bt("자동 맞춤", "Auto-fit") : bt("기본 크기", "Original size");
   return (
-    <span
-      className="inline-flex items-center gap-1 rounded-lg border border-line/70 bg-card/80 px-1.5 py-0.5 text-[11px] text-fg-2"
-      aria-label={`정렬 ${align === "right" ? "우측" : align === "center" ? "가운데" : "좌측"}, ${vertical ? "세로쓰기" : "가로쓰기"}, ${autoShrinkText ? "자동 맞춤 켜짐" : "기본 크기"}`}
-    >
-      <span
-        className={`inline-flex items-center rounded px-0.5 py-0.5 ${align === "left" ? "bg-accent-soft text-accent" : "text-fg-3"}`}
-        title="왼쪽 정렬"
-      >
-        <AlignLeft className="size-3" aria-hidden="true" />
-      </span>
-      <span
-        className={`inline-flex items-center rounded px-0.5 py-0.5 ${align === "center" || (align !== "left" && align !== "right") ? "bg-accent-soft text-accent" : "text-fg-3"}`}
-        title="가운데 정렬"
-      >
-        <AlignCenter className="size-3" aria-hidden="true" />
-      </span>
-      <span
-        className={`inline-flex items-center rounded px-0.5 py-0.5 ${align === "right" ? "bg-accent-soft text-accent" : "text-fg-3"}`}
-        title="오른쪽 정렬"
-      >
-        <AlignRight className="size-3" aria-hidden="true" />
-      </span>
-      <span
-        className={`inline-flex items-center gap-0.5 rounded px-1 py-0.5 [word-break:keep-all] ${vertical ? "bg-accent-soft font-semibold text-accent" : "text-fg-3"}`}
-        title={vertical ? "세로쓰기" : "가로쓰기"}
-      >
-        <MoveVertical className="size-3" aria-hidden="true" />
-        <span>{vertical ? "세로" : "가로"}</span>
-      </span>
-      <span
-        className={`inline-flex items-center gap-0.5 rounded px-1 py-0.5 [word-break:keep-all] ${autoShrinkText ? "bg-accent-soft font-semibold text-accent" : "text-fg-3"}`}
-        title="상자 자동 맞춤"
-      >
-        <Maximize2 className="size-3" aria-hidden="true" />
-        <span>맞춤</span>
-      </span>
+    <span className="lettering-indicators" role="img" aria-label={[alignment, direction, fit].join(", ")}>
+      <Alignment size={16} aria-hidden />
+      {vertical && <MoveVertical size={16} aria-hidden />}
+      {autoShrinkText && <Maximize2 size={16} aria-hidden />}
+      <span>{autoShrinkText ? fit : direction}</span>
     </span>
   );
 }
@@ -110,6 +87,8 @@ interface StudioOverlayTextNodeLike extends StudioNodeLike {
   lineHeight(): number;
   letterSpacing(): number;
   align(): string;
+  verticalAlign?(): string;
+  readonly textArr?: readonly unknown[];
   fill(): unknown;
 }
 
@@ -133,6 +112,7 @@ interface StudioTextEditOverlayProps {
 }
 
 interface OverlayVisual {
+  readonly textTop: number;
   matrix: readonly [number, number, number, number, number, number];
   width: number;
   height: number;
@@ -190,7 +170,12 @@ function resolveOverlayTextNode(
 
 function readOverlayVisual(textNode: StudioOverlayTextNodeLike): OverlayVisual {
   const m = textNode.getAbsoluteTransform().getMatrix();
+  // 커서도 실제 원고와 같은 줄 수만큼 가운데에 놓는다. 빈 풍선은 첫 줄이 들어갈 자리다.
+  const lines = Math.max(1, textNode.textArr?.length ?? 1);
+  const free = Math.max(0, textNode.height() - lines * textNode.lineHeight() * textNode.fontSize());
+  const placement = textNode.verticalAlign?.();
   return {
+    textTop: placement === "middle" ? free / 2 : placement === "bottom" ? free : 0,
     matrix: [m[0]!, m[1]!, m[2]!, m[3]!, m[4]!, m[5]!],
     width: textNode.width(),
     height: textNode.height(),
@@ -223,6 +208,9 @@ export default function StudioTextEditOverlay({
   onCommit,
   onCancel,
 }: StudioTextEditOverlayProps) {
+  const bt = useBilingual("studio.letteringEdit");
+  const barRef = useRef<HTMLDivElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
   const el = editableElement(elementById.get(elementId));
   const textNodeRef = useRef<StudioOverlayTextNodeLike | null>(null);
   const originalRef = useRef<OverlaySnapshot | null>(null);
@@ -381,48 +369,56 @@ export default function StudioTextEditOverlay({
   const e = stageLocalE + stageOriginOffsetX;
   const f = stageLocalF + stageOriginOffsetY;
 
+  const modifier = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl+";
+  function finishOutside(next: EventTarget | null) {
+    if (next instanceof Node && (barRef.current?.contains(next) || next === textareaRef.current)) return;
+    commit();
+  }
+
+  function handleControlKey(event: KeyboardEvent<HTMLButtonElement>) {
+    if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      cancel();
+    } else if (event.key === "Tab" && event.shiftKey && event.currentTarget === cancelRef.current) {
+      event.preventDefault();
+      textareaRef.current?.focus({ preventScroll: true });
+    }
+  }
+
   const shortcutGuideBar = (
     <div
+      ref={barRef}
       role="region"
-      aria-label="텍스트 편집 단축키 및 완료 안내"
+      aria-label={bt("텍스트 편집 단축키 및 완료 안내", "Text editing controls and shortcuts")}
       data-studio-text-edit-shortcut-guide="true"
       data-studio-shortcut-boundary="true"
-      className="pointer-events-auto absolute left-1/2 top-2.5 z-40 flex max-w-[min(96vw,44rem)] -translate-x-1/2 flex-wrap items-center gap-2 rounded-xl border border-accent/35 bg-panel/95 px-3 py-1.5 text-xs shadow-lg"
+      className="lettering-edit-bar"
+      onPointerDown={(event) => { if (event.button === 0) event.preventDefault(); }}
+      onBlur={(event) => finishOutside(event.relatedTarget)}
     >
-      <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent">
-        {el.type === "bubble" ? "말풍선 편집 중" : "글자 편집 중"}
-      </span>
+      <strong>{el.type === "bubble" ? bt("대사", "Dialogue") : bt("글자", "Text")}</strong>
       <LetteringFormatIndicators
         align={visual.align}
         vertical={Boolean("vertical" in el && el.vertical)}
         autoShrinkText={Boolean("autoShrinkText" in el && el.autoShrinkText)}
       />
-      <span className="text-xs text-fg-2 [word-break:keep-all]">
-        단일 키(<kbd className="font-mono font-semibold text-fg">B·V·Space</kbd> 등)는 글자로 입력 ·{" "}
-        <kbd className="font-mono font-semibold text-fg">Enter</kbd> 줄바꿈
+      <span className="lettering-keys">
+        {bt("단일 키", "Keys")} <kbd>B·V·Space</kbd> {bt("입력", "type")} · <kbd>Enter</kbd> {bt("줄바꿈", "new line")}
       </span>
-      <div className="flex items-center gap-1.5">
-        <button
-          type="button"
-          data-testid="studio-text-edit-cancel"
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={cancel}
-          className={`${buttonClass({ size: "sm", variant: "quiet" })} inline-flex items-center gap-1 min-h-11 sm:min-h-8 pointer-coarse:min-h-11`}
-        >
-          <X className="size-3.5 shrink-0" aria-hidden="true" />
-          <span>취소 (Esc)</span>
-        </button>
-        <button
-          type="button"
-          data-testid="studio-text-edit-commit"
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={commit}
-          className={`${buttonClass({ size: "sm", variant: "solid" })} inline-flex items-center gap-1 min-h-11 sm:min-h-8 pointer-coarse:min-h-11`}
-        >
-          <Check className="size-3.5 shrink-0" aria-hidden="true" />
-          <span>편집 완료 (⌘Enter)</span>
-        </button>
-      </div>
+      <button ref={cancelRef} type="button" data-testid="studio-text-edit-cancel"
+        aria-label={bt("취소 (Esc)", "Cancel (Esc)")} aria-keyshortcuts="Escape"
+        onKeyDown={handleControlKey}
+        onClick={cancel} className={buttonClass({ size: "sm", variant: "quiet" })}>
+        <X size={16} aria-hidden /> {bt("취소", "Cancel")} <kbd>Esc</kbd>
+      </button>
+      <button type="button" data-testid="studio-text-edit-commit"
+        aria-keyshortcuts="Control+Enter Meta+Enter"
+        onKeyDown={handleControlKey}
+        onClick={commit} className={buttonClass({ size: "sm", variant: "solid" })}>
+        <Check size={16} aria-hidden /> {bt("완료", "Done")} <kbd>{modifier}Enter</kbd>
+      </button>
     </div>
   );
 
@@ -432,7 +428,8 @@ export default function StudioTextEditOverlay({
         ref={textareaRef}
         // eslint-disable-next-line jsx-a11y/no-autofocus -- 더블클릭/더블탭으로만 열리는 인라인 편집 서페이스이며, 열릴 때 바로 타이핑 가능해야 하는 것이 올바른 동작이다
         autoFocus
-        aria-label={el.type === "bubble" ? "말풍선 대사 편집" : "캔버스 글자 편집"}
+        aria-label={el.type === "bubble" ? bt("말풍선 대사 편집", "Edit dialogue") : bt("캔버스 글자 편집", "Edit canvas text")}
+        data-studio-text-overlay="true"
         aria-keyshortcuts="Control+Enter Meta+Enter Escape"
         spellCheck
         value={value}
@@ -445,7 +442,10 @@ export default function StudioTextEditOverlay({
           // Safari/WebKit은 한글 IME 확정 keydown에서 isComposing=false와 legacy 229를 함께
           // 보낼 수 있다. 이 순간 편집면을 커밋·언마운트하면 마지막 음절이 유실된다.
           if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
-          if (event.key === "Escape") {
+          if (event.key === "Tab" && !event.shiftKey) {
+            event.preventDefault();
+            cancelRef.current?.focus({ preventScroll: true });
+          } else if (event.key === "Escape") {
             event.preventDefault();
             cancel();
           } else if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
@@ -453,14 +453,16 @@ export default function StudioTextEditOverlay({
             commit();
           }
         }}
-        onBlur={commit}
+        onBlur={(event) => finishOutside(event.relatedTarget)}
         className="absolute left-0 top-0 resize-none overflow-hidden border-0 bg-transparent p-0 outline-none"
         style={{
           width: visual.width,
           height: visual.height,
+          paddingTop: visual.textTop,
           transform: `matrix(${a}, ${b}, ${c}, ${d}, ${e}, ${f})`,
           transformOrigin: "0 0",
           color: "transparent",
+          backgroundColor: "transparent",
           caretColor: visual.fill,
           fontFamily: visual.fontFamily,
           fontWeight: visual.fontStyle.includes("bold") ? 700 : 400,

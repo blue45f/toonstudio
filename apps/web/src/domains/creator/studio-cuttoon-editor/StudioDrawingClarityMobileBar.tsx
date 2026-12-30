@@ -70,7 +70,8 @@ export function StudioDrawingClarityMobileBar({
   const route = parseStudioWorkspaceRoute(s.location), guideSurface = route.valid ? route.surface : null;
   const [helpOpen, setHelpOpen] = useState(false);
   const poseCommand = s.studioMainMenuGroups.find((group) => group.id === "3d")?.items.find((item) => item.commandId === "insert.character-3d");
-  const brushLibrary = s.studioMainMenuGroups.flatMap(group => group.items).find(item => item.commandId === "brush.saved-library");
+  const menuItems = s.studioMainMenuGroups.flatMap(group => group.items);
+  const brushLibrary = menuItems.find(item => item.commandId === "brush.saved-library");
   const commandPresentation = useStudioDrawingCommandPresentation(s, true);
   const { setMenu, studioMobileEditingDockHandlers } = s;
   const openInspector = useCallback(() => {
@@ -157,7 +158,7 @@ export function StudioDrawingClarityMobileBar({
         <span>{bt("내보내기", "Export")}</span>
       </button>
       <StudioDrawingClarityMore id="studio-drawing-clarity-mobile-menu" hostId="studio-drawing-clarity-mobile-more-slot" purpose={bt("도구와 도움말", "Tools and help")} presentation="tasks" triggerRef={moreRef} filterItems={s.studioMainMenuGroups.find(group => group.id === "filter")?.items}
-        quick={quick} quickNode={s.mobileQuickActionsButton} quickModeSlot onSearchAll={openSearch} actions={[
+        selectionItems={menuItems} quick={quick} quickNode={s.mobileQuickActionsButton} quickModeSlot onSearchAll={openSearch} actions={[
         { id: "pages", label: bt("페이지 보기", "View pages"), run: () => s.setMobileSheet("pages") },
         { id: "layers", label: bt("레이어·속성 보기", "View layers and properties"), run: openInspector },
         ...(s.activatePrimaryCanvasTool && !s.activeSurfaceReviewLocked && !s.pageEditLocked ? [{

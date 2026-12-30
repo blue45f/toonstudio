@@ -18,6 +18,63 @@ function setup() {
 }
 
 describe("StudioDualColorWell unified editing", () => {
+  it("작은 색상 창에서 두 색과 교체 결과를 표시하고, 스포이드는 한 번만 켠다", () => {
+    const swap = vi.fn();
+    const sample = vi.fn();
+    const start = vi.fn();
+    const row = (primary: string, secondary: string) => (
+      <StudioDualColorWell compact primary={primary} secondary={secondary} onSwap={swap}
+        onPrimaryChange={vi.fn()} onSecondaryChange={vi.fn()} onRequestCanvasEyedropper={sample} onCanvasSampleStart={start} />
+    );
+    const { rerender } = render(row("#111111", "#ffffff"));
+    const well = screen.getByRole("group", { name: "색상" });
+    const status = within(well).getByRole("status");
+    expect(well.getAttribute("aria-describedby")).toBe(status.id);
+    expect(status.textContent).toBe("주 색 #111111, 보조 색 #FFFFFF");
+    expect([...well.querySelectorAll(".studio-color-caption")].map((node) => node.textContent)).toEqual(["주 색", "보조 색"]);
+    for (const name of ["주 색", "보조 색"]) {
+      const trigger = screen.getByRole("button", { name });
+      expect(trigger.tabIndex).toBe(0);
+      expect(trigger.getAttribute("aria-haspopup")).toBe("dialog");
+    }
+    const switcher = screen.getByRole("button", { name: "주 색과 보조 색 교체" });
+    expect(switcher.getAttribute("aria-keyshortcuts")).toBe("X");
+    expect(switcher.getAttribute("aria-describedby")?.split(" ")).toContain(status.id);
+    fireEvent.click(switcher);
+    expect(swap).toHaveBeenCalledOnce();
+    rerender(row("#ffffff", "#111111"));
+    expect(status.textContent).toBe("주 색 #FFFFFF, 보조 색 #111111");
+    expect(sample).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "캔버스 스포이드" }));
+    expect(sample).toHaveBeenCalledOnce();
+    expect(start).toHaveBeenCalledOnce();
+  });
+
+  it("고정한 최근 색과 더 보기에서 현재 주 색만 체크 표시한다", () => {
+    const recent = ["#111111", "#222222", "#333333", "#ffffff"];
+    const row = (primary: string) => <StudioDualColorWell primary={primary} recent={recent} onPrimaryChange={vi.fn()} />;
+    const { rerender } = render(row("#111111"));
+    const first = screen.getByRole("button", { name: "최근 선택 색 #111111 적용" });
+    expect(first.getAttribute("aria-pressed")).toBe("true");
+    expect(first.querySelector("svg")).not.toBeNull();
+    rerender(row("#FFFFFF"));
+    expect(first.querySelector("svg")).toBeNull();
+    const more = screen.getByRole("button", { name: "최근 선택 색 1개 더 보기" });
+    fireEvent.click(more);
+    const current = screen.getByRole("button", { name: "최근 선택 색 #ffffff 적용" });
+    expect(current.getAttribute("aria-pressed")).toBe("true");
+    expect(current.querySelector("svg")).not.toBeNull();
+    current.focus();
+    fireEvent.keyDown(current, { key: "Escape" });
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(more);
+    fireEvent.click(more);
+    current.focus();
+    fireEvent.click(current);
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(more);
+  });
+
   it("opens the same editor for primary and secondary without applying intermediate values", async () => {
     const { primary, secondary, remember } = setup();
     fireEvent.click(screen.getByRole("button", { name: "주 색" }));

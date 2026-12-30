@@ -8,6 +8,11 @@ export default defineConfig({
     { name: "episode-drafts", testMatch: "studio-episode-drafts.spec.ts", grep: /@episode-draft\b/u },
     // 검색에서 원고 도구를 열고 돌아가는 모바일 흐름 및 실제 도형 실행 취소.
     { name: "drawing-tool-entry", testMatch: "studio-drawing-tool-entry.spec.ts" },
+    {
+      name: "drawing-canvas",
+      testMatch: ["studio-selected-panel-dialogue.spec.ts", "studio-drawing-filter-entry.spec.ts"],
+      grep: /@drawing-canvas\b/u,
+    },
   ],
   workers: process.env.CI ? 2 : 4,
   fullyParallel: true,

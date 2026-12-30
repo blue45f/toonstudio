@@ -1,16 +1,15 @@
 import { expect, type Page } from "@playwright/test";
 
+import { prepareDrawingGuest } from "./fixtures/studio-drawing-guest";
 import { test } from "./fixtures/studio-durable-test";
+
+test.beforeEach(prepareDrawingGuest);
 
 test.beforeEach(async ({ page }) => {
   test.setTimeout(155_000);
   await page.addInitScript(() => {
     localStorage.setItem("toonstudio-lang", JSON.stringify({ state: { lang: "ko" }, version: 0 }));
     sessionStorage.setItem("toonstudio-compat-dismissed", "true");
-  });
-  await page.route("**/api/**", route => {
-    const guest = new URL(route.request().url()).pathname.endsWith("/auth/session");
-    return route.fulfill({ json: guest ? { authenticated: false, user: null } : { items: [] } });
   });
 });
 
@@ -56,6 +55,77 @@ test.describe("첫 방문 도구 검색", () => {
       await expect(shortcut).toBeFocused();
     });
   }
+});
+
+test.describe("작은 화면에서 그리기 도구 이동", () => {
+  test.use({ isMobile: true, hasTouch: true, viewport: { width: 320, height: 568 } });
+
+  test("색상표에서 레이어·도형을 열면 색상표가 닫히고, 도형을 닫으면 더보기로 돌아온다", async ({ page }) => {
+    await page.goto("/studio/canvas?startTool=draw", { waitUntil: "domcontentloaded" });
+    await waitForCanvas(page);
+    const tools = page.getByRole("button", { name: "모든 도구 보기", exact: true });
+    await tools.tap();
+    const dock = page.locator('[data-studio-mobile-editing-dock="true"]');
+    const colors = dock.locator('button[aria-controls$="-colors"]');
+    const palette = page.locator('[data-studio-mobile-color-controls="true"]');
+    const more = page.locator('[data-studio-clarity-more-trigger="true"]:visible');
+    await colors.tap();
+    await expect(palette).toBeVisible();
+    await dock.getByRole("button", { name: "레이어 열기", exact: true }).tap();
+    await expect(palette).toBeHidden();
+    await page.getByRole("dialog", { name: "작업 패널" }).getByRole("button", { name: "설정 닫기", exact: true }).tap();
+    await expect(colors).toHaveAttribute("aria-expanded", "false");
+    await colors.tap();
+    await expect(palette).toBeVisible();
+    await more.tap();
+    await expect(palette).toBeHidden();
+    await page.locator('[data-studio-drawing-shortcut="shape"]').tap();
+    const shapes = page.getByRole("dialog", { name: "도형 설정" });
+    await expect(shapes.getByRole("option")).toHaveCount(7);
+    await shapes.getByRole("button", { name: "도형 설정 닫기" }).tap();
+    await expect(more).toBeFocused();
+    await expect(page.locator("#studio-app-shell")).toHaveAttribute("data-studio-history-total-appends", "0");
+  });
+
+  test("말풍선 스타일을 열고 번호를 찾으면 선택 결과와 넣기 버튼이 바로 보인다", async ({ page }) => {
+    await page.goto("/studio/canvas?startTool=draw&openTool=bubble", { waitUntil: "domcontentloaded" });
+    await waitForCanvas(page);
+    const panel = page.locator('[data-studio-tool-popover="bubble-menu"]:visible');
+    await panel.getByRole("tab", { name: "꾸미기", exact: true }).tap();
+    const chooser = panel.locator('[data-bubble-style="presets"]');
+    const title = chooser.locator(":scope > summary");
+    await title.tap();
+    const search = chooser.getByTestId("ggumtoon-bubble-number-search");
+    await expect(search).toBeInViewport({ ratio: 1, timeout: 30_000 });
+    const header = panel.getByRole("button", { name: "말풍선 닫기", exact: true });
+    await expect.poll(async () => {
+      const close = await header.boundingBox();
+      const summary = await title.boundingBox();
+      return close && summary && summary.y >= close.y + close.height;
+    }).toBe(true);
+    await search.fill("57");
+    const result = chooser.getByTestId("ggumtoon-tpl-bubble-57");
+    await expect(result).toBeChecked();
+    await expect(result).toBeInViewport({ ratio: 1 });
+    const insert = chooser.getByRole("button", { name: "이 모양으로 대사 쓰기" });
+    await expect(insert).toBeInViewport({ ratio: 1 });
+    await insert.tap();
+    const editor = page.getByRole("textbox", { name: "말풍선 대사 편집" });
+    await expect(editor).toBeFocused();
+    const shell = page.locator("#studio-app-shell");
+    const history = "data-studio-history-undo-depth";
+    await expect(shell).toHaveAttribute(history, "1");
+    await editor.fill("같이 갈래?");
+    await expect(shell).toHaveAttribute(history, "1");
+    await page.getByTestId("studio-text-edit-commit").tap();
+    await expect(editor).toBeHidden();
+    await expect(shell).toHaveAttribute(history, "2");
+    const undo = page.locator('[data-studio-focus-action="undo"]');
+    await undo.tap();
+    await expect(shell).toHaveAttribute(history, "1");
+    await undo.tap();
+    await expect(shell).toHaveAttribute(history, "0");
+  });
 });
 
 test("도형 선택을 취소하면 펜을 유지하고, 고른 모양을 그린 뒤 한 번에 되돌린다", async ({ page }) => {

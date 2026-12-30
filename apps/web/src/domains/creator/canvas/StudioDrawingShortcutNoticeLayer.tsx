@@ -45,7 +45,7 @@ export function StudioDrawingShortcutNoticeLayer({
 
   return (
     <div
-      className="pointer-events-none absolute bottom-16 left-1/2 z-40 -translate-x-1/2"
+      className="studio-shortcut-notice pointer-events-none absolute bottom-16 left-1/2 z-40 w-max max-w-full -translate-x-1/2"
       style={
         tool === "draw" && !canvasOnlyMode
           ? { bottom: "calc(var(--studio-draw-options-height, 3.75rem) + 0.75rem)" }

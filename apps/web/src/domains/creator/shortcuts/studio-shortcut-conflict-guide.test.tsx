@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import StudioTextEditOverlay from "../lettering/StudioTextEditOverlay";
@@ -186,6 +186,8 @@ describe("studio-shortcut-conflict-guide", () => {
       fontFamily: () => "Pretendard",
       fontStyle: () => "normal",
       align: () => "center",
+      verticalAlign: () => "middle",
+      textArr: [{ text: "초기 대사" }],
       fill: () => "#111111",
       getAbsoluteTransform: () => ({ getMatrix: () => [1, 0, 0, 1, 0, 0] }),
       getLayer: () => ({ batchDraw: () => undefined }),
@@ -229,9 +231,23 @@ describe("studio-shortcut-conflict-guide", () => {
     expect(guide?.textContent).toContain("B·V·Space");
 
     const textbox = screen.getByRole("textbox");
+    expect(textbox.hasAttribute("data-studio-text-overlay")).toBe(true);
+    expect(textbox.style.paddingTop).toBe(`${(state.height - state.fontSize * state.lineHeight) / 2}px`);
+    act(() => useI18n.setState({ lang: "en" }));
+    expect(screen.getByRole("textbox", { name: "Edit dialogue" })).toBe(textbox);
+    expect(guide?.textContent).not.toMatch(/[가-힣]/u);
+    act(() => useI18n.setState({ lang: "ko" }));
     fireEvent.change(textbox, { target: { value: "b v 임시 입력" } });
 
     const cancelBtn = screen.getByRole("button", { name: "취소 (Esc)" });
+    fireEvent.keyDown(textbox, { key: "Tab" });
+    expect(document.activeElement).toBe(cancelBtn);
+    fireEvent.keyDown(cancelBtn, { key: "Escape", isComposing: true });
+    fireEvent.keyDown(cancelBtn, { key: "Escape", keyCode: 229 });
+    expect(onCancel).not.toHaveBeenCalled();
+    expect(onCommit).not.toHaveBeenCalled();
+    fireEvent.keyDown(cancelBtn, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(textbox);
     fireEvent.mouseDown(cancelBtn);
     fireEvent.click(cancelBtn);
     fireEvent.blur(textbox);

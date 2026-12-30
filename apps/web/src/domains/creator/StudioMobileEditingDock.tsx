@@ -555,21 +555,20 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
     setMobileSheet((sheet) => (sheet === "draw" ? null : "draw"));
   };
   const dismissDrawSettings = () => {
+    const more = mobileClarity && shapeModeActive ? measuredDockRef.current?.querySelector<HTMLElement>("[data-studio-clarity-more-trigger]") : null;
     const launcher = drawSettingsLauncherRef.current;
     drawSettingsLauncherRef.current = null;
     suppressBrushHintOnReturnFocusRef.current = true;
     setMobileSheet(null);
     const fallback = mobileBrushDockButtonRef.current ?? measuredDockRef.current?.querySelector<HTMLElement>('[aria-controls="studio-mobile-draw-settings"]');
-    const target = launcher?.isConnected && !launcher.disabled ? launcher : fallback;
+    const target = more ?? (launcher?.isConnected && !launcher.disabled ? launcher : fallback);
     target?.focus({ preventScroll: true });
   };
   const mobileControlSide = workspaceState.mobileControlSide === "left" ? "left" : "right";
   const colorWorkspace = useStudioColorWorkspace();
   const mobileColorControlsRef = useRef<HTMLElement>(null);
   const colorVisionOpen = mobileSheet === "color-vision";
-  const safeMobileKeyboardInset = Number.isFinite(mobileKeyboardInset)
-    ? Math.max(0, Math.round(mobileKeyboardInset))
-    : 0;
+  const safeMobileKeyboardInset = Number.isFinite(mobileKeyboardInset) ? Math.max(0, Math.round(mobileKeyboardInset)) : 0;
   const drawSettingsOpen = mobileSheet === "draw";
   const drawSettingsVisible = drawSettingsOpen && !brushCatalogOpen;
   const selectionModeActive = tool === "select" && !advancedFillActive;
@@ -604,18 +603,15 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
     marqueeIds.length === 0 &&
     selected !== null;
   const workspaceDockHasActiveTool =
-    selectionModeActive || pixelModeActive || shapeModeActive || advancedFillActive ||
-    commentPinArmed ||
-    quickActionsOpen ||
-    mobileSheet === "pages" ||
-    mobileSheet === "props" ||
-    mobileSheet === "color-vision";
+    selectionModeActive || pixelModeActive || shapeModeActive || advancedFillActive || commentPinArmed ||
+    quickActionsOpen || mobileSheet === "pages" || mobileSheet === "props" || colorVisionOpen;
   const workspaceToggleAccessibleLabel = workspaceDockExpanded
     ? `${label.collapse} · ${label.workspaceToggle}`
     : label.workspaceToggle;
   useEffect(() => {
     if (!isMobile || mobileSheet === null) return;
     setQuickStartOpen(false);
+    setColorToolsOpen(false);
     if (mobileSheet !== "color-vision") return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
@@ -629,8 +625,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
   }, [isMobile, mobileSheet, setMobileSheet, setQuickStartOpen]);
   useEffect(() => {
     if (!isMobile) {
-      setWorkspaceDockExpanded(false);
-      setColorToolsOpen(false);
+      setWorkspaceDockExpanded(false); setColorToolsOpen(false);
       return;
     }
     if (mobileClarity && workspaceDockExpanded) { setWorkspaceDockExpanded(false); return; }
@@ -657,9 +652,14 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
         colorToolsButtonRef.current?.focus();
       }
     };
+    // 더보기는 다른 React 트리에서 이 자리로 옮겨 온다. 탭과 키보드 모두 같은 click을 보낸다.
+    const more = measuredDockRef.current?.querySelector("#studio-drawing-clarity-mobile-more-slot");
+    const closeColors = () => setColorToolsOpen(false);
+    more?.addEventListener("click", closeColors, true);
     document.addEventListener("pointerdown", onOutsidePointer, true);
     document.addEventListener("keydown", onKeyDown);
     return () => {
+      more?.removeEventListener("click", closeColors, true);
       document.removeEventListener("pointerdown", onOutsidePointer, true);
       document.removeEventListener("keydown", onKeyDown);
     };
@@ -1393,7 +1393,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                 <span className="max-w-full truncate">{bt(mobileClarity ? "색" : "색상", "Color")}</span>
               </button>
               {historyActions}
-              {mobileClarity ? <><StudioDockButton swatch={<StudioToolArtwork tool="layers" variant="glyph" />} label={bt("레이어", "Layers")} aria-label={bt("레이어 열기", "Open layers")} onClick={() => { setWorkspaceDockExpanded(false); setMenu(null); openInspectorRoute({ primary: "layers" }, "props"); }} /><span id="studio-drawing-clarity-mobile-more-slot" className="studio-drawing-clarity-more-slot" /></> : <button
+              {mobileClarity ? <><StudioDockButton swatch={<StudioToolArtwork tool="layers" variant="glyph" />} label={bt("레이어", "Layers")} aria-label={bt("레이어 열기", "Open layers")} onClick={() => { setWorkspaceDockExpanded(false); setColorToolsOpen(false); setMenu(null); openInspectorRoute({ primary: "layers" }, "props"); }} /><span id="studio-drawing-clarity-mobile-more-slot" className="studio-drawing-clarity-more-slot" /></> : <button
                 type="button" ref={workspaceToggleRef}
                 aria-controls={MOBILE_WORKSPACE_TOOLS_ID} aria-expanded={workspaceDockExpanded}
                 aria-label={workspaceToggleAccessibleLabel} title={workspaceToggleAccessibleLabel}

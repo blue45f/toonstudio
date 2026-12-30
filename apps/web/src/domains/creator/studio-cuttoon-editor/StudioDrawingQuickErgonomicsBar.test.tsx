@@ -350,7 +350,7 @@ describe("StudioDrawingQuickErgonomicsBar", () => {
     expect(wheelTrigger.getAttribute("aria-pressed")).toBe("false");
   });
 
-  it("간단한 그리기 모드에서도 그리기 옵션 계약(draw-options·활성 브러시 알약·주 색 선택)을 노출해 첫 획 준비와 카탈로그 전환을 지원한다", () => {
+  it("간단한 그리기에서 붓과 주 색을 확인하고, 기기 색상 선택기로 색을 바꾼다", () => {
     const toggleCatalog = vi.fn();
     const setColor = vi.fn();
     const activatePrimaryCanvasTool = vi.fn();
@@ -388,16 +388,15 @@ describe("StudioDrawingQuickErgonomicsBar", () => {
     expect(increase.getAttribute("data-tooltip-shortcut")).toBe("Alt+J");
     expect(increase.hasAttribute("title")).toBe(false);
     expect(screen.getByRole("button", { name: "브러시 크기 줄이기" }).hasAttribute("aria-keyshortcuts")).toBe(false);
-    const colorPicker = screen.getByLabelText("주 색 선택") as HTMLInputElement;
+    const colorPicker = screen.getByLabelText<HTMLInputElement>("주 색 선택");
+    expect(colorPicker.type).toBe("color");
+    expect(colorPicker.tabIndex).toBe(0);
+    expect(colorPicker.dataset.tooltip).toBe("주 색 #1E293B");
     expect(colorPicker.value).toBe("#1e293b");
     fireEvent.change(colorPicker, { target: { value: "#e11d48" } });
-    expect(setColor).toHaveBeenCalledWith("#e11d48");
+    expect(setColor).toHaveBeenCalledExactlyOnceWith("#e11d48");
 
-    rerender(
-      <StudioDrawingQuickErgonomicsBar
-        session={{ ...session, tool: "draw", drawMode: "eraser" }}
-      />,
-    );
+    rerender(<StudioDrawingQuickErgonomicsBar session={{ ...session, tool: "draw", drawMode: "eraser" }} />);
     expect(toolbar.getAttribute("data-studio-active-draw-mode")).toBe("eraser");
   });
 
