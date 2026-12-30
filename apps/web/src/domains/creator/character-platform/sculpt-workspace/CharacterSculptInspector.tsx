@@ -120,6 +120,8 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
   const availability = plan?.availability ?? (focus ? binding.evaluate(focus) : null);
   const badge = availability ? describeAvailabilityBadge(availability) : null;
   const reason = availability?.reason ?? null;
+  // 휴대폰 시트에서 손 소품보다 긴 프리셋 안내가 먼저 보이지 않게 한다.
+  const compactHands = Boolean(onClose && slot === "hand-pose" && h.returningToStage && h.stageEditFocus === "hand-pose");
 
   const busyReason = binding.busyReason;
   const modelReady = h.status === "ready";
@@ -507,11 +509,16 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
       className="flex min-h-0 flex-col bg-panel"
       aria-labelledby={headingId}
     >
-      <header className="shrink-0 border-b border-line bg-panel px-3 py-3">
-        <div className="flex items-start justify-between gap-2">
+      <header className={cn("shrink-0 border-b border-line bg-panel px-3", compactHands ? "py-1" : "py-3")}>
+        <div className={cn("flex justify-between gap-2", compactHands ? "items-center" : "items-start")}>
           <div className="min-w-0">
             <h2 id={headingId} className="text-sm font-bold text-fg [word-break:keep-all]">{meta.label}</h2>
-            <p className="mt-0.5 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">{meta.hint}</p>
+            {!compactHands && <p className="mt-0.5 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">{meta.hint}</p>}
+            {compactHands && focus && (
+              <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all] [overflow-wrap:anywhere]">
+                {[focus.label, badge?.label, reason].filter(Boolean).join(" · ")}
+              </p>
+            )}
           </div>
           {onClose ? (
             <button type="button" aria-label="정밀 조절 닫기" onClick={onClose} className={cn("grid size-11 min-h-11 min-w-11 shrink-0 place-items-center rounded-xl border border-line bg-card text-fg-2 transition-colors duration-150 hover:bg-raised hover:text-fg motion-reduce:transition-none", STUDIO_FOCUS_RING)}>
@@ -519,7 +526,7 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
             </button>
           ) : null}
         </div>
-        {focus ? (
+        {compactHands ? null : focus ? (
           <div className="mt-2.5 flex gap-2.5">
             <span className="shrink-0 overflow-hidden rounded-xl border border-line bg-canvas/70">
               <CharacterPresetSample entry={focusedClip ? { ...focus, label: focusedClip.label } : focus} size={64} handSide={binding.handSide} selected={focus.id === selectedEntry?.id} />

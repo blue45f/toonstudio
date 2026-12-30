@@ -1,3 +1,4 @@
+import type { StudioStageArtworkChange } from "./studio-stage-linked-artwork";
 import type { LinkedPlacementChange, StageFormation } from "./studio-stage-formation";
 import type { StudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 import type { StudioBg3dSharedCharacterGroundingResult } from "./studio-bg3d-shared-character-grounding";
@@ -33,7 +34,7 @@ export interface StudioBg3dSharedStageEditorSessionInput {
 }
 
 /** 편집기 실행 취소에만 쓰는 배치 차이. 원고·VRM 문서와 선택 상태는 담지 않는다. */
-export type StudioBg3dSharedPlacementChange = { readonly owner: object } & (LinkedPlacementChange | StageFormation);
+export type StudioBg3dSharedPlacementChange = { readonly owner: object } & (LinkedPlacementChange | StageFormation | StudioStageArtworkChange);
 
 export interface StudioBg3dSharedStageEditorState {
   readonly placementOwner: object;
@@ -42,6 +43,7 @@ export interface StudioBg3dSharedStageEditorState {
   readonly initialDataUrl?: string;
   readonly initialScene?: StudioBg3dSceneDocument;
   readonly operation: "insert" | "update";
+  readonly artwork: ReadonlyMap<string, { readonly heldArtwork: StudioShared3dCharacterSource["heldArtwork"] }>;
   readonly placements: ReadonlyMap<string, StudioShared3dCharacterStageTransform>;
   readonly statuses: Readonly<Record<string, StudioShared3dCharacterRuntimeStatus>>;
   readonly groundings: Readonly<
@@ -59,6 +61,7 @@ export type StudioBg3dSharedStageEditorStateUpdater = (
 function characterSessionIdentity(character: StudioShared3dCharacterSource) {
   return Object.freeze({
     elementId: character.elementId,
+    heldArtwork: character.heldArtwork,
     sourceHash: character.sourceHash,
     modelRuntimeKey: character.modelRuntimeKey,
     runtimeKey: character.runtimeKey,
@@ -134,6 +137,7 @@ export function createStudioBg3dSharedStageEditorState(
     operation: input.operation,
     placementOwner: Object.freeze({ scope: input.scopeKey }),
     placements: authoritativePlacements(characters),
+    artwork: new Map<string, { readonly heldArtwork: StudioShared3dCharacterSource["heldArtwork"] }>(),
     statuses: Object.freeze({}),
     groundings: Object.freeze({}),
     mutationKind: linking

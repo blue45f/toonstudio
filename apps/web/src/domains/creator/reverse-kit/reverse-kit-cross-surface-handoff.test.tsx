@@ -107,7 +107,7 @@ describe("reverse-kit cross-surface handoffs (VARCO seedFile · BG3D refCamera �
     });
   });
 
-  it("StudioBg3dViewPanel 은 ?refCamera= 핸드오프를 단일 소비해 updateCameraLens 로 카메라를 맞춘다", async () => {
+  function renderReferenceCamera() {
     const staged = stageBg3dCameraHandoff(sessionStorage, {
       labelKo: "학교 복도",
       estimate: {
@@ -123,9 +123,16 @@ describe("reverse-kit cross-surface handoffs (VARCO seedFile · BG3D refCamera �
     });
     window.history.replaceState({}, "", `/studio/bg3d?${BG3D_REF_CAMERA_QUERY}=${staged.id}`);
 
-    const sceneDoc = createDefaultStudioBg3dSceneDocument();
-    const appliedPatches: Record<string, unknown>[] = [];
-    const updateCameraLens = vi.fn((updater: (view: typeof sceneDoc.camera) => Partial<typeof sceneDoc.camera>) => {
+    const source = createDefaultStudioBg3dSceneDocument();
+    const sceneDoc = {
+      ...source,
+      camera: {
+        ...source.camera, projection: "orthographic" as const, zoom: 2, orthographicHeight: 4,
+        target: [3, 0.75, -2] as const, twoPointLocked: true, lensShift: [0.1, -0.12] as const,
+      },
+    };
+    const appliedPatches: Partial<typeof source.camera>[] = [];
+    const updateCameraLens = vi.fn((updater: (view: typeof source.camera) => Partial<typeof source.camera>) => {
       appliedPatches.push(updater(sceneDoc.camera));
       return true;
     });
@@ -181,17 +188,55 @@ describe("reverse-kit cross-surface handoffs (VARCO seedFile · BG3D refCamera �
       hidden: false,
     } as unknown as Parameters<typeof StudioBg3dViewPanel>[0];
 
-    render(<StudioBg3dViewPanel {...mockProps} />);
+    const { rerender } = render(<StudioBg3dViewPanel {...mockProps} />);
+    return { mockProps, rerender, staged, updateCameraLens, appliedPatches };
+  }
 
-    await waitFor(() => expect(updateCameraLens).toHaveBeenCalledTimes(1));
+  it("원고에서 보낸 구도를 먼저 표시하고 확인하면 현재 중심을 기준으로 원근 카메라를 한 번만 적용한다", () => {
+    const { mockProps, updateCameraLens, appliedPatches } = renderReferenceCamera();
+    const preview = screen.getByTestId("bg3d-ref-camera-review");
+    expect(preview.textContent).toContain("학교 복도");
+    expect(preview.textContent).toContain("56°");
+    expect(preview.textContent).toContain("24°");
+    expect(preview.textContent).toContain("34%");
+    expect(preview.textContent).toContain("평행 투영");
+    expect(updateCameraLens).not.toHaveBeenCalled();
+    expect(mockProps.context.previewCameraLens).not.toHaveBeenCalled();
+    expect(sessionStorage.length).toBe(0);
+    fireEvent.click(screen.getByTestId("bg3d-ref-camera-apply"));
+    expect(updateCameraLens).toHaveBeenCalledTimes(1);
     expect(appliedPatches[0]).toMatchObject({
       projection: "perspective",
-      fovDegrees: 56,
+      fovDegrees: 56, zoom: 1, twoPointLocked: false, up: [0, 1, 0],
+      target: [3, 0.816, -2], orthographicHeight: 4,
     });
-    expect(Array.isArray(appliedPatches[0]?.position)).toBe(true);
-    expect(Array.isArray(appliedPatches[0]?.target)).toBe(true);
-    expect(await screen.findByTestId("bg3d-ref-camera-applied-notice")).toBeTruthy();
-    expect(sessionStorage.length).toBe(0);
+    expect(appliedPatches[0]?.lensShift?.[1]).toBeCloseTo(-0.259, 3);
+    expect(screen.getByTestId("bg3d-ref-camera-applied-notice")).toBeTruthy();
+    expect(screen.queryByTestId("bg3d-ref-camera-apply")).toBeNull();
+    expect(mockProps.context.captureCurrentShot).not.toHaveBeenCalled();
+    expect(mockProps.context.sceneBaseDocument.camera.projection).toBe("orthographic");
+  });
+
+  it.each(["취소", "새 세션", "원고 전환", "저장한 시점 전환", "만료"])("%s 후 이전 구도는 적용할 수 없다", (reason) => {
+    const { mockProps, rerender, staged, updateCameraLens } = renderReferenceCamera();
+    const context = mockProps.context;
+    expect(screen.getByTestId("bg3d-ref-camera-apply")).toBeTruthy();
+    if (reason === "취소") fireEvent.click(screen.getByTestId("bg3d-ref-camera-dismiss"));
+    if (reason === "새 세션") rerender(<StudioBg3dViewPanel {...mockProps} artworkCamera={{ scope: "other-cut", locked: false }} />);
+    if (reason === "원고 전환") rerender(<StudioBg3dViewPanel {...mockProps} context={{
+      ...context, recoveryScope: { durability: "memory", workId: "other-work", authUserId: "author", pageId: "p", elementId: "e" },
+    }} />);
+    if (reason === "저장한 시점 전환") rerender(<StudioBg3dViewPanel {...mockProps} context={{
+      ...context, sceneBaseDocument: { ...context.sceneBaseDocument, activeShotId: "other-shot" },
+    }} />);
+    if (reason === "만료") {
+      vi.spyOn(Date, "now").mockReturnValue(staged.expiresAt);
+      fireEvent.click(screen.getByTestId("bg3d-ref-camera-apply"));
+    }
+    rerender(<StudioBg3dViewPanel {...mockProps} />);
+    expect(screen.queryByTestId("bg3d-ref-camera-apply")).toBeNull();
+    expect(context.previewCameraLens).not.toHaveBeenCalled();
+    expect(updateCameraLens).not.toHaveBeenCalled();
   });
 
   it("usePoserExtractedPoseHandoff 는 ?refPose= 추출 포즈를 적용하고 저장 프리셋의 체형·표정·조명·손 파지를 모두 복원한다", async () => {

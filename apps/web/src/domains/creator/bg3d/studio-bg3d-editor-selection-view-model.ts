@@ -2,6 +2,7 @@
 import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 import type { Object3D } from "three";
 import { collectStudioBg3dThreeJoints, type StudioBg3dThreeJointDescriptor } from "./studio-background-3d-rig";
+import { isStageHeldArtwork, stageHeldArtworkNotice } from "./studio-stage-held-artwork-edit";
 import { stageBodyRig } from "./studio-stage-body-rig";
 // React Compiler 옵트아웃: 가변 호스트 백(h) 을 렌더마다 재대입해 공유하는 추출 패턴이라,
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
@@ -275,7 +276,8 @@ export function bindStudioBg3dEditorSelectionViewModel(h: StudioBg3dEditorHostBa
     Number.isFinite(selectedAnimationClip?.duration) ? selectedAnimationClip?.duration ?? 0.01 : 0.01,
   );
 
-  const selectedIsLocked = isBgObjectTransformBlocked(selectedEntity);
+  const hasHeldArtwork = isStageHeldArtwork(h, selectedIds);
+  const selectedIsLocked = hasHeldArtwork || isBgObjectTransformBlocked(selectedEntity);
   const selectedEntities = (Array.from(selectedIds) as string[]).reduce<Array<BgPrimitive | BgCustomModelInstance>>(
     (entities, id) => {
       const entity = primitives.find((primitive: BgPrimitive) => primitive.id === id) ?? customModels.find((model: BgCustomModelInstance) => model.id === id);
@@ -284,7 +286,7 @@ export function bindStudioBg3dEditorSelectionViewModel(h: StudioBg3dEditorHostBa
     },
     []
   );
-  const canGroundSelection = selectedEntities.some((entity) => !isBgObjectTransformBlocked(entity));
+  const canGroundSelection = !hasHeldArtwork && selectedEntities.some((entity) => !isBgObjectTransformBlocked(entity));
   const selectedPlaceableModels = selectedEntities.filter(
     (entity): entity is BgCustomModelInstance =>
       customModels.some((model: BgCustomModelInstance) => model.id === entity.id),
@@ -292,13 +294,13 @@ export function bindStudioBg3dEditorSelectionViewModel(h: StudioBg3dEditorHostBa
   // Placement recipe is custom-model only; multi is allowed when every selection is a model and at
   // least one is unlocked (locked siblings are skipped inside the command).
   const canPlaceSelectedModelRecipe =
-    !physicsInteractionLocked &&
+    !hasHeldArtwork && !physicsInteractionLocked &&
     selectedIds.size > 0 &&
     selectedIds.size <= STUDIO_BG3D_SURFACE_SNAP_MAX_MULTI_INPUTS &&
     selectedEntities.length === selectedIds.size &&
     selectedPlaceableModels.length === selectedEntities.length &&
     selectedPlaceableModels.some((model) => !isBgObjectTransformBlocked(model));
-  const groundSelectionDisabledReason =
+  const groundSelectionDisabledReason = hasHeldArtwork ? stageHeldArtworkNotice() :
     physicsInteractionLocked
       ? "물리 미리보기 중에는 장면 변형 도구를 잠가요."
       : selectedEntities.length === 0
@@ -306,7 +308,7 @@ export function bindStudioBg3dEditorSelectionViewModel(h: StudioBg3dEditorHostBa
       : !canGroundSelection
         ? "선택한 객체의 잠금을 해제하세요."
         : undefined;
-  const centerGroundSelectionDisabledReason =
+  const centerGroundSelectionDisabledReason = hasHeldArtwork ? stageHeldArtworkNotice() :
     physicsInteractionLocked
       ? "물리 미리보기 중에는 장면 변형 도구를 잠가요."
       : selectedEntities.length === 0

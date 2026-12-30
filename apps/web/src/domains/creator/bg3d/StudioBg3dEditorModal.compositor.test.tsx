@@ -2,14 +2,14 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { createElement, createRef, useState, type PropsWithChildren, type ReactNode } from "react";
+import { createElement, useState, type PropsWithChildren, type ReactNode } from "react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StoryThreeDBlockingStrip } from "../planning/story-beats/StoryThreeDBlockingStrip";
 import { StudioBg3dAssistantReadinessBanner } from "./StudioBg3dAssistantReadinessBanner";
 import { StudioBg3dInsertTask } from "./studio-bg3d-insert-task";
-import { StudioBg3dEditorModal } from "./StudioBg3dEditorModal";
+import { StudioBg3dEditorModal, type StudioBg3dEditorModalHost } from "./StudioBg3dEditorModal";
 import { createCameraNavigationFixture } from "./studio-bg3d-camera-navigation.test-fixture";
 import { sameStudioBg3dNavigationView } from "./studio-bg3d-camera-navigation-history";
 import { deriveStudioBg3dReadinessState } from "./studio-bg3d-readiness-state";
@@ -20,9 +20,8 @@ import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document
 import type { StudioBg3dOutputPreviewPorts } from "./studio-bg3d-output-preview";
 import { STUDIO_BG3D_SHOT_BATCH_PASS_LABELS } from "./studio-bg3d-shot-batch-pass-catalog";
 
-import type { StudioBg3dEditorModalHost } from "./StudioBg3dEditorModal";
 import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document-types";
-import type { StudioBg3dSceneOutlinerController } from "./studio-bg3d-scene-outliner-controller";
+import { host } from "./studio-bg3d-editor-modal.test-fixture";
 import type { StudioBg3dShotBatchProgress } from "./studio-bg3d-shot-batch-export-run";
 
 vi.mock("./studio-bg3d-editor-runtime-bindings", () => ({}));
@@ -45,61 +44,16 @@ vi.mock("./StudioBg3dSceneAssistantWorkspace", () => ({
 }));
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
-function emptyOutlinerController(): StudioBg3dSceneOutlinerController {
-  return {
-    query: "",
-    items: [],
-    filteredItems: [],
-    hierarchy: {
-      roots: [],
-      childrenByParent: new Map(),
-      parentById: new Map(),
-      repairedOrphans: 0,
-      repairedSelfParents: 0,
-      repairedCycles: 0,
-    },
-    selectedIds: new Set(),
-    setQuery: vi.fn(),
-    select: vi.fn(),
-    rename: vi.fn(),
-    toggleVisibility: vi.fn(),
-    toggleLock: vi.fn(),
-    duplicate: vi.fn(),
-    remove: vi.fn(),
-  };
-}
-
-function host(
-  overrides: Partial<StudioBg3dEditorModalHost> = {},
-): StudioBg3dEditorModalHost {
-  return {
-    Boxes: () => null,
-    X: () => null,
-    CONTROL_BUTTON: "control",
-    ICON_BUTTON: "icon-control",
-    cx: (...parts: string[]) => parts.join(" "),
-    open: true,
-    webXrRendererLifetimeRetained: false,
-    modalDialogRef: createRef<HTMLDivElement>(),
-    isBatchRenderingShots: false,
-    shotBatchProgress: null,
-    shotBatchAbortRef: createRef<AbortController>(),
-    isCapturing: false,
-    deletingModelId: null,
-    webXrSessionState: { status: "idle" },
-    requestUserClose: vi.fn(),
-    outlinerController: emptyOutlinerController(),
-    ...overrides,
-  };
-}
-
 // 실제 정밀 작업실의 내부 링크가 사용하는 라우터를 모든 render/rerender에 유지한다.
 function StudioRouterContext({ children }: PropsWithChildren) {
   return <MemoryRouter initialEntries={["/studio/bg3d"]}>{children}</MemoryRouter>;
 }
 
-function renderModal(h: StudioBg3dEditorModalHost) {
-  return render(createElement(StudioBg3dEditorModal, { h }), { wrapper: StudioRouterContext });
+const renderModal = (h: StudioBg3dEditorModalHost) =>
+  render(createElement(StudioBg3dEditorModal, { h }), { wrapper: StudioRouterContext });
+async function enterPrecision(button = screen.getByRole("button", { name: /정밀/ })) {
+  fireEvent.click(button);
+  return screen.findByRole("dialog", { name: "정밀 3D 편집" });
 }
 
 describe("BG3D modal compositor boundary", () => {
@@ -181,7 +135,7 @@ describe("BG3D modal compositor boundary", () => {
     f.dispose();
   });
 
-  it("유효한 스토리 컷만 카메라 세부 탭으로 열고 통합 화면으로 돌아갈 수 있다", () => {
+  it("유효한 스토리 컷만 카메라 세부 탭으로 열고 통합 화면으로 돌아갈 수 있다", async () => {
     const href = window.location.href;
     try {
       window.history.replaceState(null, "", "/studio/bg3d#story-cues-v1=999999999");
@@ -190,7 +144,7 @@ describe("BG3D modal compositor boundary", () => {
       invalid.unmount();
       window.history.replaceState(null, "", "/studio/bg3d#story-cues-v1=220121241");
       renderModal(host());
-      expect(screen.getByRole("dialog", { name: "정밀 3D 편집" })).toBeDefined();
+      expect(await screen.findByRole("dialog", { name: "정밀 3D 편집" }, { timeout: 5000 })).toBeDefined();
       fireEvent.click(screen.getByTestId("unified-stage-return-streamlined-btn"));
       expect(screen.getByTestId("unified-inspector-stage-shot").getAttribute("aria-pressed")).toBe("true");
     } finally {
@@ -306,7 +260,7 @@ describe("BG3D modal compositor boundary", () => {
     expect(dialog.getAttribute("tabindex")).toBe("-1");
   });
 
-  it("opens in simple mode and keeps the professional workspace one click away", () => {
+  it("opens in simple mode and keeps the professional workspace one click away", async () => {
     renderModal(host());
     const dialog = screen.getByRole("dialog", { name: "장면 도우미" });
     expect(dialog.getAttribute("data-studio-bg3d-experience")).toBe("simple");
@@ -315,17 +269,17 @@ describe("BG3D modal compositor boundary", () => {
     // 간편 화면에는 지금 있는 자리를 가리키는 단추를 두지 않고 정밀 편집으로 가는 단추만 둔다.
     expect(screen.queryByRole("button", { name: /간편/ })).toBeNull();
     expect(screen.getByRole("button", { name: /정밀/ }).getAttribute("aria-pressed")).toBe("false");
-    fireEvent.click(screen.getByRole("button", { name: /정밀/ }));
+    await enterPrecision();
     expect(dialog.getAttribute("data-studio-bg3d-experience")).toBe("pro");
     expect(dialog.getAttribute("data-studio-bg3d-workspace")).toBe("professional-v2");
     expect(screen.getByRole("dialog", { name: "정밀 3D 편집" })).toBeDefined();
     expect(screen.getByRole("button", { name: /정밀/ }).getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("간편의 모델 라이브러리로 전체 속성을 바로 열고 같은 장면의 인물 단계로 돌아간다", () => {
+  it("간편의 모델 라이브러리로 전체 속성을 바로 열고 같은 장면의 인물 단계로 돌아간다", async () => {
     renderModal(host());
     const canvas = screen.getByTestId("shared-viewport-canvas");
-    fireEvent.click(screen.getByRole("button", { name: "모델 라이브러리" }));
+    await enterPrecision(screen.getByRole("button", { name: "모델 라이브러리" }));
     expect(document.querySelector("[data-bg3d-professional-viewport]")?.contains(canvas)).toBe(true);
     fireEvent.click(screen.getByTestId("unified-stage-return-streamlined-btn"));
     expect(screen.getByTestId("unified-inspector-stage-pose").getAttribute("aria-pressed")).toBe("true");
@@ -348,7 +302,7 @@ describe("BG3D modal compositor boundary", () => {
       customModels: [actor], updateCustomModelPose, updateLightingSettings, updateLtLineSettings,
       selectedModelJoints: [{ key: "body", name: "J_Bip_C_Spine" }, { key: "face", name: "J_Bip_C_Head" }],
     }));
-    fireEvent.click(screen.getByTestId("studio-bg3d-pro-staging-btn"));
+    fireEvent.click(await screen.findByTestId("studio-bg3d-pro-staging-btn"));
     await act(() => vi.dynamicImportSettled());
     const available = await screen.findByTestId("bg3d-pro-pose-tpl-window-lean");
     const preview = screen.getByTestId("bg3d-pro-pose-tpl-dialogue-confront");
@@ -362,11 +316,11 @@ describe("BG3D modal compositor boundary", () => {
     expect(updateLtLineSettings).not.toHaveBeenCalled();
   });
 
-  it("간편·정밀 왕복은 같은 캔버스를 이동하고 편집기를 닫으면 제거한다", () => {
+  it("간편·정밀 왕복은 같은 캔버스를 이동하고 편집기를 닫으면 제거한다", async () => {
     const view = renderModal(host());
     const canvas = screen.getByTestId("shared-viewport-canvas");
     expect(screen.getByTestId("mock-scene-assistant").contains(canvas)).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: /정밀/ }));
+    await enterPrecision();
     expect(document.querySelector("[data-bg3d-professional-viewport]")?.contains(canvas)).toBe(true);
     expect(screen.getByTestId("pinned-cut-host").dataset.open).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: /간편/ }));
@@ -451,7 +405,7 @@ describe("BG3D modal compositor boundary", () => {
     expect(h.requestUserClose).not.toHaveBeenCalled();
   });
 
-  it("닫힌 상태에서 연 모달도 키보드 높이를 적용하고 모드를 바꿔도 닫기를 유지한다", () => {
+  it("닫힌 상태에서 연 모달도 키보드 높이를 적용하고 모드를 바꿔도 닫기를 유지한다", async () => {
     vi.useFakeTimers();
     const viewport = Object.assign(new EventTarget(), { height: 664, offsetTop: 0, scale: 1 });
     vi.stubGlobal("visualViewport", viewport);
@@ -468,8 +422,8 @@ describe("BG3D modal compositor boundary", () => {
     expect(dialog.getAttribute("data-studio-3d-keyboard-open")).toBe("true");
     expect(dialog.getAttribute("aria-describedby")).toBe("studio-bg3d-dialog-description");
     expect(document.getElementById("studio-bg3d-dialog-description")?.textContent).toContain("장소를 고르고");
-    fireEvent.click(screen.getByRole("button", { name: /정밀/ }));
-    expect(screen.getByRole("dialog", { name: "정밀 3D 편집" })).toBe(dialog);
+    vi.useRealTimers();
+    expect(await enterPrecision()).toBe(dialog);
     fireEvent.click(screen.getByRole("button", { name: /^닫기$/ }));
     expect(h.requestUserClose).toHaveBeenCalledOnce();
     view.rerender(createElement(StudioBg3dEditorModal, { h }));
@@ -672,7 +626,7 @@ describe("BG3D modal compositor boundary", () => {
     expect(view.container.childNodes).toHaveLength(0);
   });
 
-  it("모바일 헤더를 1행(제목·간편/정밀·닫기)과 선택적 2행(상태·원고 복귀)의 2줄 이내로 구성한다", () => {
+  it("모바일 헤더를 1행(제목·간편/정밀·닫기)과 선택적 2행(상태·원고 복귀)의 2줄 이내로 구성한다", async () => {
     const unavailableReadiness = deriveStudioBg3dReadinessState({
       enginePhase: "ready",
       planStatus: "unavailable",
@@ -700,11 +654,11 @@ describe("BG3D modal compositor boundary", () => {
     expect(screen.getByTestId("studio-bg3d-active-engine-badge").textContent).toContain("WebGPU 사용 불가");
     expect(screen.getByTestId("studio-bg3d-header-return-2d").className).toContain("min-h-11");
     expect(screen.getByRole("button", { name: /정밀/ }).className).toContain("min-h-11");
-    fireEvent.click(screen.getByRole("button", { name: /정밀/ }));
+    await enterPrecision();
     expect(screen.getByRole("button", { name: /간편/ }).className).toContain("min-h-11");
   });
 
-  it("준비가 끝나면 엔진 이름과 둘째 복귀 단추를 감추고 닫기 하나만 남긴다", () => {
+  it("준비가 끝나면 엔진 이름과 둘째 복귀 단추를 감추고 닫기 하나만 남긴다", async () => {
     const engine = { enginePhase: "ready", planStatus: "available", selectedBackend: "webgpu" } as const;
     const readinessState = deriveStudioBg3dReadinessState({ ...engine, hasModelRenderer: true, isRestoringScene: false });
     expect(readinessState.phase).toBe("ready");
@@ -713,12 +667,12 @@ describe("BG3D modal compositor boundary", () => {
     expect(badge.closest(".sr-only")).not.toBeNull();
     expect(screen.queryByTestId("studio-bg3d-header-return-2d")).toBeNull();
     expect(screen.getAllByRole("button", { name: /^닫기$/ })).toHaveLength(1);
-    fireEvent.click(screen.getByRole("button", { name: /정밀/ }));
+    await enterPrecision();
     expect(badge.closest(".sr-only")).toBeNull();
     expect(badge.closest("[data-bg3d-header-status-row]")?.className).toContain("max-sm:sr-only");
   });
 
-  it("⋯에서 장면 템플릿을 열고, Esc와 바깥 누름은 편집기 대신 목록만 닫는다", () => {
+  it("⋯에서 장면 템플릿을 열고, Esc와 바깥 누름은 편집기 대신 목록만 닫는다", async () => {
     const h = host({ handlePanelTabChange: vi.fn() });
     renderModal(h);
     const menu = screen.getByTestId("bg3d-header-more") as HTMLDetailsElement;
@@ -741,7 +695,7 @@ describe("BG3D modal compositor boundary", () => {
     menu.open = true;
     fireEvent.pointerDown(document.body);
     expect(menu.open).toBe(false);
-    fireEvent.click(templates);
+    await enterPrecision(templates);
     expect(h.handlePanelTabChange).toHaveBeenCalledExactlyOnceWith("templates");
     expect(screen.getByRole("dialog", { name: "정밀 3D 편집" })).toBeDefined();
   });
@@ -783,7 +737,7 @@ describe("BG3D modal compositor boundary", () => {
       .toBe("unavailable");
   });
 
-  it("간편·정밀 모든 모드에서 WebGL 손실 복구 배너를 모달 본문 상단에 띄우고 2D 복귀 폴백을 연결한다", () => {
+  it("간편·정밀 모든 모드에서 WebGL 손실 복구 배너를 모달 본문 상단에 띄우고 2D 복귀 폴백을 연결한다", async () => {
     const h = host();
     renderModal(h);
 
@@ -798,7 +752,7 @@ describe("BG3D modal compositor boundary", () => {
     });
     expect(screen.getByTestId("bg3d-webgl-recovery-notice")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: /정밀/ }));
+    await enterPrecision();
     expect(screen.getByTestId("bg3d-webgl-recovery-notice")).toBeTruthy();
 
     fireEvent.click(screen.getByTestId("bg3d-return-2d"));

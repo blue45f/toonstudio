@@ -1,5 +1,6 @@
 import { Mesh, SkinnedMesh, Vector3, type Object3D } from "three";
 
+import { sameStageHeldArtwork } from "../contracts/studio-shared-3d-actor-hands";
 import { createStageActorDetailFit, type StageDetailAngle } from "./studio-bg3d-actor-detail-fit";
 import { stageSubjectObject, type StageCameraHost } from "./studio-bg3d-camera-composition";
 import { isStudioBg3dRendererHelper } from "./studio-bg3d-capture-exclusion";
@@ -218,7 +219,9 @@ function resolveLinkedDetail(h: Host, shot: StageActorDetailShot, options?: Deta
     || h.selectedCustomModel || h.selectedIds?.size || h.selectedIdsRef?.current.size) return { ok: false, reason: "selection" };
   const actors = resolveStageCameraSubjects(h, []).actors.filter(actor => actor.linked?.elementId === source.elementId);
   const [actor] = actors;
+  const current = h.sharedCharacters?.find(item => item.elementId === source.elementId);
   if (actors.length !== 1 || !actor?.linked || actor.linked.runtimeKey !== source.runtimeKey
+    || !sameStageHeldArtwork(current?.heldArtwork, source.heldArtwork)
     || actor.linked.sourceHash !== source.sourceHash || actor.linked.placementHash !== source.placementHash) {
     return { ok: false, reason: "selection" };
   }
@@ -234,7 +237,9 @@ function resolveLinkedDetail(h: Host, shot: StageActorDetailShot, options?: Deta
     const fit = detailFit(h, shot, root, options);
     if (fit === "joint") return { ok: false, reason: "joint" };
     if (!fit) return { ok: false, reason: "framing" };
-    const reason = measureStageVrmDetail(root, shot === "sideView" ? "figure" : shot, fit.include, mesh => rendered(h, mesh));
+    const reason = measureStageVrmDetail(
+      root, shot === "sideView" ? "figure" : shot, fit.include, mesh => rendered(h, mesh), source.heldArtwork,
+    );
     if (reason) return { ok: false, reason };
     const camera = fit.camera();
     return camera ? { ok: true, camera, original: fit.original, angleApplied: fit.angleApplied } : { ok: false, reason: "framing" };

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { Group } from "three";
+import { BoxGeometry, Group, Mesh, MeshBasicMaterial } from "three";
 import { createStudioBg3dCacheTestRecord } from "./studio-bg3d-model-cache.test-fixture";
 
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, type StudioBg3dModelAttachment } from "./studio-bg3d-scene-document";
@@ -67,11 +67,12 @@ function buildMinimalGlbFile(name = "artist_desk.glb"): File {
 
 describe("tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade", () => {
   it.each([
-    { withCamera: false, generated: false, reviewed: false },
-    { withCamera: false, generated: false, reviewed: true },
-    { withCamera: true, generated: false, reviewed: true },
-    { withCamera: true, generated: true, reviewed: false },
-  ])("저장소가 잠겨도 원본 권한과 배치 이름을 보존한다 (첫 구도 $withCamera, 생성물 $generated, 검수본 $reviewed)", async ({ withCamera, generated, reviewed }) => {
+    { withCamera: false, generated: false, reviewed: false, artwork: true },
+    { withCamera: false, generated: false, reviewed: false, artwork: false },
+    { withCamera: false, generated: false, reviewed: true, artwork: false },
+    { withCamera: true, generated: false, reviewed: true, artwork: false },
+    { withCamera: true, generated: true, reviewed: false, artwork: false },
+  ])("저장소가 잠겨도 원본 권한과 크기를 보존한다 (첫 구도 $withCamera, 생성물 $generated, 검수본 $reviewed, 원화 $artwork)", async ({ withCamera, generated, reviewed, artwork }) => {
     mocks.prepare.mockClear();
     const desk = reviewed && STUDIO_BG3D_REVIEWED_PROPS_MOBILE.find(item => item.fileName === "study-desk-mobile.glb");
     if (reviewed && !desk) throw new Error("책상 원본이 없습니다.");
@@ -122,10 +123,14 @@ describe("tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade", () => {
       mime: "model/gltf-binary",
       rights: { status: "licensed", commercialUse: true, attributionRequired: false },
     });
-    mocks.admitCache.mockResolvedValueOnce({
-      root: new Group(),
-      dispose: vi.fn(),
-    });
+    const root = new Group();
+    if (artwork) {
+      root.add(new Mesh(new BoxGeometry(0.25, 0.5, 0.2).translate(0, 0.25, 0), new MeshBasicMaterial()));
+      root.scale.setScalar(4);
+      root.userData.toonstudioArtworkProp = { version: 1, metricPolicy: "authored-metres", heightMetres: 0.5 };
+    }
+    mocks.admitCache.mockResolvedValueOnce({ root, normalizationScale: root.scale.x, dispose: vi.fn() });
+    const attachments = new Map<string, StudioBg3dModelAttachment>();
 
     const sceneDocument = withCamera ? DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT : createStudioBg3dBabylonDiagnosticDocument();
     const initialCamera = { position: [0, 2, 6], target: [0, 1, 0], fovDegrees: 31 } as const;
@@ -154,7 +159,7 @@ describe("tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade", () => {
           isFresh: () => true, pendingInitialCameraRef: { current: null },
           viewportApiRef: { current: { applyView, readFramingState: () => ({ view: sceneDocument.camera, viewportAspect: 16 / 9 }) } },
         },
-        attachmentByStorageModelIdRef: { current: new Map() },
+        attachmentByStorageModelIdRef: { current: attachments },
         storageModelIdByAttachmentIdRef: { current: new Map() },
         modelLoadPendingRef: { current: new Map() },
         modelRootCacheRef: { current: new Map() },
@@ -180,6 +185,11 @@ describe("tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade", () => {
     });
 
     expect(committed).toBe(true);
+    if (artwork) {
+      expect(attachments.get("session-desk-1")?.metricPolicy).toBe("authored-metres");
+      expect(hasTemporaryStudioModels([{ modelId: "session-desk-1" }], attachments)).toBe(true);
+      expect(replaceCanonicalDocumentState.mock.calls[0]?.[0]?.customModels[0].scale).toEqual([0.25, 0.25, 0.25]);
+    }
     expect(mocks.prepare).toHaveBeenCalledTimes(1);
     expect(mocks.prepare.mock.calls[0]?.[0]).toMatchObject({
       ingress: generated ? { kind: "studio-generated", modelFileExport: "unknown" } : { kind: "user-file", modelFileExport: "allowed" },

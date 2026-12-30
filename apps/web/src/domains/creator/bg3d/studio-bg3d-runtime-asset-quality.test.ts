@@ -1,6 +1,11 @@
+import { createHash } from "node:crypto";
 import * as THREE from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { describe, expect, it } from "vitest";
 
+import { liftStudioImageTo3dGlb } from "../lift3d/studio-lift3d-pipeline";
+import { discImage, encodeTestPng } from "../lift3d/studio-lift3d.test-fixture";
+import { DEFAULT_STUDIO_BG3D_GLB_BUDGET_PROFILES, validateStudioBg3dGlb } from "./studio-bg3d-glb-validation";
 import { STUDIO_STAGE_TRIPO_SET_EXTRAS } from "./studio-stage-mcp-tripo-set-catalog-extra";
 import { applyStudioBg3dRuntimeAssetQuality, applyStudioRuntimeTextureSampling } from "./studio-bg3d-runtime-asset-quality";
 
@@ -37,6 +42,77 @@ describe("imported asset runtime quality", () => {
     expect(map.anisotropy).toBe(8);
     expect(map.version).toBe(version + 1);
   });
+
+  it.each([true, false])("원고 소품 GLB의 원화 모드만 노출 보정에서 제외한다 (unlit=%s)", async unlit => {
+    const image = discImage(32);
+    const result = liftStudioImageTo3dGlb(image, { subject: "prop", targetHeight: 0.37, resolution: 32 }, {
+      name: "단추", unlit, texture: { mimeType: "image/png", bytes: encodeTestPng(image) },
+    });
+    if (!result.ok) throw new Error(result.detail);
+    const { bytes } = result.value.glb;
+    const verified = await validateStudioBg3dGlb(bytes, {
+      declared: { byteSize: bytes.byteLength, mimeType: "model/gltf-binary", sha256: createHash("sha256").update(bytes).digest("hex") },
+      cumulative: { usedBytes: 0, maximumBytes: 200 * 1024 * 1024 },
+      profile: "desktop", budgets: DEFAULT_STUDIO_BG3D_GLB_BUDGET_PROFILES,
+      digest: async input => createHash("sha256").update(input).digest("hex"),
+    });
+    if (!verified.ok) throw new Error(verified.code);
+    // 브라우저의 PNG 디코딩만 대체한다. 재질, 텍스처 연결, 지오메트리는 실제 GLB에서 읽는다.
+    const map = texture(32, 32);
+    const loader = new GLTFLoader().register(() => ({ name: "ArtworkTexture", loadTexture: async () => map }));
+    const { scene } = await loader.parseAsync(new Uint8Array(verified.verifiedBytes).buffer, "");
+    const prop = scene.children[0];
+    if (!(prop instanceof THREE.Mesh)) throw new Error("소품 메시가 없어요.");
+    const material: unknown = prop.material;
+    if (!(material instanceof THREE.MeshBasicMaterial || material instanceof THREE.MeshStandardMaterial)) {
+      throw new Error("원화 또는 장면 조명 재질이 필요합니다.");
+    }
+    expect(material instanceof THREE.MeshBasicMaterial).toBe(unlit);
+    const version = material.version;
+    const verifiedModel = { id: "button", contentHash: verified.verifiedSha256, validatorMetrics: verified.metrics };
+    for (const exposure of [0.5, 2]) {
+      const renderer = { toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: exposure } as const;
+      applyStudioBg3dRuntimeAssetQuality(scene, { verifiedModel, renderer, castShadow: true, receiveShadow: true });
+      expect(renderer.toneMappingExposure).toBe(exposure);
+      expect(material.toneMapped).toBe(!unlit);
+      expect(material.version).toBe(version + Number(unlit));
+      expect(material.map).toBe(map);
+      expect(material.map?.colorSpace).toBe(THREE.SRGBColorSpace);
+      expect(material.alphaTest).toBeGreaterThan(0);
+      expect(scene.scale.toArray()).toEqual([1, 1, 1]);
+    }
+    prop.geometry.dispose();
+    material.dispose();
+    map.dispose();
+  });
+
+  it("외부 무조명 모델은 표식 누락·치수 불일치·애니메이션 어느 경우에도 건드리지 않는다", () => {
+    const root = new THREE.Group();
+    const map = texture();
+    const material = new THREE.MeshBasicMaterial({ map, alphaTest: 0.34 });
+    const geometry = new THREE.BoxGeometry(0.3, 0.4, 0.1).translate(0, 0.2, 0);
+    root.add(new THREE.Mesh(geometry, material));
+    const check = (animations: number) => {
+      const version = material.version;
+      applyStudioBg3dRuntimeAssetQuality(root, {
+        castShadow: false, receiveShadow: false,
+        verifiedModel: { id: "other", contentHash: "sha256:" + "0".repeat(64),
+          validatorMetrics: { nodes: 1, meshes: 1, meshPrimitives: 1, materials: 1, animations, skins: 0 } },
+      });
+      expect(material.toneMapped).toBe(true);
+      expect(material.version).toBe(version);
+    };
+    check(0);
+    const marker = { version: 1, metricPolicy: "authored-metres", heightMetres: 0.5 };
+    root.userData.toonstudioArtworkProp = marker;
+    check(0);
+    marker.heightMetres = 0.4;
+    check(1);
+    geometry.dispose();
+    material.dispose();
+    map.dispose();
+  });
+
   it("취조실의 지나치게 반짝이는 한 장의 재질만 고치고 원본 지도와 편집값은 유지한다", () => {
     const room = STUDIO_STAGE_TRIPO_SET_EXTRAS.find(item => item.id === "tripo-stage-police-interrogation");
     if (!room) throw new Error("취조실 검증 자료를 찾지 못했어요.");

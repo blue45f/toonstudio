@@ -10,6 +10,7 @@ import { isStudioBg3dModelChangeReady, type StudioBg3dLocationHost } from "./stu
 import { captureStudioBg3dPlacementRequest } from "./studio-bg3d-placement-request";
 import { readStudioBg3dViewportMutationRevision } from "./studio-bg3d-viewport-mutation";
 import { createStageModelResolver, stageCatalogEntryForHash } from "./studio-stage-model-identity";
+import { isStageHeldArtwork, stageHeldArtworkNotice } from "./studio-stage-held-artwork-edit";
 import { stageLiveSelectionIssue } from "./studio-stage-selection";
 
 export type StagePropSwapHost = StudioBg3dLocationHost & Pick<StudioBg3dEditorHostBag,
@@ -49,6 +50,7 @@ function selectedProp(h: StagePropSwapHost, selection: ReadonlySet<string>) {
   if (declared && declared !== "prop" || workflow?.classification && workflow.classification !== "prop"
     || kind && kind !== "prop") return;
   const name = prop.name?.trim() || attachment.name;
+  if (isStageHeldArtwork(h, id)) return disabled(name, stageHeldArtworkNotice());
   if (prop.handGrip) return disabled(name, message("손에 든 소품은 인물을 선택해 손에서 분리한 뒤 바꿔 주세요.",
     "Select the character and detach the prop from their hand before replacing it."));
   if (prop.parentId || prop.linkedSourceId || [...live.primitives, ...live.customModels].some(item =>

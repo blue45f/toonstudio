@@ -192,9 +192,8 @@ type InsertCut = NonNullable<StudioBg3dEditorModalHost["onInsert"]>;
 
 async function openLiveInk() {
   // 어댑터 응답과 선화 계산이 끝난 뒤 React가 미리보기를 그린 시점에 검사한다.
-  await act(async () => {
-    fireEvent.click(screen.getByTestId("studio-bg3d-stage-step-live-ink"));
-  });
+  const button = await screen.findByTestId("studio-bg3d-stage-step-live-ink", {}, { timeout: 5000 });
+  await act(async () => { fireEvent.click(button); });
 }
 
 afterEach(() => {

@@ -5,6 +5,8 @@ import { isStudioVrmCharacterDocumentId } from "@toonstudio/contracts/studio-vrm
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { serializeStudioBg3dSceneDocument, type StudioBg3dCameraSettings } from "../contracts/studio-bg3d-scene-document";
+import { sameStageHeldArtwork } from "../contracts/studio-shared-3d-actor-hands";
+import { StudioStageArtworkGripPanel } from "./StudioStageArtworkGripPanel";
 import { sameStudioBg3dNavigationView } from "./studio-bg3d-camera-navigation-history";
 
 import type { EditStageCharacter, StageEditIssue } from "../runtime-leaves/studio-character-stage-edit";
@@ -23,7 +25,7 @@ type Host = Pick<StudioBg3dEditorHostBag,
   readonly viewportApiRef: { readonly current: { readView(): StudioBg3dCameraSettings } | null };
 };
 
-type EditSession = { host: Host; edit?: EditStageCharacter };
+type EditSession = { host: Host; edit?: EditStageCharacter; artworkHost?: StudioBg3dEditorHostBag };
 const StageCharacterEditContext = createContext<EditSession | null>(null);
 
 export function StageCharacterEditProvider({ value, children }: PropsWithChildren<{ value: EditSession }>) {
@@ -80,7 +82,8 @@ function editIssue(h: Host, actor: Actor): Problem | null {
     || !h.sharedSceneSession) return "placement";
   const saved = h.sharedSceneSession.characters;
   if (h.sharedCharacters.length !== saved.length || h.sharedCharacters.some((other, index) =>
-    other.runtimeKey !== saved[index]?.runtimeKey || other.placementHash !== saved[index]?.placementHash)) return "placement";
+    other.runtimeKey !== saved[index]?.runtimeKey || other.placementHash !== saved[index]?.placementHash
+      || !sameStageHeldArtwork(other.heldArtwork, saved[index]?.heldArtwork))) return "placement";
   if (!h.open || h.isRestoringScene || h.isTransforming || h.isCapturing || h.isUploadingModel
     || h.physicsInteractionLocked || h.placementActive || h.sceneRecoveryError || h.sharedStageUpdateBlockedReason
     || h.sharedCharacterStatuses[actor.runtimeKey] !== "ready" || !h.sharedCharacterCaptureElementIds.includes(actor.elementId)) return "busy";
@@ -88,7 +91,7 @@ function editIssue(h: Host, actor: Actor): Problem | null {
 }
 
 /** 카메라는 렌더 사이에도 움직인다. 실제로 전환할 때만 현재 프레임과 전체 장면을 대조한다. */
-function openOriginal(h: Host, actor: Actor, edit: EditStageCharacter): Problem | null {
+function openOriginal(h: Host, actor: Actor, edit: EditStageCharacter, focus?: "hand-pose"): Problem | null {
   const current = h.effectiveSelectedSharedCharacter;
   if (!current || current.runtimeKey !== actor.runtimeKey || h.selectedIdsRef.current.size) return "source";
   const problem = editIssue(h, current);
@@ -102,15 +105,27 @@ function openOriginal(h: Host, actor: Actor, edit: EditStageCharacter): Problem 
   if (!sameStudioBg3dNavigationView(live.camera, saved.camera)) return "camera";
   const original = serializeStudioBg3dSceneDocument(saved);
   if (!original || serializeStudioBg3dSceneDocument({ ...live, camera: saved.camera }) !== original) return "scene";
-  return edit(current);
+  return focus ? edit(current, focus) : edit(current);
 }
+
+const editButton = "min-h-11 min-w-11 rounded-lg border border-line bg-card px-2 py-1 text-sm font-semibold text-fg hover:bg-raised focus-visible:outline focus-visible:outline-accent disabled:opacity-60";
 
 export function StudioStageCharacterEdit({ actor, busy }: { actor: Actor; busy: boolean }) {
   const context = useContext(StageCharacterEditContext);
+  if (!context) return null;
+  return (
+    <>
+      {context.artworkHost && <StudioStageArtworkGripPanel key={actor.elementId} host={context.artworkHost} actor={actor} busy={busy} />}
+      <EditOriginal actor={actor} busy={busy} context={context} />
+    </>
+  );
+}
+
+function EditOriginal({ actor, busy, context }: { actor: Actor; busy: boolean; context: EditSession }) {
   const bt = useBilingual("StudioStageCharacterEdit");
   const description = useId();
   const [notice, setNotice] = useState<Problem | null>(null);
-  if (!context?.edit || !isStudioVrmCharacterDocumentId(actor.scene?.characterDocumentId)) return null;
+  if (!context.edit || !isStudioVrmCharacterDocumentId(actor.scene?.characterDocumentId)) return null;
   const { host, edit } = context;
   const blocked = editIssue(host, actor);
   const problem = blocked ?? notice;
@@ -122,16 +137,20 @@ export function StudioStageCharacterEdit({ actor, busy }: { actor: Actor; busy: 
     : problem === "placement" ? bt("먼저 인물 배치를 원고에 적용해 주세요.", "Apply the character placement to the page first.")
     : problem === "camera" ? bt("카메라가 바뀌었어요. 먼저 구도를 원고에 적용해 주세요.", "The camera changed. Apply the framing to the page first.")
     : problem === "scene" ? bt("장면에 바뀐 내용이 있어요. 먼저 원고에 적용해 주세요.", "Apply your scene changes to the page first.")
-    : bt("위치와 카메라는 유지되고 다른 장면에도 외형과 포즈가 연결돼요. 원고 그림은 각 컷에서 다시 적용해 주세요.",
-      "Position and camera stay in place. The character’s appearance and pose are shared with other scenes. Update each panel to refresh its image.");
+    : bt("위치와 카메라는 유지되고 다른 장면에도 외형과 포즈, 손 소품이 연결돼요. 원고 그림은 각 컷에서 다시 적용해 주세요.",
+      "Position and camera stay in place. The character’s appearance, pose and hand props are shared with other scenes. Update each panel to refresh its image.");
   return (
     <section className="grid min-w-0 gap-1 text-xs leading-relaxed [word-break:keep-all] [overflow-wrap:anywhere]">
-      <button type="button" className="min-h-11 rounded-lg border border-line bg-card px-3 text-sm font-semibold text-fg hover:bg-raised focus-visible:outline focus-visible:outline-accent disabled:opacity-60"
-        disabled={busy || Boolean(blocked)} aria-describedby={description} onClick={() => {
-          if (!busy) setNotice(openOriginal(host, actor, edit));
-        }}>
-        {bt("원본 캐릭터 편집", "Edit original character")}
-      </button>
+      <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-1">
+        <button type="button" className={editButton} disabled={busy || Boolean(blocked)}
+          aria-describedby={description} onClick={() => { if (!busy) setNotice(openOriginal(host, actor, edit)); }}>
+          {bt("원본 캐릭터 편집", "Edit original character")}
+        </button>
+        <button type="button" className={editButton} disabled={busy || Boolean(blocked)}
+          aria-describedby={description} onClick={() => { if (!busy) setNotice(openOriginal(host, actor, edit, "hand-pose")); }}>
+          {bt("손 포즈·소품 편집", "Edit hand poses and props")}
+        </button>
+      </div>
       <p id={description} role="status" className="text-fg-2">{message}</p>
     </section>
   );

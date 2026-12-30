@@ -113,7 +113,34 @@ describe("장면 복사 대상", () => {
   });
 });
 
-function workshop(originalRatio: number | null = 1, page = makePage()) {
+it("복사 검사기를 불러오지 못해도 선택한 컷을 잃거나 원본에 대신 적용하지 않는다", async () => {
+  const source = { page: makePage(), bundleId };
+  const copy = { source, frameId: "other" };
+  const host = {
+    ...createHost({ operation: "update", primitives: [{ id: "model" }] }),
+    sceneBaseDocument: scene, cutTeamDocument: false, copySource: source, cutCopy: copy,
+    setCutCopy: vi.fn(), insertCutCopy: vi.fn(),
+  };
+  vi.doMock("./studio-bg3d-cut-targets", () => { throw new Error("검사기 오프라인"); });
+  try {
+    render(<StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={vi.fn()} />);
+    fireEvent.click(within(screen.getByRole("navigation", { name: "장면 제작 단계" }))
+      .getByRole("button", { name: "4. 작화 적용" }));
+    expect(await screen.findByText("장면을 넣을 컷 목록을 불러오지 못했어요.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "넣을 컷을 다시 선택" })).toHaveProperty("disabled", true);
+    expect(host.setCutCopy).not.toHaveBeenCalled();
+    expect(host.handleInsert).not.toHaveBeenCalled();
+    expect(host.insertCutCopy).not.toHaveBeenCalled();
+  } finally {
+    vi.doUnmock("./studio-bg3d-cut-targets");
+  }
+  fireEvent.click(screen.getByRole("button", { name: "컷 다시 확인" }));
+  const target = await screen.findByRole("combobox", { name: "장면을 넣을 곳" });
+  expect(target).toHaveProperty("value", "frame:other");
+  expect(host.insertCutCopy).not.toHaveBeenCalled();
+});
+
+async function workshop(originalRatio: number | null = 1, page = makePage()) {
   const output = studioBg3dFramingOutput(scene.output, originalRatio);
   if (!output) throw new Error("원본 장면의 삽입 비율 오류");
   const h = {
@@ -129,6 +156,7 @@ function workshop(originalRatio: number | null = 1, page = makePage()) {
   const finish = () => fireEvent.click(within(screen.getByRole("navigation", { name: "장면 제작 단계" }))
     .getByRole("button", { name: "4. 작화 적용" }));
   finish();
+  await screen.findByRole("combobox", { name: "장면을 넣을 곳" });
   const picker = () => screen.getByRole("combobox", { name: "장면을 넣을 곳" });
   const choose = (value: string) => {
     fireEvent.change(picker(), { target: { value } });
@@ -137,8 +165,8 @@ function workshop(originalRatio: number | null = 1, page = makePage()) {
   return { h, page, choose, picker, refresh: () => rerender(view()) };
 }
 
-it("다른 컷의 비율로 구도를 잡으면 같은 비율에 다시 맞추라고 하지 않고 인물 위치를 유지한다", () => {
-  const { h, choose, refresh } = workshop(16 / 9);
+it("다른 컷의 비율로 구도를 잡으면 같은 비율에 다시 맞추라고 하지 않고 인물 위치를 유지한다", async () => {
+  const { h, choose, refresh } = await workshop(16 / 9);
   let view = scene.camera;
   const updateCameraLens: typeof h.updateCameraLens = update => {
     view = { ...view, ...update({ ...view }) };
@@ -164,8 +192,8 @@ it("다른 컷의 비율로 구도를 잡으면 같은 비율에 다시 맞추�
   expect(left().getAttribute("aria-pressed")).toBe("true");
 });
 
-it("기본값은 현재 컷이고 다른 컷을 고른 뒤에만 복사한다", () => {
-  const { h, page, picker, choose, refresh } = workshop();
+it("기본값은 현재 컷이고 다른 컷을 고른 뒤에만 복사한다", async () => {
+  const { h, page, picker, choose, refresh } = await workshop();
   expect(picker()).toHaveProperty("value", "current");
   fireEvent.click(screen.getByRole("button", { name: "현재 컷에 다시 적용" }));
   expect(h.handleInsert).toHaveBeenCalledTimes(1);
@@ -184,8 +212,8 @@ it("기본값은 현재 컷이고 다른 컷을 고른 뒤에만 복사한다", 
   expect(h.handleInsert).toHaveBeenCalledTimes(1);
 });
 
-it("목적지를 잃어도 현재 컷을 명시적으로 다시 고르기 전에는 적용하지 않는다", () => {
-  const { h, picker, choose, refresh } = workshop();
+it("목적지를 잃어도 현재 컷을 명시적으로 다시 고르기 전에는 적용하지 않는다", async () => {
+  const { h, picker, choose, refresh } = await workshop();
   choose("frame:other");
   h.copySource = { page: makePage(), bundleId };
   refresh();
@@ -204,8 +232,8 @@ it("목적지를 잃어도 현재 컷을 명시적으로 다시 고르기 전에
   expect(h.handleInsert).toHaveBeenCalledTimes(1);
 });
 
-it.each([null, 16 / 9])("빈 컷 미리보기와 화면 맞춤은 원본 비율 %s과 실행 취소 이력을 바꾸지 않는다", initial => {
-  const { h, choose, refresh } = workshop(initial);
+it.each([null, 16 / 9])("빈 컷 미리보기와 화면 맞춤은 원본 비율 %s과 실행 취소 이력을 바꾸지 않는다", async initial => {
+  const { h, choose, refresh } = await workshop(initial);
   const aspect = () => screen.getByRole("combobox", { name: "삽입 비율" });
   const original = h.sceneBaseDocument.output;
   choose("frame:other");
@@ -237,8 +265,8 @@ it.each([
   { sharedStageMutationKind: "unlink", primitives: [], mayApplyEmptySharedStageMutation: true },
   { sharedStageMutationKind: "relink" },
   { sharedStageMutationKind: "connect" },
-] as const)("인물 연결 변경 시 복제만 막고 원본에 자동으로 적용하지 않는다 %o", change => {
-  const { h, choose, picker, refresh } = workshop();
+] as const)("인물 연결 변경 시 복제만 막고 원본에 자동으로 적용하지 않는다 %o", async change => {
+  const { h, choose, picker, refresh } = await workshop();
   choose("frame:other");
   fireEvent.click(screen.getByRole("button", { name: "고른 컷 비율로 미리 보기" }));
   Object.assign(h, change);
@@ -260,8 +288,8 @@ it.each([
   expect(h.insertCutCopy).not.toHaveBeenCalled();
 });
 
-it("클릭 직전 원고 인물이 바뀌면 재렌더를 기다리는 동안에도 촬영을 시작하지 않는다", () => {
-  const { h, choose } = workshop();
+it("클릭 직전 원고 인물이 바뀌면 재렌더를 기다리는 동안에도 촬영을 시작하지 않는다", async () => {
+  const { h, choose } = await workshop();
   choose("next");
   const add = screen.getByRole("button", { name: "다음 컷에 추가" });
   h.sharedCharacterCaptureElementIds = ["late"];
@@ -270,13 +298,13 @@ it("클릭 직전 원고 인물이 바뀌면 재렌더를 기다리는 동안에
   expect(h.handleInsert).not.toHaveBeenCalled();
 });
 
-it("새 컷으로 높이 한도를 넘을 때는 촬영하지 않고 같은 원고의 빈 컷은 계속 고를 수 있다", () => {
+it("새 컷으로 높이 한도를 넘을 때는 촬영하지 않고 같은 원고의 빈 컷은 계속 고를 수 있다", async () => {
   const limit = STUDIO_CANVAS_MAX_HEIGHT;
   const original = makePage();
   const page = { ...original, canvasH: limit, elements: [
     ...original.elements, frame("bottom", limit - 400),
   ] };
-  const { h, choose, picker } = workshop(1, page);
+  const { h, choose, picker } = await workshop(1, page);
   choose("next");
   expect(picker()).toHaveProperty("value", "next");
   expect(screen.getByText(/원고 높이 한도/)).toBeTruthy();

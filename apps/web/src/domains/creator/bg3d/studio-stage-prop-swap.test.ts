@@ -195,6 +195,22 @@ describe("기기 보관함의 소품으로 교체", () => {
     expect(read).not.toHaveBeenCalled();
   });
 
+  it("원고 배우가 손에 든 소품은 목록에서도 교체할 수 없고 이전 제안도 다시 검사한다", async () => {
+    const { host, prop, asset, read } = setup();
+    const prior = offerStagePropSwap(host);
+    expect(prior?.accepts(asset)).toBe(true);
+    const hash = host.attachmentByStorageModelIdRef.current.get(prop.modelId)?.hash;
+    Object.assign(host, { sharedCharacters: [
+      { elementId: "원고 인물", heldArtwork: { propNodeId: prop.id, hash, side: "right" } },
+    ] });
+    expect(offerStagePropSwap(host)?.blocked).toContain("제자리로");
+    expect(offerStagePropSwap(host)?.accepts(asset)).toBe(false);
+    await expect(prior?.replace(asset, new AbortController().signal)).resolves.toBe(false);
+    expect(read).not.toHaveBeenCalled();
+    host.sharedCharacters = [];
+    expect(offerStagePropSwap(host)?.accepts(asset)).toBe(true);
+  });
+
   it("붙잡은 소품, 부모·자식·연결 복제, 잠금, 편집 재질, 다중 선택은 원본을 읽지 않는다", () => {
     const { host, prop, other, read, asset } = setup(true);
     prop.parentId = other.id;

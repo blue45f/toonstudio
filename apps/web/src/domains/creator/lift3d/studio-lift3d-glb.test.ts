@@ -16,6 +16,7 @@ import { buildStudioLift3dDepthField } from "./studio-lift3d-depth";
 import { encodeStudioLift3dGlb } from "./studio-lift3d-glb";
 import { extractStudioLift3dMask, resampleStudioLift3dImage } from "./studio-lift3d-mask";
 import { buildStudioLift3dGeometry, type StudioLift3dGeometry } from "./studio-lift3d-mesh";
+import { liftStudioImageTo3dGlb } from "./studio-lift3d-pipeline";
 import { computeStudioLift3dNormals } from "./studio-lift3d-render-buffers";
 import { discImage, encodeTestPng } from "./studio-lift3d.test-fixture";
 
@@ -36,6 +37,19 @@ const texturePng = encodeTestPng(discImage(32));
 
 
 describe("Studio Lift 3D GLB 인코더", () => {
+  it.each(["prop", "background", "character"] as const)("미터 단위는 입체 소품에만 기록한다 (%s)", subject => {
+    const built = liftStudioImageTo3dGlb(discImage(32), { subject, targetHeight: 0.37, resolution: 32 },
+      { name: "원고 그림", texture: { mimeType: "image/png", bytes: texturePng } });
+    if (!built.ok) throw new Error(built.detail);
+    const { json } = readStudioVrmExportGlb(built.value.glb.bytes);
+    const scene = Array.isArray(json.scenes) ? json.scenes[0] : null;
+    if (subject === "prop") {
+      expect(scene).toMatchObject({ extras: { toonstudioArtworkProp: {
+        version: 1, metricPolicy: "authored-metres", heightMetres: 0.37,
+      } } });
+    } else expect(scene).not.toHaveProperty("extras");
+  });
+
   it("텍스처가 붙은 GLB 2.0 컨테이너를 낸다", () => {
     const encoded = encodeStudioLift3dGlb(liftedDiscGeometry(), {
       name: "테스트 캐릭터",

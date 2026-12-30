@@ -13,6 +13,7 @@ import { captureStudio3dPlatesFromAdapter } from "./studio-bg3d-grade-plates-pro
 import { assignUniqueNamesToDuplicatedBatch, nameNewStudioBg3dPrimitive } from "./studio-bg3d-instance-naming";
 import { stageFloorMovingIds } from "./studio-stage-floor-contact";
 import { planStudioBg3dSelectionNudge, type StageNudgeAxis } from "./studio-bg3d-selection-nudge";
+import { blockStageHeldArtwork, conflictsWithHeldArtwork } from "./studio-stage-held-artwork-edit";
 import { stageHeldPropNudgeIssue, stageLiveSelectionIssue, stageSelectionNotice } from "./studio-stage-selection";
 import { releaseStageArm } from "./studio-stage-hand-prop-pose";
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
@@ -134,14 +135,8 @@ export function attachStudioBg3dEditorSceneOpsHost(h: StudioBg3dEditorHostBag) {
     }
   };
   h.handleDeleteTemplate = handleDeleteTemplate;
-  const commandHistoryRefs = {
-    historyRef,
-    historyIndexRef,
-    historyCommandTimelineRef,
-  };
-  if (!h.gradeHistoryRef) {
-    h.gradeHistoryRef = { current: null };
-  }
+  const commandHistoryRefs = { historyRef, historyIndexRef, historyCommandTimelineRef };
+  if (!h.gradeHistoryRef) h.gradeHistoryRef = { current: null };
   const gradeHistoryRef = h.gradeHistoryRef;
   function commitImmediateHistoryTransition(
     nextPrimitives: readonly BgPrimitive[],
@@ -151,6 +146,9 @@ export function attachStudioBg3dEditorSceneOpsHost(h: StudioBg3dEditorHostBag) {
     options: StudioBg3dImmediateHistoryOptions = {},
   ): void {
     if (!historyRef && !historyCommandTimelineRef) return;
+    if (h.sharedCharacters?.length && conflictsWithHeldArtwork(h, physicsRuntimeSourceRef.current, {
+      primitives: nextPrimitives, customModels: nextCustomModels, document: nextDocument,
+    })) return;
     const liveView = viewportApiRef.current?.readView() ?? sceneBaseDocument.camera;
     const rawBefore = beforeOverride ?? createStudioBg3dHistorySnapshot({
       primitives,
@@ -221,7 +219,7 @@ export function attachStudioBg3dEditorSceneOpsHost(h: StudioBg3dEditorHostBag) {
       before,
       after: { ...before, customModels: formation && previous !== next ? [...next] : before.customModels, sharedPlacement: change },
       commandId: formation ? "bg3d.stage-formation" : "bg3d.shared-placement",
-      label: formation ? "인물 마주 보기" : "연결 인물 배치", source: "canvas",
+      label: formation ? "인물 마주 보기" : "heldArtwork" in change ? "원화 소품 쥐기·놓기" : "연결 인물 배치", source: "canvas",
     });
     setCanUndo(receipt.canUndo);
     setCanRedo(receipt.canRedo);
@@ -468,7 +466,7 @@ export function attachStudioBg3dEditorSceneOpsHost(h: StudioBg3dEditorHostBag) {
   });
   const removeSceneEntities = (ids: ReadonlySet<string>): boolean => {
     if (!isStudioBg3dSceneEditReady(h as Parameters<typeof isStudioBg3dSceneEditReady>[0])) return false;
-    if (ids.size === 0) return false;
+    if (ids.size === 0 || blockStageHeldArtwork(h, ids)) return false;
     const live = physicsRuntimeSourceRef.current;
     const plan = planStudioBg3dSceneEntityRemoval({ snapshot: live, entityIds: ids });
     if (!plan.ok) {
@@ -512,6 +510,7 @@ export function attachStudioBg3dEditorSceneOpsHost(h: StudioBg3dEditorHostBag) {
   const canEditSelection = () => {
     if (!selectedIds.size || !historyReady() || placementHistoryBlocked() || isTransforming || h.frozenCut
       || isUploadingModel || applyingTemplateId || h.deletingModelId || selectedIds !== h.selectedIds) return false;
+    if (blockStageHeldArtwork(h, selectedIds)) return false;
     const issue = stageLiveSelectionIssue(physicsRuntimeSourceRef.current, selectedIds);
     if (issue) setError(stageSelectionNotice(issue));
     return !issue;

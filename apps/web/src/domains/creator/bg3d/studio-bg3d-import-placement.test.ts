@@ -4,6 +4,7 @@ import {
   SkinnedMesh, Uint16BufferAttribute, Vector3,
 } from "three";
 import { describe, expect, it } from "vitest";
+import { createStudioArtworkPropFile } from "../lift3d/studio-lift3d-prop-file";
 import { loadStageActor } from "./studio-stage-actor.test-fixture";
 import { collectStudioBg3dThreeJoints, createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
 import { imageCharacterFixture } from "./studio-bg3d-image-character.test-fixture";
@@ -90,6 +91,26 @@ describe("원본 모델과 배치 정보의 연결", () => {
     expect(() => place({ classification: "prop" })).toThrow(StudioBg3dModelMetricPolicyError);
     mesh.geometry.dispose();
     mesh.material.dispose();
+  });
+
+  it.each(["owned", "public-domain"] as const)("원화 소품은 파일과 선언이 모두 같을 때만 반출 권리를 이어받는다 (%s)", status => {
+    const payload = { bytes: new Uint8Array([1, 2, 3]), fileName: "그림.glb", mimeType: "model/gltf-binary" } as const;
+    const rights = { status, commercialUse: false };
+    const input = createStudioArtworkPropFile(payload, rights);
+    const item = { primary: input, primaryPath: input.name, format: "glb" } as const;
+    const request = { source: "studio-generated", classification: "prop", heightMeters: 0.86 } as const;
+    const [placement] = planStudioBg3dImportPlacements([input], new Set(), [item], [request]);
+    expect(studioBg3dPlacementIngress(placement, input, rights))
+      .toEqual({ kind: "studio-generated", modelFileExport: "allowed" });
+    const copy = new File([input], input.name, { type: input.type });
+    const pending = { status: "unknown", commercialUse: false } as const;
+    for (const ingress of [
+      studioBg3dPlacementIngress(placement, copy, rights),
+      studioBg3dPlacementIngress(placement, input, { ...rights, commercialUse: true }),
+      studioBg3dPlacementIngress(placement, input, pending),
+      studioBg3dPlacementIngress(placement, createStudioArtworkPropFile(payload, pending), rights),
+      studioBg3dPlacementIngress({ ...request, classification: "character" }, input, rights),
+    ]) expect(ingress.modelFileExport).toBe("unknown");
   });
 
   it("생성 모델과 사용자 파일은 목적과 실제 높이를 유지하며 원본 반출 권한을 구분한다", () => {

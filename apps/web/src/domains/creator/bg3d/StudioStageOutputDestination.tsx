@@ -2,16 +2,35 @@
 
 import { STUDIO_CANVAS_MAX_HEIGHT } from "@toonstudio/contracts/studio-authoring-geometry";
 import { CopyPlus, PanelsTopLeft } from "lucide-react";
-import { useId, useMemo } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { studioPageCanvasSize } from "../canvas/studio-page-canvas-size";
 import { normalizeStudioBg3dCaptureAspectRatio } from "../contracts/studio-bg3d-output-settings";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
-import { measureStudioBg3dNextFrame } from "./studio-bg3d-next-frame";
-import { listStudioBg3dCutTargets } from "./studio-bg3d-cut-targets";
 import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 import { studioBg3dTargetCut } from "./studio-bg3d-target-cut";
+
+type CutTools = typeof import("./studio-bg3d-cut-targets");
+
+// 원고의 브러시·말풍선 경계 계산은 복사 가능한 원고에서 적용 탭을 열 때만 필요하다.
+function useCutTools(enabled: boolean) {
+  const [tools, setTools] = useState<CutTools | "failed" | null>(null);
+  useEffect(() => {
+    if (!enabled || tools !== null) return;
+    let active = true;
+    void import("./studio-bg3d-cut-targets").then(
+      module => { if (active) setTools(module); },
+      () => { if (active) setTools("failed"); },
+    );
+    return () => { active = false; };
+  }, [enabled, tools]);
+  return {
+    tools: tools === "failed" ? null : tools,
+    loading: enabled && tools === null,
+    failed: enabled && tools === "failed",
+    retry: () => setTools(null),
+  };
+}
 
 function castChanged(h: StudioBg3dEditorHostBag, original?: readonly string[]) {
   if (h.sharedStageMutationKind === "unlink" || h.sharedStageMutationKind === "relink") return true;
@@ -34,7 +53,9 @@ export function useStudioStageOutputDestination(
     && !h.sceneBaseDocument?.pinnedVersionedCut && h.sharedStageMaterializationKind !== "detached-editable-composite";
   const page = eligible && (finish || copy) ? source?.page : undefined;
   const bundleId = source?.bundleId;
-  const choices = useMemo(() => page && bundleId ? listStudioBg3dCutTargets({ page, bundleId }) : null, [page, bundleId]);
+  const { tools, loading, failed, retry } = useCutTools(Boolean(page && bundleId));
+  const choices = useMemo(() => tools && page && bundleId
+    ? tools.listStudioBg3dCutTargets({ page, bundleId }) : null, [tools, page, bundleId]);
   const changedCast = eligible && Boolean(source) && castChanged(h, choices?.actors);
   const targets = choices?.targets ?? [];
   const target = copy && targets.find(entry => entry.frame.id === copy.frameId);
@@ -45,15 +66,11 @@ export function useStudioStageOutputDestination(
   const previewWidth = h.ltCaptureSizePreview?.width ?? h.ltExportAspectRatio ?? h.ltCaptureSafeFrame?.aspectRatio;
   const previewHeight = h.ltCaptureSizePreview?.height ?? 1;
   const next = useMemo(() => {
-    if (!wantsNext || !page || !choices || !previewWidth) return;
-    const size = studioPageCanvasSize(page);
-    return measureStudioBg3dNextFrame({
-      elements: page.elements, groups: page.groups ?? [], anchor: choices.anchor,
-      canvasW: size.width, canvasH: size.height, width: previewWidth, height: previewHeight,
-    });
-  }, [wantsNext, page, choices, previewWidth, previewHeight]);
+    if (!tools || !wantsNext || !page || !choices || !previewWidth) return;
+    return tools.measureStudioBg3dNextPanel(page, choices.anchor, previewWidth, previewHeight);
+  }, [tools, wantsNext, page, choices, previewWidth, previewHeight]);
   const limit = next && next.canvasH > STUDIO_CANVAS_MAX_HEIGHT;
-  const blocked = stale || next === null || !!limit;
+  const blocked = loading || stale || next === null || !!limit;
   const value = stale ? "stale" : !copy ? "current" : copy.frameId === null ? "next" : "frame:" + copy.frameId;
   const label = stale ? bt("넣을 컷을 다시 선택", "Choose a panel")
     : !copy ? undefined : target ? bt(target.number + "번째 컷에 추가", "Add to panel " + target.number)
@@ -74,7 +91,20 @@ export function useStudioStageOutputDestination(
     const match = targets.find(entry => "frame:" + entry.frame.id === value);
     if (value === "next" || match) h.setCutCopy({ source, frameId: match?.frame.id ?? null });
   }
-  const control = finish && (choices || copy || changedCast) ? (
+  const control = finish && (loading || failed) ? (
+    <div className="mx-3 mt-3 space-y-2 rounded-xl border border-line bg-card p-3 text-xs leading-relaxed text-fg [word-break:keep-all]">
+      {failed ? <>
+        <p role="alert">{bt("장면을 넣을 컷 목록을 불러오지 못했어요.",
+          "Couldn't load the destination panels.")}</p>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" disabled={busy} className={"min-h-11 rounded-lg border border-line px-3 " + STUDIO_FOCUS_RING}
+            onClick={retry}>{bt("컷 다시 확인", "Retry checking panels")}</button>
+          {copy && <button type="button" disabled={busy} className={"min-h-11 rounded-lg border border-line px-3 " + STUDIO_FOCUS_RING}
+            onClick={() => choose("current")}>{bt("현재 컷 선택", "Choose current panel")}</button>}
+        </div>
+      </> : <p role="status">{bt("장면을 넣을 컷을 확인하고 있어요.", "Checking destination panels…")}</p>}
+    </div>
+  ) : finish && (choices || copy || changedCast) ? (
     <div className="mx-3 mt-3 space-y-2 rounded-xl border border-line bg-card p-3 text-xs leading-relaxed text-fg [word-break:keep-all]">
       <label htmlFor={id} className="flex items-center gap-1.5 font-semibold">
         {copy ? <CopyPlus size={16} aria-hidden /> : <PanelsTopLeft size={16} aria-hidden />}

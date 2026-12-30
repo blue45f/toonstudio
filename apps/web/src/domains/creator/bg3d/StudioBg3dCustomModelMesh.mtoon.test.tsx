@@ -8,7 +8,9 @@ import { StudioMToonMaterial } from "../mesh-materials/studio-mtoon-webgl-runtim
 import { DEFAULT_STAGE_BODY_PROPORTIONS, type StageBodyProportions } from "../contracts/studio-stage-body-proportions";
 import type { StudioBg3dEditableThreeClone } from "../workspace/background-3d-model";
 import { BgCustomModelMesh } from "./StudioBg3dCustomModelMesh";
+import { snapshotStudioBg3dLiveAnimationPlayback } from "./studio-bg3d-animation-time";
 import { beginStudioBg3dBillboardCapture } from "./studio-bg3d-billboard";
+import type { StudioBg3dAnimationPlayback, StudioBg3dConstraintLayer } from "./studio-bg3d-scene-document";
 import * as bodyRig from "./studio-stage-body-rig";
 
 type CloneFactory = typeof import("../workspace/background-3d-model")["createStudioBg3dEditableThreeClone"];
@@ -17,11 +19,12 @@ type Frame = (state: FrameState, delta: number) => void;
 const f = vi.hoisted(() => ({
   clone: vi.fn<CloneFactory>(), frames: new Set<Frame>(), groups: new Set<THREE.Group>(), scene: null as THREE.Scene | null,
   rendered: new Set<string>(),
+  invalidate: vi.fn(), shadowMap: { autoUpdate: false, needsUpdate: false },
 }));
 vi.mock("../workspace/background-3d-model", async (load) => ({ ...await load<typeof import("../workspace/background-3d-model")>(), createStudioBg3dEditableThreeClone: f.clone }));
 vi.mock("@react-three/fiber", async () => {
   const { useLayoutEffect } = await import("react"), three = await import("three");
-  const state = { camera: new three.PerspectiveCamera(), scene: new three.Scene(), invalidate: vi.fn() };
+  const state = { camera: new three.PerspectiveCamera(), scene: new three.Scene(), invalidate: f.invalidate, gl: { shadowMap: f.shadowMap } };
   f.scene = state.scene;
   return { useThree: <Value,>(selector: (current: typeof state) => Value) => selector(state),
     useFrame: (callback: Frame) => { useLayoutEffect(() => { f.frames.add(callback); return () => { f.frames.delete(callback); }; }, [callback]); } };
@@ -48,7 +51,10 @@ vi.mock("react/jsx-dev-runtime", async (load) => {
 });
 
 const releases: Array<() => void> = [];
-beforeEach(() => { f.clone.mockReset(); f.frames.clear(); f.rendered.clear(); });
+beforeEach(() => {
+  f.clone.mockReset(); f.frames.clear(); f.rendered.clear();
+  f.invalidate.mockClear(); f.shadowMap.needsUpdate = false;
+});
 afterEach(() => { cleanup(); releases.splice(0).reverse().forEach((release) => release()); vi.restoreAllMocks(); expect(f.frames.size).toBe(0); });
 function fixture() {
   const geometry = new THREE.BoxGeometry(), body = new StudioMToonMaterial({ opacity: 1 }); body.uvAnimationScrollXSpeedFactor = .4;
@@ -68,20 +74,132 @@ function body(clone: StudioBg3dEditableThreeClone): StudioMToonMaterial {
 function mount(root: THREE.Group, billboard?: "camera", children?: ReactNode, contentHash?: string) {
   const status = vi.fn(), registerRigBake = vi.fn();
   const registerRef = vi.fn<(id: string, group: THREE.Group | null) => void>();
-  const element = (cachedRoot: THREE.Group | undefined, view: { modelId?: string; bodyProportions?: StageBodyProportions; selected?: boolean; hideSelectionOutline?: boolean; ignorePointer?: boolean; capturing?: boolean; lineArt?: boolean; visible?: boolean } = {}) => <BgCustomModelMesh
+  const registerAnimationTime = vi.fn<(id: string, reader: (() => number) | null) => void>();
+  const onAnimationComplete = vi.fn<(id: string, timeSeconds: number) => void>();
+  const element = (cachedRoot: THREE.Group | undefined, view: {
+    modelId?: string; bodyProportions?: StageBodyProportions; selected?: boolean; hideSelectionOutline?: boolean;
+    ignorePointer?: boolean; capturing?: boolean; lineArt?: boolean; visible?: boolean;
+    animation?: StudioBg3dAnimationPlayback; constraints?: StudioBg3dConstraintLayer;
+  } = {}) => <BgCustomModelMesh
     instance={{ id: "placement", modelId: view.modelId ?? "model", visible: view.visible ?? true, position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1], ...(billboard ? { billboard } : {}),
+      ...(view.animation ? { animation: view.animation } : {}), ...(view.constraints ? { constraints: view.constraints } : {}),
       ...(view.bodyProportions ? { bodyProportions: view.bodyProportions } : {}) }} cachedRoot={cachedRoot} contentHash={contentHash}
-    animations={[]} selected={Boolean(view.selected)} capturing={Boolean(view.capturing)} lineArt={Boolean(view.lineArt)} targetFps={30} lodBias={1} onSelect={vi.fn()} onSurfacePick={() => false}
+    animations={cachedRoot?.animations ?? []} selected={Boolean(view.selected)} capturing={Boolean(view.capturing)} lineArt={Boolean(view.lineArt)} targetFps={30} lodBias={1} onSelect={vi.fn()} onSurfacePick={() => false}
     hideSelectionOutline={view.hideSelectionOutline} ignorePointer={view.ignorePointer}
-    registerRef={registerRef} registerAnimationTime={vi.fn()} registerRigBake={registerRigBake} onAnimationComplete={vi.fn()} onCloneStatus={status}
+    registerRef={registerRef} registerAnimationTime={registerAnimationTime} registerRigBake={registerRigBake} onAnimationComplete={onAnimationComplete} onCloneStatus={status}
   >{children}</BgCustomModelMesh>;
-  return { view: render(element(root)), status, element, registerRigBake, registerRef };
+  return { view: render(element(root)), status, element, registerRigBake, registerRef, registerAnimationTime, onAnimationComplete };
 }
 async function finish(pending: PromiseWithResolvers<StudioBg3dEditableThreeClone>, clone: StudioBg3dEditableThreeClone) {
   await act(async () => { pending.resolve(clone); await pending.promise; });
 }
 
+async function mountMovingModel() {
+  const { root } = fixture();
+  root.animations = [new THREE.AnimationClip("이동", 2, [
+    new THREE.NumberKeyframeTrack(".position[x]", [0, 2], [0, 2]),
+  ])];
+  const clone = await actualClone(root);
+  const pending = Promise.withResolvers<StudioBg3dEditableThreeClone>();
+  f.clone.mockReturnValue(pending.promise);
+  const host = mount(root);
+  await finish(pending, clone);
+  const camera = new THREE.PerspectiveCamera();
+  const frame = (elapsedTime: number) => act(() => {
+    f.frames.forEach(callback => callback({ clock: { elapsedTime }, camera, size: { width: 100, height: 100 } }, 0.25));
+  });
+  const read = () => host.registerAnimationTime.mock.calls.at(-1)?.[1]?.();
+  const playback: StudioBg3dAnimationPlayback = Object.freeze({
+    clipIndex: 0, playing: true, loop: "once", timeSeconds: 0.5, timeScale: 1, weight: 1,
+  });
+  return { root, host, clone, playback, frame, read };
+}
+
 describe("actual BG3D component의 MToon 인스턴스 수명", () => {
+  it.each([-1, 1])("0배속에서 촬영해도 자세와 그림자를 반복 계산하지 않고 같은 시점부터 %i배속으로 재생한다", async timeScale => {
+    const { root, host, clone, playback, frame, read } = await mountMovingModel();
+    host.view.rerender(host.element(root, { animation: playback, capturing: true }));
+    frame(1);
+    frame(1.25);
+    expect(read()).toBeCloseTo(0.75);
+    const held = Object.freeze({ ...snapshotStudioBg3dLiveAnimationPlayback(playback, read()), timeScale: 0 });
+    f.invalidate.mockClear();
+    f.shadowMap.needsUpdate = false;
+    host.view.rerender(host.element(root, { animation: held }));
+    expect(f.invalidate).toHaveBeenCalled();
+    expect(f.shadowMap.needsUpdate).toBe(true);
+    expect(clone.root.position.x).toBeCloseTo(0.75);
+    f.shadowMap.needsUpdate = false;
+    const sample = vi.spyOn(THREE.AnimationMixer.prototype, "update");
+    const offset = body(clone).uniforms.uvAnimationScrollXOffset?.value;
+    frame(2);
+    expect(body(clone).uniforms.uvAnimationScrollXOffset?.value).not.toBe(offset);
+    host.view.rerender(host.element(root, { animation: held, capturing: true }));
+    for (let i = 0; i < 12; i++) frame(3 + i);
+    expect(sample).not.toHaveBeenCalled();
+    expect(f.shadowMap.needsUpdate).toBe(false);
+    expect(read()).toBeCloseTo(0.75);
+    expect(clone.root.position.x).toBeCloseTo(0.75);
+    expect(host.onAnimationComplete).not.toHaveBeenCalled();
+
+    const resumed = { ...snapshotStudioBg3dLiveAnimationPlayback(held, read()), timeScale };
+    host.view.rerender(host.element(root, { animation: resumed, selected: true }));
+    frame(20);
+    expect(read()).toBeCloseTo(0.75);
+    f.shadowMap.needsUpdate = false;
+    frame(20.25);
+    expect(f.shadowMap.needsUpdate).toBe(true);
+    expect(clone.root.position.x).toBeCloseTo(0.75 + timeScale * 0.25);
+    frame(22);
+    frame(23);
+    expect(host.onAnimationComplete).toHaveBeenCalledOnce();
+    expect(host.onAnimationComplete).toHaveBeenCalledWith("placement", timeScale > 0 ? 2 : 0);
+    expect(held).toEqual({ ...playback, timeSeconds: 0.75, timeScale: 0 });
+    expect(root.position.x).toBe(0);
+    host.view.unmount();
+    expect(host.registerAnimationTime).toHaveBeenLastCalledWith("placement", null);
+  });
+
+  it("0배속에서 직접 고른 시점은 일시 정지와 재생을 거쳐도 바뀌지 않는다", async () => {
+    const { root, host, clone, playback, frame, read } = await mountMovingModel();
+    const held = { ...playback, timeScale: 0 };
+    host.view.rerender(host.element(root, { animation: held }));
+    frame(1);
+    f.shadowMap.needsUpdate = false;
+    const scrubbed = { ...held, timeSeconds: 1.5 };
+    host.view.rerender(host.element(root, { animation: scrubbed }));
+    expect(f.shadowMap.needsUpdate).toBe(true);
+    expect(clone.root.position.x).toBeCloseTo(1.5);
+    for (const playing of [false, true]) {
+      host.view.rerender(host.element(root, { animation: { ...scrubbed, playing } }));
+      frame(playing ? 20 : 10);
+      expect(read()).toBe(1.5);
+      expect(clone.root.position.x).toBeCloseTo(1.5);
+    }
+    expect(host.onAnimationComplete).not.toHaveBeenCalled();
+  });
+
+  it("0배속에서 제약이 켜진 배치를 옮길 때만 같은 시점의 자세와 그림자를 다시 맞춘다", async () => {
+    const { root, host, playback, frame, read } = await mountMovingModel();
+    const constraints = { enabled: true, aims: [], twoBoneIks: [] };
+    host.view.rerender(host.element(root, { animation: { ...playback, timeScale: 0 }, constraints, selected: true }));
+    const group = host.registerRef.mock.calls.at(-1)?.[1];
+    if (!group) throw new Error("배치 그룹이 등록되지 않았어요.");
+    const sample = vi.spyOn(THREE.AnimationMixer.prototype, "update");
+    frame(1);
+    expect(sample).not.toHaveBeenCalled();
+    group.position.y = 2;
+    f.shadowMap.needsUpdate = false;
+    frame(2);
+    expect(sample).toHaveBeenCalledWith(0);
+    expect(f.shadowMap.needsUpdate).toBe(true);
+    f.shadowMap.needsUpdate = false;
+    frame(3);
+    expect(sample).toHaveBeenCalledOnce();
+    expect(f.shadowMap.needsUpdate).toBe(false);
+    expect(read()).toBe(0.5);
+  });
+
   it("체형 값이 바뀔 때만 골격을 교체하고 선택선과 소품을 새 복제본에 맞춘다", async () => {
     const source = fixture(), shaped = source.root.clone(), hash = "sha256:" + "b".repeat(64);
     shaped.scale.y = 1.1;

@@ -20,6 +20,7 @@ import { useStageActorDetailView, type StageActorDetailMemory } from "./useStage
 import { useStageAssistantSheet } from "./useStageAssistantSheet";
 import { StudioStageAssistantPanel } from "./StudioStageAssistantPanel";
 import { StudioStageSavedFraming } from "./StudioStageSavedFraming";
+import { StudioStageArtworkCamera } from "./StudioStageArtworkCamera";
 import { useStageFramingSelection } from "./useStageFramingNavigation";
 import { useStageDialoguePair } from "./useStageDialoguePair";
 import { StudioBg3dAssistantCrop } from "./StudioBg3dAssistantCrop";
@@ -403,6 +404,10 @@ export function StudioBg3dSceneAssistantWorkspace({
         lightingHost={h}
         dialogueControls={<>
           {shotIntents}
+          {h.updateCameraLens && !placementActive && !actorDetail.restore && !h.frozenCut && (
+            <StudioStageArtworkCamera key={scope} h={h} busy={cameraControls.busy}
+              onApplied={() => { cameraControls.onApplied(); revealStage(); }} />
+          )}
           <StudioStageDialogueShots {...cameraControls} dialoguePair={dialoguePair} />
           <StudioStageSavedFraming {...cameraControls} dialoguePair={dialoguePair} selection={framingSelection} />
         </>}

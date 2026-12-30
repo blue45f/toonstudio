@@ -30,6 +30,7 @@ import {
   entryFromV1Document,
   exactRuntimeKey,
   hasExactHiddenRuntimeAuthority,
+  matchesStudioShared3dStageArtwork,
   migrateStudioShared3dStageCollectionDocument,
   parseStageEntry,
   parseStudioShared3dStageCollectionDocument,
@@ -37,6 +38,7 @@ import {
   safeId,
   serializedFingerprint,
   studioShared3dStageCollectionEntries,
+  type StudioShared3dHeldArtwork,
   type StudioShared3dStageCharacterInstanceLink,
   type StudioShared3dStageCollectionDocument,
   type StudioShared3dStageCollectionDocumentV3,
@@ -99,6 +101,7 @@ export interface StudioShared3dStageCharacterPlacementCapture {
   readonly elementId: string;
   readonly expectedRuntimeKey: string;
   readonly transform: StudioShared3dCharacterStageTransform;
+  readonly heldArtwork?: StudioShared3dHeldArtwork | null;
 }
 
 export type StudioShared3dStageCharacterPlacementMutation =
@@ -190,10 +193,7 @@ function entryWithCharacterPlacements<T extends StudioShared3dStageElementSource
     )
   ) return null;
   const entryIds = new Set(input.entry.characters.map(({ elementId }) => elementId));
-  const captureById = new Map<string, {
-    readonly expectedRuntimeKey: string;
-    readonly transform: StudioShared3dCharacterStageTransform;
-  }>();
+  const captureById = new Map<string, StudioShared3dStageCharacterPlacementCapture>();
   for (const capture of captures) {
     const elementId = safeId(capture?.elementId);
     const transform = parseStudioShared3dCharacterStageTransform(capture?.transform);
@@ -206,8 +206,10 @@ function entryWithCharacterPlacements<T extends StudioShared3dStageElementSource
       || !transform
     ) return null;
     captureById.set(elementId, {
+      elementId,
       expectedRuntimeKey: capture.expectedRuntimeKey,
       transform,
+      heldArtwork: capture.heldArtwork,
     });
   }
 
@@ -220,18 +222,16 @@ function entryWithCharacterPlacements<T extends StudioShared3dStageElementSource
     const captured = captureById.get(character.elementId);
     if (captured && captured.expectedRuntimeKey !== source.runtimeKey) return null;
     const prior = priorById.get(character.elementId);
-    const placement = captured?.transform
-      ?? (
-        prior?.modelRuntimeKey === character.modelRuntimeKey
-          ? prior.placement
-          : undefined
-      )
-      ?? source.stageTransform;
+    const priorInstance = prior?.modelRuntimeKey === character.modelRuntimeKey ? prior : undefined;
+    const heldArtwork = captured?.heldArtwork !== undefined ? captured.heldArtwork : priorInstance?.heldArtwork;
+    if (heldArtwork && character.sourceHash !== source.sourceHash) return null;
+    const placement = captured?.transform ?? priorInstance?.placement ?? source.stageTransform;
     characters.push(Object.freeze({
       elementId: character.elementId,
       modelRuntimeKey: character.modelRuntimeKey,
       sourceHash: character.sourceHash,
       placement,
+      ...(heldArtwork != null ? { heldArtwork } : {}),
     }));
   }
   return parseStageEntry({
@@ -319,7 +319,7 @@ export function planStudioShared3dStageCollectionUpsert<
           : {}),
       })
     : null;
-  if (!entry) return null;
+  if (!entry || !matchesStudioShared3dStageArtwork(entry, input.elements)) return null;
   if (
     priorTargetIndex < 0
     && priorStages.some((stage) => stage.id === entry.id)
@@ -445,6 +445,7 @@ export function planStudioShared3dStageCharacterPlacementUpdate<
     || !source
     || source.modelRuntimeKey !== character.modelRuntimeKey
     || source.sourceHash !== character.sourceHash
+    || !matchesStudioShared3dStageArtwork(stage, input.elements)
   ) {
     return Object.freeze({
       ok: false as const,

@@ -65,6 +65,7 @@ export function createStudioBg3dLinkedCharacterCapture(
             elementId,
             expectedRuntimeKey: character.runtimeKey,
             transform: character.stageTransform,
+            ...(character.heldArtwork !== undefined ? { heldArtwork: character.heldArtwork } : {}),
           })]
         : [];
     })),

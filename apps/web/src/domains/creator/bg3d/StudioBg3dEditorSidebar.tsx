@@ -16,6 +16,7 @@ import type { StudioBg3dSceneGoal } from "./StudioBg3dSceneDirectorPanel";
 import { isStudioBg3dSceneEditReady } from "./studio-bg3d-scene-edit-readiness";
 import { StudioBg3dTaskNavigation } from "./StudioBg3dTaskNavigation";
 import { StudioBg3dEditorSidebarExtras } from "./StudioBg3dEditorSidebarExtras";
+import { StudioBg3dShapesPanel } from "./StudioBg3dShapesPanel";
 import { StudioBg3dGlbTexturePaintMount } from "./StudioBg3dGlbTexturePaintMount";
 import { StudioBg3dMissingTexturePanel } from "./StudioBg3dMissingTexturePanel";
 import { StudioBg3dSkpInteractionPanel } from "./StudioBg3dSkpInteractionPanel";
@@ -61,7 +62,7 @@ export function StudioBg3dEditorSidebar({ h, experienceMode = "pro", onOpenPro =
     STUDIO_BG3D_SURFACE_PRESETS, ADD_BUTTONS, BG_PANEL_TABS, SEMANTIC_MATERIAL_CONFIDENCE_LABELS,
     SEMANTIC_MATERIAL_SLOT_LABELS, StudioBg3dActionFooter, StudioBg3dRoomBuilderPanel,
     StudioBg3dWebtoonBackgroundPicker, StudioBg3dSceneTemplatePanel, StudioBg3dUserTemplateLibraryPanel,
-    StudioBg3dShapesPanel, open, initialScene, sharedStageSessionScopeKey, operation, onClose, onInsert,
+    open, initialScene, sharedStageSessionScopeKey, operation, onClose, onInsert,
     primitives, lineArtPreview, setLineArtPreview, isCapturing, error, librarySaveNotice, activePanelTab,
     setActivePanelTab, setModelsPanelActivated, setViewEditorSection, setLtEditorSection, compositeCategory,
     setCompositeCategory, sceneTemplateCategory, setSceneTemplateCategory, roomBuilderSpec, snapSettings,

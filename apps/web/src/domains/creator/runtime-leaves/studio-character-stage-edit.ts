@@ -1,8 +1,10 @@
 import { isStudioVrmCharacterDocumentId } from "@toonstudio/contracts/studio-vrm-scene-fields";
 
+import { freeStageActorHand, sameStageHeldArtwork } from "../contracts/studio-shared-3d-actor-hands";
 import {
   findStudioShared3dStageEntryByBundleId, resolveStudioShared3dStageCollectionForBundle,
 } from "../contracts/studio-shared-3d-stage-collection-eager-ops";
+import { migrateStudioShared3dStageCollectionDocument } from "../contracts/studio-shared-3d-stage-collection-normalize";
 import { isEffectivelyLocked } from "../layer/layers";
 import { isPageReviewLocked } from "../studio-page-review";
 import { hashStudioShared3dStageBackground } from "../workspace/shared-3d-stage-document";
@@ -18,9 +20,11 @@ import type { StudioShared3dCharacterSource } from "../workspace/shared-3d-scene
 import type { StudioShared3dSceneSessionModules } from "./studio-shared-3d-scene-session-loader";
 
 export type StageEditIssue = "locked" | "source" | "placement" | "unsupported";
-export type EditStageCharacter = (actor: StudioShared3dCharacterSource) => StageEditIssue | null;
+export type EditStageCharacter = (actor: StudioShared3dCharacterSource, focus?: "hand-pose") => StageEditIssue | null;
 
 export interface CharacterStageReturn {
+  /** 선택한 인물을 열 때의 도구만 지정한다. 원고나 작업실의 저장 상태를 바꾸지 않는다. */
+  readonly focus?: "hand-pose";
   /** 작업실의 캐릭터 문서를 저장하기 전에도 원고와 새 캡처를 대조한다. */
   readonly check: (scene: StudioVrmSceneDocument, documentId?: string) => string | null;
 }
@@ -37,6 +41,7 @@ export interface CharacterEditOwner {
 
 /** 편집기를 오가는 한 번의 요청에만 쓴다. URL·원고·장면 저장 형식에 추가하지 않는다. */
 export interface CharacterStageEdit {
+  readonly focus?: CharacterStageReturn["focus"];
   readonly scope: string;
   readonly ticket: StudioEditorMutationTicket;
   readonly pageId: string;
@@ -63,7 +68,8 @@ export function beginStageCharacterEdit(
   if (!stage || !background || actor?.type !== "image" || !actor.src
     || hashStudioShared3dStageBackground(scene) !== stage.background.sourceHash) return "source";
   const link = stage.characters.find(c => c.elementId === source.elementId);
-  if (!link?.placement || studioShared3dCharacterStageTransformHash(link.placement) !== source.placementHash) return "placement";
+  if (!link?.placement || studioShared3dCharacterStageTransformHash(link.placement) !== source.placementHash
+    || !sameStageHeldArtwork(source.heldArtwork, link.heldArtwork)) return "placement";
   const edit = { scope, ticket: authority.capture(), pageId: page.id, backgroundId: background.id,
     bundleId, stage: JSON.stringify(stage), source, documentId, src: actor.src };
   return checkStageCharacterEdit(owner, edit) ?? edit;
@@ -102,5 +108,14 @@ export function checkStageCharacterCapture(
     id: edit.source.elementId, type: "image", vrmScene: { ...scene, characterDocumentId: documentId },
   }]).characters[0];
   if (!next || next.modelRuntimeKey !== edit.source.modelRuntimeKey) return "source";
-  return next.compatibility.previewOmissions.length ? "unsupported" : null;
+  if (next.compatibility.previewOmissions.length) return "unsupported";
+  // 원고 소품은 같은 배역을 쓰는 모든 컷에 반영된다. 컷에서만 쥔 원화와 주손·보조 손이 겹치면 덮지 않는다.
+  if (next.compatibility.appearanceProjection.handProps.status !== "empty") {
+    const collection = migrateStudioShared3dStageCollectionDocument(owner.page?.shared3dStage);
+    if (!collection) return "source";
+    if (collection.stages.some(stage => stage.characters.some(link =>
+      link.elementId === next.elementId && link.modelRuntimeKey === next.modelRuntimeKey
+      && link.heldArtwork && !freeStageActorHand(next, link.heldArtwork.side)))) return "unsupported";
+  }
+  return null;
 }

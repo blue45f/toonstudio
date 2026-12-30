@@ -1,5 +1,7 @@
 "use no memo";
 import { studioBg3dCameraForSave } from "./studio-bg3d-camera-navigation-history";
+import { studioBg3dHeldArtworkCaptureCurrent } from "./studio-bg3d-held-artwork-capture";
+import { readStageArtworkGrip } from "./studio-stage-artwork-grip";
 import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 // React Compiler 옵트아웃: 가변 호스트 백(h) 을 렌더마다 재대입해 공유하는 추출 패턴이라,
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
@@ -159,6 +161,16 @@ export function attachStudioBg3dEditorInsertHost(h: StudioBg3dEditorHostBag) {
       return;
     }
     const sharedCharacterAuthorityLease = sharedCharacterAuthorityResult.lease;
+    const heldScene = sharedCharacters.some(actor => actor.heldArtwork)
+      ? bakeStudioBg3dTagVisibilityIntoDocument(adapted.document) : adapted.document;
+    const heldArtworkCurrent = () => studioBg3dHeldArtworkCaptureCurrent(
+      h, sharedCharacterAuthorityLease, sharedCharacters, customModels, heldScene,
+      model => readStageArtworkGrip(h, model)?.hash,
+    );
+    if (!heldArtworkCurrent()) {
+      setError("배역이 든 원화 소품을 확인해 주세요. 배경만 적용하려면 먼저 소품을 놓아 주세요.");
+      return;
+    }
 
     let magicSelectionSnapshot: StudioBg3dMagicSelectionSnapshot | null = null;
     if (magicLayerEnabled) {
@@ -281,7 +293,7 @@ const captureSize = resolveStudioBg3dLtCaptureSize({
         sharedCharacterAuthorityLease,
         "raster",
       );
-      if (!rasterAuthority?.ok) {
+      if (!rasterAuthority?.ok || !heldArtworkCurrent()) {
         setError(SHARED_CHARACTER_CAPTURE_AUTHORITY_ERROR_MESSAGE);
         return;
       }
@@ -499,7 +511,7 @@ const captureSize = resolveStudioBg3dLtCaptureSize({
         sharedCharacterAuthorityLease,
         "receipt",
       );
-      if (!receiptAuthority?.ok) {
+      if (!receiptAuthority?.ok || !heldArtworkCurrent()) {
         setError(SHARED_CHARACTER_CAPTURE_AUTHORITY_ERROR_MESSAGE);
         return;
       }

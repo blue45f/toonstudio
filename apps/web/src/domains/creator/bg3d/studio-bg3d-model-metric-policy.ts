@@ -2,6 +2,12 @@
 export type StudioBg3dModelMetricPolicy = "authored-metres";
 export type StudioBg3dMetricInstanceScale = [number, number, number];
 
+/** 원고의 소품 입체화 도구에서 지정할 수 있는 높이만 단위 표식으로 주고받는다. */
+export const STUDIO_BG3D_ARTWORK_PROP_KEY = "toonstudioArtworkProp";
+export function isStudioBg3dArtworkPropHeight(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0.05 && value <= 3;
+}
+
 export class StudioBg3dModelMetricPolicyError extends Error {
   constructor() {
     super("원본 미터 치수를 문서의 배율 범위 안에서 보존할 수 없어 모델을 배치하지 않았어요.");

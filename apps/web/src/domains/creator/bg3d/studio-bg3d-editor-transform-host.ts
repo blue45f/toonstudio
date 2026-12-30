@@ -1,5 +1,6 @@
 "use no memo";
 import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
+import { blockStageHeldArtwork, isStageHeldArtwork } from "./studio-stage-held-artwork-edit";
 import { restoreSceneObjectPreviews } from "./studio-bg3d-scene-object-preview";
 // React Compiler 옵트아웃: 가변 호스트 백(h) 을 렌더마다 재대입해 공유하는 추출 패턴이라,
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
@@ -59,6 +60,7 @@ export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) 
 
   const applyMultiSelectDelta = (snap: boolean) => {
     if (!isStudioBg3dSceneEditReady(h as Parameters<typeof isStudioBg3dSceneEditReady>[0])) return;
+    if (blockStageHeldArtwork(h, selectedIds)) return;
     const firstObj = primitiveObjectsRef.current.get(firstSelectedId!);
     const initialFirst = dragInitialFirstTransformRef.current;
     if (!firstObj || !initialFirst) return;
@@ -198,7 +200,7 @@ export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) 
     if (!isStudioBg3dSceneEditReady(h as Parameters<typeof isStudioBg3dSceneEditReady>[0])) return;
     if (typeof patchOrField === "string" && (typeof optionsOrAxis !== "number" || typeof axisValue !== "number" || !Number.isFinite(axisValue))) return;
     const model = physicsRuntimeSourceRef.current.customModels.find(item => item.id === id);
-    if (!model || isBgObjectTransformBlocked(model)) return;
+    if (!model || isBgObjectTransformBlocked(model) || blockStageHeldArtwork(h, id)) return;
     const live = physicsRuntimeSourceRef.current;
     const resizing = typeof patchOrField === "string" ? patchOrField === "scale" : Boolean(patchOrField.scale);
     if (resizing && stageGripScaleRequired(live, new Set([id]))) {
@@ -218,6 +220,7 @@ export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) 
   function updateCustomModelMaterial(id: string, update: StudioBg3dModelMaterialUpdate, atomic = false) {
     if (!isStudioBg3dSceneEditReady(h as Parameters<typeof isStudioBg3dSceneEditReady>[0]) || captureInFlightRef.current || h.cameraLensInteractionLocked?.()) return;
     const live = physicsRuntimeSourceRef.current;
+    if (blockStageHeldArtwork(h, id)) return;
     const next = updateStudioBg3dModelMaterial(live, id, update);
     if (!next) return;
     if (atomic) commitImmediateHistoryTransition(live.primitives, next, live.document);
@@ -228,6 +231,7 @@ export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) 
     id: string,
     update: StudioBg3dAnimationPlayback | null | ((current: StudioBg3dAnimationPlayback) => StudioBg3dAnimationPlayback),
   ) {
+    if (blockStageHeldArtwork(h, id)) return;
     setCustomModels((prev: BgCustomModelInstance[]) => prev.map((model: BgCustomModelInstance) => {
       if (model.id !== id) return model;
       if (update === null) return { ...model, animation: undefined };
@@ -244,7 +248,7 @@ export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) 
     || h.physicsInteractionLocked || h.isTransforming || h.isUploadingModel || h.applyingTemplateId
     || h.deletingModelId || h.immersiveSceneActive);
   const handEditContext = () => ({
-    physicsRuntimeSourceRef, modelRootCacheRef, backend: h.engineRuntime?.plan?.backend,
+    physicsRuntimeSourceRef, modelRootCacheRef, backend: h.engineRuntime?.plan?.backend, editingHost: h,
     commitImmediateHistoryTransition, replaceCanonicalDocumentState,
     readyCloneIds: h.readyCloneIds, failedCloneIds: h.failedCloneIds,
     effectivelyVisibleLayerIds: h.effectivelyVisibleLayerIds,
@@ -253,18 +257,17 @@ export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) 
   h.commitStageHighFive = (request: StageHighFiveRequest) => canEditRig() && commitStageHighFive(handEditContext(), request);
   h.commitStagePairGaze = (request: StagePairGazeRequest) =>
     canEditRig() ? commitStagePairGaze({ ...handEditContext(), linkedHost: h }, request) : "blocked";
-  h.commitStageHandProp = (request: StageHandPropRequest) => canEditRig() && commitStageHandProp({ ...handEditContext(), editingHost: h }, request);
+  h.commitStageHandProp = (request: StageHandPropRequest) => canEditRig()
+    && !blockStageHeldArtwork(h, request.propId) && commitStageHandProp(handEditContext(), request);
   h.commitStageBodyProportions = request => {
     if (!canEditRig() || stageTransformBlocked() || selectedIdsRef.current.size !== 1
       || !selectedIdsRef.current.has(request.actorId) || hasDrawingPalmContact(h)) return false;
     finishStageCharacterGesture(h);
-    return commitStageBodyProportions({
-      ...handEditContext(), attachmentByStorageModelIdRef: h.attachmentByStorageModelIdRef,
-    }, request);
+    return commitStageBodyProportions(handEditContext(), request);
   };
   h.finishStageHandGesture = id => finishStageCharacterGesture(h, "hand", id);
   h.updateCustomModelPose = (id: string, update: CustomModelPoseUpdateInput, edit) => {
-    if (!canEditRig() || (edit && stageTransformBlocked())) return false;
+    if (!canEditRig() || (edit && stageTransformBlocked()) || blockStageHeldArtwork(h, id)) return false;
     if (update === null && hasStageHeldProp(physicsRuntimeSourceRef.current.customModels, id)) return false;
     if (!edit) finishStageCharacterGesture(h);
     const live = physicsRuntimeSourceRef.current;
@@ -284,6 +287,7 @@ export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) 
     id: string,
     update: StudioBg3dConstraintLayer | null | ((current: StudioBg3dConstraintLayer) => StudioBg3dConstraintLayer),
   ) {
+    if (blockStageHeldArtwork(h, id)) return;
     setCustomModels((previous: BgCustomModelInstance[]) => {
       const index = previous.findIndex(model => model.id === id);
       const model = previous[index];
@@ -320,7 +324,7 @@ export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) 
     const entity = entities.find((candidate: BgPrimitive | BgCustomModelInstance) => candidate.id === id);
     if (
       !entity ||
-      isBgObjectLocked(entity) ||
+      isBgObjectLocked(entity) || blockStageHeldArtwork(h, id) || blockStageHeldArtwork(h, nextParentId) ||
       ("handGrip" in entity && entity.handGrip && entity.parentId === nextParentId) ||
       !canSetStudioBg3dParent(entities, id, nextParentId)
     ) {
@@ -359,7 +363,7 @@ export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) 
   h.reparentSceneEntity = reparentSceneEntity;
   function bakeCustomModelRigConstraints(id: string): void {
     if (
-      hasStageHeldProp(physicsRuntimeSourceRef.current.customModels, id) ||
+      blockStageHeldArtwork(h, id) || hasStageHeldProp(physicsRuntimeSourceRef.current.customModels, id) ||
       captureInFlightRef.current || isCapturing || isRestoringScene ||
       isStudioBg3dPhysicsTransientPhase(physicsPhaseRef.current)
     ) return;
@@ -441,6 +445,7 @@ export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) 
   }
   h.togglePrimitiveFlag = togglePrimitiveFlag;
   function toggleCustomModelFlag(id: string, flag: "visible" | "locked") {
+    if (blockStageHeldArtwork(h, id)) return;
     setCustomModels((prev: BgCustomModelInstance[]) =>
       prev.map((m: BgCustomModelInstance) => {
         if (m.id !== id) return m;
@@ -466,12 +471,13 @@ export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) 
     effectivelyVisibleLayerIds: h.effectivelyVisibleLayerIds,
     isSupportModel: (model: BgCustomModelInstance) => isStageSupportModel(h, model),
   };
-  h.hasGroundTarget = Boolean(h.selectedEntities?.some(entity => !studioBg3dGroundBlockReason(entity, groundChecks)));
+  h.hasGroundTarget = !isStageHeldArtwork(h, selectedIds) && Boolean(h.selectedEntities?.some(entity => !studioBg3dGroundBlockReason(entity, groundChecks)));
   function groundSelectedEntity(): StudioBg3dGroundResult {
     if (!canEditRig() || stageTransformBlocked() || h.isCapturing || h.isBatchRenderingShots
       || h.sectionAuthoring?.active || h.sectionAuthoring?.busy) return { status: "busy" };
     const targets = selectedIdsRef.current;
     if (!targets.size) return { status: "empty" };
+    if (blockStageHeldArtwork(h, targets)) return { status: "unavailable" };
     const live = physicsRuntimeSourceRef.current;
     // 받침대와 바닥도 접지 높이에 영향을 준다.
     restoreSceneObjectPreviews(primitiveObjectsRef);
@@ -509,6 +515,7 @@ export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) 
     if (!canEditRig() || stageTransformBlocked() || h.isCapturing || h.isBatchRenderingShots) return;
     const selectedIds = selectedIdsRef.current;
     const { primitives, customModels, document: sceneBaseDocument } = physicsRuntimeSourceRef.current;
+    if (blockStageHeldArtwork(h, selectedIds)) return;
     if (selectedIds.size === 0) {
       setError(frozenStatus6Text("studio.frozenStatus6.transform.selectCustomModel", "배치 정리할 커스텀 모델을 선택해 주세요."));
       return;
@@ -600,15 +607,9 @@ export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) 
   }
   h.placeSelectedModelRecipe = placeSelectedModelRecipe;
   function centerAndGroundSelectedEntity() {
-    if (
-      selectedIds.size !== 1 ||
-      isStudioBg3dPhysicsTransientPhase(physicsPhaseRef.current)
-    ) {
-      return;
-    }
-
+    if (selectedIds.size !== 1 || isStudioBg3dPhysicsTransientPhase(physicsPhaseRef.current)) return;
     const id = selectedIds.values().next().value;
-    if (typeof id !== "string") return;
+    if (typeof id !== "string" || blockStageHeldArtwork(h, id)) return;
     const primitive = primitives.find((candidate: BgPrimitive) => candidate.id === id);
     const model = customModels.find((candidate: BgCustomModelInstance) => candidate.id === id);
     const entity = primitive ?? model;

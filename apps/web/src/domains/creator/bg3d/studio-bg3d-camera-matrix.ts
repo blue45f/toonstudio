@@ -104,7 +104,10 @@ export interface StageCameraMatrixTransform {
   readonly position: readonly [number, number, number];
   readonly target: readonly [number, number, number];
   readonly fovDegrees: number;
+  readonly lensShift?: readonly [number, number];
 }
+
+export const STAGE_ARTWORK_SHIFT_LIMIT = 0.4;
 
 export interface StageCameraMatrixSelection {
   readonly shotId: StageCameraShotSizeId;
@@ -120,6 +123,11 @@ export function computeStageCameraMatrixTransform(params: StageCameraMatrixSelec
   readonly subjectCenter?: readonly [number, number, number];
   readonly subjectHeightMeters?: number;
   readonly subjectYawRadians?: number;
+  readonly measured?: {
+    readonly pitchDeg: number;
+    readonly fovDegrees: number;
+    readonly horizonYRatio: number;
+  };
 }): StageCameraMatrixTransform {
   const shot = STAGE_CAMERA_SHOT_SPECS.find((s) => s.id === params.shotId) ?? STAGE_CAMERA_SHOT_SPECS[2]!;
   const angle = STAGE_CAMERA_ANGLE_SPECS.find((a) => a.id === params.angleId) ?? STAGE_CAMERA_ANGLE_SPECS[2]!;
@@ -129,14 +137,41 @@ export function computeStageCameraMatrixTransform(params: StageCameraMatrixSelec
   const heightM = params.subjectHeightMeters && Number.isFinite(params.subjectHeightMeters) && params.subjectHeightMeters > 0
     ? params.subjectHeightMeters : 1.7;
   const [originX, originY, originZ] = params.subjectCenter ?? [0, 0, 0];
+  const measured = params.measured;
+  const reading = measured && measured.pitchDeg >= -65 && measured.pitchDeg <= 75
+    && measured.fovDegrees >= 18 && measured.fovDegrees <= 90
+    && measured.horizonYRatio >= 0 && measured.horizonYRatio <= 1
+    && [measured.pitchDeg, measured.fovDegrees, measured.horizonYRatio].every(Number.isFinite)
+    ? measured : null;
+  const fovDegrees = reading?.fovDegrees ?? lens.fovDeg;
   const stdHalfRad = (20 * Math.PI) / 180;
-  const lensHalfRad = ((lens.fovDeg / 2) * Math.PI) / 180;
+  const lensHalfRad = ((fovDegrees / 2) * Math.PI) / 180;
   const distanceScale = Math.tan(stdHalfRad) / Math.max(0.08, Math.tan(lensHalfRad));
   const radius = 2 * shot.distanceMultiplier * distanceScale * (heightM / 1.7);
 
-  const pitchRad = (angle.cameraPitchDeg * Math.PI) / 180;
+  const pitchRad = ((reading?.pitchDeg ?? angle.cameraPitchDeg) * Math.PI) / 180;
   const yawRad = (orbit.azimuthDeg * Math.PI) / 180 + (params.subjectYawRadians ?? 0);
-  const targetY = Number((originY + heightM * shot.targetYRatio).toFixed(3));
+  const focus = originY + heightM * shot.targetYRatio;
+  const targetY = reading ? focus : Number(focus.toFixed(3));
+  if (reading) {
+    // 지면에 닿는 로우 앵글은 기울기를 눕히지 않고 피사체 쪽으로 당긴다.
+    const distance = pitchRad < 0
+      ? Math.min(radius, (targetY - originY - 0.03 * heightM) / -Math.sin(pitchRad)) : radius;
+    const horizontal = distance * Math.cos(pitchRad);
+    // 위에서 잰 수평선과 투영된 수평선의 차이만큼 렌즈를 옮긴다. 중심 피사체는 화면 안에 둔다.
+    const horizon = 0.5 - Math.tan(pitchRad) / (2 * Math.tan(lensHalfRad));
+    const shiftY = Math.max(-STAGE_ARTWORK_SHIFT_LIMIT, Math.min(STAGE_ARTWORK_SHIFT_LIMIT, horizon - reading.horizonYRatio));
+    return {
+      position: [
+        originX + horizontal * Math.sin(yawRad),
+        targetY + distance * Math.sin(pitchRad),
+        originZ + horizontal * Math.cos(yawRad),
+      ],
+      target: [originX, targetY, originZ],
+      fovDegrees,
+      lensShift: [0, shiftY],
+    };
+  }
   const camX = Number((originX + radius * Math.cos(pitchRad) * Math.sin(yawRad)).toFixed(3));
   const camY = Number(Math.max(originY + 0.03 * heightM, targetY + radius * Math.sin(pitchRad)).toFixed(3));
   const camZ = Number((originZ + radius * Math.cos(pitchRad) * Math.cos(yawRad)).toFixed(3));

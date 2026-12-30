@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { PerspectiveCamera, Vector3 } from "three";
 
 import { PRIMITIVE_DEFS } from "../studio-background-3d-primitives";
+import { applyStudioBg3dLensShiftToThreeCamera } from "./studio-bg3d-camera-application";
 import {
   STAGE_BLOCKOUT_PRIMITIVES,
   STAGE_CAMERA_ANGLE_SPECS,
@@ -53,6 +55,40 @@ describe("studio-bg3d-camera-matrix", () => {
     });
     expect(view.target).toEqual([1, -2.416, 3]);
     expect(view.position).toEqual([5, -2.416, 3]);
+  });
+
+  const selection = { shotId: "long", angleId: "high", orbitId: "front-left", lensId: "wide" } as const;
+
+  it.each([
+    { pitchDeg: 24, fovDegrees: 56, horizonYRatio: 0.34 },
+    { pitchDeg: -16, fovDegrees: 48, horizonYRatio: 0.73 },
+    { pitchDeg: 0, fovDegrees: 40, horizonYRatio: 0.5 },
+  ])("판독한 각도와 수평선을 렌더러 좌표에서 유지한다 ($pitchDeg°)", (measured) => {
+    const view = computeStageCameraMatrixTransform({ ...selection, subjectCenter: [2, 1, -3], measured });
+    const camera = new PerspectiveCamera(view.fovDegrees, 16 / 9);
+    camera.position.set(...view.position);
+    camera.lookAt(...view.target);
+    camera.updateMatrixWorld();
+    applyStudioBg3dLensShiftToThreeCamera(camera, view.lensShift);
+    const forward = camera.getWorldDirection(new Vector3());
+    expect(view.fovDegrees).toBe(measured.fovDegrees);
+    expect(-Math.asin(forward.y) * 180 / Math.PI).toBeCloseTo(measured.pitchDeg, 6);
+    expect(view.position[1]).toBeGreaterThanOrEqual(1.05);
+    const horizon = forward.setY(0).add(camera.position).project(camera);
+    expect((1 - horizon.y) / 2).toBeCloseTo(measured.horizonYRatio, 6);
+  });
+
+  it("같은 광각 범주에서도 판독한 화각으로 촬영 거리를 맞추고 잘못된 값은 프리셋으로 처리한다", () => {
+    const framing = (fovDegrees: number) => computeStageCameraMatrixTransform({
+      ...selection, measured: { fovDegrees, pitchDeg: 13, horizonYRatio: 0.32 },
+    });
+    const distance = (view: ReturnType<typeof framing>) =>
+      new Vector3(...view.position).distanceTo(new Vector3(...view.target));
+    expect(distance(framing(56)) / distance(framing(74)))
+      .toBeCloseTo(Math.tan(37 * Math.PI / 180) / Math.tan(28 * Math.PI / 180), 6);
+    for (const fov of [Number.NaN, Infinity, 0, 179]) {
+      expect(framing(fov)).toEqual(computeStageCameraMatrixTransform(selection));
+    }
   });
 
   it("maps asymmetric left/right eyebrow, eye, and mouth morph targets without bleed", () => {

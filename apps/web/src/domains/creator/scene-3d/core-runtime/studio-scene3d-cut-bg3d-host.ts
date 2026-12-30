@@ -195,6 +195,12 @@ export function createStudioScene3dCutBg3dHost(
   const blockedReason = () => {
     const stale = invalidationReason();
     if (stale) return stale;
+    // 고정 컷의 VRM 스냅샷에는 장면 노드와 손의 연결이 없다. 원고에 놓기까지 반영한 뒤 전환한다.
+    if (h.sharedCharacters?.some(actor => actor.heldArtwork)
+      || h.sharedSceneSession?.characters.some(actor => actor.heldArtwork)
+      || h.liveSharedSceneSession?.characters.some(actor => actor.heldArtwork)) {
+      return "배역이 든 원화 소품을 놓고 현재 컷에 적용한 뒤 컷 버전을 고정하거나 복원해 주세요.";
+    }
     if (
       !isStudioBg3dSceneEditReady({
         open: h.open,
@@ -243,7 +249,8 @@ export function createStudioScene3dCutBg3dHost(
       const revision = h.physicsRuntimeSourceRef?.current.revision ?? h.sceneBaseDocument;
       const actors = h.sharedCharacters ?? h.sharedSceneSession?.characters;
       return actors?.length ? hashStudioScene3dCommandState({
-        revision, actors: actors.map(({ sourceHash, placementHash }) => [sourceHash, placementHash]),
+        revision, actors: actors.map(({ sourceHash, placementHash, heldArtwork }) =>
+          heldArtwork === undefined ? [sourceHash, placementHash] : [sourceHash, placementHash, heldArtwork]),
       }) : revision;
     },
     async verifySources(sources, signal) {
