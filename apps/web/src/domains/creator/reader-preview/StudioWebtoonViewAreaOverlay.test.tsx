@@ -1,14 +1,91 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { useI18n } from "@/shared/lib/i18n";
 
 import { analyzeStudioScrollRhythm } from "../studio-scroll-rhythm";
 
 import { StudioWebtoonViewAreaOverlay } from "./StudioWebtoonViewAreaOverlay";
 
-afterEach(() => cleanup());
+const initialLang = useI18n.getState().lang;
+
+afterEach(() => {
+  cleanup();
+  useI18n.setState({ lang: initialLang });
+});
 
 describe("StudioWebtoonViewAreaOverlay", () => {
+  beforeEach(() => {
+    useI18n.setState({ lang: "ko" });
+  });
+
+  it("원고 길이가 한 화면 이하이면 어느 비율에서나 원고 전체를 보여 준다", () => {
+    render(<StudioWebtoonViewAreaOverlay canvasWidth={720} canvasHeight={1_280} scrollTop={450} />);
+    for (const ratio of ["9:19.5", "9:16", "9:20"]) {
+      fireEvent.click(screen.getByRole("button", { name: ratio }));
+      expect(screen.getByText("한 화면에 다 보여요")).toBeTruthy();
+      const frame = document.querySelector("[data-view-area-window]");
+      expect(frame?.getAttribute("data-window-top")).toBe("0");
+      expect(frame?.getAttribute("data-window-height")).toBe("1280");
+    }
+  });
+
+  it.each([
+    { height: 4_000, top: -20, scale: 1, y: 0, position: "1 / 3화면" },
+    { height: 4_000, top: 1_560, scale: 0.5, y: 1_560, position: "2 / 3화면" },
+    { height: 4_000, top: 2_440, scale: 2, y: 2_440, position: "3 / 3화면" },
+    { height: 3_120, top: 9_999, scale: 1, y: 1_560, position: "2 / 2화면" },
+    { height: 1_561, top: 1, scale: 1, y: 1, position: "2 / 2화면" },
+  ])("원고 높이 $height, 스크롤 $top, 배율 $scale에서 $position 표시", ({ height, top, scale, y, position }) => {
+    render(<StudioWebtoonViewAreaOverlay canvasWidth={720} canvasHeight={height} scrollTop={top} scale={scale} />);
+    const frame = document.querySelector<HTMLElement>("[data-view-area-window]");
+    expect(frame?.style.top).toBe(`${y * scale}px`);
+    expect(frame?.style.height).toBe(`${1_560 * scale}px`);
+    expect(screen.getByRole("toolbar").contains(screen.getByText(position))).toBe(true);
+  });
+
+  it("안전선만 숨겨도 현재 위치와 화면비를 유지하고, 지정한 안전선 설정을 우선한다", () => {
+    const props = { canvasWidth: 720, canvasHeight: 4_000, scrollTop: 600 };
+    const view = render(<StudioWebtoonViewAreaOverlay {...props} />);
+    const margins = () => document.querySelectorAll("[data-view-area-safe-margin]");
+    const button = screen.getByRole("button", { name: "안전선" });
+    expect(margins()).toHaveLength(2);
+    fireEvent.click(button);
+    expect(button.getAttribute("aria-pressed")).toBe("false");
+    expect(margins()).toHaveLength(0);
+    expect(document.querySelector("[data-view-area-window]")?.getAttribute("data-window-top")).toBe("600");
+    expect(screen.getByRole("button", { name: "9:19.5" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(button);
+    expect(margins()).toHaveLength(2);
+    view.rerender(<StudioWebtoonViewAreaOverlay {...props} showSafeMargins={false} />);
+    expect(screen.queryByRole("button", { name: "안전선" })).toBeNull();
+    expect(margins()).toHaveLength(0);
+    view.rerender(<StudioWebtoonViewAreaOverlay {...props} showSafeMargins />);
+    expect(screen.queryByRole("button", { name: "안전선" })).toBeNull();
+    expect(margins()).toHaveLength(2);
+  });
+
+  it("영어로 화면비를 바꾸면 끝 위치를 다시 계산하고 조작부와 번호는 확대된 원고 밖에 남긴다", () => {
+    useI18n.setState({ lang: "en" });
+    const host = document.createElement("div");
+    const onToggleVisible = vi.fn();
+    render(
+      <StudioWebtoonViewAreaOverlay canvasWidth={720} canvasHeight={1_600} scrollTop={400}
+        maskHost={host} maskTransform="scale(2)" visible onToggleVisible={onToggleVisible} />,
+    );
+    expect(screen.getByText("Screen 2 of 2")).toBeTruthy();
+    expect(host.textContent).toBe("");
+    fireEvent.click(screen.getByRole("button", { name: "9:20" }));
+    expect(screen.getByText("Fits on one screen")).toBeTruthy();
+    expect(host.querySelector("[data-view-area-window]")?.getAttribute("data-window-top")).toBe("0");
+    const opacity = screen.getByRole("slider", { name: "Mask opacity" });
+    fireEvent.change(opacity, { target: { value: "35" } });
+    expect(opacity.getAttribute("aria-valuetext")).toBe("35%");
+    fireEvent.click(screen.getByRole("button", { name: "Close phone preview" }));
+    expect(onToggleVisible).toHaveBeenCalledWith(false);
+  });
+
   it("9:16 / 9:19.5 / 9:20 스마트폰 시야 비율에 맞춰 실시간 반투명 마스크와 창 높이를 갱신한다", () => {
     render(
       <StudioWebtoonViewAreaOverlay

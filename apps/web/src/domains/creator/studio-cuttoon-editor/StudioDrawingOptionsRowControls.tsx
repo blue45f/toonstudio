@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } fr
 import { createPortal } from "react-dom";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { StudioPhoneGuideButton } from "../reader-preview/StudioPhoneGuideButton";
 import { studioRowPopoverAnchor, useStudioRowPopoverDismiss, type StudioRowPopoverAnchor } from "./use-studio-row-popover";
 
 /**
@@ -52,10 +53,13 @@ export function StudioDrawingZoomMenu({
   const panelId = useId();
   const open = anchor !== null && !disabled;
   useStudioRowPopoverDismiss(open, () => setAnchor(null), [triggerRef, panelRef], () => triggerRef.current);
-  const run = (action: () => void) => () => {
-    action();
+  const closeMenu = () => {
     setAnchor(null);
     triggerRef.current?.focus({ preventScroll: true });
+  };
+  const run = (action: () => void) => () => {
+    action();
+    closeMenu();
   };
   const items: readonly { id: string; label: string; keycap?: string; run: () => void }[] = [
     { id: "fit", label: bt("원고 전체 보기", "Fit draft"), keycap: fitKeycap, run: onFit },
@@ -103,6 +107,7 @@ export function StudioDrawingZoomMenu({
               {item.keycap ? <kbd aria-hidden="true">{item.keycap}</kbd> : null}
             </button>
           ))}
+          <StudioPhoneGuideButton inZoomMenu onDone={closeMenu} />
         </div></StudioRowPopoverPortal>
       ) : null}
     </>

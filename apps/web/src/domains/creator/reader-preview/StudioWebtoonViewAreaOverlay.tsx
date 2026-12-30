@@ -1,19 +1,16 @@
 /**
- * CSP EX 온캔버스 스마트폰 시야 마스크 오버레이 ("표시 영역(웹툰)").
- *
- * 작화 중 세로 웹툰 캔버스 위에서 독자가 스마트폰 한 화면으로 보게 되는 실제
- * 시야 창(9:16 / 9:19.5 / 9:20)을 반투명 마스크로 실시간 표시한다.
- * - 마스크 영역은 pointer-events-none 으로 드로잉/선택을 전혀 방해하지 않는다.
- * - 상단/우측 소형 컨트롤 바에서만 화면비 전환, 농도 조절, 켜기/끄기를 처리한다.
- * - 단일 컷 높이가 현재 시야 높이의 1.4배를 넘으면 즉시 긴 컷 경고 배지를 표시한다.
+ * 휴대폰 한 화면 밖의 원고를 반투명하게 가린다. 그림을 확대하거나 회전해도
+ * 조작부와 화면 번호는 원래 크기로 남고 가림막 위에서 계속 그릴 수 있다.
  */
 import { createPortal } from "react-dom";
-import { AlertTriangle, Eye, EyeOff, Smartphone } from "lucide-react";
+import { AlertTriangle, Eye, EyeOff, Scan, Smartphone, X } from "lucide-react";
 import { useMemo, useState, type ReactElement } from "react";
 
 import { safeAreaMargin } from "../workspace/webtoon-guides";
 import { STUDIO_SCROLL_RHYTHM_OVERSIZED_PANEL_SCREENS } from "../studio-scroll-rhythm";
 
+import { ActionIcon } from "@/shared/components/icons/ActionIcon";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 export type WebtoonViewAreaAspectRatio = "9:16" | "9:19.5" | "9:20";
@@ -35,7 +32,7 @@ export interface StudioWebtoonViewAreaOverlayProps {
   readonly aspectRatio?: WebtoonViewAreaAspectRatio;
   /** 마스크 어둡기 농도(0.2..0.85, 기본 0.56). */
   readonly maskOpacity?: number;
-  /** 좌우 6% 안전영역 세로 안내선 표시 여부(기본 true). */
+  /** 직접 지정하면 안전선 표시를 고정한다. 생략하면 처음에 보이고 작가가 끌 수 있다. */
   readonly showSafeMargins?: boolean;
   /** 1.4 화면 초과 긴 컷 표시용 선택 컷 목록. */
   readonly panels?: readonly WebtoonViewAreaPanelLike[];
@@ -84,7 +81,7 @@ export function StudioWebtoonViewAreaOverlay({
   visible,
   aspectRatio,
   maskOpacity,
-  showSafeMargins = true,
+  showSafeMargins,
   panels = [],
   className,
   maskHost,
@@ -93,12 +90,15 @@ export function StudioWebtoonViewAreaOverlay({
   onToggleVisible,
   onChangeMaskOpacity,
 }: StudioWebtoonViewAreaOverlayProps): ReactElement {
+  const bt = useBilingual("studio.webtoonViewArea");
   const [internalVisible, setInternalVisible] = useState(true);
+  const [internalMargins, setInternalMargins] = useState(true);
   const [internalRatio, setInternalRatio] =
     useState<WebtoonViewAreaAspectRatio>("9:19.5");
   const [internalOpacity, setInternalOpacity] = useState(0.56);
 
   const isVisible = visible ?? internalVisible;
+  const marginsVisible = showSafeMargins ?? internalMargins;
   const currentRatio = aspectRatio ?? internalRatio;
   const currentOpacity = clamp(maskOpacity ?? internalOpacity, 0.2, 0.85);
   const safeScale = Number.isFinite(scale) && scale > 0 ? scale : 1;
@@ -119,10 +119,11 @@ export function StudioWebtoonViewAreaOverlay({
     const windowHeight = Math.min(safeCanvasH, viewHeightCanvasPx);
     const windowBottom = Math.min(safeCanvasH, clampedTop + windowHeight);
     const bottomVeilHeight = Math.max(0, safeCanvasH - windowBottom);
-    const currentScreenIndex =
-      viewHeightCanvasPx > 0 ? clampedTop / viewHeightCanvasPx + 1 : 1;
-    const totalScreens =
-      viewHeightCanvasPx > 0 ? safeCanvasH / viewHeightCanvasPx : 1;
+    // 마지막에 남는 일부도 한 화면이다. 끝에서는 앞 화면과 겹쳐 보여도 마지막 번호를 쓴다.
+    const totalScreens = Math.ceil(safeCanvasH / viewHeightCanvasPx);
+    const currentScreenIndex = clampedTop === maxWindowTop
+      ? totalScreens
+      : Math.floor(clampedTop / viewHeightCanvasPx) + 1;
 
     return {
       viewHeightCanvasPx,
@@ -176,6 +177,12 @@ export function StudioWebtoonViewAreaOverlay({
   };
 
   const maskFill = `oklch(0.10 0.01 70 / ${currentOpacity.toFixed(2)})`;
+  const position = geometry.totalScreens === 1
+    ? bt("한 화면에 다 보여요", "Fits on one screen")
+    : formatI18nTemplate(bt("{current} / {total}화면", "Screen {current} of {total}"), {
+      current: geometry.currentScreenIndex, total: geometry.totalScreens,
+    });
+  const closesGuide = Boolean(maskHost && visible && onToggleVisible);
 
   const mask = isVisible ? (
         <div
@@ -204,7 +211,7 @@ export function StudioWebtoonViewAreaOverlay({
               height: geometry.windowHeight * safeScale,
             }}
           >
-            {showSafeMargins ? (
+            {marginsVisible ? (
               <>
                 <div
                   data-view-area-safe-margin="left"
@@ -218,14 +225,6 @@ export function StudioWebtoonViewAreaOverlay({
                 />
               </>
             ) : null}
-
-            <div className="absolute left-2 top-2 inline-flex items-center gap-1.5 rounded-md border border-accent/50 bg-panel/90 px-2 py-0.5 text-xs font-bold tabular-nums text-fg shadow-sm">
-              <Smartphone size={12} aria-hidden className="text-accent" />
-              <span>
-                {preset.label} · {geometry.currentScreenIndex.toFixed(1)} /{" "}
-                {geometry.totalScreens.toFixed(1)}화면
-              </span>
-            </div>
           </div>
 
           {/* 아래쪽 가림막 */}
@@ -253,7 +252,7 @@ export function StudioWebtoonViewAreaOverlay({
               >
                 <span className="absolute right-2 top-1 inline-flex items-center gap-1 rounded-md border border-warn/50 bg-panel/95 px-2 py-0.5 text-xs font-bold tabular-nums text-warn">
                   <AlertTriangle size={12} aria-hidden />
-                  긴 컷 {screens.toFixed(1)}화면
+                  {formatI18nTemplate(bt("긴 컷 {count}화면", "Tall panel · {count} screens"), { count: screens.toFixed(1) })}
                 </span>
               </div>
             );
@@ -267,7 +266,7 @@ export function StudioWebtoonViewAreaOverlay({
       data-aspect-ratio={currentRatio}
       data-mask-visible={isVisible ? "true" : "false"}
       className={cn(
-        "pointer-events-none relative select-none [word-break:keep-all]",
+        "pointer-events-none relative @container min-w-0 select-none [word-break:keep-all]",
         className,
       )}
       style={maskHost ? undefined : {
@@ -288,27 +287,14 @@ export function StudioWebtoonViewAreaOverlay({
       {/* 플로팅 컨트롤 바 (pointer-events-auto, 44px 터치 타깃) */}
       <div
         role="toolbar"
-        aria-label="웹툰 스마트폰 시야 마스크 제어"
-        className="pointer-events-auto sticky top-2 z-20 mx-auto flex w-fit max-w-full flex-wrap items-center gap-1.5 rounded-2xl border border-line bg-panel/95 p-1.5 text-fg shadow-lg"
+        aria-label={bt("휴대폰 한 화면 보기", "Phone preview")}
+        className="pointer-events-auto sticky top-2 z-20 mx-auto flex w-full max-w-full flex-wrap items-center gap-1 rounded-xl border border-line bg-panel p-1 text-xs font-bold tabular-nums text-fg shadow-lg @[640px]:w-fit"
       >
-        <button
-          type="button"
-          aria-pressed={isVisible}
-          onClick={handleToggle}
-          className={cn(
-            "inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-xs font-bold",
-            INTERACTIVE_TRANSITION,
-            FOCUS_RING,
-            isVisible
-              ? "border-accent bg-accent text-on-accent"
-              : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
-          )}
+        <div
+          role="group"
+          aria-label={bt("휴대폰 화면비", "Phone aspect ratio")}
+          className="flex min-w-0 flex-1 flex-wrap gap-0.5 @[640px]:flex-none"
         >
-          {isVisible ? <Eye size={14} aria-hidden /> : <EyeOff size={14} aria-hidden />}
-          <span>{isVisible ? "시야 마스크 켜짐" : "시야 마스크 꺼짐"}</span>
-        </button>
-
-        <div role="group" aria-label="스마트폰 화면비 선택" className="inline-flex gap-1">
           {ASPECT_PRESETS.map((item) => {
             const active = currentRatio === item.id;
             return (
@@ -318,11 +304,11 @@ export function StudioWebtoonViewAreaOverlay({
                 aria-pressed={active}
                 onClick={() => handleSelectRatio(item.id)}
                 className={cn(
-                  "min-h-11 rounded-lg border px-2.5 text-xs font-bold tabular-nums",
+                  "min-h-11 min-w-11 flex-auto rounded-lg border px-1",
                   INTERACTIVE_TRANSITION,
                   FOCUS_RING,
                   active
-                    ? "border-accent bg-accent-soft text-accent"
+                    ? "border-accent bg-accent text-on-accent underline decoration-2 underline-offset-4"
                     : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
                 )}
               >
@@ -331,37 +317,72 @@ export function StudioWebtoonViewAreaOverlay({
             );
           })}
         </div>
-
-        <label className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs text-fg-2">
-          <span>농도</span>
-          <input
-            type="range"
-            min={20}
-            max={85}
-            value={Math.round(currentOpacity * 100)}
-            aria-label="시야 마스크 농도"
-            onChange={(event) => handleOpacityChange(Number(event.target.value) / 100)}
-            className="h-6 w-20 accent-accent"
-          />
-          <span className="w-8 text-right font-semibold tabular-nums text-fg">
-            {Math.round(currentOpacity * 100)}%
-          </span>
-        </label>
-
-        <span
-          aria-live="polite"
-          className="rounded-lg border border-line bg-card px-2.5 py-2 text-xs font-semibold tabular-nums text-fg-2"
+        {showSafeMargins === undefined && (
+          <button
+            type="button"
+            aria-pressed={marginsVisible}
+            disabled={!isVisible}
+            onClick={() => setInternalMargins((current) => !current)}
+            className={cn(
+              "inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border px-1 disabled:opacity-60",
+              INTERACTIVE_TRANSITION,
+              FOCUS_RING,
+              marginsVisible
+                ? "border-accent bg-accent-soft text-fg underline decoration-2 underline-offset-4"
+                : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
+            )}
+          >
+            <ActionIcon icon={Scan} glyph="guides" size={17} className="hidden @[284px]:block" />
+            {bt("안전선", "Margins")}
+          </button>
+        )}
+        <button
+          type="button"
+          aria-pressed={closesGuide ? undefined : isVisible}
+          aria-label={closesGuide
+            ? bt("휴대폰 미리보기 닫기", "Close phone preview")
+            : isVisible ? bt("시야 마스크 켜짐", "Mask on") : bt("시야 마스크 꺼짐", "Mask off")}
+          onClick={handleToggle}
+          className={cn(
+            "inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-fg hover:bg-raised @[640px]:order-last",
+            INTERACTIVE_TRANSITION,
+            FOCUS_RING,
+          )}
         >
-          Y {Math.round(geometry.windowTop)}–{Math.round(geometry.windowBottom)}px · 1화면{" "}
-          {geometry.viewHeightCanvasPx}px
-        </span>
+          {closesGuide ? <X size={18} aria-hidden /> : isVisible ? <Eye size={18} aria-hidden /> : <EyeOff size={18} aria-hidden />}
+        </button>
 
-        {oversizedPanels.length > 0 ? (
-          <span className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-warn/50 bg-warn/15 px-2.5 text-xs font-bold tabular-nums text-warn">
-            <AlertTriangle size={13} aria-hidden />
-            긴 컷 {oversizedPanels.length}건
-          </span>
-        ) : null}
+        <div className="flex min-w-0 basis-full flex-wrap items-center justify-between gap-1 @[640px]:basis-auto">
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5 px-1 @[640px]:flex-none @[640px]:flex-row @[640px]:items-center @[640px]:gap-2">
+            <span aria-live="polite" className="inline-flex items-center gap-1">
+              <ActionIcon icon={Smartphone} glyph="phone" size={17} className="hidden shrink-0 @[310px]:block" />
+              {position}
+            </span>
+            <span className="sr-only font-medium text-fg-2 @[960px]:not-sr-only">
+              Y {Math.round(geometry.windowTop)}–{Math.round(geometry.windowBottom)}px · {bt("한 화면", "One screen")} {geometry.viewHeightCanvasPx}px
+            </span>
+            {oversizedPanels.length > 0 && (
+              <span className="inline-flex items-center gap-1">
+                <AlertTriangle size={13} aria-hidden className="text-warn" />
+                {formatI18nTemplate(bt("긴 컷 {count}건", "Tall panels · {count}"), { count: oversizedPanels.length })}
+              </span>
+            )}
+          </div>
+          <label className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-lg bg-card px-1 font-medium text-fg-2">
+            <span>{bt("농도", "Opacity")}</span>
+            <input
+              type="range"
+              min={20}
+              max={85}
+              value={Math.round(currentOpacity * 100)}
+              aria-label={bt("가림막 농도", "Mask opacity")}
+              aria-valuetext={`${Math.round(currentOpacity * 100)}%`}
+              onChange={(event) => handleOpacityChange(Number(event.target.value) / 100)}
+              className={cn("h-11 w-16 min-w-11 accent-accent @[380px]:w-24", FOCUS_RING)}
+            />
+            <span className="w-8 text-right font-semibold text-fg">{Math.round(currentOpacity * 100)}%</span>
+          </label>
+        </div>
       </div>
     </div>
   );
