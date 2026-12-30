@@ -86,8 +86,8 @@ function cmd(
 export const STUDIO_EXPANDED_ECOSYSTEM_COMMANDS: readonly StudioExpandedEcosystemCommand[] = Object.freeze([
   // ── 1. 파일 (`file`) ───────────────────────────────────────────────────
   cmd("eco.file.clip-vector-sut-import", "file", "외부 원고 벡터·스크린톤·브러시 소재 가져오기", "clip-vector-sut-package", [
-    al("CSP", [".clip", ".sut", "clip vector", "screentone import", "브러시 소재 가져오기"], "외부 원고의 벡터 제어점·스크린톤 설정·내장 팁 텍스처를 일괄 복원"),
-  ], "가져올 .clip 또는 .sut 파일을 선택하면 복원을 시작해요."),
+    al("CSP", [".clip", ".cmc", ".sut", ".sutg", "clip vector", "screentone import", "브러시 소재 가져오기"], "원고와 브러시를 따로 골라 지원하는 항목을 가져옵니다."),
+  ], "원고는 CLIP·CMC, 브러시는 SUT·SUTG를 고르세요. 일부 효과는 이미지로 바뀔 수 있어요."),
   cmd("eco.file.timelapse-export", "file", "작업 과정 타임랩스 내보내기", "timelapse-export-engine", [
     al("CSP", ["timelapse", "타임랩스", "녹화 내보내기"], "획 기록을 15·30·60초 SNS 세로 영상으로 일괄 렌더링"),
     al("Procreate", ["time-lapse replay", "작업 영상"], "드로잉 히스토리 기반 고속 타임랩스 생성"),

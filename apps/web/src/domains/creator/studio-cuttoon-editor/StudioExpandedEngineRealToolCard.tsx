@@ -22,6 +22,8 @@ import { useT } from "@/shared/lib/i18n";
 import "../ai/studio-ai-queue-route-i18n";
 import "../ai/studio-free-image-layer-edit-i18n";
 import "./studio-expanded-tool-sample-i18n";
+import { StudioExpandedImportOptions } from "./StudioExpandedImportOptions";
+import { useStudioLiveCanvasBridge } from "./studio-live-canvas-bridge-context";
 
 export interface StudioExpandedEngineRealToolCardProps {
   readonly loaderId: StudioEcosystemLoaderId;
@@ -36,6 +38,10 @@ export function StudioExpandedEngineRealToolCard({ loaderId, onCloseDrawer }: St
   const t = useT();
   // 알림 영역은 늘 그려 두고 글자만 바꾼다. 같은 결과를 다시 누르면 비웠다가 다시 넣어 다시 읽힌다.
   const { notice, announce } = useStudioExpandedToolLiveNotice();
+  const canvas = useStudioLiveCanvasBridge();
+  if (loaderId === "clip-vector-sut-package") {
+    return <StudioExpandedImportOptions key={canvas?.projectId} targets={canvas?.imports} onCloseDrawer={onCloseDrawer} />;
+  }
 
   const isAutoColor = loaderId === "colorize-mask-engine";
   if (isAutoColor || loaderId === "patchmatch-inpaint-engine") {

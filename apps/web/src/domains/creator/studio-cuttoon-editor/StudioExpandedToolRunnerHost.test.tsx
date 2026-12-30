@@ -66,6 +66,20 @@ function getCardForLoader(loaderId: StudioEcosystemLoaderId) {
 }
 
 describe("StudioExpandedToolRunnerHost", () => {
+  it("가져오기는 작업 패널로 안내하고 예시를 보려면 따로 펼친다", async () => {
+    const card = getCardForLoader("clip-vector-sut-package");
+    render(<StudioExpandedToolRunnerHost command={card.command} card={card} onBack={vi.fn()}
+      loadedModule={await loadEcosystemModule("clip-vector-sut-package")} />);
+    expect(screen.queryByText("예시 전용")).toBeNull();
+    expect(screen.getByText("작업 패널")).toBeTruthy();
+    const button = screen.getByTestId("expanded-tool-engine-run-sample");
+    const sample = button.closest("details");
+    expect(sample?.open).toBe(false);
+    expect(screen.getByRole("region", { name: "원고와 브러시 가져오기" }).closest("details")).toBeNull();
+    fireEvent.click(screen.getByText("글꼴 예시 보기"));
+    expect(sample?.open).toBe(true);
+  });
+
   it("실제 ui-ready 모듈(3D 두상 믹서·벽 숨김·AI 제안 게이트)을 인터랙티브 상태로 마운트한다", async () => {
     const onBack = vi.fn();
 

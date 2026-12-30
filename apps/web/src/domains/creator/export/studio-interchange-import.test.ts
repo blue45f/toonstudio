@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useI18n } from "@/shared/lib/i18n";
+import { ClipDocumentError } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document-types";
+import { StudioClipImportError } from "../workspace/clip-interchange";
 import { archiveInspectionErrorMessage } from "./studio-archive-inspection-error";
 import { importCommitErrorMessage } from "./studio-import-commit-error";
 import { createLazyStudioInterchangeImportOrchestration } from "../runtime-leaves/studio-interchange-import-cancel";
@@ -55,6 +58,50 @@ describe("여러 쪽짜리 CLIP 작품", () => {
   const texts = (input: StudioInterchangeImportOrchestrationInput): readonly (string | undefined)[] => vi.mocked(input.setInterchangeImportStatus).mock.calls.map(([status]) => status?.text);
 
   beforeEach(() => { importClipWork.mockReset().mockResolvedValue(work()); });
+
+  it.each([
+    { names: ["그림.CLIP"], reader: importClip, expected: ".clip" },
+    { names: ["작품.cmc"], reader: importClipWork, expected: ".cmc" },
+    { names: ["1.clip", "작품.CMC"], reader: importClipWork, expected: ".cmc" },
+  ])("손상된 $names 파일은 가져오기를 멈추고 다시 고를 파일을 두 곳에 알린다", async ({ names, reader, expected }) => {
+    const previous = useI18n.getState().lang;
+    try {
+      for (const lang of ["ko", "en"]) {
+        useI18n.setState({ lang });
+        const { input, handlers } = setup();
+        const cause = new ClipDocumentError("CSFCHUNK 컨테이너가 아니다", "container-invalid");
+        reader.mockRejectedValueOnce(new StudioClipImportError("원고를 읽지 못했어요.", "decode", { cause }));
+        await handlers.handleImportInterchangeArchive(event(...names));
+        const message = texts(input).at(-1);
+        expect(message).toContain(expected);
+        if (expected === ".cmc") expect(message).toContain(".clip");
+        else expect(message).not.toContain(".cmc");
+        expect(message).toContain(lang === "ko" ? "골라 주세요" : "Choose");
+        expect(message).not.toMatch(/CSFCHUNK|container-invalid/u);
+        if (lang === "en") expect(message).not.toMatch(/[가-힣]/u);
+        expect(input.setInterchangeImportStatus).toHaveBeenLastCalledWith({ tone: "bad", text: message });
+        expect(input.setError).toHaveBeenCalledWith(message);
+        expect(input.setPendingInterchangeImport).not.toHaveBeenCalled();
+        expect(input.commitPages).not.toHaveBeenCalled();
+        expect(input.setInterchangeImportBusy).toHaveBeenLastCalledWith(false);
+      }
+    } finally {
+      useI18n.setState({ lang: previous });
+    }
+  });
+
+  it("취소한 뒤 도착한 형식 오류는 취소 안내를 덮지 않는다", async () => {
+    const { input, handlers } = setup();
+    importClipWork.mockImplementationOnce(async () => {
+      handlers.cancelInterchangeImport();
+      const cause = new ClipDocumentError("읽지 못한 파일", "container-invalid");
+      throw new StudioClipImportError("실패", "decode", { cause });
+    });
+    await handlers.handleImportInterchangeArchive(event("작품.cmc"));
+    expect(texts(input).at(-1)).toContain("취소");
+    expect(input.setError).not.toHaveBeenCalled();
+    expect(input.commitPages).not.toHaveBeenCalled();
+  });
 
   it("고른 파일을 모두 넘기고, 바꾸는 동안 몇 번째 페이지인지 보인다", async () => {
     const { input, handlers } = setup();
