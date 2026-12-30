@@ -434,6 +434,9 @@ describe("StudioEngineWebGpuTileProviderV1", () => {
     ]);
 
     const result = await provider.execute(request(input));
+    // GPU completion is only a speculative authority delta, not a committed tile publication.
+    expect("getResidentTile" in provider).toBe(false);
+    expect("residencyStats" in provider).toBe(false);
 
     expect(result.status).toBe("completed");
     if (result.status !== "completed") return;
