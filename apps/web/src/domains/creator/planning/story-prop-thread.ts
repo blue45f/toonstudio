@@ -1,9 +1,10 @@
 import { resolveJosa } from "@/shared/lib/resolve-josa";
 import type { StoryDirection } from "./story-continuation";
+import { payoffThread, type PayoffTopic } from "./story-payoff";
 import { matchSubplot, type StoryThread } from "./story-subplots";
 
 // 기존 목록의 소재와 작가가 직접 입력한 소품을 구분한다. 임의의 분석 문장을 대본에 넣지 않는다.
-export type StoryMotif = string | { readonly prop: string };
+export type StoryMotif = string | { readonly prop: string } | { readonly payoff: PayoffTopic; readonly episode: number };
 
 export function propName(raw: string) {
   const word = raw.normalize("NFC").trim().replace(/[ \t]+/gu, " ");
@@ -13,6 +14,10 @@ export function propName(raw: string) {
 
 export function selectedStoryThread(motif: StoryMotif, direction: StoryDirection, ko: boolean): StoryThread | undefined {
   if (typeof motif === "string") return matchSubplot(direction, ko, [motif]);
+  if (motif && "payoff" in motif) {
+    if (!Number.isSafeInteger(motif.episode) || motif.episode < 1) return;
+    return payoffThread(motif.payoff, direction, ko);
+  }
   if (typeof motif?.prop !== "string") return undefined;
   const prop = propName(motif.prop);
   if (!prop) return undefined;
