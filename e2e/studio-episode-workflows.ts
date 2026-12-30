@@ -231,6 +231,102 @@ export async function checkReferenceSequence(page: Page, info: TestInfo) {
   expect(await script.inputValue()).toContain(line);
 }
 
+// Exercise the real guest story route and persisted scripts, rather than the component callback mock.
+export async function checkReferencePayoff(page: Page, count: number) {
+  await page.goto(`/studio/p/episode-payoff-${count}/story?view=script&uiMode=focus`, { waitUntil: "domcontentloaded" });
+  const editor = page.getByRole("region", { name: "내 대본" });
+  const script = editor.getByRole("textbox", { name: "대본", exact: true });
+  const original = "장면 1 — 승강장\n지우: 막차가 벌써 떠났어?";
+  const source = "6화\n1컷 은우: 편지는 어디에 숨겼어?\n2컷 약속을 잊지 마.\n8화\n1컷 기차가 온다.\n2컷 약속을 지켰어.\n3컷 편지를 기다렸다.";
+  const manual = "중간에 직접 쓴 사건";
+  const finale = "밖에서 종이 울린다.";
+  const last = count + 1;
+  await script.fill(original);
+  await editor.getByRole("combobox", { name: "회차 상태" }).selectOption("locked");
+  await editor.getByRole("button", { name: "여러 화 미리 짜기" }).click();
+  const planner = editor.getByRole("region", { name: "여러 화 미리 짜기" });
+  const quantity = planner.getByRole("spinbutton", { name: "추가할 회차 수" });
+  await quantity.fill(String(count));
+  await planner.getByRole("button", { name: "웹툰·대본 분석" }).click();
+  const analysis = planner.getByRole("region", { name: "원고 분석" });
+  await analysis.getByRole("button", { name: "여러 화 붙여넣기" }).click();
+  const manuscript = analysis.getByRole("textbox", { name: "분석할 대본" });
+  const read = analysis.getByRole("button", { name: "원고 분석하기" });
+  await manuscript.fill(source);
+  await read.click();
+  await expect(analysis.getByText("분석한 원고 2편")).toBeVisible();
+  const motif = analysis.getByRole("combobox", { name: "빈 회차에 이어 쓸 소재" });
+  const target = analysis.getByRole("combobox", { name: "복선을 회수할 화" });
+  const events = planner.getByRole("textbox", { name: "회차별 사건" });
+  const preview = analysis.getByRole("button", { name: `이 소재와 분량으로 ${count}편 미리보기` });
+  await planner.getByRole("combobox", { name: "전개 방향" }).selectOption("clue");
+  await events.fill(`\n${manual}`);
+  await planner.getByRole("textbox", { name: "마지막 화의 끝 장면" }).fill(finale);
+  await expect(motif.locator('option[value="payoff:약속"]')).toHaveCount(0);
+  await motif.selectOption("payoff:편지");
+  await expect(target.locator("option")).toHaveCount(count); // placeholder + all except the manually occupied episode 3
+  await expect(target.locator('option[value="3"]')).toHaveCount(0);
+  await expect(preview).toBeDisabled();
+  await target.selectOption(String(last));
+  // Newly authored events invalidate the chosen payoff rather than move it silently.
+  const occupied = Array.from({ length: count }, (_, i) => i === 1 ? manual : i === count - 1 ? "직접 쓴 마지막 사건" : "").join("\n");
+  await events.fill(occupied);
+  await expect(target).toHaveValue("");
+  await expect(target.locator(`option[value="${last}"]`)).toHaveCount(0);
+  await events.fill(`\n${manual}`);
+  await expect(target).toHaveValue("");
+  await expect(preview).toBeDisabled();
+  await target.selectOption(String(last));
+  if (count > 3) {
+    await quantity.fill("3");
+    await expect(target).toHaveValue("");
+    await quantity.fill(String(count));
+    await expect(target).toHaveValue("");
+    await target.selectOption(String(last));
+  }
+  // Resolving the clue in revised source invalidates its candidate (even on mobile).
+  await manuscript.fill(source + "\n4컷 편지를 돌려받았다.");
+  await expect(target).toHaveCount(0);
+  await read.click();
+  await expect(analysis.getByText("분석한 원고 2편")).toBeVisible();
+  await expect(motif.locator('option[value="payoff:편지"]')).toHaveCount(0);
+  await manuscript.fill(source);
+  await read.click();
+  await motif.selectOption("payoff:편지");
+  await target.selectOption(String(last));
+  const payoff = analysis.getByRole("list", { name: "소재별 사건 미리보기" })
+    .getByRole("listitem").filter({ hasText: " · 회수 · " });
+  await expect(payoff).toHaveCount(1);
+  await expect(payoff.locator("strong")).toHaveText(`${last}화`);
+  const answer = (await payoff.innerText()).split(" · 회수 · ")[1];
+  if (!answer) throw new Error("Payoff action missing");
+  await preview.click();
+  const outline = planner.getByRole("list", { name: "회차별 전개" });
+  await expect(outline.getByRole("button")).toHaveCount(count);
+  await planner.getByRole("button", { name: "취소", exact: true }).click();
+  await expect(planner.getByRole("button", { name: "계속 쓰기" })).toBeVisible();
+  await planner.getByRole("button", { name: "계속 쓰기" }).click();
+  await expect(outline.getByRole("button")).toHaveCount(count);
+  await expect(editor.getByRole("button", { name: /^2화 · /u })).toHaveCount(0);
+  await planner.getByRole("button", { name: `대본 ${count}편 추가` }).click();
+  await expect(planner).toHaveCount(0);
+  await expect.poll(async () => (await script.inputValue()).endsWith(finale)).toBe(true);
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await editor.getByRole("button", { name: /^1화\s*확정/u }).click();
+  await expect(script).toHaveValue(original);
+  const saved: string[] = [];
+  for (let episode = 2; episode <= last; episode++) {
+    await editor.getByRole("button", { name: new RegExp(`^${episode}화 · `, "u") }).click();
+    saved.push(await script.inputValue());
+  }
+  expect(saved.filter(body => body.includes(answer))).toEqual([saved.at(-1)]);
+  expect(saved.at(-1)?.split(answer)).toHaveLength(2);
+  expect(saved[1]).toContain(manual);
+  expect(saved.at(-1)?.endsWith(finale)).toBe(true);
+  expect(saved.join("\n")).not.toMatch(/은우|어디에 숨겼어|기다렸다/u);
+  expect(await page.evaluate(() => Math.max(0, document.documentElement.scrollWidth - innerWidth))).toBe(0);
+}
+
 export async function checkScriptPicker(page: Page, info: TestInfo) {
   const values = new Map<string, string>();
   const storage = { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value); } };

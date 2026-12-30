@@ -6,7 +6,7 @@ import { createDefaultStudioProjectFeatureSuite, studioProjectFeatureSuiteStorag
 import { studioOfflinePreviewCapabilities } from "../scripts/lib/studio-offline-preview-fixture.mjs";
 import { openStudioMainMenu } from "../scripts/lib/studio-shell-interactions";
 
-import { checkPage, checkEpisodeSequence, checkReferenceSequence, checkSeasonSequence, checkScriptPicker, checkSavedPanelTarget, closeNotice } from "./studio-episode-workflows";
+import { checkPage, checkEpisodeSequence, checkReferenceSequence, checkReferencePayoff, checkSeasonSequence, checkScriptPicker, checkSavedPanelTarget, closeNotice } from "./studio-episode-workflows";
 
 import type { CreatorAnalyticsResponse } from "../apps/web/src/domains/creator/analytics/types";
 import type { StudioProjectRecord } from "../apps/web/src/domains/creator/project-graph/studio-project-graph-contract";
@@ -140,6 +140,10 @@ for (const viewport of viewports) {
       async ({ page }, info) => checkEpisodeSequence(page, info));
     test("웹툰과 대본을 기기에서 분석하고 고른 분량만 새 대본에 저장한다", { tag: "@episode-draft" },
       async ({ page }, info) => checkReferenceSequence(page, info));
+    for (const count of [3, 5, 7]) {
+      test(`미회수 단서를 고른 화에만 넣고 ${count}편을 다시 열어 확인한다`, { tag: "@episode-draft" },
+        async ({ page }) => checkReferencePayoff(page, count));
+    }
     test("시즌 기획 세 편을 내 대본에 목표 컷 수와 함께 가져온다", { tag: "@episode-draft" },
       async ({ page }, info) => checkSeasonSequence(page, info));
     test("이전 화를 보존하고 새 대본과 컷 계획을 따로 편집한다", { tag: "@episode-draft" }, async ({ page }, info) => {
