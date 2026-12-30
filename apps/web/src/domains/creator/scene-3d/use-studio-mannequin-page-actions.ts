@@ -2,7 +2,7 @@ import { useEffect, useImperativeHandle, useReducer, useRef, type Ref } from "re
 
 import type { Studio3dQuickPoseHandle, StudioMannequinPoserPanelProps } from "./poser/studio-mannequin-poser-contracts";
 import type { StudioMannequinBodyParams } from "./studio-mannequin-model";
-import type { StudioMannequinPersistentState } from "./studio-mannequin-poses";
+import { normalizeStudioMannequinPose, type StudioMannequinPersistentState } from "./studio-mannequin-poses";
 import type { StudioPoseHistory } from "./studio-pose-history";
 import type { StudioMannequinSceneHandle } from "./studio-mannequin-scene";
 
@@ -50,7 +50,8 @@ function captureFigure(figure: StoryboardFigure) {
 
 interface MannequinPageActions {
   readonly handle?: Ref<Studio3dQuickPoseHandle>;
-  readonly controls: Omit<Studio3dQuickPoseHandle, "captureStoryboardUndo" | "readStageFigures">;
+  readonly controls: Omit<Studio3dQuickPoseHandle, "captureStoryboardUndo" | "readStageFigures" | "readUserPosePreset" | "applyUserPosePreset">;
+  readonly applyUserPosePreset?: Studio3dQuickPoseHandle["applyUserPosePreset"];
   readonly scene: StudioMannequinSceneHandle | null;
   readonly solver: StudioMannequinPoserPanelProps["externalSolverRequest"];
   readonly autoBalance: () => void;
@@ -78,6 +79,16 @@ export function useStudioMannequinPageActions(input: MannequinPageActions) {
 
   useImperativeHandle(handle, () => ({
     ...controls,
+    readUserPosePreset: () => {
+      const state = input.figure.stateRef.current;
+      if (!scene || !input.canEdit() || state.imported || state.partner) return null;
+      return { params: { ...state.params }, pose: normalizeStudioMannequinPose(state.pose) };
+    },
+    applyUserPosePreset: async (params, pose) => {
+      const state = input.figure.stateRef.current;
+      if (!scene || !input.canEdit() || state.imported || state.partner) return false;
+      return await input.applyUserPosePreset?.(params, pose) ?? false;
+    },
     readStageFigures: () => {
       const { figure } = input;
       if (figure.stateRef.current.imported) return null;

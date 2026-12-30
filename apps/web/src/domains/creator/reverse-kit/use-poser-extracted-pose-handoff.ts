@@ -256,6 +256,8 @@ export function usePoserExtractedPoseHandoff<
   const handleSaveUserPreset = useCallback(async () => {
     const opts = optionsRef.current;
     try {
+      const snapshot = opts.quickActionRef.current?.readUserPosePreset?.();
+      if (!snapshot) throw new Error(opts.pickLang("준비된 단일 기본 인형에서만 현재 포즈를 저장할 수 있어요.", "Current pose can only be saved from a ready single native mannequin."));
       const saved = await saveUserPosePreset({
         name: presetNameInput.trim() || opts.pickLang(`내 포즈 ${userPresets.length + 1}`, `My pose ${userPresets.length + 1}`),
         cameraLensId: opts.cameraLens,
@@ -267,6 +269,8 @@ export function usePoserExtractedPoseHandoff<
         expressionId: opts.activeExpression,
         lightingMoodId: opts.lightingMoodId,
         handGripId: opts.handGripId,
+        bodyParams: { ...snapshot.params },
+        pose: snapshot.pose,
         refOverlayHash: refPoseOverlay?.contentHash,
         extractedPose: refPoseOverlay?.extractedPose,
       });
@@ -289,8 +293,17 @@ export function usePoserExtractedPoseHandoff<
     setUserPresets((prev) => prev.filter((item) => item.id !== presetId));
   }, []);
 
-  const handleApplyUserPreset = useCallback((preset: UserPosePresetRecord) => {
+  const handleApplyUserPreset = useCallback(async (preset: UserPosePresetRecord) => {
     const opts = optionsRef.current;
+    const bodyId = resolveValidBodyPresetId(preset.bodyPresetId);
+    const bodyParams = clampStudioMannequinBodyParams({
+      ...STUDIO_MANNEQUIN_BODY_PRESETS[bodyId].params,
+      ...(preset.bodyParams ?? {}),
+    });
+    if (preset.pose && !await opts.quickActionRef.current?.applyUserPosePreset?.(bodyParams, preset.pose)) {
+      toast(opts.pickLang("현재 인형에 저장 포즈를 적용할 수 없어요. 준비 상태와 관절 잠금을 확인해 주세요.", "Could not restore the saved pose. Check mannequin readiness and joint locks."), { tone: "error" });
+      return;
+    }
     if (opts.validLensIds.includes(preset.cameraLensId as TLensId)) {
       opts.setCameraLens(preset.cameraLensId as TLensId);
     }
@@ -300,16 +313,9 @@ export function usePoserExtractedPoseHandoff<
     opts.setSelectedShotId(preset.shotId);
     opts.setCameraRequest((prev) => ({ fovDeg: preset.cameraFovDeg, nonce: prev.nonce + 1 }));
 
-    const bodyId = resolveValidBodyPresetId(preset.bodyPresetId);
     opts.setActiveBodyPreset(bodyId);
-    const bodyParams: Partial<StudioMannequinBodyParams> = {
-      ...STUDIO_MANNEQUIN_BODY_PRESETS[bodyId].params,
-      ...(preset.bodyParams ?? {}),
-    };
-    if (preset.posePresetId) {
-      opts.setActivePosePresetId(preset.posePresetId);
-    }
-    void opts.applyBodyRef.current?.(bodyParams, preset.posePresetId ?? undefined);
+    opts.setActivePosePresetId(preset.posePresetId);
+    if (!preset.pose) void opts.applyBodyRef.current?.(bodyParams, preset.posePresetId ?? undefined);
 
     const expressionId = resolveValidExpressionId(preset.expressionId);
     opts.setActiveExpression(expressionId);
@@ -329,10 +335,10 @@ export function usePoserExtractedPoseHandoff<
     }));
     opts.quickActionRef.current?.applyHandGrip(grip.quickGripId, false);
 
-    if (preset.extractedPose?.status === "extracted") {
+    if (!preset.pose && preset.extractedPose?.status === "extracted") {
       void persistExtractedMannequinPoseState(
         preset.extractedPose,
-        STUDIO_MANNEQUIN_BODY_PRESETS[bodyId].params,
+        bodyParams,
       ).then((persisted) => {
         if (persisted) opts.onReloadPanel();
       });

@@ -15,6 +15,7 @@ import {
   isStudioMannequinJointId,
   type StudioMannequinJointId,
 } from "../scene-3d/studio-mannequin-model";
+import { normalizeStudioMannequinPose, type StudioMannequinPose } from "../scene-3d/studio-mannequin-poses";
 import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
 import type {
   ExtractedPoseMetadata,
@@ -84,6 +85,7 @@ export interface UserPosePresetRecord {
   readonly lightingMoodId: string;
   readonly handGripId: string;
   readonly bodyParams?: Readonly<Record<string, number>>;
+  readonly pose?: StudioMannequinPose;
   readonly refOverlayHash?: `sha256:${string}`;
   readonly extractedPose?: ExtractedPoseMetadata;
   readonly createdAt: number;
@@ -103,6 +105,7 @@ export interface SaveUserPosePresetInput {
   readonly lightingMoodId: string;
   readonly handGripId: string;
   readonly bodyParams?: Readonly<Record<string, number>>;
+  readonly pose?: StudioMannequinPose;
   readonly refOverlayHash?: string;
   readonly extractedPose?: ExtractedPoseMetadata | null;
   readonly now?: () => number;
@@ -252,6 +255,8 @@ function parsePresetRecord(value: unknown): UserPosePresetRecord | null {
     : undefined;
   const bodyParams = sanitizeBodyParams(value.bodyParams);
   const extractedPose = parseExtractedPoseMetadata(value.extractedPose);
+  const pose = isRecord(value.pose) && isRecord(value.pose.joints) && sanitizeVec3Tuple(value.pose.pelvisOffset)
+    ? normalizeStudioMannequinPose(value.pose) : undefined;
   return Object.freeze({
     id: cleanText(value.id, 80),
     name: cleanText(value.name, 80),
@@ -266,6 +271,7 @@ function parsePresetRecord(value: unknown): UserPosePresetRecord | null {
     lightingMoodId: cleanText(value.lightingMoodId, 40),
     handGripId: cleanText(value.handGripId, 40),
     ...(bodyParams ? { bodyParams } : {}),
+    ...(pose ? { pose } : {}),
     ...(refOverlayHash ? { refOverlayHash } : {}),
     ...(extractedPose ? { extractedPose } : {}),
     createdAt,
@@ -416,6 +422,7 @@ export async function saveUserPosePreset(
     lightingMoodId: input.lightingMoodId,
     handGripId: input.handGripId,
     bodyParams: input.bodyParams,
+    pose: input.pose,
     refOverlayHash: input.refOverlayHash,
     extractedPose: input.extractedPose ?? undefined,
     createdAt,

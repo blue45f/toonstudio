@@ -85,6 +85,7 @@ describe("user-pose-preset-store", () => {
       lightingMoodId: "sunset",
       handGripId: "fist",
       bodyParams: { heightCm: 178, bad: Number.NaN },
+      pose: { joints: { leftUpperArm: [0.3, -0.2, 0.5] }, pelvisOffset: [0.1, 0, 0] },
       refOverlayHash: SAMPLE_HASH,
       now: () => 1_000,
     }, store);
@@ -95,7 +96,13 @@ describe("user-pose-preset-store", () => {
     expect(catalog).not.toContain("sourceRights");
     expect(saved.cameraFovDeg).toBe(120);
     expect(saved.bodyParams).toEqual({ heightCm: 178 });
-    expect(await listUserPosePresets(store)).toHaveLength(1);
+    const listed = await listUserPosePresets(store);
+    expect(listed).toHaveLength(1);
+    expect(listed[0]?.pose?.joints.leftUpperArm?.[0]).toBeCloseTo(0.3);
+    expect(listed[0]?.pose?.joints.leftUpperArm?.[1]).toBeCloseTo(-0.2);
+    expect(listed[0]?.pose?.joints.leftUpperArm?.[2]).toBeCloseTo(0.5);
+    expect(listed[0]?.pose?.pelvisOffset).toEqual([0.1, 0, 0]);
+    expect(listed[0]?.bodyParams).toEqual({ heightCm: 178 });
     expect(await deleteUserPosePreset("pose-1", store)).toBe(true);
     expect(await listUserPosePresets(store)).toHaveLength(0);
   });
