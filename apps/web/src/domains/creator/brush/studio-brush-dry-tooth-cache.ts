@@ -470,7 +470,7 @@ function rgbaWithAlpha(color: string, stopAlpha: number): string {
  * medium hardness (`h=0.60`) keeps natural body, and high hardness (`oil-paint` h>=0.75)
  * preserves the crisp solid plateau out to 0.80 with a clean outer feather.
  */
-export function applyMypaintSoftGradientStops(gradient: CanvasGradient, color: string, hardness: number): void {
+export function resolveMypaintSoftGradientProfile(hardness: number) {
   const h = clamp01(hardness);
   const baseMid = 0.15 + h * 0.65;
   const crispMix = smoothstep01(0.35, 0.75, h);
@@ -478,10 +478,28 @@ export function applyMypaintSoftGradientStops(gradient: CanvasGradient, color: s
   const outerStop = midStop + (1 - midStop) * 0.5;
   const midAlpha = 0.85 + crispMix * 0.15;
   const outerAlpha = 0.35 + crispMix * 0.15;
-  gradient.addColorStop(0, color);
-  gradient.addColorStop(midStop, rgbaWithAlpha(color, midAlpha));
-  gradient.addColorStop(outerStop, rgbaWithAlpha(color, outerAlpha));
-  gradient.addColorStop(1, rgbaWithAlpha(color, 0));
+  return { innerRadiusRatio: h * 0.5, stops: [[0, 1], [midStop, midAlpha], [outerStop, outerAlpha], [1, 0]] as const };
+}
+
+export function applyMypaintSoftGradientStops(gradient: CanvasGradient, color: string, hardness: number): void {
+  const { stops } = resolveMypaintSoftGradientProfile(hardness);
+  for (const [offset, opacity] of stops) gradient.addColorStop(offset, offset === 0 ? color : rgbaWithAlpha(color, opacity));
+}
+
+/** Sample the same radial alpha profile used by the actual Canvas dab. */
+export function sampleMypaintSoftGradientCoverage(
+  profile: ReturnType<typeof resolveMypaintSoftGradientProfile>, distance: number,
+): number {
+  if (distance >= 1) return 0;
+  const along = clamp01((distance - profile.innerRadiusRatio) / (1 - profile.innerRadiusRatio));
+  for (let i = 1; i < profile.stops.length; i += 1) {
+    const [to, after] = profile.stops[i]!;
+    if (along <= to) {
+      const [from, before] = profile.stops[i - 1]!;
+      return before + (after - before) * (along - from) / (to - from);
+    }
+  }
+  return 0;
 }
 
 /** Softer wet-edge body gradient shared by watercolor fallback paths when textured tips are unavailable. */

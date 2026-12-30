@@ -6,7 +6,7 @@
  * 모양을 쓰고, 그렇다고 알려 준다. 화면을 쓰지 않는다.
  */
 import { studioBrushTipUsesAnalyticSoftFalloff } from "../brush/studio-brush-antigrid-parity";
-import { isStudioStampOssTexturedTipKind, studioStampOssTipCoverage } from "../brush/studio-brush-dry-tooth-cache";
+import { isStudioStampOssTexturedTipKind, resolveMypaintSoftGradientProfile, sampleMypaintSoftGradientCoverage, studioStampOssTipCoverage } from "../brush/studio-brush-dry-tooth-cache";
 import { resolveStudioBrushDynamicsSelectionPresetId } from "../brush/studio-brush-dynamics";
 import { studioBrushGrainSamplesImage } from "../brush/studio-brush-material-dynamics";
 import { linearizeStudioBrushSoftFalloffCoverageAlpha } from "../brush/studio-brush-soft-falloff-stamp";
@@ -130,13 +130,14 @@ function stampShape(kind: StudioStampBrushKind, tuning: StudioBrushSnapshot["sta
   const plain = { color: "#000000", size: SIDE, opacity: 1 };
   const { hardness, mypaintCc0Dynamics: nib } = resolveStudioStampBrushStyle(kind, plain, tuning, brushId);
   const flat = Math.max(1, nib?.ellipticalRatio ?? 1);
-  // 무늬 없는 도장은 또렷하지만 mypaint 만 가장자리가 번진다. 엔진이 캔버스에 그리는 번짐과 같은 폭이다(`drawRoundDab`).
-  const edge = kind === "mypaint" ? 0.2 - 0.1 * hardness : CRISP_EDGE;
+  // 실제 Canvas radial gradient와 동일한 경도별 stop을 미리 계산한다.
+  const mypaint = kind === "mypaint" ? resolveMypaintSoftGradientProfile(hardness) : null;
   return {
     at(x, y) {
       const deep = y * flat;
       if (isStudioStampOssTexturedTipKind(kind)) return studioStampOssTipCoverage(kind, x, deep, STAMP_SEED, hardness);
-      return disc(x, deep, edge);
+      if (mypaint) return sampleMypaintSoftGradientCoverage(mypaint, Math.hypot(x, deep));
+      return disc(x, deep, CRISP_EDGE);
     },
     reach: STAMP_REACH,
     degrees: nib?.ellipticalAngleDegrees ?? 0,
