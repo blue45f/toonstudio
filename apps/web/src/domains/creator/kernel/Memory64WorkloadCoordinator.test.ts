@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   STUDIO_WASM_PAGE_BYTES,
   type StudioWasmLinearMemoryRuntime,
-} from "../studio-wasm64-memory-governor";
+} from "../wasm64/core-runtime/studio-wasm64-memory-governor";
 
 import {
   EPOCH16_MEMORY64_PRODUCT_WORKLOADS,

@@ -1,4 +1,4 @@
-import { StudioWasmLinearMemoryRuntime } from "../studio-wasm64-memory-governor";
+import { StudioWasmLinearMemoryRuntime } from "../wasm64/core-runtime/studio-wasm64-memory-governor";
 
 import type {
   Memory64CrossRealmReservationToken,

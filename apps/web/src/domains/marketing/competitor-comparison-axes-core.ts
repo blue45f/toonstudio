@@ -266,7 +266,7 @@ export const COMPARISON_AXES_CORE: readonly ComparisonAxis[] = [
           ),
           repoPaths: [
             "apps/web/src/domains/creator/import-safety/studio-3d-upload-limit-policy.ts",
-            "apps/web/src/domains/creator/studio-wasm64-memory-governor.ts",
+            "apps/web/src/domains/creator/wasm64/core-runtime/studio-wasm64-memory-governor.ts",
             "apps/web/src/domains/creator/bg3d/studio-bg3d-skp-preflight.ts",
           ],
         },

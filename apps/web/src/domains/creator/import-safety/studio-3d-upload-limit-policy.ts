@@ -10,7 +10,7 @@
 import {
   STUDIO_WASM_PAGE_BYTES,
   checkStudioWasm64Capability,
-} from "../studio-wasm64-memory-governor";
+} from "../wasm64/core-runtime/studio-wasm64-memory-governor";
 
 import { STUDIO_3D_LOCAL_WASM64_MAX_BYTES } from "./studio-3d-local-model-limit";
 

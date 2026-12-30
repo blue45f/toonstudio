@@ -5,7 +5,7 @@ import {
   type StudioWasmByteViewFailureReason,
   type StudioWasmMemoryGrowFailureReason,
   type StudioWasmLinearMemoryRuntime,
-} from "../studio-wasm64-memory-governor";
+} from "../wasm64/core-runtime/studio-wasm64-memory-governor";
 import {
   STUDIO_WASM_COMPONENT_SCAN_WINDOW_BYTES,
   STUDIO_WASM_COMPONENT_SCAN_RESULT_BYTES,

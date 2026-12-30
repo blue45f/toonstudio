@@ -4,7 +4,7 @@ import {
   probeWebNnCapabilities,
   type StudioHardwareAcceleratorProbeDeps,
 } from "../../toon-silicon-runtime/studio-hardware-accelerator-probe";
-import { buildSessionOptionsForProvider } from "../../toon-silicon-runtime/studio-onnx-session-cascade";
+import { buildSessionOptionsForProvider } from "./onnx-provider-session-options";
 
 import type { InferenceSession } from "onnxruntime-web";
 

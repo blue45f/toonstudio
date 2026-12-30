@@ -12,7 +12,7 @@ import {
   STUDIO_WASM32_ADDRESS_LIMIT_BYTES,
   STUDIO_WASM_PAGE_BYTES,
   STUDIO_WEB_MEMORY64_ADDRESS_LIMIT_BYTES,
-} from "../studio-wasm64-memory-governor";
+} from "../wasm64/core-runtime/studio-wasm64-memory-governor";
 
 import {
   planWasmScratchWorkingSet,

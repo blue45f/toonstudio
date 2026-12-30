@@ -1,4 +1,4 @@
-import type { StudioWasmAddressType } from "../studio-wasm64-memory-governor";
+import type { StudioWasmAddressType } from "../wasm64/core-runtime/studio-wasm64-memory-governor";
 
 const WASM_MAGIC_AND_VERSION = [
   0x00, 0x61, 0x73, 0x6d,
