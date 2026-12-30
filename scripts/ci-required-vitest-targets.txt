@@ -948,6 +948,7 @@ apps/web/src/domains/creator/brush/studio-draw-pointer-start-plan-boundary.test.
 apps/web/src/domains/creator/brush/studio-draw-ux.test.ts
 apps/web/src/domains/creator/brush/studio-drawing-library-strategy.test.ts
 apps/web/src/domains/creator/brush/studio-drawing-main-thread-harden-boundary.test.ts
+apps/web/src/domains/creator/brush/studio-drawing-palette-workspace-boundary.test.ts
 apps/web/src/domains/creator/brush/studio-drawing-pointer-transport.test.ts
 apps/web/src/domains/creator/brush/studio-dry-media-union-continuation-scratch-arena.test.ts
 apps/web/src/domains/creator/brush/studio-dry-media-union-continuation-worker-runtime.test.ts
@@ -2033,6 +2034,7 @@ apps/web/src/domains/creator/vrm/studio-mediapipe-vision-init-boundary.test.ts
 apps/web/src/domains/creator/vrm/studio-project-archive.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-adaptive-face-deformer.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-arm-raise.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-asset-runtime-boundary.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-attachment-colors.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-avatar-generate-i18n.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-backpack-fit.test.ts

@@ -163,7 +163,7 @@ describe("Studio drawing palette workspace integration boundary", () => {
     const autosave = sourceBetween(
       pageSource,
       "const persistStudioWorkspaceStateFromEffect = useEffectEvent(",
-      "// 재사용 클립 보관함",
+      "const { clips, commitSavedClipMutation, isClipLibraryCurrent } = useStudioSavedClipLibrary({",
       "workspace autosave",
     );
 
