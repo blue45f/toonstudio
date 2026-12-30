@@ -85,7 +85,8 @@ RUN --mount=type=cache,id=core-api-cargo-reg,target=/usr/local/cargo/registry \
 
 FROM debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c AS rust-standalone-runtime
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends ca-certificates curl \
+  && apt-get install -y --no-install-recommends ca-certificates curl ffmpeg \
+  && ffmpeg -version >/dev/null \
   && rm -rf /var/lib/apt/lists/* \
   && useradd --system --uid 1000 --create-home --home-dir /home/app app \
   && mkdir -p /app/data \
@@ -115,7 +116,8 @@ ENTRYPOINT ["/app/deploy/core-api/entrypoint.sh"]
 
 FROM debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c AS rust-pg17-runtime
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends ca-certificates curl \
+  && apt-get install -y --no-install-recommends ca-certificates curl ffmpeg \
+  && ffmpeg -version >/dev/null \
   && rm -rf /var/lib/apt/lists/* \
   && useradd --system --uid 1000 --create-home --home-dir /home/app app
 WORKDIR /app
@@ -143,7 +145,8 @@ ENTRYPOINT ["/app/deploy/core-api/entrypoint.sh"]
 
 FROM node:24.16.0-bookworm-slim@sha256:2c87ef9bd3c6a3bd4b472b4bec2ce9d16354b0c574f736c476489d09f560a203 AS runtime
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends ca-certificates curl \
+  && apt-get install -y --no-install-recommends ca-certificates curl ffmpeg \
+  && ffmpeg -version >/dev/null \
   && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 ENV NODE_ENV=production \
