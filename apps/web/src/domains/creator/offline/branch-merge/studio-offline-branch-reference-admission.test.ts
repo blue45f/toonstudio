@@ -126,7 +126,7 @@ describe("오프라인 변경에서 불변 참조와 실제 참조 편집 구분
   });
 
   it.each(insertionCases)("%s 위치 대사는 저널 재열기 후 정확한 순서로 복원되며 정본·서버 영수증이 아니다", async (position) => {
-    // 실제 Yjs 오프라인 브랜치 엔진·런타임과 메모리 저장 adapter의 단위 검증이다. 브라우저 OPFS 증거는 별도다.
+    // 실제 Automerge 엔진·런타임과 메모리 저장 adapter의 단위 검증이다. 브라우저 OPFS 증거는 별도다.
     const storage = new MemoryStorage();
     const branch = await StudioOfflineBranchRuntime.create(runtimeOptions(storage));
     const previous = [page(original())];
