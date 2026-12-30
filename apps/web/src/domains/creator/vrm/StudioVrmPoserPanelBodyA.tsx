@@ -658,6 +658,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                 />
 
                 <StudioVrmPoseMaterialPanel
+                  hostAccount={h.poseMaterialAccount}
                   disabled={poseMaterialRuntimeDisabled}
                   activeMaterialId={
                     activePoseId.startsWith("pose-material:")

@@ -293,11 +293,11 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
     [s.masterEditMode, s.activePage.hideMaster, masterElements],
   );
   const pageOwnerKey = useMemo(
-    () => JSON.stringify([s.studioAuthUserId, s.effectiveWorkId, s.saveIntentScope, s.currentPageId]),
-    [s.studioAuthUserId, s.effectiveWorkId, s.saveIntentScope, s.currentPageId],
+    () => JSON.stringify([studioAuthUserId, effectiveWorkId, s.saveIntentScope, s.currentPageId]),
+    [studioAuthUserId, effectiveWorkId, s.saveIntentScope, s.currentPageId],
   );
   const modelBridge = useStudioGenerated3dHostBridge(
-    pageOwnerKey, studioAuthUserId ?? null, s.admittedBg3dOpen, !s.masterEditMode && s.currentPageId === activePage.id,
+    pageOwnerKey, studioAuthUserId ?? null, s.admittedBg3dOpen, !s.masterEditMode && s.currentPageId === activePage.id, s.menu === "aiAssist",
   );
   const workColorScopeId = JSON.stringify([s.studioAuthUserId, s.effectiveWorkId ?? s.workId ?? null, s.saveIntentScope]);
   const selectedBubble = s.selected?.type === "bubble"

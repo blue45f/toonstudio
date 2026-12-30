@@ -2,7 +2,7 @@ import { useEffect, useImperativeHandle, useReducer, useRef, type Ref } from "re
 
 import type { Studio3dQuickPoseHandle, StudioMannequinPoserPanelProps, StudioUserPosePresetApplyResult } from "./poser/studio-mannequin-poser-contracts";
 import { clampStudioMannequinBodyParams, type StudioMannequinBodyParams } from "./studio-mannequin-model";
-import { normalizeStudioMannequinPose, type StudioMannequinPersistentState, type StudioMannequinPose } from "./studio-mannequin-poses";
+import { canonicalizeStudioMannequinHands, normalizeStudioMannequinPose, type StudioMannequinPersistentState, type StudioMannequinPose } from "./studio-mannequin-poses";
 import type { StudioPoseHistory, StudioMannequinPoseSemanticMeta } from "./studio-pose-history";
 import type { StudioMannequinJointLockMap } from "./studio-mannequin-kinematics";
 import type { StudioMannequinSceneHandle } from "./studio-mannequin-scene";
@@ -61,6 +61,7 @@ export async function applyUserPosePreset(
   savedPose: StudioMannequinPose,
   applyAppearance: () => void,
   persist: () => Promise<boolean>,
+  hands?: StudioMannequinPersistentState["hands"],
 ): Promise<StudioUserPosePresetApplyResult> {
   const edit = figure.presetEdit;
   if (!edit || Object.values(edit.jointLocksRef.current).some(Boolean)) return "blocked";
@@ -71,7 +72,7 @@ export async function applyUserPosePreset(
   // Appearance may apply a hand-grip pose edit. Finish with the saved joints, before awaiting storage.
   // A later storage result must never replay these operations over a newer local edit.
   applyAppearance();
-  edit.commitPoseWithHistory(normalizeStudioMannequinPose(savedPose), {}, { preservePlacement: true });
+  edit.commitPoseWithHistory(normalizeStudioMannequinPose(savedPose), hands ? { hands } : {}, { preservePlacement: true });
   try { return await persist() ? "applied" : "applied-persistence-unconfirmed"; }
   catch { return "applied-persistence-unconfirmed"; }
 }
@@ -109,12 +110,16 @@ export function useStudioMannequinPageActions(input: MannequinPageActions) {
     readUserPosePreset: () => {
       const state = input.figure.stateRef.current;
       if (!scene || !input.canEdit() || state.imported || state.partner) return null;
-      return { params: { ...state.params }, pose: normalizeStudioMannequinPose(state.pose) };
+      return {
+        params: { ...state.params }, pose: normalizeStudioMannequinPose(state.pose),
+        hands: canonicalizeStudioMannequinHands(state.hands ?? { fingerPose: {} }),
+        expressionId: state.rig?.expression ?? "calm",
+      };
     },
-    applyUserPosePreset: async (params, pose, applyAppearance) => {
+    applyUserPosePreset: async (params, pose, applyAppearance, hands) => {
       const state = input.figure.stateRef.current;
       if (!scene || !input.canEdit() || state.imported || state.partner) return "blocked";
-      return applyUserPosePreset(input.figure, params, pose, applyAppearance, input.persist);
+      return applyUserPosePreset(input.figure, params, pose, applyAppearance, input.persist, hands);
     },
     readStageFigures: () => {
       const { figure } = input;

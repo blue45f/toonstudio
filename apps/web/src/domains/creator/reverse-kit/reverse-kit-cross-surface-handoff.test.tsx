@@ -13,8 +13,9 @@ import { createPanelImportRights } from "../panel-detect/panel-import-rights";
 import type { LightingMoodId } from "../scene-3d/multi-actor-stage-types";
 import type { Studio3dQuickPoseHandle, StudioMannequinApplyBody } from "../scene-3d/poser/studio-mannequin-poser-contracts";
 import type { QuickExpressionPresetId } from "../scene-3d/studio-3d-tactile-pose-controls";
+import * as mannequinStorage from "../scene-3d/studio-mannequin-bg3d-preset-sqlite-repository";
 import { clampStudioMannequinBodyParams, STUDIO_MANNEQUIN_BODY_PRESETS, type StudioMannequinBodyPresetId } from "../scene-3d/studio-mannequin-model";
-import { normalizeStudioMannequinPose, type StudioMannequinPose } from "../scene-3d/studio-mannequin-poses";
+import { canonicalizeStudioMannequinHands, normalizeStudioMannequinPose, type StudioMannequinPose } from "../scene-3d/studio-mannequin-poses";
 import { applyUserPosePreset as applyNativeUserPosePreset } from "../scene-3d/use-studio-mannequin-page-actions";
 import type { StudioMannequinCameraRequest } from "../scene-3d/studio-mannequin-poser-panel-contract";
 import {
@@ -54,6 +55,8 @@ afterEach(() => {
 
 describe("reverse-kit cross-surface handoffs (VARCO seedFile · BG3D refCamera · Poser preset & extracted pose)", () => {
   it("StudioAi3dGenerationPanel 은 VARCO 3D 가 유일한 공급자일 때도 seedFile 을 단일 사진 입력에 자동 채운다", async () => {
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:artwork");
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
     const varcoJob: Studio3dGenerationJob = {
       id: "job-varco-seed",
       state: "generating-geometry",
@@ -87,9 +90,12 @@ describe("reverse-kit cross-surface handoffs (VARCO seedFile · BG3D refCamera �
       />,
     );
 
-    // VARCO 발급처(NC OpenAPI)를 고르면 seedFile 검증 완료 후 즉시 생성 가능해야 한다.
+    // 발급처만 골라서는 원화를 전송할 수 없다.
     fireEvent.click(screen.getByRole("radio", { name: "NC OpenAPI" }));
-    const submitBtn = screen.getByRole<HTMLButtonElement>("button", { name: "3D 생성 시작" });
+    const submitBtn = screen.getByRole<HTMLButtonElement>("button", { name: "원화 보내고 3D 생성 시작" });
+    expect(submitBtn.disabled).toBe(true);
+    fireEvent.load(screen.getByRole("img", { name: "3D 생성에 사용할 원화" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /NC OpenAPI에 보내/u }));
     await waitFor(() => expect(submitBtn.disabled).toBe(false));
     fireEvent.click(submitBtn);
 
@@ -189,6 +195,9 @@ describe("reverse-kit cross-surface handoffs (VARCO seedFile · BG3D refCamera �
   });
 
   it("usePoserExtractedPoseHandoff 는 ?refPose= 추출 포즈를 적용하고 저장 프리셋의 체형·표정·조명·손 파지를 모두 복원한다", async () => {
+    const saveState = vi.fn<mannequinStorage.StudioMannequinStateSqliteRepository["save"]>(async value => value);
+    vi.spyOn(mannequinStorage, "getProductStudioMannequinStateSqliteRepository")
+      .mockReturnValue({ authority: "sqlite", load: async () => null, save: saveState });
     const rights = createPanelImportRights({
       confirmed: true,
       attestedAt: "2026-12-28T00:00:00.000Z",
@@ -208,6 +217,8 @@ describe("reverse-kit cross-surface handoffs (VARCO seedFile · BG3D refCamera �
         lowConfidenceGroups: [],
         mannequinJoints: { leftUpperArm: [0.2, 0, 0.4] },
         expressionId: "angry",
+        expressionDetected: true,
+        handGrips: { left: "fist", right: "fist" },
         handGripId: "fist",
         appliedJointCount: 8,
       },
@@ -220,7 +231,9 @@ describe("reverse-kit cross-surface handoffs (VARCO seedFile · BG3D refCamera �
     const applyHandGrip = vi.fn();
     const editedPose = { joints: { leftUpperArm: [0.1, 0.2, 0.3] as const }, pelvisOffset: [0.1, 0, 0] as const };
     const editedParams = { ...STUDIO_MANNEQUIN_BODY_PRESETS.hero.params, heightCm: 178 };
-    const readUserPosePreset = vi.fn(() => ({ params: editedParams, pose: editedPose }));
+    const readUserPosePreset = vi.fn<NonNullable<Studio3dQuickPoseHandle["readUserPosePreset"]>>(
+      () => ({ params: editedParams, pose: editedPose }),
+    );
     const applyUserPosePreset = vi.fn<NonNullable<Studio3dQuickPoseHandle["applyUserPosePreset"]>>(async (_params, _pose, applyAppearance) => {
       applyAppearance();
       return "applied";
@@ -294,8 +307,10 @@ describe("reverse-kit cross-surface handoffs (VARCO seedFile · BG3D refCamera �
 
     // 1) ?refPose= 추출 포즈 자동 적용 검증
     await waitFor(() => expect(result.current.activeExpression).toBe("angry"));
+    expect(saveState).toHaveBeenCalledTimes(1);
+    expect(saveState).toHaveBeenCalledWith(expect.objectContaining({ rig: { expression: "angry" } }));
     expect(result.current.handoff.refPoseOverlay?.pngDataUrl).toBe(VALID_PNG_DATA_URL);
-    expect(sessionStorage.getItem(`toonstudio:reverse-kit:ref-pose:${staged.id}`)).toBeNull();
+    expect(sessionStorage.getItem(`toonstudio:reverse-kit:ref-pose/null:${staged.id}`)).toBeNull();
     expect(result.current.handGripRequest.gripId).toBe("fist");
     expect(applyExpression).toHaveBeenCalledWith("angry");
     expect(applyHandGrip).toHaveBeenCalledWith("fist", false);
@@ -317,8 +332,9 @@ describe("reverse-kit cross-surface handoffs (VARCO seedFile · BG3D refCamera �
       createdAt: 1_000,
     };
 
-    act(() => {
-      result.current.handoff.handleApplyUserPreset(savedPreset);
+    vi.spyOn(userPoseStore, "isStoredUserPosePresetCurrent").mockResolvedValue(true);
+    await act(async () => {
+      await result.current.handoff.handleApplyUserPreset(savedPreset);
     });
 
     expect(result.current.cameraLens).toBe("manga-18mm-foreshorten");
@@ -338,15 +354,33 @@ describe("reverse-kit cross-surface handoffs (VARCO seedFile · BG3D refCamera �
     expect(applyHandGrip).toHaveBeenCalledWith("sword-hilt", false);
 
     // Current edit must win over the original reference extraction and the base pose ID.
-    const save = vi.spyOn(userPoseStore, "saveUserPosePreset").mockImplementation(async input => ({
-      ...savedPreset, ...(input.bodyParams ? { bodyParams: input.bodyParams } : {}), ...(input.pose ? { pose: input.pose } : {}),
-    }));
+    let persisted = savedPreset;
+    vi.spyOn(userPoseStore, "listUserPosePresets").mockImplementation(async () => [persisted]);
+    const save = vi.spyOn(userPoseStore, "saveUserPosePreset").mockImplementation(async input => {
+      persisted = { ...savedPreset, bodyParams: input.bodyParams, pose: input.pose, hands: input.hands, expressionId: input.expressionId };
+      return persisted;
+    });
     await act(async () => { await result.current.handoff.handleSaveUserPreset(); });
     expect(save).toHaveBeenCalledWith(expect.objectContaining({ pose: editedPose, bodyParams: editedParams }));
     applyBody.mockClear();
     await act(async () => { await result.current.handoff.handleApplyUserPreset(result.current.handoff.userPresets[0]!); });
     expect(applyUserPosePreset).toHaveBeenCalledWith(editedParams, editedPose, expect.any(Function));
     expect(applyBody).not.toHaveBeenCalled();
+
+    // 양손 모양이 서로 다른 경우 빠른 파지나 추출 당시의 표정으로 되돌리지 않는다.
+    const hands = canonicalizeStudioMannequinHands({
+      fingerPose: { left: { index: [75, 80, 90] }, right: { index: [12, 17, 23] } },
+    });
+    readUserPosePreset.mockReturnValueOnce({ params: editedParams, pose: editedPose, hands, expressionId: "surprise" });
+    await act(async () => { await result.current.handoff.handleSaveUserPreset(); });
+    expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ hands, expressionId: "surprise" }));
+    const current = result.current.handoff.userPresets[0];
+    if (!current) throw new Error("편집한 포즈를 저장하지 못했어요.");
+    applyHandGrip.mockClear();
+    await act(async () => { await result.current.handoff.handleApplyUserPreset(current); });
+    expect(applyUserPosePreset).toHaveBeenLastCalledWith(editedParams, editedPose, expect.any(Function), hands);
+    expect(result.current.activeExpression).toBe("surprise");
+    expect(applyHandGrip).not.toHaveBeenCalled();
 
     applyUserPosePreset.mockImplementationOnce(async (_params, _pose, applyAppearance) => {
       applyAppearance();

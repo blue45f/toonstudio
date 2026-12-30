@@ -25,6 +25,7 @@ import {
 } from "./StudioBg3dAssetAiUseFields";
 import { StudioBg3dAssetCardRightsActions, type StudioBg3dAssetCardPanel } from "./StudioBg3dAssetCardRightsActions";
 import { StudioBg3dAssetNameMatchHint } from "./StudioBg3dAssetNameMatchHint";
+import { StudioBg3dLibraryAccountNotice } from "./StudioBg3dLibraryAccountNotice";
 import { StudioBg3dAssetRightsFilterBar } from "./StudioBg3dAssetRightsFilterBar";
 import { StudioBg3dAssetCardSummary } from "./StudioBg3dAssetRightsInfo";
 import { StudioBg3dSkpImportPanel } from "./StudioBg3dSkpImportPanel";
@@ -477,12 +478,11 @@ export function StudioBg3dAssetLibraryPanel({
           ) : (
             <Download size={14} className="mt-0.5 shrink-0" aria-hidden />
           )}
-          <span className="min-w-0 break-words [overflow-wrap:anywhere]">
-            {downloadFeedback.message}
-          </span>
+          <span className="min-w-0 break-words [overflow-wrap:anywhere]">{downloadFeedback.message}</span>
         </p>
       ) : null}
 
+      {libraryStatus === "ready" && <StudioBg3dLibraryAccountNotice />}
       {libraryStatus === "error" ? (
         <p className="mt-2 rounded-xl border border-line bg-card/70 px-3 py-2 text-xs leading-relaxed text-fg-3" role="alert">
           <AlertTriangle className="mr-1 inline align-[-2px] text-accent" size={14} aria-hidden />

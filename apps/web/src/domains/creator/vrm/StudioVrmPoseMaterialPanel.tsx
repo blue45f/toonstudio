@@ -1,6 +1,7 @@
 import { Bookmark, Download, Loader2, Trash2, Upload } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ChangeEvent } from "react";
 
+import { readStudioPoseAccount, StudioPoseRowConflict, useStudioPoseAccount, type StudioPoseAccount } from "../workspace/studio-private-pose-row";
 import { confirmStudioDestructiveAction } from "../workspace/destructive-action-preview";
 import { studioDeletePoseMaterialRequest } from "../workspace/destructive-command-catalog";
 import {
@@ -45,6 +46,7 @@ import "../studio-vrm-panel-status-i18n";
 type StatusT = ReturnType<typeof useT>;
 
 interface StudioVrmPoseMaterialPanelProps {
+  readonly hostAccount?: StudioPoseAccount;
   readonly disabled: boolean;
   readonly activeMaterialId: string | null;
   readonly lockedBoneCount: number;
@@ -155,7 +157,17 @@ function poseMaterialContentMatches(
   return leftJson !== null && leftJson === rightJson;
 }
 
-export function StudioVrmPoseMaterialPanel({
+export function StudioVrmPoseMaterialPanel(props: StudioVrmPoseMaterialPanelProps) {
+  const [opened] = useState(readStudioPoseAccount);
+  const account = useStudioPoseAccount();
+  if (opened !== account || (props.hostAccount && props.hostAccount !== account)) {
+    return <p role="status" className="mt-3 text-xs text-warn [word-break:keep-all]">{poseMaterialTextNow("accountChanged")}</p>;
+  }
+  return <AccountPoseMaterials {...props} hostAccount={account} />;
+}
+
+function AccountPoseMaterials({
+  hostAccount,
   disabled,
   activeMaterialId,
   lockedBoneCount,
@@ -165,7 +177,7 @@ export function StudioVrmPoseMaterialPanel({
   onMaterialReplaced,
   storage,
   repository: repositoryOverride,
-}: StudioVrmPoseMaterialPanelProps) {
+}: StudioVrmPoseMaterialPanelProps & { hostAccount: StudioPoseAccount }) {
   const t = useT();
   const text = usePoseMaterialText();
   const nameInputId = useId();
@@ -205,6 +217,11 @@ export function StudioVrmPoseMaterialPanel({
   /** 적용 강도 0..1 — 1이면 소재 회전 전체, 0이면 rest-relative identity. */
   const [applyStrength, setApplyStrength] = useState(1);
   const [importing, setImporting] = useState(false);
+  const [conflict, setConflict] = useState(false);
+  const [reload, setReload] = useState(0);
+  const applyRef = useRef(onApply);
+  applyRef.current = onApply;
+  const current = () => mountedRef.current && hostAccount.isCurrent();
   const strengthSliderId = useId();
 
   useEffect(() => {
@@ -219,7 +236,7 @@ export function StudioVrmPoseMaterialPanel({
     const hydrationGeneration = mutationGenerationRef.current;
     void repository.load().then((payload) => {
       if (
-        !mountedRef.current
+        !mountedRef.current || !hostAccount.isCurrent()
         || mutationGenerationRef.current !== hydrationGeneration
       ) return;
       setPanelState({
@@ -231,7 +248,7 @@ export function StudioVrmPoseMaterialPanel({
       });
     }).catch((error: unknown) => {
       if (
-        !mountedRef.current
+        !mountedRef.current || !hostAccount.isCurrent()
         || mutationGenerationRef.current !== hydrationGeneration
       ) return;
       setPanelState({
@@ -251,12 +268,19 @@ export function StudioVrmPoseMaterialPanel({
       mountedRef.current = false;
       mutationGenerationRef.current += 1;
     };
-  }, [legacyStorageSeam, repository]);
+  }, [legacyStorageSeam, repository, hostAccount, reload]);
 
   const storageReadOnly = ["future", "corrupt", "read-error", "unavailable"].includes(
     panelState.loadStatus
   ) || panelState.authority === "hydrating";
-  const mutationDisabled = disabled || storageReadOnly || importing;
+  const mutationDisabled = disabled || storageReadOnly || importing || conflict;
+  function reloadLibrary() {
+    if (!current()) return;
+    setApplyScopes({});
+    setConflict(false);
+    setPanelState(previous => ({ ...previous, message: "", authority: "hydrating" }));
+    setReload(value => value + 1);
+  }
 
   function inMemoryStorage(
     payload: StudioPoseMaterialLibraryPayload,
@@ -273,7 +297,9 @@ export function StudioVrmPoseMaterialPanel({
   function commitMutation(
     result: ReturnType<typeof upsertStudioPoseMaterial>,
     successMessage: string,
+    committed?: () => void,
   ): boolean {
+    if (!current() || mutationDisabled) return false;
     if (!result.ok) {
       setPanelState((current) => ({
         ...current,
@@ -298,7 +324,9 @@ export function StudioVrmPoseMaterialPanel({
         .then(() => repository.save(optimisticPayload));
       mutationTailRef.current = persisted.then(() => undefined, () => undefined);
       void persisted.then((payload) => {
-        if (!mountedRef.current || mutationGenerationRef.current !== generation) return;
+        if (!current()) return;
+        committed?.();
+        if (mutationGenerationRef.current !== generation) return;
         setPanelState({
           loadStatus: "loaded",
           payload,
@@ -307,7 +335,12 @@ export function StudioVrmPoseMaterialPanel({
           authority: "sqlite",
         });
       }).catch((error: unknown) => {
-        if (!mountedRef.current || mutationGenerationRef.current !== generation) return;
+        if (!current() || mutationGenerationRef.current !== generation) return;
+        if (error instanceof StudioPoseRowConflict) {
+          setConflict(true);
+          setPanelState(previous => ({ ...previous, message: "", authority: "memory" }));
+          return;
+        }
         setPanelState({
           loadStatus: "loaded",
           payload: optimisticPayload,
@@ -329,10 +362,12 @@ export function StudioVrmPoseMaterialPanel({
       messageTone: "success",
       authority: "legacy",
     });
+    committed?.();
     return true;
   }
 
   function handleSave(): void {
+    if (!current() || mutationDisabled) return;
     const name = canonicalizeMaterialName(materialName);
     if (!name) {
       setPanelState((current) => ({
@@ -370,7 +405,21 @@ export function StudioVrmPoseMaterialPanel({
     }
   }
 
-  function handleApply(material: StudioPoseMaterial): void {
+  async function handleApply(material: StudioPoseMaterial): Promise<void> {
+    if (!current() || mutationDisabled) return;
+    if (!legacyStorageSeam && repository.checkSnapshot) {
+      const generation = mutationGenerationRef.current;
+      try {
+        await mutationTailRef.current;
+        await repository.checkSnapshot();
+      } catch (error) {
+        if (!current() || generation !== mutationGenerationRef.current) return;
+        if (error instanceof StudioPoseRowConflict) setConflict(true);
+        else setPanelState(previous => ({ ...previous, message: failureMessage("storage-read-error", t), messageTone: "error" }));
+        return;
+      }
+      if (!current() || generation !== mutationGenerationRef.current || applyRef.current !== onApply) return;
+    }
     const scope = applicableScopeOrAuthored(material, applyScopes[material.id]);
     const result = onApply(material, scope, applyStrength);
     if (!result) {
@@ -401,25 +450,23 @@ export function StudioVrmPoseMaterialPanel({
   }
 
   async function handleDelete(material: StudioPoseMaterial): Promise<void> {
-    if (
-      !(await confirmStudioDestructiveAction(
-        studioDeletePoseMaterialRequest(material.name),
-      ))
-    ) return;
-    if (
-      commitMutation(
-        deleteStudioPoseMaterial(
-          legacyStorageSeam ? storageAdapter : inMemoryStorage(panelState.payload),
-          material.id,
-        ),
-        poseMaterialTextNow("deleted", { name: material.name }),
-      )
-    ) {
-      onMaterialDeleted?.(material.id);
-    }
+    const generation = mutationGenerationRef.current;
+    if (!current() || mutationDisabled || !(await confirmStudioDestructiveAction(
+      studioDeletePoseMaterialRequest(material.name),
+    ))) return;
+    if (!current() || generation !== mutationGenerationRef.current) return;
+    commitMutation(
+      deleteStudioPoseMaterial(
+        legacyStorageSeam ? storageAdapter : inMemoryStorage(panelState.payload),
+        material.id,
+      ),
+      poseMaterialTextNow("deleted", { name: material.name }),
+      () => onMaterialDeleted?.(material.id),
+    );
   }
 
   function handleExport(): void {
+    if (!current()) return;
     const result = exportStudioPoseMaterialLibrary(
       legacyStorageSeam ? storageAdapter : inMemoryStorage(panelState.payload),
     );
@@ -455,7 +502,8 @@ export function StudioVrmPoseMaterialPanel({
   async function handleImport(event: ChangeEvent<HTMLInputElement>): Promise<void> {
     const input = event.currentTarget;
     const file = input.files?.[0];
-    if (!file) return;
+    if (!file || !current() || mutationDisabled) return;
+    const generation = mutationGenerationRef.current;
     setImporting(true);
     try {
       if (file.size > STUDIO_POSE_MATERIAL_LIBRARY_MAX_BYTES) {
@@ -467,16 +515,14 @@ export function StudioVrmPoseMaterialPanel({
         return;
       }
       const json = await file.text();
+      if (!current() || generation !== mutationGenerationRef.current) return;
       const result = importStudioPoseMaterialLibrary(
         legacyStorageSeam ? storageAdapter : inMemoryStorage(panelState.payload),
         json,
         "merge",
       );
-      const updated = commitMutation(
-        result,
-        poseMaterialTextNow("merged"),
-      );
-      if (updated && result.ok) {
+      commitMutation(result, poseMaterialTextNow("merged"), () => {
+        if (!result.ok) return;
         const previousById = new Map(
           panelState.payload.materials.map((material) => [material.id, material]),
         );
@@ -487,8 +533,9 @@ export function StudioVrmPoseMaterialPanel({
             onMaterialReplaced?.(material.id);
           }
         }
-      }
+      });
     } catch {
+      if (!current()) return;
       setPanelState((current) => ({
         ...current,
         message: t("studio.vrmPanelStatus.poseMaterial.importReadFailed", "포즈 소재 JSON 파일을 읽지 못했어요."),
@@ -594,6 +641,11 @@ export function StudioVrmPoseMaterialPanel({
         </p>
       </div>
 
+      {conflict ? <p role="alert" className="mt-2 text-xs text-warn [word-break:keep-all]">{text("conflict")}</p> : null}
+      {conflict || panelState.loadStatus === "read-error" ? (
+        <button type="button" onClick={reloadLibrary} disabled={importing || panelState.authority === "hydrating"}
+          className="mt-2 min-h-11 rounded-lg border border-line px-3 text-xs text-fg">{text("reload")}</button>
+      ) : null}
       {panelState.message ? (
         <p
           className={`mt-2 text-xs leading-relaxed ${messageClass(panelState.messageTone)}`}
@@ -696,8 +748,8 @@ export function StudioVrmPoseMaterialPanel({
                   </select>
                   <button
                     type="button"
-                    disabled={disabled}
-                    onClick={() => handleApply(material)}
+                    disabled={mutationDisabled}
+                    onClick={() => void handleApply(material)}
                     className="min-h-11 rounded-lg border border-accent/40 bg-accent-soft px-3 text-xs font-semibold text-accent hover:bg-accent/15 disabled:opacity-45"
                   >
                     {text("apply")}

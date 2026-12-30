@@ -18,7 +18,7 @@ import { StudioPoserHistoryCorner, StudioPoserPageHeader, StudioPoserPageTools, 
 import { isMannequinTab } from "./poser/studio-mannequin-poser-contracts";
 import { useCallback, useEffect, useEffectEvent, useId, useImperativeHandle, useMemo, useRef, useState, type ReactElement } from "react";
 import { createPortal } from "react-dom";
-
+import { useStudioPoseAccount } from "../workspace/studio-private-pose-row";
 import { useStudioModalSheet } from "../workspace/useStudioModalSheet";
 import { confirmStudioDestructiveAction } from "../workspace/destructive-action-preview";
 import { studioDiscardUnpersistedMannequinStateRequest } from "../workspace/destructive-command-catalog";
@@ -115,15 +115,16 @@ import { StudioMannequinOpenPoseExport } from "./openpose/StudioMannequinOpenPos
 import { TABS, STUDIO_MANNEQUIN_PHOTO_MIN_APPLIED_JOINTS, STUDIO_MANNEQUIN_HAND_MAX_FRAME_FAILURES, type MannequinTabId, type StudioMannequinPersistenceStatus, type StudioMannequinPhotoPoseApplyStatus, type StudioMannequinPoserPanelProps } from "./poser/studio-mannequin-poser-contracts";
 import "./viewport-ui/studio-3d-illustrated-chrome.css";
 import "./viewport-ui/studio-3d-reference-workspace.css";
-
 import { ModalStatusSlot } from "@/shared/components/modal-status-slot";
 import { cn } from "@/shared/lib/utils";
 
 export type { StudioMannequinApplyBody, Studio3dQuickPoseHandle, StudioMannequinPoserPanelProps } from "./poser/studio-mannequin-poser-contracts";
 export { StudioMannequinBodySection, StudioMannequinCameraSection, StudioMannequinJointSection, StudioMannequinPoseSection };
 export type { StudioMannequinCaptureResult } from "./studio-mannequin-scene";
-
-export function StudioMannequinPoserPanel({
+export function StudioMannequinPoserPanel(props: StudioMannequinPoserPanelProps) {
+  return <MannequinAccountPanel key={useStudioPoseAccount().generation} {...props} />;
+}
+function MannequinAccountPanel({
   open, onClose, onInsert, initialPosePresetId, applyBodyRef, quickActionRef, renderPageQuickGizmoBar, showQuickGizmoBar = true, isKo = true,
   captureTarget = "canvas", presentation = "modal", externalCameraRequest, onCameraChange, externalSolverRequest, pageChrome, skipUnmountFlushRef, generationContextKey: requestedGenerationContextKey = "standalone-poser",
 }: StudioMannequinPoserPanelProps): ReactElement | null {
@@ -760,13 +761,12 @@ export function StudioMannequinPoserPanel({
       setCaptureNotice,
       failureMessage: importedCopy.restoreFailed,
     });
-
   useEffect(() => {
     mountedRef.current = true; if (skipUnmountFlushRef) skipUnmountFlushRef.current = false;
     return () => {
       if (hydrationSafeForFinalFlushRef.current && !skipUnmountFlushRef?.current) {
         void stateRepository.save(stateRef.current).catch((cause: unknown) => {
-          console.warn("Studio mannequin final SQLite flush failed:", cause);
+          if (!(cause instanceof DOMException && cause.name === "AbortError")) console.warn("Studio mannequin final SQLite flush failed:", cause);
         });
       }
       mountedRef.current = false;

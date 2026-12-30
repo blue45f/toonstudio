@@ -26,6 +26,8 @@ import {
 import { hangulTexts, setTestLanguage } from "./studio-vrm-language.test-fixture";
 import { StudioVrmPoseMaterialPanel } from "./StudioVrmPoseMaterialPanel";
 
+import { persistSession } from "@/platform/auth-session-bridge";
+import { readStudioPoseAccount, StudioPoseRowConflict } from "../workspace/studio-private-pose-row";
 import { useI18n } from "@/shared/lib/i18n";
 
 import type { StudioPoseScope } from "./humanoid-bones";
@@ -63,11 +65,66 @@ function materialFromCapture(options: StudioVrmPoseMaterialCaptureOptions) {
 
 afterEach(() => {
   cleanup();
+  persistSession(null);
   vi.restoreAllMocks();
   resetStudioDestructiveActionLedger();
 });
 
 describe("StudioVrmPoseMaterialPanel", () => {
+  it("계정 전환 중 읽던 파일을 저장하지 않고 기존 포저의 탭을 다시 열어도 다른 계정에 캡처하지 않는다", async () => {
+    persistSession({ user: { id: "first" } });
+    const owner = readStudioPoseAccount();
+    const repository: StudioVrmPoseMaterialSqliteRepository = {
+      authority: "sqlite", load: vi.fn(async () => EMPTY_STUDIO_POSE_MATERIAL_LIBRARY),
+      save: vi.fn(async payload => payload),
+    };
+    const props = { hostAccount: owner, activeMaterialId: null, lockedBoneCount: 0,
+      disabled: false, onCapture: vi.fn(materialFromCapture), onApply: vi.fn(), repository };
+    const view = render(<StudioVrmPoseMaterialPanel {...props} />);
+    await waitFor(() => expect((screen.getByLabelText("포즈 소재 이름") as HTMLInputElement).disabled).toBe(false));
+    fireEvent.change(screen.getByLabelText("포즈 소재 이름"), { target: { value: "이전 작업" } });
+    const input = view.container.querySelector<HTMLInputElement>('input[type="file"]');
+    if (!input) throw new Error("포즈 파일 입력이 없어요.");
+    let finish = (_json: string) => {};
+    const value = new Promise<string>(resolve => { finish = resolve; });
+    const read = vi.fn(() => value);
+    fireEvent.change(input, { target: { files: [{ size: 1, text: read }] } });
+    expect(read).toHaveBeenCalledOnce();
+    act(() => persistSession({ user: { id: "second" } }));
+    await act(async () => { finish(JSON.stringify(EMPTY_STUDIO_POSE_MATERIAL_LIBRARY)); await value; });
+    expect(repository.save).not.toHaveBeenCalled();
+    expect(screen.queryByDisplayValue("이전 작업")).toBeNull();
+    expect(screen.getByText(/계정이 바뀌어 포즈 소재/)).toBeTruthy();
+    view.unmount();
+    render(<StudioVrmPoseMaterialPanel {...props} />);
+    expect(screen.queryByLabelText("포즈 소재 이름")).toBeNull();
+    expect(repository.load).toHaveBeenCalledOnce();
+    expect(props.onCapture).not.toHaveBeenCalled();
+  });
+
+  it("다른 창에서 소재가 변경되면 적용을 막고 최신 목록을 명시적으로 다시 읽는다", async () => {
+    const material = materialFromCapture({ id: "pose-race", name: "이전 소재", scope: "full" });
+    if (!material) throw new Error("테스트 소재가 올바르지 않아요.");
+    const repository: StudioVrmPoseMaterialSqliteRepository = {
+      authority: "sqlite",
+      load: vi.fn<StudioVrmPoseMaterialSqliteRepository["load"]>(async () => EMPTY_STUDIO_POSE_MATERIAL_LIBRARY)
+        .mockResolvedValueOnce({ ...EMPTY_STUDIO_POSE_MATERIAL_LIBRARY, materials: [material] }),
+      checkSnapshot: vi.fn(async () => { throw new StudioPoseRowConflict(); }),
+      save: vi.fn(async payload => payload),
+    };
+    const onApply = vi.fn();
+    render(<StudioVrmPoseMaterialPanel disabled={false} activeMaterialId={null} lockedBoneCount={0}
+      onCapture={materialFromCapture} onApply={onApply} repository={repository} />);
+    fireEvent.click(await screen.findByRole("button", { name: "적용" }));
+    const reload = await screen.findByRole("button", { name: "최신 목록 불러오기" });
+    expect(onApply).not.toHaveBeenCalled();
+    expect(repository.save).not.toHaveBeenCalled();
+    expect((screen.getByRole("button", { name: "적용" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(reload);
+    await waitFor(() => expect(screen.queryByText("이전 소재")).toBeNull());
+    expect(repository.load).toHaveBeenCalledTimes(2);
+  });
+
   it("saves a strict normalized pose material and applies it with a scoped result announcement", () => {
     const storage = new MemoryStorage();
     const onCapture = vi.fn(materialFromCapture);

@@ -4,8 +4,10 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import type { Studio3dDeviceProfile } from "../import-safety/studio-3d-upload-limit-policy";
 
+export type StudioModelPreviewSource = File | { readonly load: (signal: AbortSignal) => Promise<File> };
+
 interface Props {
-  readonly file: File;
+  readonly file: StudioModelPreviewSource;
   readonly profile: Studio3dDeviceProfile;
   readonly yawOffsetDegrees: number;
   readonly disabled: boolean;
@@ -22,7 +24,7 @@ function PreviewToggle({ file, profile, yawOffsetDegrees }: Omit<Props, "disable
   const t = useBilingual("StudioModelOrientationPreview");
   const id = useId();
   const toggle = useRef<HTMLButtonElement>(null);
-  const [opened, setOpened] = useState<File | null>(null);
+  const [opened, setOpened] = useState<StudioModelPreviewSource | null>(null);
   const [attempt, setAttempt] = useState(0);
   const expanded = opened === file;
   const Icon = expanded ? EyeOff : Eye;
@@ -56,7 +58,9 @@ function ModelViews({ file, profile, yawOffsetDegrees, onRetry }: Omit<Props, "d
       try {
         const { renderModelOrientations } = await import("./studio-model-orientation-renderer");
         if (signal.aborted) return;
-        const snapshots = await renderModelOrientations(file, signal, profile);
+        const resolved = "load" in file ? await file.load(signal) : file;
+        if (signal.aborted) return;
+        const snapshots = await renderModelOrientations(resolved, signal, profile);
         if (signal.aborted) return;
         for (const snapshot of snapshots) urls.push(URL.createObjectURL(snapshot));
         setViews([...urls]);

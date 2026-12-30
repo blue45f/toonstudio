@@ -2,7 +2,9 @@
 
 import { StrictMode, useContext, useState } from "react";
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getAuthSession, persistSession } from "@/platform/auth-session-bridge";
+import { useApp } from "@/shared/lib/store";
 
 import { StudioStageGeneratedModel } from "../bg3d/StudioStageGeneratedModel";
 import type { StudioStageSpawnerHostLike } from "../bg3d/studio-stage-actor-spawner";
@@ -55,7 +57,19 @@ function Editor({ receiver, document = "work/one", owner = "artist", ready = tru
 }
 
 const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
-afterEach(() => { cleanup(); toast.mockClear(); });
+const initialSession = getAuthSession();
+const original = useApp.getState();
+function switchAccount(id: string | null) {
+  persistSession(id ? { user: { id } } : null);
+  useApp.setState(state => ({ userId: id, authGeneration: state.authGeneration + 1 }));
+}
+beforeEach(() => { switchAccount("artist"); });
+afterEach(() => {
+  cleanup();
+  toast.mockClear();
+  persistSession(initialSession);
+  useApp.setState({ userId: original.userId, authGeneration: original.authGeneration });
+});
 
 describe("생성한 모델을 현재 원고의 장면으로 전달", () => {
   it("간편 장면에서는 소재 탭 없이 실제 가져오기 함수가 GLB를 딱 한 번 받는다", async () => {
@@ -113,6 +127,7 @@ describe("생성한 모델을 현재 원고의 장면으로 전달", () => {
   });
 
   it("기기 GLB의 상업 이용과 AI 제작 여부를 단정하지 않고 파일 출처를 보존한다", async () => {
+    switchAccount(null);
     const receiver = host();
     const file = new File([new Uint8Array(24)], "room.glb");
     const { result } = renderHook(() => useStudioGenerated3dHostBridge("panel", null, true, true));
@@ -214,7 +229,40 @@ describe("생성한 모델을 현재 원고의 장면으로 전달", () => {
     },
   );
 
+  it.each(["원고", "보관함"])("%s 세션만 교체돼도 열린 장면의 이전 가져오기를 즉시 중단한다", async source => {
+    const receiver = host();
+    const pending = Promise.withResolvers<boolean>();
+    receiver.importMarketplaceModelFiles.mockReturnValue(pending.promise);
+    render(<Editor receiver={receiver} />);
+    click("넣기");
+    await waitFor(() => expect(receiverCalls(receiver)).toBe(1));
+    const call = receiver.importMarketplaceModelFiles.mock.calls[0];
+    act(() => {
+      if (source === "원고") useApp.setState(state => ({ authGeneration: state.authGeneration + 1 }));
+      else { persistSession(null); persistSession({ user: { id: "artist" } }); }
+      expect(call?.[2]?.aborted).toBe(true);
+      expect(call?.[7]?.()).toBe(false);
+    });
+    await act(async () => pending.resolve(true));
+    expect(toast).not.toHaveBeenCalled();
+    expect(receiverCalls(receiver)).toBe(1);
+  });
+
+  it("계정이 다른 원고를 거절하고 재로그인한 뒤에는 새로 누른 요청만 받는다", () => {
+    const { result } = renderHook(() => useStudioGenerated3dHostBridge("page", "artist", true, true));
+    const earlier = result.current.begin;
+    act(() => { switchAccount("reader"); });
+    expect(result.current.begin(input())).toBe(false);
+    act(() => { switchAccount("artist"); });
+    act(() => {
+      expect(earlier(input())).toBe(false);
+      expect(result.current.begin(input())).toBe(true);
+    });
+    expect(result.current.incoming?.ownerId).toBe("artist");
+  });
+
   it("로그인 전에는 이 기기에서 고른 GLB만 현재 원고에 전달하고 로그인하면 요청을 취소한다", () => {
+    switchAccount(null);
     const { result, rerender } = renderHook((owner: string | null) =>
       useStudioGenerated3dHostBridge("panel", owner, true, true), { initialProps: null as string | null });
     const file = new File([new Uint8Array(24)], "room.glb");

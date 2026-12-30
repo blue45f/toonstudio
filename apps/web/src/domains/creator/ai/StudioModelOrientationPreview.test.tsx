@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { StudioModelOrientationPreview } from "./StudioModelOrientationPreview";
+import { useStudioGeneratedPreview } from "./studio-generated-model-preview";
 
 const capture = vi.hoisted(() => vi.fn<(file: File, signal: AbortSignal, profile: string) => Promise<Blob[]>>());
 vi.mock("./studio-model-orientation-renderer", () => ({ renderModelOrientations: capture }));
@@ -30,6 +31,88 @@ afterEach(() => {
   create.mockClear();
   revoke.mockClear();
   vi.unstubAllGlobals();
+});
+
+const viewer = vi.hoisted(() => ({
+  isCurrent: vi.fn(() => true),
+  onChange: vi.fn<(listener: () => void) => () => void>(() => () => undefined),
+}));
+vi.mock("./studio-3d-handoff-account", () => ({ useStudio3dHandoffAccount: () => viewer }));
+vi.mock("../bg3d/studio-stage-asset-profile", () => ({ chooseStageAssetProfile: () => "mobile" }));
+
+const revision = {
+  id: "model", modelId: "table", contentHashSha256: "a".repeat(64), byteLength: 24,
+  mimeType: "model/gltf-binary", createdAtMs: 1, sourceJobId: "job",
+};
+const loadModel = vi.fn<(id: string, signal?: AbortSignal) => Promise<Blob>>();
+const client = { downloadArtifact: loadModel };
+
+function GeneratedPreview({ angle = 0, file = revision, insert = vi.fn() }) {
+  const preview = useStudioGeneratedPreview(client, file);
+  if (!preview) return null;
+  return <>
+    <StudioModelOrientationPreview file={preview.file} profile={preview.profile} yawOffsetDegrees={angle} disabled={false} />
+    <button type="button" onClick={() => insert(preview.take())}>배치</button>
+  </>;
+}
+
+describe("생성한 GLB를 장면에 놓기 전 확인", () => {
+  beforeEach(() => {
+    viewer.isCurrent.mockReturnValue(true);
+    viewer.onChange.mockClear();
+    loadModel.mockReset();
+  });
+  it("열 때만 검증본을 받아 네 방향과 첫 배치에 재사용하고 닫을 때 놓아준다", async () => {
+    const insert = vi.fn();
+    loadModel.mockResolvedValue(previewFile());
+    const ui = render(<GeneratedPreview insert={insert} />);
+    expect(loadModel).not.toHaveBeenCalled();
+    open();
+    await screen.findByRole("img");
+    ui.rerender(<GeneratedPreview insert={insert} angle={90} />);
+    expect(screen.getByRole("img").getAttribute("src")).toBe("blob:turn-1");
+    expect(loadModel).toHaveBeenCalledExactlyOnceWith("model", expect.any(AbortSignal));
+    expect(capture).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByText("배치"));
+    expect(insert).toHaveBeenCalledExactlyOnceWith(capture.mock.calls[0]?.[0]);
+    fireEvent.click(screen.getByText("미리보기 닫기"));
+    expect(revoke).toHaveBeenCalledTimes(4);
+    open();
+    await screen.findByRole("img");
+    fireEvent.click(screen.getByText("미리보기 닫기"));
+    fireEvent.click(screen.getByText("배치"));
+    expect(insert).toHaveBeenLastCalledWith(undefined);
+  });
+
+  it("계정 변경으로 취소된 요청이 뒤늦게 끝나도 미리보기나 배치에 쓰지 않는다", async () => {
+    let resolve: ((value: Blob) => void) | undefined;
+    loadModel.mockReturnValueOnce(new Promise<Blob>(done => { resolve = done; }));
+    const insert = vi.fn();
+    render(<GeneratedPreview insert={insert} />);
+    open();
+    await waitFor(() => expect(loadModel).toHaveBeenCalledTimes(1));
+    viewer.isCurrent.mockReturnValue(false);
+    viewer.onChange.mock.calls[0]?.[0]();
+    expect(loadModel.mock.calls[0]?.[1]?.aborted).toBe(true);
+    await act(async () => { resolve?.(previewFile()); });
+    expect(capture).not.toHaveBeenCalled();
+    expect(screen.queryByRole("img")).toBeNull();
+    fireEvent.click(screen.getByText("배치"));
+    expect(insert).toHaveBeenCalledExactlyOnceWith(undefined);
+  });
+
+  it("결과 교체·다른 크기·한도 초과 시 이전 파일을 읽지 않는다", async () => {
+    loadModel.mockResolvedValueOnce(new Blob(["short"]));
+    const ui = render(<GeneratedPreview />);
+    open();
+    await screen.findByText("미리보기 다시 시도");
+    expect(capture).not.toHaveBeenCalled();
+    ui.rerender(<GeneratedPreview file={{ ...revision, id: "other" }} />);
+    expect(screen.getByRole("button", { name: "모델 미리보기" }).getAttribute("aria-expanded")).toBe("false");
+    ui.rerender(<GeneratedPreview file={{ ...revision, byteLength: 2 ** 32 }} />);
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(loadModel).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("기기 GLB 방향 미리보기", () => {
