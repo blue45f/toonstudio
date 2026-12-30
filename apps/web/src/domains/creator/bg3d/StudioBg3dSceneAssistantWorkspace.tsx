@@ -43,16 +43,10 @@ import { fetchHeroGlbAsVerifiedFile } from "./studio-bg3d-webtoon-asset-normaliz
 import { STUDIO_STAGE_QUICK_PROP_CATALOG, type StudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
 import { SceneAssistantArrangeStep } from "./StudioBg3dSceneAssistantArrangeStep";
 import {
-  STUDIO_BG3D_ASSISTANT_STEPS,
-  STUDIO_BG3D_ASSISTANT_TRANSFORM_LABELS,
-  nextStudioBg3dAssistantStep,
-  previousStudioBg3dAssistantStep,
-  resolveStudioBg3dAssistantInsertLineOverride,
-  studioBg3dAssistantLineSettings,
-  studioBg3dAssistantOutputSettings,
-  studioBg3dMatchedOutputStyle,
-  studioBg3dAssistantStepIndex,
-  studioBg3dAssistantStepAction as stepActionLabel,
+  STUDIO_BG3D_ASSISTANT_STEPS, STUDIO_BG3D_ASSISTANT_TRANSFORM_LABELS, nextStudioBg3dAssistantStep, previousStudioBg3dAssistantStep,
+  resolveStudioBg3dAssistantInsertLineOverride, studioBg3dAssistantLineSettings, studioBg3dAssistantOutputSettings,
+  studioBg3dMatchedOutputStyle, studioBg3dAssistantStepIndex, studioBg3dAssistantStepAction as stepActionLabel,
+  type StudioBg3dAssistantGoal, type StudioBg3dAssistantOutputStyle, type StudioBg3dAssistantStep,
 } from "./studio-bg3d-scene-assistant";
 import { StudioBg3dEditorViewport } from "./StudioBg3dEditorViewport";
 import { Bg3dLayoutFlag } from "./StudioBg3dLayoutFlags";
@@ -61,6 +55,7 @@ import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 import { StudioStageCastShelf, StudioStagePageCast } from "./StudioStageCastShelf";
 import { StudioWebtoonStageLibrary } from "./StudioWebtoonStageLibrary";
 import { StudioStageAssistantLibrary } from "./StudioStageAssistantLibrary";
+import type { StageGenreChoice } from "./studio-stage-genre";
 import { StudioStageRoomDisclosure, StudioStageRoomNotice } from "./StudioStageRoomDisclosure";
 import { useStageStatus } from "./use-stage-status";
 import type { StageRoomTarget } from "./StudioStageRoomLayout";
@@ -70,7 +65,6 @@ import { stageRecastFailure } from "./studio-stage-recast-target";
 import { importStageActors, spawnDialogueDuoOnHost, spawnStageActorOnHost, stagePlacementHint, usesStageActorOpeningView } from "./studio-stage-actor-spawner";
 import { AssetCard, AssistantStepper, GoalPicker, GoalToggle, SceneAssistantTouchGuide, SheetHandle, type StudioBg3dAssistantAssetItem as AssistantAsset } from "./StudioBg3dSceneAssistantChrome";
 import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
-import type { StudioBg3dAssistantGoal, StudioBg3dAssistantOutputStyle, StudioBg3dAssistantStep } from "./studio-bg3d-scene-assistant";
 
 import "./studio-bg3d-scene-assistant.css";
 import "../scene-3d/viewport-ui/studio-3d-illustrated-chrome.css";
@@ -92,7 +86,7 @@ interface StudioBg3dSceneAssistantWorkspaceProps {
 }
 
 function ChooseStep({
-  h, preview, onAddModels, cast, onCastChange, goal, showGoals, roomPicker,
+  h, preview, onAddModels, cast, onCastChange, genre, onGenreChange, goal, showGoals, roomPicker,
   selectedSceneId, assets, busy, replacesScene, canSpawnStageCatalog,
   onGoalChange, onSceneSelect, onAssetAdd, onArrange, onBrowsePlaces,
   onStageCatalogSpawn, onSpawnDialogueDuo, onOpenProfessional,
@@ -100,6 +94,8 @@ function ChooseStep({
   readonly h: StudioBg3dSceneAssistantHost;
   readonly onAddModels: AddStudioStageModels;
   readonly preview: StudioStagePreviewSurface | null;
+  readonly genre: StageGenreChoice | null;
+  readonly onGenreChange: (next: StageGenreChoice | null) => void;
   readonly cast: WebtoonStageCast | null;
   readonly onCastChange: (next: WebtoonStageCast | null) => void;
   readonly goal: StudioBg3dAssistantGoal;
@@ -139,7 +135,7 @@ function ChooseStep({
     <div className="scene-assistant__step-body" data-step="choose">
       {showGoals && <GoalPicker goal={goal} onChange={next => { if (next !== goal) change.cancel(); onGoalChange(next); }} />}
       {roomPicker}
-      <StudioStageAssistantLibrary key={goal} h={h} goal={goal} busy={busy || change.pending}
+      <StudioStageAssistantLibrary key={goal} h={h} goal={goal} genre={genre} onGenreChange={onGenreChange} busy={busy || change.pending}
         preview={preview} onBrowse={() => { change.cancel(); onBrowsePlaces(); }} onAdd={onAddModels} onFilePlaced={() => onArrange(true)}>
         {goal === "background" && assets.length > 0 && (h.initialLocation || h.locationChange?.keepLinkedActor) ? (
           <div className="scene-assistant__section-title compact" data-has-action="true">
@@ -155,7 +151,8 @@ function ChooseStep({
           </div>
         ) : null}
         {goal === "character" && <StudioStagePageCast h={h} busy={busy || change.pending} onArrange={() => onArrange(true)} />}
-        <StudioWebtoonStageLibrary preview={preview} h={h} busy={busy || change.pending} goal={goal} onAdd={onAddModels} cast={cast} onCastChange={onCastChange} />
+        <StudioWebtoonStageLibrary preview={preview} h={h} busy={busy || change.pending} goal={goal} genre={genre}
+          onAdd={onAddModels} cast={cast} onCastChange={onCastChange} />
 
         {goal === "background" && <StudioBg3dAssistantScenePicker selectedTemplateId={selectedSceneId}
           busy={busy || change.pending} hasScene={replacesScene} onSelect={onSceneSelect} />}
@@ -273,6 +270,7 @@ export function StudioBg3dSceneAssistantWorkspace({
   const [previewTarget, setPreviewTarget] = useState<HTMLDivElement | null>(null);
   const { previewClosed, setPreviewClosed, togglePreview } = useStagePreviewClosed();
   const narrow = useMediaQuery("(max-width: 1023px)");
+  const [genre, setGenre] = useState<StageGenreChoice | null>(null);
   const [cast, setCast] = useState<WebtoonStageCast | null>(null);
   const [goal, setGoal] = useState<StudioBg3dAssistantGoal>("background");
   const [goalsOpen, setGoalsOpen] = useState(false);
@@ -519,7 +517,7 @@ export function StudioBg3dSceneAssistantWorkspace({
 
   if (step === "choose") {
     stepContent = (
-      <ChooseStep h={h} preview={preview} cast={cast} onCastChange={setCast}
+      <ChooseStep h={h} preview={preview} genre={genre} onGenreChange={setGenre} cast={cast} onCastChange={setCast}
         roomPicker={modalOpen && goal === "props" && roomPlacement && !placementActive ? (
           <StudioStageRoomDisclosure key={JSON.stringify([scope, roomPlacement.sessionKey])} roomPlacement={roomPlacement} busy={busy && !placingRoom}
             onOpen={() => setSheetState("full")} onPendingChange={setPlacingRoom}

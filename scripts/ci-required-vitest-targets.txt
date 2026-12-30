@@ -417,9 +417,12 @@ apps/web/src/domains/creator/bg3d/StudioMarketplaceModelImportMount.failure.test
 apps/web/src/domains/creator/bg3d/StudioMarketplaceModelImportMount.test.tsx
 apps/web/src/domains/creator/bg3d/StudioMultiObjectPanel.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageActorDetailView.test.tsx
+apps/web/src/domains/creator/bg3d/StudioStageAssistantLibrary.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageAssistantPanel.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageBackdropReplacement.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageBodyControls.test.tsx
+apps/web/src/domains/creator/bg3d/StudioStageCatalogPlacement.test.tsx
+apps/web/src/domains/creator/bg3d/StudioStageCatalogShelf.review.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageGripTools.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageHandProp.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageHandSelection.test.tsx
@@ -432,7 +435,9 @@ apps/web/src/domains/creator/bg3d/StudioStageTablePropCamera.test.tsx
 apps/web/src/domains/creator/bg3d/StudioUnifiedStageCastSection.drawing.test.tsx
 apps/web/src/domains/creator/bg3d/StudioUnifiedStageCastSection.ground.test.tsx
 apps/web/src/domains/creator/bg3d/StudioUnifiedStageInspector.test.tsx
+apps/web/src/domains/creator/bg3d/StudioWebtoonStageLibrary.genre.test.tsx
 apps/web/src/domains/creator/bg3d/StudioWebtoonStageLibrary.props.test.tsx
+apps/web/src/domains/creator/bg3d/StudioWebtoonStageLibrary.test.tsx
 apps/web/src/domains/creator/bg3d/StudioWebtoonWorkshopScene.test.tsx
 apps/web/src/domains/creator/bg3d/bg3d-frame-time-store.test.tsx
 apps/web/src/domains/creator/bg3d/studio-3d-ergonomics-and-recovery.test.tsx
