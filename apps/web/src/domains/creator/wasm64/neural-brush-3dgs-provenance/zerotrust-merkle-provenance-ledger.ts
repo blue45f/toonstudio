@@ -472,12 +472,23 @@ export function generateMerkleInclusionProof(ledger: AssetProvenanceMerkleLedger
 /** 머클 포함 증명을 1ms 이내 동기 검증하며 1바이트 변조도 즉시 적발한다. */
 export function verifyMerkleInclusionProof(
   proof: MerkleInclusionProof,
+  expectedMerkleRootHex: string,
   expectedEntryOrPayload?: ProvenanceAssetEntry | string,
 ): MerkleVerificationResult {
   const t0 = nowMs();
+  // The proof's root is an untrusted claim; validation requires an independent anchor.
+  const trustedRoot = typeof expectedMerkleRootHex === "string" ? expectedMerkleRootHex : "";
+  if (!SHA256_HEX_REGEX.test(trustedRoot) || !SHA256_HEX_REGEX.test(proof.merkleRootHex)
+    || !constantTimeHexEquals(trustedRoot, proof.merkleRootHex)) {
+    return {
+      valid: false, computedRootHex: "", expectedRootHex: trustedRoot,
+      reason: "신뢰할 수 있는 원장 루트가 없거나 포함 증명의 루트와 일치하지 않아요.",
+      verificationMs: Math.max(0, nowMs() - t0),
+    };
+  }
   if (!SHA256_HEX_REGEX.test(proof.merkleRootHex) || !SHA256_HEX_REGEX.test(proof.leafHashHex)) {
     return {
-      valid: false, computedRootHex: "", expectedRootHex: proof.merkleRootHex,
+      valid: false, computedRootHex: "", expectedRootHex: trustedRoot,
       reason: "루트 또는 리프 해시 형식이 유효한 SHA-256 16진수가 아니에요.",
       verificationMs: Math.max(0, nowMs() - t0),
     };
@@ -494,7 +505,7 @@ export function verifyMerkleInclusionProof(
   const recomputedLeafHex = bytesToHex(recomputedLeafBytes);
   if (!constantTimeHexEquals(recomputedLeafHex, proof.leafHashHex)) {
     return {
-      valid: false, computedRootHex: recomputedLeafHex, expectedRootHex: proof.merkleRootHex,
+      valid: false, computedRootHex: recomputedLeafHex, expectedRootHex: trustedRoot,
       reason: "리프 페이로드 해시 불일치(페이로드 변조 감지).",
       verificationMs: Math.max(0, nowMs() - t0),
     };
@@ -505,7 +516,7 @@ export function verifyMerkleInclusionProof(
     const step = proof.steps[i];
     if (!SHA256_HEX_REGEX.test(step.siblingHashHex)) {
       return {
-        valid: false, computedRootHex: bytesToHex(accBytes), expectedRootHex: proof.merkleRootHex,
+        valid: false, computedRootHex: bytesToHex(accBytes), expectedRootHex: trustedRoot,
         reason: `증명 경로 ${i}단계 형제 해시 형식이 유효하지 않아요.`,
         verificationMs: Math.max(0, nowMs() - t0),
       };
@@ -517,9 +528,9 @@ export function verifyMerkleInclusionProof(
   }
 
   const computedRootHex = bytesToHex(accBytes);
-  const valid = constantTimeHexEquals(computedRootHex, proof.merkleRootHex);
+  const valid = constantTimeHexEquals(computedRootHex, trustedRoot);
   return {
-    valid, computedRootHex, expectedRootHex: proof.merkleRootHex,
+    valid, computedRootHex, expectedRootHex: trustedRoot,
     reason: valid ? "머클 포함 증명이 루트 해시와 일치해요." : "재계산 루트가 기대 루트와 불일치해요(변조 감지).",
     verificationMs: Math.max(0, nowMs() - t0),
   };
