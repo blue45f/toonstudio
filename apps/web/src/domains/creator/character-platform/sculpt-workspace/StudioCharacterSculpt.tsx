@@ -352,7 +352,9 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
         if (issue) throw placementError(issue);
         let applied: boolean | void;
         try {
-          applied = await deliver(output);
+          // 원고가 동기적으로 컷을 교체하면 다음 렌더에 새 장면이 들어온다. 그전에 같은 요청의 승인을 마친다.
+          const response = deliver(output);
+          applied = typeof response === "object" ? await response : response;
         } catch (cause) {
           if (!sourceSaved) throw cause;
           if (!current()) return false;
