@@ -420,6 +420,7 @@ apps/web/src/domains/creator/bg3d/StudioStageAssistantPanel.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageBackdropReplacement.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageBodyControls.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageGripTools.test.tsx
+apps/web/src/domains/creator/bg3d/StudioStageHandProp.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageHandSelection.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStagePoseLayer.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageRoomDisclosure.test.tsx
@@ -428,6 +429,7 @@ apps/web/src/domains/creator/bg3d/StudioStageSeatTools.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageShotFile.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageTablePropCamera.test.tsx
 apps/web/src/domains/creator/bg3d/StudioUnifiedStageCastSection.drawing.test.tsx
+apps/web/src/domains/creator/bg3d/StudioUnifiedStageCastSection.ground.test.tsx
 apps/web/src/domains/creator/bg3d/StudioUnifiedStageInspector.test.tsx
 apps/web/src/domains/creator/bg3d/StudioWebtoonStageLibrary.props.test.tsx
 apps/web/src/domains/creator/bg3d/StudioWebtoonWorkshopScene.test.tsx
@@ -699,6 +701,7 @@ apps/web/src/domains/creator/bg3d/studio-stage-mcp-asset-packs.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-numbered-fingers.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-numbered-pose.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-pair-gaze.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-pass-prop.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-preview-crop.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-prop-rights.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-recast-expression.test.ts
@@ -716,6 +719,7 @@ apps/web/src/domains/creator/bg3d/studio-stage-webtoon-scenes.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-workshop-fingers.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-workshop-grounding.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-workshop.test.ts
+apps/web/src/domains/creator/bg3d/studio-unified-scene-graph-controller.test.ts
 apps/web/src/domains/creator/bg3d/studio-vending-display.test.ts
 apps/web/src/domains/creator/bg3d/useStageSelectionPreview.test.tsx
 apps/web/src/domains/creator/bg3d/useStudioBg3dAssetRights.test.tsx

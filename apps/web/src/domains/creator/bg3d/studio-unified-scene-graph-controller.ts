@@ -20,6 +20,7 @@ import {
 } from "../scene-3d/studio-3d-multi-actor-ensemble";
 import { STUDIO_STAGE_CATALOG_PROPS, type StudioStagePropSocketSlot } from "./studio-stage-mcp-prop-catalog";
 import { isStageHandProp } from "./studio-stage-grip-shapes";
+import type { StageHandPropRequest } from "./studio-stage-hand-prop";
 import { applyStagePose } from "./studio-stage-character-controls";
 import { resolveStageHumanoidJointMap, stageEulerDegreesToQuaternion } from "./studio-stage-pose-presets";
 import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
@@ -515,6 +516,7 @@ export function applyUnifiedSceneLayoutAction(host: StudioUnifiedStageHostLike, 
 /** 손에 쥔 소품은 현재 컷의 포즈와 함께 저장한다. 키로 위치를 추정하는 임시 소켓을 만들지 않는다. */
 export function gripStageHandProp(
   host: StudioUnifiedStageHostLike, actorId: string, propId: string, assetId: string, hand: "left" | "right", release = false,
+  passTo?: StageHandPropRequest["passTo"],
 ) {
   if (!host.commitStageHandProp || !isStageHandProp(assetId) || editingBlocked(host) || host.frozenCut) return false;
   const models = currentModels(host);
@@ -526,12 +528,18 @@ export function gripStageHandProp(
   const shown = host.customModels?.find(model => model.id === propId);
   if (actor?.sourceType !== "customModel" || actor.kind !== "character"
     || prop?.kind !== "prop" || prop.propAssetId !== assetId || prop.locked
-    || (release ? prop.parentId !== actorId || prop.gripSide !== hand : actor.locked)
+    || (release || passTo ? prop.parentId !== actorId || prop.gripSide !== hand : actor.locked)
     || !person?.modelId || selected?.id !== actorId || person.modelId !== selected.modelId
     || host.selectedIdsRef?.current.has(actorId) === false || host.selectedCustomModel?.modelId !== selected.modelId
     || !item?.modelId || shown?.modelId !== item.modelId) return false;
+  if (passTo) {
+    const target = tree.nodes[passTo.actorId];
+    if (release || target?.sourceType !== "customModel" || target.kind !== "character" || target.id === actorId
+      || !models.some(model => model.id === target.id && model.modelId === passTo.actorModelId)) return false;
+  }
   return host.commitStageHandProp({
     actorId, actorModelId: person.modelId, propId, propModelId: item.modelId, assetId, hand, ...(release ? { release } : {}),
+    ...(passTo ? { passTo } : {}),
   });
 }
 

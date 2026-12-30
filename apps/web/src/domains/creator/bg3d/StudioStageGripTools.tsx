@@ -5,6 +5,7 @@ import { Check, Eye, Hand, Unlink2 } from "lucide-react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { StudioStageAddCard } from "./StudioStageAddCard";
+import { StudioStageHandOff } from "./StudioStageHandOff";
 import type { AddStageFurniture } from "./StudioStageSeatTools";
 import { canSelectStudioStageCatalogEntry } from "./studio-stage-catalog-review";
 import { STAGE_GRIP_CATALOG } from "./studio-stage-grip-catalog";
@@ -69,7 +70,7 @@ function inspectGrip(h: Host, actorId: string) {
     && !h.primitives?.some(item => "parentId" in item && item.parentId === actorId);
   const blocked = h.frozenCut || h.isCapturing || h.captureInFlightRef?.current || h.isRestoringScene
     || h.isBatchRenderingShots || h.isTransforming || h.physicsInteractionLocked || h.placementSession?.phase === "preview";
-  return { actor, modelId: actor.modelId, contentHash: identity.contentHash, props, ready, poseReady, blocked };
+  return { actor, models, modelId: actor.modelId, contentHash: identity.contentHash, props, ready, poseReady, blocked };
 }
 
 /** 한 손이 비면 위쪽에 손가락 도구가 다시 생긴다. 조작하던 줄이 가려질 때만 패널 안에서 이동한다. */
@@ -94,11 +95,13 @@ export function StudioStageGripTools({ h, actorId, handSelection, busy, onAdd }:
   const hand = handSelection?.single ?? localSide;
   const choose = handSelection?.select ?? setLocalSide;
   const [failedHand, setFailedHand] = useState<{ side: Side; actor: StudioStageModel } | null>(null);
+  const [passed, setPassed] = useState<{ message: string; side: Side; prop: StudioStageModel } | null>(null);
   const [look, setLook] = useState<{
     actor: StudioStageModel; actorHash: string; target: StudioStageModel; targetHash: string; side: Side; result: StagePairGazeResult;
   }>();
   const state = inspectGrip(h, actorId);
   const held = state?.props.find(prop => prop.model.handGrip?.side === hand);
+  if (passed && (held || hand !== passed.side || !state?.models.includes(passed.prop))) setPassed(null);
   const kind = held?.model.parentId === actorId ? stageGripShape(held.entry.id)?.kind : undefined;
   const canLook = !!h.commitStagePairGaze && (kind === "phone" || kind === "bouquet");
   if (failedHand && (failedHand.side !== hand || failedHand.actor !== state?.actor)) setFailedHand(null);
@@ -236,9 +239,20 @@ export function StudioStageGripTools({ h, actorId, handSelection, busy, onAdd }:
                 <Unlink2 size={14} aria-hidden className="hidden shrink-0 sm:block" />{bt("손에서 분리", "Detach from hand")}
               </button>
             </div>
+            <StudioStageHandOff key={held.model.id} h={h} actorId={actorId} propId={held.model.id}
+              assetId={held.entry.id} side={hand} disabled={disabled || held.locked}
+              onPassed={(message, receiver) => {
+                const prop = readStageGripTarget(h, actorId).models.find(item => item.id === held.model.id
+                  && item.parentId === receiver.actorId && item.handGrip?.side === receiver.hand);
+                setPassed(prop ? { message, prop, side: hand } : null);
+                setLook(undefined);
+                setFailedHand(null);
+                returnFocus.current = { actorId, modelId, side: hand };
+              }} />
           </>
         ) : (
           <>
+            {passed && <p role="status" className="text-xs text-fg-2">{passed.message}</p>}
             <div ref={actions} className="grid grid-cols-2 gap-1 @[205px]:grid-cols-3 @[285px]:grid-cols-5 @[330px]:gap-1.5">
               {options.map(entry => <StudioStageAddCard compact key={entry.id} testId={"stage-grip-" + entry.id}
                 compactLabel={compactName(entry.id)}
