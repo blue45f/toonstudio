@@ -202,7 +202,7 @@ describe("StudioDialogueBatchPanel continuous dialogue editing", () => {
 
   function renderWorkflow(selectedId: string | null = "bubble-1") {
     const onSelectElement = vi.fn();
-    const onPatchText = vi.fn();
+    const onPatchText = vi.fn<StudioDialogueBatchPanelProps["onPatchText"]>();
     render(
       <StudioDialogueBatchPanel
         pages={WORKFLOW_PAGES}
@@ -250,6 +250,62 @@ describe("StudioDialogueBatchPanel continuous dialogue editing", () => {
     expect(onPatchText).toHaveBeenCalledWith("page-1", "bubble-3", "세 번째 수정");
     expect(onSelectElement).toHaveBeenLastCalledWith("page-1", "bubble-1");
     expect(document.activeElement).toBe(first);
+  });
+
+  it.each([
+    { key: "Ctrl+Enter", from: "bubble-1", to: "bubble-3", reverse: false },
+    { key: "Ctrl+Shift+Enter", from: "bubble-3", to: "bubble-1", reverse: true },
+  ])("$key 저장이 거부되면 초안과 초점을 유지하고 재시도에 성공해야 이동한다", ({ from, to, reverse }) => {
+    const { onPatchText, onSelectElement } = renderWorkflow(from);
+    onPatchText.mockReturnValueOnce(false).mockReturnValueOnce(true);
+    const editors = screen.getAllByRole("textbox", { name: "1페이지 말풍선·말하기 대사 수정" });
+    const current = editors[reverse ? 1 : 0];
+    const target = editors[reverse ? 0 : 1];
+    const shortcut = { key: "Enter", ctrlKey: true, shiftKey: reverse };
+
+    fireEvent.change(current, { target: { value: "아직 못 쓴 대사" } });
+    fireEvent.keyDown(current, shortcut);
+    expect(onPatchText).toHaveBeenCalledTimes(1);
+    expect(onPatchText).toHaveBeenCalledWith("page-1", from, "아직 못 쓴 대사");
+    expect(current).toHaveProperty("value", "아직 못 쓴 대사");
+    expect(document.activeElement).toBe(current);
+    expect(onSelectElement).not.toHaveBeenCalledWith("page-1", to);
+
+    fireEvent.keyDown(current, shortcut);
+    expect(onPatchText).toHaveBeenCalledTimes(2);
+    expect(onPatchText).toHaveBeenLastCalledWith("page-1", from, "아직 못 쓴 대사");
+    expect(onSelectElement).toHaveBeenLastCalledWith("page-1", to);
+    expect(document.activeElement).toBe(target);
+  });
+
+  it("초점이 빠질 때 저장이 거부되면 빈 대사도 보존하고 다시 고쳐 저장할 수 있다", () => {
+    const { onPatchText } = renderWorkflow();
+    onPatchText.mockReturnValueOnce(false);
+    const [first, third] = screen.getAllByRole("textbox", { name: "1페이지 말풍선·말하기 대사 수정" });
+    fireEvent.change(first, { target: { value: "" } });
+    fireEvent.blur(first);
+    expect(onPatchText).toHaveBeenCalledWith("page-1", "bubble-1", "");
+    expect(first).toHaveProperty("value", "");
+
+    fireEvent.focus(first);
+    fireEvent.change(first, { target: { value: "새 대사" } });
+    fireEvent.keyDown(first, { key: "Enter", metaKey: true });
+    expect(onPatchText).toHaveBeenCalledTimes(2);
+    expect(onPatchText).toHaveBeenLastCalledWith("page-1", "bubble-1", "새 대사");
+    expect(document.activeElement).toBe(third);
+  });
+
+  it("거부된 초안은 Esc로 명시적으로 취소하면 다시 저장하지 않는다", () => {
+    const { onPatchText } = renderWorkflow();
+    onPatchText.mockReturnValueOnce(false);
+    const [first] = screen.getAllByRole("textbox", { name: "1페이지 말풍선·말하기 대사 수정" });
+    fireEvent.change(first, { target: { value: "취소할 대사" } });
+    fireEvent.keyDown(first, { key: "Enter", metaKey: true });
+    expect(first).toHaveProperty("value", "취소할 대사");
+    fireEvent.keyDown(first, { key: "Escape" });
+    expect(first).toHaveProperty("value", "첫 번째");
+    fireEvent.blur(first);
+    expect(onPatchText).toHaveBeenCalledTimes(1);
   });
 
   it("한글 IME 조합 중 Cmd/Ctrl+Enter는 저장하거나 포커스를 옮기지 않는다", () => {
@@ -507,6 +563,7 @@ describe("StudioDialogueBatchPanel multi-select format scope", () => {
         {...overrides}
       />
     );
+    fireEvent.click(screen.getByRole("button", { name: "서식" }));
     return { onApplyFormat };
   }
 
