@@ -85,7 +85,13 @@ export async function checkReferenceSequence(page: Page, info: TestInfo) {
   const recognize = (page.viewportSize()?.width ?? 0) >= 1000;
   const option = analysis.getByRole("checkbox", { name: /말풍선 글자도 읽기/ });
   await expect(option).not.toBeChecked();
-  if (recognize) await option.check();
+  const recover = analysis.getByRole("checkbox", { name: "읽은 대사를 컷별 대본으로 정리" });
+  await expect(recover).toHaveCount(0);
+  if (recognize) {
+    await option.check();
+    await expect(recover).not.toBeChecked();
+    await recover.check();
+  }
   await read.click();
   const peak = analysis.getByText(/가장 긴 세로 여백 · 3컷 앞/u);
   await expect(peak).toBeVisible({ timeout: 45_000 });
@@ -108,6 +114,31 @@ export async function checkReferenceSequence(page: Page, info: TestInfo) {
   await checkPage(page, info, "대본과 이미지의 컷 대조", surface);
   await analysis.getByRole("button", { name: "1번째 원고 이미지 3컷 참고하기" }).click();
   await expect(reference).toHaveValue("3");
+  const transcript = analysis.getByRole("textbox", { name: "컷별로 정리한 대본" });
+  if (recognize) {
+    await expect(transcript).toHaveValue(/^1화\n1컷\n“[^\n]+”\n2컷\n3컷$/u);
+    await transcript.evaluate(el => el.scrollIntoView({ block: "center" }));
+  } else {
+    await expect(transcript).toHaveCount(0);
+    await option.evaluate(el => el.scrollIntoView({ block: "center" }));
+  }
+  await checkPage(page, info, "말풍선에서 컷별 대본으로", surface);
+  if (recognize) {
+    await analysis.getByRole("button", { name: "복원 대본으로 열기" }).click();
+    const copy = analysis.getByRole("textbox", { name: "복원 대본 본문" });
+    await expect(copy).toHaveValue(/^1화\n1컷\n“[^\n]+”\n2컷\n3컷$/u);
+    await copy.press("Control+Home");
+    await analysis.getByRole("button", { name: "다음 빈 컷 찾기" }).click();
+    await expect(copy).toBeFocused();
+    await expect(analysis.getByText(/1화 2컷 · 빈 컷 1\/2/u)).toBeVisible();
+    await copy.press("Enter");
+    await page.keyboard.insertText("지우: 반가워!");
+    await expect(copy).toHaveValue(/2컷\n지우: 반가워!\n3컷$/u);
+    await read.click();
+    await expect(reference).toHaveValue("3");
+    await analysis.getByRole("button", { name: "여러 화 붙여넣기" }).click();
+    await expect(analysis.getByRole("textbox", { name: "분석할 대본", exact: true })).toHaveValue("1화\n1컷 표가 떨어진다.\n2컷 지우: Hello!");
+  }
   await planner.getByRole("combobox", { name: "전개 방향" }).selectOption("clue");
   await analysis.getByRole("button", { name: "여러 화 붙여넣기" }).click();
   await analysis.getByRole("textbox", { name: "분석할 대본", exact: true })
