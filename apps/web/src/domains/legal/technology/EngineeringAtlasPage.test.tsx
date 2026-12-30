@@ -71,7 +71,7 @@ describe("EngineeringAtlasPage", () => {
     for (const heading of [/배경 지식|Background/u, /서비스에서 쓰인 곳|Where it is used/u, /샘플 코드|Sample code/u, /참고 링크|References/u, /발표 보조|Talk aids/u]) {
       expect(within(card).getAllByRole("heading", { level: 4 }).some((item) => heading.test(item.textContent ?? ""))).toBe(true);
     }
-    expect(within(card).getByText("apps/web/src/domains/creator/studio-opfs-filesystem.ts")).toBeTruthy();
+    expect(within(card).getByText("apps/web/src/domains/creator/wasm64/core-runtime/studio-opfs-filesystem.ts")).toBeTruthy();
     expect(within(card).getByRole("region", { name: /바이트 쓰기 코드|bytes to OPFS code/u }).getAttribute("tabindex")).toBe("0");
   });
 

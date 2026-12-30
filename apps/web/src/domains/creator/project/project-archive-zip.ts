@@ -7,7 +7,7 @@
  * codecs stay in studio-project-archive.ts and are consumed through its
  * exported surface.
  */
-import { calculateStudioCrc32 } from "../studio-crc32";
+import { calculateStudioCrc32 } from "../wasm64/core-runtime/studio-crc32";
 import type { StudioPackageArchiveSource } from "../studio-package-archive";
 import {
   SAFE_ARCHIVE_PATH_PATTERN,

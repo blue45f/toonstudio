@@ -1,7 +1,7 @@
 import { HISTORY_RECOVERY_DOCUMENT_VERSION, HISTORY_RECOVERY_ENGINE_VERSION } from "../studio-cuttoon-editor/runtime/history/studio-pages-history-recovery-identity";
 import {
   calculateStudioCrc32,
-} from "../studio-crc32";
+} from "../wasm64/core-runtime/studio-crc32";
 import {
   describeStudioOpfsRecoveryJournalError,
   StudioOpfsRecoveryJournalError,

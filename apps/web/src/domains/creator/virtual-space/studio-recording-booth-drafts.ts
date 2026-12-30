@@ -3,7 +3,7 @@ import { z } from "zod";
 import { sha256HexPortable } from "../studio-sha256";
 import { acquireStudioLocalDatabase } from "../workspace/local-database-runtime";
 import { createStudioOpfsAssetStore } from "../storage/opfs-asset-store";
-import { createStudioOpfsNativeFileSystem, type StudioOpfsStorageManagerLike } from "../studio-opfs-filesystem";
+import { createStudioOpfsNativeFileSystem, type StudioOpfsStorageManagerLike } from "../wasm64/core-runtime/studio-opfs-filesystem";
 import type { StudioRecordingTake } from "./studio-virtual-space-recording-booth";
 
 const namespace = "studio-recording-booth-drafts-v1";

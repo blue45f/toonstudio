@@ -3,7 +3,7 @@ import {
   calculateStudioCrc32,
   finalizeStudioCrc32,
   updateStudioCrc32,
-} from "../studio-crc32";
+} from "../wasm64/core-runtime/studio-crc32";
 import {
   STUDIO_CRC32_WORKER_MAX_BYTES,
   STUDIO_CRC32_WORKER_PROTOCOL_VERSION,

@@ -1,6 +1,6 @@
 import { deflateSync } from "node:zlib";
 
-import { calculateStudioCrc32 } from "../studio-crc32";
+import { calculateStudioCrc32 } from "../wasm64/core-runtime/studio-crc32";
 
 import type { StudioLift3dSourceImage } from "./studio-lift3d-contract";
 

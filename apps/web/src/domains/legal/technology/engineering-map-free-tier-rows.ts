@@ -362,7 +362,7 @@ export const FREE_TIER_INFRA_ROWS: readonly EngineeringMapRow[] = [
       "config/free-infrastructure-policy.json",
       "docs/FREE_INFRASTRUCTURE.md",
       "apps/api/src/modules/health/health.service.ts",
-      "apps/web/src/domains/creator/studio-opfs-filesystem.ts",
+      "apps/web/src/domains/creator/wasm64/core-runtime/studio-opfs-filesystem.ts",
     ],
     asOf: "2026-10-07",
   },

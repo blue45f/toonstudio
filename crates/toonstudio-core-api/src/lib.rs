@@ -12,7 +12,7 @@ pub mod config;
 pub use toonstudio_crypto_tls::crypto;
 pub use toonstudio_db_ops as db_ops;
 pub mod fortune_zodiac;
-pub mod gzip_inflate;
+pub use toonstudio_media_codecs::gzip_inflate;
 pub mod http_metrics;
 pub mod http_server;
 mod http_server_read;

@@ -6,7 +6,7 @@ import {
 } from "../../apps/web/src/domains/creator/storage/autosave-opfs-session";
 import { createStudioAutosaveSqliteStore } from "../../apps/web/src/domains/creator/storage/autosave-sqlite-store";
 import { createStudioOpfsRecoveryJournal } from "../../apps/web/src/domains/creator/storage/opfs-recovery-journal";
-import { createStudioOpfsMemoryFileSystem } from "../../apps/web/src/domains/creator/studio-opfs-filesystem";
+import { createStudioOpfsMemoryFileSystem } from "../../apps/web/src/domains/creator/wasm64/core-runtime/studio-opfs-filesystem";
 
 import {
   readDurableStudioAutosaveDocument,

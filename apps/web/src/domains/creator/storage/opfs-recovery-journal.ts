@@ -1,6 +1,6 @@
-import { calculateStudioCrc32 } from "../studio-crc32";
+import { calculateStudioCrc32 } from "../wasm64/core-runtime/studio-crc32";
 
-import type { StudioOpfsFileSystem } from "../studio-opfs-filesystem";
+import type { StudioOpfsFileSystem } from "../wasm64/core-runtime/studio-opfs-filesystem";
 
 import {
   journalError,

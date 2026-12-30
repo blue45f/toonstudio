@@ -1,4 +1,4 @@
-import { finalizeStudioCrc32, updateStudioCrc32 } from "../studio-crc32";
+import { finalizeStudioCrc32, updateStudioCrc32 } from "../wasm64/core-runtime/studio-crc32";
 import { MAX_TILE_RAW_BYTES, MAX_TILE_ENCODED_BYTES, requireTileBytes } from "./giga-canvas-input-contract";
 import {
   tryWasmCrc32IeeeU8,

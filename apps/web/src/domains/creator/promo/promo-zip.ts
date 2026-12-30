@@ -15,7 +15,7 @@ import { unzipSync, zipSync } from "fflate";
 
 import type { Zippable } from "fflate";
 
-import { calculateStudioCrc32 } from "../studio-crc32";
+import { calculateStudioCrc32 } from "../wasm64/core-runtime/studio-crc32";
 
 /** Raised from the hand-rolled writer's 100-file ceiling. */
 export const PROMO_ZIP_MAX_FILES = 2_000;

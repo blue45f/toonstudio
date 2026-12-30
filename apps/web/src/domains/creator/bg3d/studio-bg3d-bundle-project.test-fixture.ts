@@ -7,7 +7,7 @@ import { STUDIO_BG3D_SIX_PASS_ROLES, hashStudioBg3dSixPassBundleManifest,
 import { createDefaultStudioBg3dSceneDocument, normalizeStudioBg3dSceneDocument, serializeStudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 import { DEFAULT_STUDIO_BG3D_SIX_PASS_LT_SETTINGS } from "../contracts/studio-bg3d-six-pass-settings";
 import { createStudioOpfsAssetStore } from "../storage/opfs-asset-store";
-import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
+import { createStudioOpfsMemoryFileSystem } from "../wasm64/core-runtime/studio-opfs-filesystem";
 import { ensureStudioLinked3dRenderShot, upsertStudioLinked3dRenderLink } from "../workspace/linked-3d-render-document";
 import { prepareStudioLinked3dLinePass } from "../workspace/linked-3d-pass-transaction";
 import { createStudioShared3dStageDocument } from "../workspace/shared-3d-stage-document";

@@ -4,7 +4,7 @@ import {
   StudioOpfsError,
   createStudioOpfsMemoryFileSystem,
   type StudioOpfsFileSystem,
-} from "../studio-opfs-filesystem";
+} from "../wasm64/core-runtime/studio-opfs-filesystem";
 import {
   STUDIO_OPFS_CAS_INDEX_SCHEMA,
   classifyOpfsAssetKind,

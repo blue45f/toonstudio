@@ -1,0 +1,16 @@
+[package]
+name = "toonstudio-media-codecs"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "순수 안전 Rust(std 전용) 미디어(JPEG/PNG) 코덱 및 gzip/DEFLATE 압축·해제 리프 크레이트"
+publish = false
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lib]
+name = "toonstudio_media_codecs"
+path = "src/lib.rs"
+
+[dependencies]

@@ -186,7 +186,7 @@ export const TECH_ARCHITECTURE_CARDS: readonly TechArchitectureCard[] = [
     status: "current",
     stackTags: ["OPFS", "SQLite WASM", "CAS Storage", "Multi-Tab Leader"],
     repoPaths: [
-      "apps/web/src/domains/creator/studio-opfs-filesystem.ts",
+      "apps/web/src/domains/creator/wasm64/core-runtime/studio-opfs-filesystem.ts",
       "apps/web/src/domains/creator/workflow-automation/studio-runtime-ownership.ts",
     ],
   },

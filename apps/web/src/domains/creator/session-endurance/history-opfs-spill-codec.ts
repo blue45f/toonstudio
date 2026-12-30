@@ -2,13 +2,13 @@
  * OPFS 히스토리 스필 저장소의 순수 타입·상수·델타 패치·CRC-32 코덱 모듈.
  */
 
-import { calculateStudioCrc32 } from "../studio-crc32";
+import { calculateStudioCrc32 } from "../wasm64/core-runtime/studio-crc32";
 import {
   isStudioOpfsCodec,
   type StudioOpfsCodec,
   type StudioOpfsCompressionScope,
 } from "../storage/opfs-compression";
-import { StudioOpfsError, type StudioOpfsFileSystem } from "../studio-opfs-filesystem";
+import { StudioOpfsError, type StudioOpfsFileSystem } from "../wasm64/core-runtime/studio-opfs-filesystem";
 
 export const HISTORY_SPILL_SCHEMA_VERSION = 1 as const;
 export const HISTORY_SPILL_DEFAULT_MAX_RAM_BYTES = 16 * 1024 * 1024;

@@ -122,7 +122,7 @@ export const EXCLUSIVE_CAPABILITY_ITEMS: readonly ExclusiveCapabilityItem[] = [
     ),
     evidencePaths: [
       "apps/web/src/domains/creator/render/studio-webgpu-km7-spectral-core.ts",
-      "apps/web/src/domains/creator/studio-opfs-filesystem.ts",
+      "apps/web/src/domains/creator/wasm64/core-runtime/studio-opfs-filesystem.ts",
     ],
     relatedRoute: "/about/technology/benchmarks",
     relatedRouteLabel: bi("세부 벤치마크 확인", "Inspect Benchmarks"),
@@ -308,7 +308,7 @@ export const EXCLUSIVE_CAPABILITY_ITEMS: readonly ExclusiveCapabilityItem[] = [
       "This item is currently on the Target roadmap; live browser-to-desktop P2P home GPU rendering and production credit-cap billing are not yet shipped.",
     ),
     evidencePaths: [
-      "apps/web/src/domains/creator/studio-opfs-filesystem.ts",
+      "apps/web/src/domains/creator/wasm64/core-runtime/studio-opfs-filesystem.ts",
       "apps/web/src/domains/creator/multi-device-peripherals/StudioMultiDeviceGuidePage.tsx",
     ],
     relatedRoute: "/about/technology/infrastructure",

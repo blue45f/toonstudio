@@ -1,8 +1,8 @@
 #![forbid(unsafe_code)]
 //! 순수 안전 Rust JPEG 가드·Baseline/Progressive(`SOF0`/`SOF1`/`SOF2`) 디코더·Baseline `q=82` 인코더.
 
-use super::transcode::COVER_MAX_DECODE_PIXELS;
-use crate::routes::production_collaboration::cover_png_codec::RgbaImage;
+use crate::catalog_transcode::COVER_MAX_DECODE_PIXELS;
+use crate::cover_png_codec::RgbaImage;
 
 const MAX_DECODE_BLOCKS: usize = 2_097_152; // 256 MiB 계수 버퍼 상한
 const MAX_JPEG_PROGRESSIVE_SCANS: usize = 64;
@@ -721,7 +721,7 @@ pub fn encode_jpeg_rgba(img: &RgbaImage, quality: u8) -> Option<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::routes::catalog_cover::transcode::transcode_cover_to_width;
+    use crate::catalog_transcode::transcode_cover_to_width;
 
     fn push_seg(out: &mut Vec<u8>, marker: u8, payload: &[u8]) {
         out.extend_from_slice(&[0xff, marker]);

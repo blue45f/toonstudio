@@ -179,7 +179,7 @@ export const CORE_SLIDES = [
     ),
     chapterId: "browser-local-compute",
     evidence: [
-      "apps/web/src/domains/creator/studio-opfs-filesystem.ts",
+      "apps/web/src/domains/creator/wasm64/core-runtime/studio-opfs-filesystem.ts",
       "apps/web/src/domains/creator/storage/opfs-recovery-journal.ts",
       "apps/web/src/domains/creator/storage/autosave-opfs-session.ts",
       "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx",

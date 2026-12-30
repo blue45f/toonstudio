@@ -10,7 +10,7 @@ import { parseStudioProjectFile, serializeStudioProjectFile } from "../../src/do
 import { createStudioOpfsAssetStore } from "../../src/domains/creator/storage/opfs-asset-store";
 import { useStudioPageHistorySnapshots } from "../../src/domains/creator/studio-cuttoon-editor/runtime/useStudioPageHistorySnapshots";
 import { bindStudioBg3dRenderedImage } from "../../src/domains/creator/studio-cuttoon-editor/studio-cuttoon-bg3d-insert";
-import { createStudioOpfsNativeFileSystem } from "../../src/domains/creator/studio-opfs-filesystem";
+import { createStudioOpfsNativeFileSystem } from "../../src/domains/creator/wasm64/core-runtime/studio-opfs-filesystem";
 import { acquireStudioLinked3dPassProductAuthority } from "../../src/domains/creator/workspace/linked-3d-pass-product-authority";
 import { prepareStudioLinked3dPassProjectArchiveExport, restoreStudioLinked3dPassProjectArchiveImport } from "../../src/domains/creator/workspace/linked-3d-pass-project-archive";
 import { createStudioPagesHistoryCommandJournal } from "../../src/domains/creator/workspace/pages-history-command-journal";

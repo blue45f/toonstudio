@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { decodePng, encodePng, Image } from "image-js";
 import { decodeStoryColorPixels, storyColorPng } from "./story-color-raster";
 import { compositeStoryColorLayers, type StoryColorPixelLayer } from "./story-color-composite";
-import { calculateStudioCrc32 } from "../../studio-crc32";
+import { calculateStudioCrc32 } from "../../wasm64/core-runtime/studio-crc32";
 
 describe("채색 PNG의 원래 RGBA 보존", () => {
   it("반투명과 완전 투명의 색상 샘플을 Canvas 양자화 없이 왕복한다", async () => {

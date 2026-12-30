@@ -4,7 +4,7 @@ import { DEFAULT_CHARACTER_PALETTES, type UnderpaintingImageLike } from "../../f
 import { STORY_COLOR_LABELS, DEFAULT_STORY_COLOR_SETTINGS, type StoryColorAiArtifact, type StoryColorAiPrepared, type StoryColorInput, type StoryColorJob, type StoryColorLayer, type StoryColorResult, type StoryColorScope, type StoryColorSnapshot, type StoryColorSource } from "./story-color-model";
 import { storyColorHash } from "./story-color-source";
 import { createStudioOpfsAssetStore } from "../../storage/opfs-asset-store";
-import { createStudioOpfsMemoryFileSystem } from "../../studio-opfs-filesystem";
+import { createStudioOpfsMemoryFileSystem } from "../../wasm64/core-runtime/studio-opfs-filesystem";
 import { createStoryColorStorage } from "./story-color-storage";
 import { storyColorAiOutput, storyColorExpectedRoles, storyColorNeedsDepth } from "./story-color-output";
 

@@ -9,7 +9,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { openStudioLocalDatabase } from "../workspace/local-database";
 import { createStudioOpfsAssetStore } from "../storage/opfs-asset-store";
-import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
+import { createStudioOpfsMemoryFileSystem } from "../wasm64/core-runtime/studio-opfs-filesystem";
 import {
   buildStudioPackageArchiveBytes as buildStudioPackageArchiveBytesWithBackend,
 } from "../studio-package-archive";

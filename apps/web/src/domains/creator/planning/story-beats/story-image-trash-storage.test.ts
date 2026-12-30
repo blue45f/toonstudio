@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createStudioOpfsAssetStore } from "../../storage/opfs-asset-store";
-import { createStudioOpfsMemoryFileSystem } from "../../studio-opfs-filesystem";
+import { createStudioOpfsMemoryFileSystem } from "../../wasm64/core-runtime/studio-opfs-filesystem";
 import { createEmptyPlotrDocument, createPlotrDocumentFromTemplate } from "./story-beat-device-store";
 import type { PlotrDocumentState, StoryCutImage } from "./story-beat-types";
 import { decodeStoryOriginalRaster } from "./story-source-archive";

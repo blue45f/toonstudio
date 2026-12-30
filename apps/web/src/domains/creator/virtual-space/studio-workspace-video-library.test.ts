@@ -5,7 +5,7 @@ import { acquireProductStudioAssetCasStore } from "../assets/asset-library-sqlit
 import { openStudioLocalDatabase, type StudioLocalDatabase, type StudioSqliteApiHandle } from "../workspace/local-database";
 import { acquireStudioLocalDatabase } from "../workspace/local-database-runtime";
 import { createStudioOpfsAssetStore } from "../storage/opfs-asset-store";
-import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
+import { createStudioOpfsMemoryFileSystem } from "../wasm64/core-runtime/studio-opfs-filesystem";
 import { readLegacyWorkspaceVideo } from "./studio-workspace-video-legacy";
 import { listWorkspaceVideos, readWorkspaceVideo, removeWorkspaceVideo, saveWorkspaceVideo } from "./studio-workspace-video-library";
 

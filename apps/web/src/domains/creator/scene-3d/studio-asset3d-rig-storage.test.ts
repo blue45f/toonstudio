@@ -16,7 +16,7 @@ vi.mock("../workspace/local-database-runtime", () => ({
     },
   }),
 }));
-vi.mock("../studio-opfs-filesystem", () => ({ createStudioOpfsNativeFileSystem: () => ({}) }));
+vi.mock("../wasm64/core-runtime/studio-opfs-filesystem", () => ({ createStudioOpfsNativeFileSystem: () => ({}) }));
 vi.mock("../storage/opfs-asset-store", () => ({
   createStudioOpfsAssetStore: () => ({
     put: async (bytes: Uint8Array) => {

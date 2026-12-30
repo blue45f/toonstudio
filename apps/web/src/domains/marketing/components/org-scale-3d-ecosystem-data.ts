@@ -111,7 +111,7 @@ export const ORG_SCALE_TIERS: readonly OrgTierSpec[] = Object.freeze([
           "브라우저 로컬 정본과 스냅샷 복구 동작. 대용량 원본 파일은 기기 저장 공간 한도 안에서 운용.",
           "Local authority and snapshot recovery are active within browser storage quota.",
         ),
-        evidencePath: "apps/web/src/domains/creator/studio-opfs-filesystem.ts",
+        evidencePath: "apps/web/src/domains/creator/wasm64/core-runtime/studio-opfs-filesystem.ts",
       },
       {
         id: "solo-canon-sheet",

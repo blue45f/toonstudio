@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildVelloPhase1OverlayScene } from "../../canvas/studio-vello-overlay-adapter";
-import { createStudioOpfsMemoryFileSystem } from "../../studio-opfs-filesystem";
+import { createStudioOpfsMemoryFileSystem } from "../core-runtime/studio-opfs-filesystem";
 import { packetizeWave3StereoPcm } from "../gpu-media-pipeline/webcodecs-audiotoon-timeline-mux";
 import {
   AdaptiveStrokeGeometryCache,

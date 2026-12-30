@@ -11,7 +11,7 @@ import type {
   StudioAutosaveDocumentRole,
 } from "./autosave-document-leader";
 import { requestStudioAutosaveDocumentLeadership } from "./autosave-document-leadership-lease";
-import { selectStudioOpfsFileSystem } from "../studio-opfs-filesystem";
+import { selectStudioOpfsFileSystem } from "../wasm64/core-runtime/studio-opfs-filesystem";
 import {
   createStudioOpfsRecoveryJournal,
   createStudioOpfsRecoveryJournalAdapter,

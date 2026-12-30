@@ -679,6 +679,7 @@ jobs:
             toonstudio-core-api \
             toonstudio-crypto-tls \
             toonstudio-db-ops \
+            toonstudio-media-codecs \
             toonstudio-outbound-http \
             toonstudio-rust-db \
             toonstudio-yjs-wire \

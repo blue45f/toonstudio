@@ -21,7 +21,7 @@ import { createPortal } from "react-dom";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
-import { formatStudioOpfsBytes } from "../studio-opfs-filesystem";
+import { formatStudioOpfsBytes } from "../wasm64/core-runtime/studio-opfs-filesystem";
 import {
   useStudioMenubarPopoverPosition,
   useStudioMenubarStatusSlot,

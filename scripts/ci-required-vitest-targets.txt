@@ -326,6 +326,9 @@ apps/web/src/domains/creator/anchor-consistency/ui/AnchorLabPage.export.test.tsx
 apps/web/src/domains/creator/anchor-consistency/ui/AnchorLabPage.set.test.tsx
 apps/web/src/domains/creator/animatic/studio-animatic-subtitles.redos.test.ts
 apps/web/src/domains/creator/animatic/studio-animatic-subtitles.test.ts
+apps/web/src/domains/creator/animatic/studio-animatic-workspace-persistence.test.ts
+apps/web/src/domains/creator/animation/neural-lip-sync-manager.test.ts
+apps/web/src/domains/creator/animation/neural-lip-sync.test.ts
 apps/web/src/domains/creator/assets/StudioReverseAssetSaveBar.test.tsx
 apps/web/src/domains/creator/assets/asset-library-sqlite-opfs-product-boundary.test.ts
 apps/web/src/domains/creator/assets/cc0-mypaint-stamp-tuning.test.ts
@@ -429,6 +432,7 @@ apps/web/src/domains/creator/bg3d/StudioBg3dSkpImportPanel.sidecar.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dSkpInteractionPanel.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dStoryCamera.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dStoryCutsPanel.test.tsx
+apps/web/src/domains/creator/bg3d/StudioBg3dStoryGallery.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dViewPanel.cut-aspect.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dViewPanel.lens.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dViewPanel.test.tsx
@@ -512,6 +516,7 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-backplate-binding.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-backplate-storage.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-backplate-transform.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-billboard.test.ts
+apps/web/src/domains/creator/bg3d/studio-bg3d-blender-bridge.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-build-notice.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-bundle-asset-loader.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-bundle-model-resolution.test.ts
@@ -582,6 +587,7 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-inplace-storage.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-lazy-module-boundary.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-lens-composition.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-lens-shift-pipeline.test.ts
+apps/web/src/domains/creator/bg3d/studio-bg3d-libraries-sqlite-opfs.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-library-account.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-live-ink-viewport-capture.test.tsx
 apps/web/src/domains/creator/bg3d/studio-bg3d-local-light-runtime.test.ts
@@ -609,6 +615,7 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-missing-texture-host.test.tsx
 apps/web/src/domains/creator/bg3d/studio-bg3d-model-facing-editor.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-model-import-canonical.test.tsx
 apps/web/src/domains/creator/bg3d/studio-bg3d-model-metric-placement.test.ts
+apps/web/src/domains/creator/bg3d/studio-bg3d-model-read-lease.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-model-thumbnail-integration-boundary.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-model-thumbnail-three-capture.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-mood-integration-boundary.test.ts
@@ -676,6 +683,7 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-shared-stage-editor-session.test.t
 apps/web/src/domains/creator/bg3d/studio-bg3d-shared-stage-projection.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-shared-vrm-runtime.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-shot-artifact-pipeline.test.ts
+apps/web/src/domains/creator/bg3d/studio-bg3d-shot-batch-recovery-store.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-shot-batch-scene-owner.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-shot-capture-frame.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-shot-framing-plan.test.ts
@@ -712,6 +720,7 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-three-six-pass-capture.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-three-six-pass-scene-current.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-three-webgl-capture.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-three-webgpu-capture.test.ts
+apps/web/src/domains/creator/bg3d/studio-bg3d-thumbnail-publication-storage.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-tiled-artifacts.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-tiled-client.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-view-track-render.test.ts
@@ -919,6 +928,7 @@ apps/web/src/domains/creator/brush/studio-brush-composition-runtime-boundary.tes
 apps/web/src/domains/creator/brush/studio-brush-composition-runtime.test.ts
 apps/web/src/domains/creator/brush/studio-brush-grain-tile-composition.test.ts
 apps/web/src/domains/creator/brush/studio-brush-grain-tile-fields.test.ts
+apps/web/src/domains/creator/brush/studio-brush-grain-tile-render.test.ts
 apps/web/src/domains/creator/brush/studio-brush-guided-entry-search.test.ts
 apps/web/src/domains/creator/brush/studio-brush-import-feedback.test.ts
 apps/web/src/domains/creator/brush/studio-brush-library-integration.test.ts
@@ -1061,6 +1071,7 @@ apps/web/src/domains/creator/character-platform/document/character-drawing-snaps
 apps/web/src/domains/creator/character-platform/groom/use-character-groom-runtime.test.tsx
 apps/web/src/domains/creator/character-platform/pose-document/character-pose-host-state.test.ts
 apps/web/src/domains/creator/character-platform/presets/character-part-preset-ink.test.ts
+apps/web/src/domains/creator/character-platform/presets/legacy-character-recovery.test.ts
 apps/web/src/domains/creator/character-platform/runtime/character-pose-floor.test.ts
 apps/web/src/domains/creator/character-platform/runtime/character-pose-preset-document.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterCameraLensControl.test.tsx
@@ -1332,6 +1343,11 @@ apps/web/src/domains/creator/generative/creative-workspace/creative-recipe-resul
 apps/web/src/domains/creator/generative/generated-video-batch.test.ts
 apps/web/src/domains/creator/generative/generated-video-edit.test.ts
 apps/web/src/domains/creator/generative/generated-video-frame.test.ts
+apps/web/src/domains/creator/generative/generated-video-project-storage.test.ts
+apps/web/src/domains/creator/generative/generated-video-provenance-storage.test.ts
+apps/web/src/domains/creator/generative/generated-video-provider-batch.test.ts
+apps/web/src/domains/creator/generative/generated-video-provider-manager.test.ts
+apps/web/src/domains/creator/generative/generated-video-provider-store.test.ts
 apps/web/src/domains/creator/generative/generated-video-provider.test.ts
 apps/web/src/domains/creator/generative/layered-collab-and-perspective-ui.test.tsx
 apps/web/src/domains/creator/generative/layered-stage-comfy-recipe-store.test.ts
@@ -1342,6 +1358,7 @@ apps/web/src/domains/creator/generative/layered-stage-sqlite-storage.test.ts
 apps/web/src/domains/creator/generative/layered-stage-storage-authority.test.ts
 apps/web/src/domains/creator/generative/layered-stage-storage-compatibility.test.ts
 apps/web/src/domains/creator/generative/motion-production-client.test.ts
+apps/web/src/domains/creator/generative/motion-production-manager.test.ts
 apps/web/src/domains/creator/generative/motion-workflow-editor.test.ts
 apps/web/src/domains/creator/generative/motion-workflow-storage.test.ts
 apps/web/src/domains/creator/generative/motion-workflow.test.ts
@@ -1362,6 +1379,7 @@ apps/web/src/domains/creator/host-characterization-audit/host-characterization-a
 apps/web/src/domains/creator/hybrid-dcc/StudioHybridDccFaceModelingTools.interaction.test.tsx
 apps/web/src/domains/creator/hybrid-dcc/StudioHybridDccFaceModelingTools.test.tsx
 apps/web/src/domains/creator/hybrid-dcc/StudioHybridDccPanel.face-modeling.test.tsx
+apps/web/src/domains/creator/hybrid-dcc/materials/studio-hybrid-dcc-material-persistence.test.ts
 apps/web/src/domains/creator/hybrid-dcc/studio-hybrid-brush-filter-edit-runtime.test.ts
 apps/web/src/domains/creator/hybrid-dcc/studio-hybrid-dcc-edge-bevel-drawable.test.ts
 apps/web/src/domains/creator/hybrid-dcc/studio-hybrid-dcc-edge-bevel.test.ts
@@ -1376,6 +1394,8 @@ apps/web/src/domains/creator/hybrid-dcc/studio-hybrid-dcc-face-pushpull-guard.te
 apps/web/src/domains/creator/hybrid-dcc/studio-hybrid-dcc-face-pushpull.test.ts
 apps/web/src/domains/creator/hybrid-dcc/studio-hybrid-dcc-face-sweep.test.ts
 apps/web/src/domains/creator/hybrid-dcc/studio-hybrid-dcc-half-edge-invariants.test.ts
+apps/web/src/domains/creator/hybrid-dcc/studio-hybrid-dcc-modifier-stack-document.test.ts
+apps/web/src/domains/creator/hybrid-dcc/studio-hybrid-dcc-persistence-status.test.tsx
 apps/web/src/domains/creator/hybrid-dcc/studio-hybrid-dcc-sculpt-stroke-session.test.ts
 apps/web/src/domains/creator/hybrid-dcc/studio-hybrid-dcc-sculpt-stroke-workspace.test.ts
 apps/web/src/domains/creator/hybrid-dcc/studio-hybrid-dcc-viewport-sculpt-preview.test.ts
@@ -1406,6 +1426,7 @@ apps/web/src/domains/creator/illustration/use-illustration-shading-preview.test.
 apps/web/src/domains/creator/illustration/use-illustration-tool-runner.recovery.test.tsx
 apps/web/src/domains/creator/illustration/use-illustration-tool-runner.test.tsx
 apps/web/src/domains/creator/illustration/use-illustration-tool-runner.trained.test.tsx
+apps/web/src/domains/creator/image-tools/ComicPanelVideo.test.tsx
 apps/web/src/domains/creator/import-safety/studio-3d-upload-limit-policy.test.ts
 apps/web/src/domains/creator/inspector/image-tool-setup-english.test.tsx
 apps/web/src/domains/creator/inspector/inspector-cut-knife.test.tsx
@@ -1482,6 +1503,7 @@ apps/web/src/domains/creator/live/StudioRasterCrdtSurface.test.ts
 apps/web/src/domains/creator/live/huddle
 apps/web/src/domains/creator/live/live-adjustment.test.ts
 apps/web/src/domains/creator/live/merge/stroke-merge-shadow-adapter.test.ts
+apps/web/src/domains/creator/live/studio-asset-library-sqlite-opfs-repository.test.ts
 apps/web/src/domains/creator/live/studio-crdt-archive-bridge.test.ts
 apps/web/src/domains/creator/live/studio-crdt-authoring-projection.test.ts
 apps/web/src/domains/creator/live/studio-crdt-bg3d-bundle.test.ts
@@ -1496,6 +1518,7 @@ apps/web/src/domains/creator/live/studio-crdt-reader-fence.test.ts
 apps/web/src/domains/creator/live/studio-crdt-room-binding.immutable-outbox.test.ts
 apps/web/src/domains/creator/live/studio-crdt-room-binding.remote-admission.test.ts
 apps/web/src/domains/creator/live/studio-crdt-write-context.test.ts
+apps/web/src/domains/creator/live/studio-custom-font-sqlite-opfs-repository.test.ts
 apps/web/src/domains/creator/live/studio-live-acoustic-control.test.ts
 apps/web/src/domains/creator/live/studio-live-adaptive-cursor-transport.test.ts
 apps/web/src/domains/creator/live/studio-live-bg3d-reader-capability.test.ts
@@ -1522,6 +1545,7 @@ apps/web/src/domains/creator/live/studio-pages-history-journal-long-session.test
 apps/web/src/domains/creator/live/studio-pending-stroke-admission.test.ts
 apps/web/src/domains/creator/live/studio-pixel-selection-session-history.test.ts
 apps/web/src/domains/creator/live/studio-project-library-sync.test.ts
+apps/web/src/domains/creator/live/studio-recovery-package.test.ts
 apps/web/src/domains/creator/live/studio-rejected-stroke-recovery-persistence.test.ts
 apps/web/src/domains/creator/live/studio-restore-scene-conflict.test.ts
 apps/web/src/domains/creator/live/studio-retained-stroke-undo-durability.test.ts
@@ -1545,8 +1569,10 @@ apps/web/src/domains/creator/motion-webtoon/MotionWebtoonPage.test.tsx
 apps/web/src/domains/creator/motion-webtoon/MotionWebtoonPlayer.test.tsx
 apps/web/src/domains/creator/motion-webtoon/ScenarioDeviceRecoveryPanel.test.tsx
 apps/web/src/domains/creator/motion-webtoon/ScenarioProjectActions.test.tsx
+apps/web/src/domains/creator/motion-webtoon/motion-dialogue-audio.test.ts
 apps/web/src/domains/creator/motion-webtoon/motion-dialogue-cloud-renderer.integration.test.ts
 apps/web/src/domains/creator/motion-webtoon/motion-dialogue-cloud-renderer.test.ts
+apps/web/src/domains/creator/motion-webtoon/motion-episode-storage.test.tsx
 apps/web/src/domains/creator/motion-webtoon/on-device-asr/motion-webtoon-whisper-asset-fetch.test.ts
 apps/web/src/domains/creator/motion-webtoon/on-device-asr/motion-webtoon-whisper-runtime-assets.test.ts
 apps/web/src/domains/creator/motion-webtoon/scenario-batch-rights-sidecar-feedback.test.tsx
@@ -1621,10 +1647,13 @@ apps/web/src/domains/creator/planning/story-beats/story-atelier-cleanroom-extens
 apps/web/src/domains/creator/planning/story-beats/story-beat-engines.test.ts
 apps/web/src/domains/creator/planning/story-beats/story-beat-visual-consistency.test.tsx
 apps/web/src/domains/creator/planning/story-beats/story-camera-axis.test.ts
+apps/web/src/domains/creator/planning/story-beats/story-color-raster.test.ts
 apps/web/src/domains/creator/planning/story-beats/story-cut-count.test.ts
 apps/web/src/domains/creator/planning/story-beats/story-cut-reconciliation.test.ts
 apps/web/src/domains/creator/planning/story-beats/story-image-export.test.ts
+apps/web/src/domains/creator/planning/story-beats/story-image-trash-storage.test.ts
 apps/web/src/domains/creator/planning/story-beats/story-native-editor-handoff.test.ts
+apps/web/src/domains/creator/planning/story-beats/story-platform-submission-zip.long-episode.test.ts
 apps/web/src/domains/creator/planning/story-beats/story-project-assets.test.ts
 apps/web/src/domains/creator/planning/story-beats/story-script-production.test.ts
 apps/web/src/domains/creator/planning/story-continuation.test.ts
@@ -1662,8 +1691,10 @@ apps/web/src/domains/creator/project/project-document
 apps/web/src/domains/creator/project/project-feature-suite-store.test.ts
 apps/web/src/domains/creator/project/project-library-store.test.ts
 apps/web/src/domains/creator/project/project-restore-shared-scene.test.tsx
+apps/web/src/domains/creator/project/project-thumbnail-opfs.test.ts
 apps/web/src/domains/creator/project/workspace-route.test.ts
 apps/web/src/domains/creator/promo/PromoGoogleFlowBridge.test.tsx
+apps/web/src/domains/creator/promo/promo-zip.test.ts
 apps/web/src/domains/creator/publishing/StudioPublishingCommandCenter.persistence.test.tsx
 apps/web/src/domains/creator/publishing/StudioPublishingHandoffPersistence.test.tsx
 apps/web/src/domains/creator/publishing/delivery-archive/StudioEpisodeDeliveryPackPanel.test.tsx
@@ -1755,6 +1786,7 @@ apps/web/src/domains/creator/review/share/pinned-feedback-notes.test.ts
 apps/web/src/domains/creator/review/task-completion
 apps/web/src/domains/creator/runtime-leaves/studio-character-stage-edit.test.ts
 apps/web/src/domains/creator/runtime-loopback-extensions/desktop-loopback-bridge-transport.test.ts
+apps/web/src/domains/creator/save-first/personal-cloud-backup-staging.test.ts
 apps/web/src/domains/creator/save-first/studio-project-package-import.test.ts
 apps/web/src/domains/creator/save-first/studio-project-package-roundtrip.test.ts
 apps/web/src/domains/creator/scene-3d/StudioMannequinPoserHandPose.test.tsx
@@ -1767,11 +1799,13 @@ apps/web/src/domains/creator/scene-3d/core-runtime/integration/scene3d-inplace-c
 apps/web/src/domains/creator/scene-3d/core-runtime/specialists/specialist-orchestration.test.ts
 apps/web/src/domains/creator/scene-3d/core-runtime/studio-adjustment-layer-plan.test.ts
 apps/web/src/domains/creator/scene-3d/core-runtime/studio-layers.test.ts
+apps/web/src/domains/creator/scene-3d/core-runtime/studio-linked-3d-pass-product-authority-stat.test.ts
 apps/web/src/domains/creator/scene-3d/core-runtime/studio-scene3d-cut-bg3d-host.test.ts
 apps/web/src/domains/creator/scene-3d/core-runtime/studio-scene3d-cut-organization.test.ts
 apps/web/src/domains/creator/scene-3d/imported-rig/studio-mannequin-imported-sqlite.test.ts
 apps/web/src/domains/creator/scene-3d/occt-wasm-streaming.test.ts
 apps/web/src/domains/creator/scene-3d/story-scene-cues.test.ts
+apps/web/src/domains/creator/scene-3d/studio-asset3d-rig-storage.test.ts
 apps/web/src/domains/creator/scene-3d/studio-mannequin-bg3d-preset-sqlite-repository.test.ts
 apps/web/src/domains/creator/scene-3d/studio-mannequin-foot-grounding-status-text.test.ts
 apps/web/src/domains/creator/scene-3d/studio-mannequin-foot-grounding.test.ts
@@ -1797,6 +1831,7 @@ apps/web/src/domains/creator/selection/studio-selection-first-contact.test.tsx
 apps/web/src/domains/creator/selection/studio-selection-source-browser.test.ts
 apps/web/src/domains/creator/serial-asset-automation/serial-3d-lift-and-reshoot.test.ts
 apps/web/src/domains/creator/serial-asset-automation/serial-cut-reverse-extractor.test.ts
+apps/web/src/domains/creator/session-endurance/session-endurance.test.tsx
 apps/web/src/domains/creator/shading/StudioNormalCelControls.test.tsx
 apps/web/src/domains/creator/shading/studio-depth-normal-map.test.ts
 apps/web/src/domains/creator/shading/studio-depth-normal-refinement.test.ts
@@ -1827,6 +1862,7 @@ apps/web/src/domains/creator/status-i18n/studio-producer-error-i18n-brush.test.t
 apps/web/src/domains/creator/status-i18n/studio-producer-error-i18n-live-raster-loader.test.ts
 apps/web/src/domains/creator/status-i18n/studio-runtime-ops-status-i18n.test.ts
 apps/web/src/domains/creator/status-i18n/studio-status-i18n-panel.test.ts
+apps/web/src/domains/creator/storage/StudioOpfsSelfHealPanel.test.tsx
 apps/web/src/domains/creator/storage/autosave-explicit-delete.test.ts
 apps/web/src/domains/creator/storage/autosave-interrupted-save.test.ts
 apps/web/src/domains/creator/storage/autosave-opfs-envelope.test.ts
@@ -1838,9 +1874,12 @@ apps/web/src/domains/creator/storage/autosave-sqlite-store.test.ts
 apps/web/src/domains/creator/storage/autosave-written-bytes.test.ts
 apps/web/src/domains/creator/storage/opfs-recovery-journal-read-back.test.ts
 apps/web/src/domains/creator/storage/studio-asset-cas-runtime.test.ts
+apps/web/src/domains/creator/storage/studio-crc32.test.ts
 apps/web/src/domains/creator/storage/studio-json-segments.test.ts
 apps/web/src/domains/creator/storage/studio-key-value-outline.test.ts
 apps/web/src/domains/creator/storage/studio-local-conditional-writes.test.ts
+apps/web/src/domains/creator/storage/studio-opfs-content-dedupe-vacuum.test.ts
+apps/web/src/domains/creator/storage/studio-opfs-self-heal-engine.test.ts
 apps/web/src/domains/creator/storyworld/StoryworldCausalityVisualHud.test.tsx
 apps/web/src/domains/creator/storyworld/StudioStoryPreRenderContiGate.test.tsx
 apps/web/src/domains/creator/storyworld/StudioStoryworldLabPage.plausibility.test.tsx
@@ -1907,6 +1946,8 @@ apps/web/src/domains/creator/studio-cuttoon-editor/studio-chrome-layout.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-chrome-ui.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-command-journal-sequence-identity.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-command-journal.test.ts
+apps/web/src/domains/creator/studio-cuttoon-editor/studio-crc32-worker-client.test.ts
+apps/web/src/domains/creator/studio-cuttoon-editor/studio-crc32.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-creative-lineart-append.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-creative-visuals.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-cuttoon-bg3d-insert-cut.test.ts
@@ -1936,6 +1977,7 @@ apps/web/src/domains/creator/studio-cuttoon-editor/studio-waiting-stroke-order.t
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-wasm64-memory-governor.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-workspace-applied-device.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/workspace-chrome-vivid.contract.test.tsx
+apps/web/src/domains/creator/studio-data-destruction.test.ts
 apps/web/src/domains/creator/studio-dynamic-brush-coverage-renderer.test.ts
 apps/web/src/domains/creator/studio-editor-document-source.test.ts
 apps/web/src/domains/creator/studio-help-center-surfaces.test.ts
@@ -2047,6 +2089,7 @@ apps/web/src/domains/creator/vrm/studio-project-archive.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-adaptive-face-deformer.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-arm-raise.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-asset-runtime-boundary.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-asset-sqlite-opfs-repository.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-attachment-colors.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-avatar-generate-i18n.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-backpack-fit.test.ts
@@ -2085,6 +2128,7 @@ apps/web/src/domains/creator/vrm/studio-vrm-humanoid-mesh.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-i18n.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-ik-constraints.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-joint-rotation-status-text.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-license-library-integration.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-limb-bend.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-limb-drag.integration.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-linked-wardrobe-regions.test.ts
@@ -2157,6 +2201,7 @@ apps/web/src/domains/creator/wasm64/multiverse-branching-canon-compiler/multiver
 apps/web/src/domains/creator/wasm64/native-gpu-npu-bridge/browser-accelerator.test.ts
 apps/web/src/domains/creator/wasm64/native-gpu-npu-bridge/onnx-provider-session-options.test.ts
 apps/web/src/domains/creator/wasm64/neural-brush-3dgs-provenance/neural-brush-3dgs-provenance.test.ts
+apps/web/src/domains/creator/wasm64/ondevice-ai-svt/wasm64-ondevice-ai-svt.test.ts
 apps/web/src/domains/creator/wasm64/onnx-generative-off.test.ts
 apps/web/src/domains/creator/wasm64/parallax-sfx-storyboard-sync/wasm64-parallax-sfx-storyboard-sync.test.ts
 apps/web/src/domains/creator/wasm64/runtime-bridge/studio-inkwash-fluid-wasm-bridge.test.ts
@@ -2478,9 +2523,13 @@ apps/web/src/domains/legal/SitemapMenu.test.tsx
 apps/web/src/domains/legal/SitemapPage.export.test.tsx
 apps/web/src/domains/legal/SitemapPage.test.ts
 apps/web/src/domains/legal/SupportPage.test.tsx
+apps/web/src/domains/legal/technology/EngineeringAtlasPage.test.tsx
+apps/web/src/domains/legal/technology/EngineeringDeckSlide.test.tsx
 apps/web/src/domains/legal/technology/EngineeringLibrariesPage.test.tsx
 apps/web/src/domains/legal/technology/EngineeringLicensesPage.test.tsx
 apps/web/src/domains/legal/technology/engineering-architecture-guide-runtime.facts.test.ts
+apps/web/src/domains/legal/technology/engineering-deck-atlas.test.ts
+apps/web/src/domains/legal/technology/engineering-deck-export.test.ts
 apps/web/src/domains/legal/technology/engineering-library-guide-areas-a.test.ts
 apps/web/src/domains/legal/technology/engineering-library-guide-areas-b.test.ts
 apps/web/src/domains/legal/technology/engineering-license-inventory.test.ts

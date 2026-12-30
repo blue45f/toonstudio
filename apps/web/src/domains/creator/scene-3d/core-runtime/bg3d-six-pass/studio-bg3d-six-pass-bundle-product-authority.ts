@@ -1,5 +1,5 @@
 import { createStudioOpfsAssetStore, type StudioOpfsAssetStore } from "../../../storage/opfs-asset-store";
-import { createStudioOpfsNativeFileSystem, type StudioOpfsStorageManagerLike } from "../../../studio-opfs-filesystem";
+import { createStudioOpfsNativeFileSystem, type StudioOpfsStorageManagerLike } from "../../../wasm64/core-runtime/studio-opfs-filesystem";
 
 export const STUDIO_BG3D_SIX_PASS_BUNDLE_CAS_ROOT = "toonstudio-bg3d-sixpass-bundles-v1";
 const INDEX_LOCK = "toonstudio-bg3d-sixpass-bundles-v1:index";

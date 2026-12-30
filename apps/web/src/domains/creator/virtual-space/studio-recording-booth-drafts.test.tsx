@@ -18,8 +18,8 @@ vi.mock("../workspace/local-database-runtime", () => ({
     },
   }),
 }));
-vi.mock("../studio-opfs-filesystem", async importActual => {
-  const real = await importActual<typeof import("../studio-opfs-filesystem")>();
+vi.mock("../wasm64/core-runtime/studio-opfs-filesystem", async importActual => {
+  const real = await importActual<typeof import("../wasm64/core-runtime/studio-opfs-filesystem")>();
   const dirs = new Map<string, ReturnType<typeof real.createStudioOpfsMemoryFileSystem>>();
   return { ...real, createStudioOpfsNativeFileSystem: (_manager: unknown, dir: string) => {
     const fs = dirs.get(dir) ?? real.createStudioOpfsMemoryFileSystem();

@@ -341,7 +341,7 @@ describe("Studio watermark and OPFS product authority boundary", () => {
     resolve(here, "../render/studio-raster-export-orchestration-runtime.ts"),
     "utf8",
   );
-  const opfsSource = readFileSync(resolve(here, "../studio-opfs-filesystem.ts"), "utf8");
+  const opfsSource = readFileSync(resolve(here, "../wasm64/core-runtime/studio-opfs-filesystem.ts"), "utf8");
 
   it("wires StudioPage to async SQLite hydration and a visible memory-only warning", () => {
     const start = studioPageSource.indexOf("const watermarkPreferenceRuntimeRef");

@@ -191,7 +191,7 @@ export const ECOSYSTEM_BENCHMARK_SITES: readonly EcosystemBenchmarkSite[] = [
     bi("iPad Apple Pencil 최적 터치 드로잉, 1회 일시불 구매, 군더더기 없는 캔버스 몰입 UI", "Apple Pencil tuned iPad ergonomics, one-time fee and distraction-free canvas UI"),
     bi("iPadOS 전용으로 PC 분업·3D 배경 세트 조립·세로 웹툰 다국어 식자·팀 검수 파이프라인 부재", "iPadOS-only without desktop handoff, 3D staging, multilingual lettering or team QA"),
     bi("현재 구현: 크로스-OS 브라우저 연속 작화와 PSD 반입·3D 배경·출고 통합. iPad 단독 쾌적함은 타사 강점 유지", "Current: cross-OS browser continuity with PSD import, 3D sets & delivery; respects Procreate's iPad feel"),
-    "apps/web/src/domains/creator/studio-opfs-filesystem.ts",
+    "apps/web/src/domains/creator/wasm64/core-runtime/studio-opfs-filesystem.ts",
     [95, 28, 18, 0, 30, 15],
   ),
   buildSite(
@@ -373,7 +373,7 @@ export const ECOSYSTEM_BENCHMARK_SITES: readonly EcosystemBenchmarkSite[] = [
     bi("커뮤니티 포인트 상호 품앗이로 고사양 Blender 시퀀스를 무료 분산 렌더하는 독창적 P2P 모델", "Inventive volunteer point-exchange render farm enabling zero-cash Blender frame rendering"),
     bi("미공개 상업 원고·NDA 프로젝트 파일이 제3자 커뮤니티 워커로 배포돼 보안·유출 통제가 어려움", "Distributing unreleased NDA commercial webtoon files to third-party volunteer workers risks leaks"),
     bi("향후 목표: 제3자 워커 대신 작가·팀 본인 소유 기기 간 MLS/SFrame E2EE 직결 홈 GPU 오프로드로 NDA 보호", "Target: restricts peer GPU offload to owned devices with MLS/SFrame E2EE for strict NDA safety"),
-    "apps/web/src/domains/creator/studio-opfs-filesystem.ts",
+    "apps/web/src/domains/creator/wasm64/core-runtime/studio-opfs-filesystem.ts",
     [0, 52, 0, 0, 76, 0],
   ),
   buildSite(

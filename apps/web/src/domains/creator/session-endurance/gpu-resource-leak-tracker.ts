@@ -9,7 +9,7 @@
  * - HUD 칩에서 1클릭으로 미사용(비고정) GPU 캐시를 일괄 회수할 수 있다.
  */
 
-import { formatStudioOpfsBytes } from "../studio-opfs-filesystem";
+import { formatStudioOpfsBytes } from "../wasm64/core-runtime/studio-opfs-filesystem";
 import {
   computeFpsMetrics,
   createEmptyKindRecord,

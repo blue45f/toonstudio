@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { useApp } from "@/shared/lib/store";
 import { createStudioProductAssetCasStore } from "../storage/studio-asset-cas-runtime";
 import { createStudioOpfsAssetStore } from "../storage/opfs-asset-store";
-import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
+import { createStudioOpfsMemoryFileSystem } from "../wasm64/core-runtime/studio-opfs-filesystem";
 import { requireStudioEnumerableKeyValueDatabase } from "../storage/studio-local-conditional-writes";
 import { StudioLocalDatabaseCommitOutcomeUnknownError } from "../workspace/local-database-commit-outcome";
 import { createInitialWorkbenchState, type WorkbenchDocumentState } from "./layered-stage-canvas-engine";

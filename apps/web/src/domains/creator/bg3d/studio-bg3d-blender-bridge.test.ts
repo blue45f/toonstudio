@@ -3,7 +3,7 @@ import { deflateSync } from "node:zlib";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { calculateStudioCrc32 } from "../studio-crc32";
+import { calculateStudioCrc32 } from "../wasm64/core-runtime/studio-crc32";
 import {
   STUDIO_PRODUCTION_JOB_LIMITS,
   type StudioProductionJob,

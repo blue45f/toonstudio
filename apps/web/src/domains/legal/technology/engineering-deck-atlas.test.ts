@@ -165,7 +165,7 @@ describe("도감 부록 트랙 구성", () => {
     expect(slide?.lead).toBe(FIXTURE_ATLAS_OPFS.tagline.ko);
     expect(slide?.eyebrow).toBe("로컬 우선·저장 · OPFS");
     expect(slide?.chapterId).toBe("storage");
-    expect(slide?.evidence).toEqual(["apps/web/src/domains/creator/studio-opfs-filesystem.ts"]);
+    expect(slide?.evidence).toEqual(["apps/web/src/domains/creator/wasm64/core-runtime/studio-opfs-filesystem.ts"]);
     // 노트는 30초 설명·비유·흔한 오해다.
     expect(slide?.notes).toContain("30초 설명");
     expect(slide?.notes).toContain(FIXTURE_ATLAS_OPFS.talk.pitch.ko);
@@ -174,16 +174,16 @@ describe("도감 부록 트랙 구성", () => {
   });
 
   it("코드 면은 샘플 코드·설명·원본 경로를 담고 영어 화면에서는 codeEn 을 고른다", () => {
-    setAtlasEntries({ ...FIXTURE_ATLAS_OPFS, samples: [{ ...SECOND_SAMPLE, kind: "simplified", source: "apps/web/src/domains/creator/studio-opfs-filesystem.ts" }] });
+    setAtlasEntries({ ...FIXTURE_ATLAS_OPFS, samples: [{ ...SECOND_SAMPLE, kind: "simplified", source: "apps/web/src/domains/creator/wasm64/core-runtime/studio-opfs-filesystem.ts" }] });
     const korean = buildDeckTrack("atlas", ko).slides[1];
     expect(korean?.atlas?.code).toMatchObject({
       title: "두 번째 샘플",
       language: "ts",
       code: SECOND_SAMPLE.code,
       explain: "두 번째 예제입니다.",
-      source: "apps/web/src/domains/creator/studio-opfs-filesystem.ts",
+      source: "apps/web/src/domains/creator/wasm64/core-runtime/studio-opfs-filesystem.ts",
     });
-    expect(korean?.notes).toContain("apps/web/src/domains/creator/studio-opfs-filesystem.ts");
+    expect(korean?.notes).toContain("apps/web/src/domains/creator/wasm64/core-runtime/studio-opfs-filesystem.ts");
     const english = buildDeckTrack("atlas", en, { locale: "en-US" }).slides[1];
     expect(english?.atlas?.code?.code).toBe(SECOND_SAMPLE.codeEn);
     expect(english?.atlas?.code?.explain).toBe("The second example.");
@@ -208,7 +208,7 @@ describe("도감 부록 트랙 구성", () => {
       {
         feature: "캔버스 편집기 · 자동 저장",
         role: "새로고침해도 작업이 돌아오도록 레이어를 기록합니다.",
-        paths: ["apps/web/src/domains/creator/studio-opfs-filesystem.ts"],
+        paths: ["apps/web/src/domains/creator/wasm64/core-runtime/studio-opfs-filesystem.ts"],
         route: "/studio",
       },
     ]);

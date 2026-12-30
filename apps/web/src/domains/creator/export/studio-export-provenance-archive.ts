@@ -3,7 +3,7 @@
  * studio-export-provenance-embed가 형식별로 골라 쓴다.
  */
 
-import { calculateStudioCrc32 } from "../studio-crc32";
+import { calculateStudioCrc32 } from "../wasm64/core-runtime/studio-crc32";
 import type { ExportC2paSidecarReceipt } from "./studio-export-c2pa-embedder";
 import { ProvenanceEmbedUnsupportedError } from "./studio-export-provenance-error";
 

@@ -12,7 +12,7 @@ import {
   encodeStudioBrushTipAlphaMapBase64,
   type StudioBrushTipAlphaMap,
 } from "../brush/studio-brush-tip-stamp";
-import { calculateStudioCrc32 } from "../studio-crc32";
+import { calculateStudioCrc32 } from "../wasm64/core-runtime/studio-crc32";
 import { sha256HexPortable } from "../studio-sha256";
 
 import { StudioSvgTextureBudgetError } from "./studio-svg-export-fidelity";

@@ -64,14 +64,14 @@ import {
   type StudioGpuDeviceLike,
 } from "../../apps/web/src/domains/creator/studio-device-loss-recovery";
 import {
-  createStudioOpfsMemoryFileSystem,
-  StudioOpfsError,
-} from "../../apps/web/src/domains/creator/studio-opfs-filesystem";
-import {
   createStudioVrmTexturePaintGpuUploadPlan,
   executeStudioVrmTexturePaintGpuUpload,
   type StudioVrmTexturePaintGpuUploadExecutionResult,
 } from "../../apps/web/src/domains/creator/vrm/studio-vrm-texture-paint-gpu-upload";
+import {
+  createStudioOpfsMemoryFileSystem,
+  StudioOpfsError,
+} from "../../apps/web/src/domains/creator/wasm64/core-runtime/studio-opfs-filesystem";
 import {
   requireStudioCrdtOutboxDatabase,
   openStudioLocalDatabase,

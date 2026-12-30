@@ -1,5 +1,5 @@
 import { createStudioOpfsAssetStore } from "../storage/opfs-asset-store";
-import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
+import { createStudioOpfsMemoryFileSystem } from "../wasm64/core-runtime/studio-opfs-filesystem";
 import { hydrateStudioBrushOriginal, prepareStudioBrushSourceExport } from "./studio-brush-original-source-store";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";

@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { createStudioOpfsAssetStore } from "../../../storage/opfs-asset-store";
-import { createStudioOpfsMemoryFileSystem } from "../../../studio-opfs-filesystem";
+import { createStudioOpfsMemoryFileSystem } from "../../../wasm64/core-runtime/studio-opfs-filesystem";
 
 it("미리 열린 두 native-interface 권위가 다른 탭의 추가 본문을 즉시 읽고 기존 기본 캐시는 유지한다", async () => {
   // 메모리 FS를 native 구조적 이음매로 사용한다. 실제 OPFS 두 탭 검증과 구분한다.
