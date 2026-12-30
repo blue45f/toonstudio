@@ -513,7 +513,7 @@ fn ssrf_blocks_internal_targets_and_no_curl_command_exists() {
     }
 
     for src in [
-        include_str!("mod.rs"),
+        include_str!("lib.rs"),
         include_str!("pool.rs"),
         include_str!("wire.rs"),
         include_str!("sse.rs"),

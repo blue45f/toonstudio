@@ -20,11 +20,11 @@ use wire::{
 };
 
 pub use sse::{OutboundSseStream, SseEvent, SseParser};
-pub(crate) use ssrf::{has_ctl, is_forbidden_hostname, is_forbidden_ip, parse_and_validate_url, ParsedTarget};
-pub(crate) use wire::is_chunked_transfer_encoding;
+pub use ssrf::{has_ctl, is_forbidden_hostname, is_forbidden_ip, parse_and_validate_url, ParsedTarget};
+pub use wire::is_chunked_transfer_encoding;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum PinnedGetError {
+pub enum PinnedGetError {
     Timeout,
     HeaderTooLarge,
     BodyTooLarge,
@@ -45,7 +45,7 @@ impl From<OutboundError> for PinnedGetError {
 
 /// DNS 리바인딩 방지를 위해 검증 완료된 단일 `SocketAddr`로 직접 연결(`Connection: close`)한다.
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn execute_pinned_get(
+pub fn execute_pinned_get(
     target: &ParsedTarget,
     pinned_addr: std::net::SocketAddr,
     headers: Vec<(String, String)>,
@@ -166,7 +166,7 @@ pub trait OutboundHttpClient: Send + Sync {
     fn execute(&self, req: &OutboundRequest) -> Result<OutboundResponse, OutboundError>;
 }
 
-pub(crate) fn build_default_tls_client_config() -> Result<Arc<ClientConfig>, OutboundError> {
+pub fn build_default_tls_client_config() -> Result<Arc<ClientConfig>, OutboundError> {
     build_tls_client_config(&[])
 }
 

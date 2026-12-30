@@ -19,7 +19,7 @@ mod http_server_read;
 mod http_server_write;
 pub mod http_types;
 pub mod operation_policy_logic;
-pub mod outbound_http;
+pub use toonstudio_outbound_http as outbound_http;
 pub mod pg_read;
 pub mod pg_read_queries;
 pub mod pg_rw;

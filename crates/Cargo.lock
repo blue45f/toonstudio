@@ -1103,9 +1103,22 @@ dependencies = [
  "tokio",
  "tokio-postgres",
  "tokio-postgres-rustls",
+ "toonstudio-outbound-http",
  "toonstudio-rust-db",
  "toonstudio-yjs-wire",
  "unicode-normalization",
+ "url",
+ "webpki-roots",
+]
+
+[[package]]
+name = "toonstudio-outbound-http"
+version = "0.1.0"
+dependencies = [
+ "bytes",
+ "itoa",
+ "memchr",
+ "rustls",
  "url",
  "webpki-roots",
 ]
