@@ -2,6 +2,7 @@ import type { CliffhangerKind } from "../../storyworld/reverse-analysis/reverse-
 import { MAX_STORY_CHAPTERS } from "../story-adaptation";
 import { distributeExtraPanels, MAX_STORY_PANELS } from "../story-panel-count";
 import type { StoryRhythm } from "../story-rhythm";
+import type { StoryMotif } from "../story-prop-thread";
 
 /** 이 화면을 떠나면 버린다. 원문, OCR 문장, 이미지 주소는 분석 결과에도 남기지 않는다. */
 export interface ReferencePanel {
@@ -82,7 +83,7 @@ export interface ReferenceSelection {
   readonly rhythm?: readonly (StoryRhythm | undefined)[];
   readonly targets?: readonly number[];
   readonly repeat?: readonly number[];
-  readonly motif?: string;
+  readonly motif?: StoryMotif;
 }
 
 export function panelPeak(panels: readonly ReferencePanel[], field: "characters" | "gap" | "height") {

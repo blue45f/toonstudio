@@ -1515,6 +1515,7 @@ apps/web/src/domains/creator/planning/StudioStoryPanelCount.test.tsx
 apps/web/src/domains/creator/planning/episode-reference/StudioEpisodeReference.test.tsx
 apps/web/src/domains/creator/planning/episode-reference/episode-reference.test.ts
 apps/web/src/domains/creator/planning/episode-reference/recovered-script.test.ts
+apps/web/src/domains/creator/planning/episode-reference/reference-prop.test.ts
 apps/web/src/domains/creator/planning/episode-reference/reference-rhythm.test.ts
 apps/web/src/domains/creator/planning/episode-reference/script-comparison.test.ts
 apps/web/src/domains/creator/planning/story-beats/StoryBeatStoryAtelierWorkbench.test.tsx

@@ -8,7 +8,10 @@ import { panelMarker } from "./script-markers";
 
 const scene = /^(?:\[\s*)?(?:장면|씬|S#|SCENE)\s*\d{1,4}(?=$|[\]\s:：.\-–—])/iu;
 
-function scriptMetrics(episode: EpisodeSource, onDialogue?: (panel: number, text: string) => void): ReferenceEpisode {
+function scriptMetrics(
+  episode: EpisodeSource, onDialogue?: (panel: number, text: string) => void,
+  onContent?: (panel: number | undefined, text: string) => void,
+): ReferenceEpisode {
   const panels: { number: number; dialogue: number; characters: number; cues: string[]; written: boolean }[] = [];
   const indexByLine: number[] = [];
   let numberingIssue = false;
@@ -43,6 +46,7 @@ function scriptMetrics(episode: EpisodeSource, onDialogue?: (panel: number, text
   for (const line of lines) {
     if (line.kind === "blank" || line.kind === "header") continue;
     const panel = panels[indexByLine[line.lineIndex] ?? -1];
+    onContent?.(panel?.number, line.text);
     if (panel && line.text.trim()) panel.written = true;
     for (const cue of readSubplotCues(line.text)) {
       if (!panel) unnumberedCues.add(cue);
@@ -77,6 +81,7 @@ export type ScriptReferenceResult =
 
 export function readScriptReference(
   text: string, title: string, split: boolean, onDialogue?: (index: number, position: number, text: string) => void,
+  onContent?: (index: number, panel: number | undefined, text: string) => void,
 ): ScriptReferenceResult {
   if (!text.trim()) return { error: "empty" };
   if (text.length > MAX_STORY_SCRIPT_CHARS) return { error: "size" };
@@ -90,5 +95,6 @@ export function readScriptReference(
     if (lines.length > 8000 || lines.some(line => line.length > 4096)) return { error: "size" };
   }
   return { episodes: sources.map((source, i) => scriptMetrics(source,
-    onDialogue && ((panel, line) => onDialogue(i, panel, line)))) };
+    onDialogue && ((panel, line) => onDialogue(i, panel, line)),
+    onContent && ((panel, line) => onContent(i, panel, line)))) };
 }

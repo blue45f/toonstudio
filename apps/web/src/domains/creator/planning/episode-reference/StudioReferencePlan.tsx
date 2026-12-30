@@ -4,8 +4,8 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { MAX_STORY_PANELS } from "../story-panel-count";
 import type { StoryDirection } from "../story-continuation";
 import { referenceTargets, type ReferenceEpisode, type ReferenceMethod, type ReferenceSelection } from "./episode-reference";
-import { motifsForDirection, referenceMotifs } from "./reference-motifs";
-import { StudioReferenceMotifs } from "./StudioReferenceMotifs";
+import { asStoryMotif, motifsForDirection, referenceMotifs, type ReferenceMotif } from "./reference-motifs";
+import { MotifEvidence, StudioReferenceMotifs } from "./StudioReferenceMotifs";
 import { ReferenceCheck } from "./ReferenceCheck";
 import { referenceButton, referenceField } from "./reference-styles";
 import { referenceTurn } from "./reference-turn";
@@ -28,8 +28,8 @@ export interface ReferenceDestination {
   readonly onSuggest?: (idea: string) => void;
 }
 
-export function StudioReferencePlan({ episodes, start, count, reserved, defaultPanels, problem, settingsProblem, direction, written, ko, onPreview, onSuggest }:
-  ReferenceDestination & { readonly episodes: readonly ReferenceEpisode[] }) {
+export function StudioReferencePlan({ episodes, tracked, start, count, reserved, defaultPanels, problem, settingsProblem, direction, written, ko, onPreview, onSuggest }:
+  ReferenceDestination & { readonly episodes: readonly ReferenceEpisode[]; readonly tracked?: ReferenceMotif }) {
   const t = useBilingual("StudioEpisodeSequence");
   const manual = defaultPanels !== undefined;
   const [values, setValues] = useState(() => episodes.map(item => item.count ? String(item.count) : ""));
@@ -44,8 +44,14 @@ export function StudioReferencePlan({ episodes, start, count, reserved, defaultP
   const [inserted, setInserted] = useState(false);
   const [word, setWord] = useState("");
   const occupied = new Set([...reserved, ...written]);
-  const motifs = useMemo(() => referenceMotifs(episodes), [episodes]);
+  const motifs = useMemo(() => {
+    const found = referenceMotifs(episodes);
+    if (!tracked) return found;
+    const others = found.filter(item => item.word.toLowerCase() !== tracked.word.toLowerCase());
+    return tracked.evidence.length ? [tracked, ...others] : others;
+  }, [episodes, tracked]);
   const selected = occupied.size < count && word ? motifsForDirection(motifs, direction).find(item => item.word === word) : undefined;
+  const motif = selected && asStoryMotif(selected);
   if (word && !selected) setWord("");
   const blocked = selected ? settingsProblem : problem;
   const needsCheck = episodes.some(item => item.check);
@@ -100,6 +106,18 @@ export function StudioReferencePlan({ episodes, start, count, reserved, defaultP
     </ol>
     {!manual && needsCheck && <ReferenceCheck checked={confirmed} onChange={setConfirmed}
       label={t("추정치와 경계가 불분명한 컷을 확인했어요.", "I reviewed estimated counts and uncertain borders.")} />}
+    {tracked && <>
+      <p className="text-sm leading-6 [overflow-wrap:anywhere]" role="status">{tracked.evidence.length
+        ? t(`원고 ${tracked.evidence.length}편에서 ‘${tracked.word}’ 소품을 찾았어요.`, `Found “${tracked.word}” in ${tracked.evidence.length} episodes.`)
+        : t(`‘${tracked.word}’ 소품이 나온 대목을 찾지 못했어요. 표기와 말풍선 인식 결과를 확인해 주세요.`,
+          `Couldn't locate “${tracked.word}”. Check spelling or recognized dialogue.`)}</p>
+      {tracked.evidence.length > 0 && <>
+        <MotifEvidence episodes={episodes} motif={tracked} />
+        <p className="text-sm leading-6">{occupied.size < count
+          ? t("아래에서 내 소품을 고르면 이름을 넣어 사건을 제안해요.", "Choose your prop below to use its name in new scenes.")
+          : t("사건이 비어 있는 회차가 없어요.", "There are no open episodes.")}</p>
+      </>}
+    </>}
     <StudioReferenceMotifs episodes={episodes} motifs={motifs} occupied={occupied} direction={direction}
       ko={ko} start={start} count={count} selected={selected} onChange={setWord} />
     {!selected && turn && idea && (onSuggest || inserted) && <div className="space-y-2 border-s-2 border-line-strong ps-3">
@@ -116,7 +134,7 @@ export function StudioReferencePlan({ episodes, start, count, reserved, defaultP
       "Keeping your default panel count. Clear it to use the reference counts.")}</p>
       {chooseRhythm}
       {(selected || rhythm) && <button type="button" className={referenceButton} disabled={Boolean(blocked)}
-        onClick={() => onPreview({ motif: selected?.word, rhythm })}>
+        onClick={() => onPreview({ motif, rhythm })}>
         {selected ? t(`이 소재로 ${count}편 미리보기`, `Preview ${count} episodes with this motif`)
           : t(`연출 지문으로 ${count}편 미리보기`, `Preview ${count} episodes with staging`)}
       </button>}
@@ -155,7 +173,7 @@ export function StudioReferencePlan({ episodes, start, count, reserved, defaultP
           {blocked && <p>{blocked}</p>}
           <button type="button" className={buttonClass({ className: "min-h-11 h-auto whitespace-normal py-2" })}
             disabled={!targets || Boolean(blocked) || (needsCheck && !confirmed)}
-            onClick={() => { if (targets && !blocked && (!needsCheck || confirmed)) onPreview({ targets, repeat, motif: selected?.word, rhythm }); }}>
+            onClick={() => { if (targets && !blocked && (!needsCheck || confirmed)) onPreview({ targets, repeat, motif, rhythm }); }}>
             {selected ? t(`이 소재와 분량으로 ${count}편 미리보기`, `Preview ${count} episodes with this motif and pace`)
               : t(`이 분량으로 ${count}편 미리보기`, `Preview ${count} episodes at this pace`)}
           </button>

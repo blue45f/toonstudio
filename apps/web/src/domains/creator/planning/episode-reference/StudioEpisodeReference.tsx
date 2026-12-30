@@ -3,6 +3,9 @@ import { PANEL_IMPORT_RIGHTS_STATEMENT_KO } from "@toonstudio/contracts/panel-im
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import type { PanelDetectSensitivity } from "../../panel-detect/panel-detect-types";
 import { MAX_STORY_CHAPTERS, MAX_STORY_SCRIPT_CHARS } from "../story-adaptation";
+import { propName } from "../story-prop-thread";
+import { trackReferenceProp } from "./reference-prop";
+import type { ReferenceMotif } from "./reference-motifs";
 import type { ReferenceEpisode } from "./episode-reference";
 import type { ImageProgress } from "./read-image-reference";
 import { createScriptRecovery, type RecoveredScript } from "./recovered-script";
@@ -24,6 +27,9 @@ export function StudioEpisodeReference({ title, body, ...destination }: Props) {
   const t = useBilingual("StudioEpisodeSequence");
   const [mode, setMode] = useState<Input>("current");
   const scriptHint = useId();
+  const propHint = useId();
+  const [propText, setPropText] = useState("");
+  const [tracked, setTracked] = useState<ReferenceMotif>();
   const [text, setText] = useState("");
   const [files, setFiles] = useState<readonly File[]>([]);
   const [licensed, setLicensed] = useState(false);
@@ -47,6 +53,7 @@ export function StudioEpisodeReference({ title, body, ...destination }: Props) {
   }, []);
 
   const reset = () => {
+    setTracked(undefined);
     setTranscript(undefined);
     setEpisodes([]);
     setError("");
@@ -56,6 +63,7 @@ export function StudioEpisodeReference({ title, body, ...destination }: Props) {
     if (mode === next || task.current) return;
     reset();
     setMode(next);
+    setPropText("");
     setFiles([]);
     setLicensed(false);
     setRecognize(false);
@@ -67,7 +75,10 @@ export function StudioEpisodeReference({ title, body, ...destination }: Props) {
     : mode === "current" || (comparing && compare === "current") ? body : text;
   const tooManyFiles = mode === "images" && files.length > MAX_STORY_CHAPTERS;
   const overLimit = tooManyFiles || ((mode !== "images" || comparing) && script.length > MAX_STORY_SCRIPT_CHARS);
-  const ready = mode === "images" ? files.length && licensed && (!comparing || script.trim()) : script.trim();
+  const canTrack = mode !== "images" || recognize;
+  const prop = canTrack ? propName(propText) : "";
+  const invalidProp = canTrack && Boolean(propText.trim() && !prop);
+  const ready = !invalidProp && (mode === "images" ? files.length && licensed && (!comparing || script.trim()) : script.trim());
   const analyze = async () => {
     if (task.current || overLimit || !ready) return;
     const controller = new AbortController();
@@ -76,6 +87,7 @@ export function StudioEpisodeReference({ title, body, ...destination }: Props) {
     reset();
     setBusy(true);
     let fileIndex = 0;
+    const tracker = prop ? trackReferenceProp(prop) : undefined;
     try {
       if (mode === "images") {
         let comparison: ComparisonSession | undefined;
@@ -101,7 +113,10 @@ export function StudioEpisodeReference({ title, body, ...destination }: Props) {
         try {
           const recovery = licensed && recognize && recover ? createScriptRecovery() : undefined;
           const result = await readImageReference(files, {
-            onDialogue: recovery?.read,
+            onDialogue: recovery || tracker ? (i, panel, line) => {
+              recovery?.read(i, panel, line);
+              tracker?.read(i, panel, line);
+            } : undefined,
             signal, licensed, sensitivity, recognize, combine, comparison, title: t("한 화로 묶은 원고", "Pages from one episode"),
             onProgress(value) {
               if (signal.aborted) return;
@@ -111,6 +126,7 @@ export function StudioEpisodeReference({ title, body, ...destination }: Props) {
           });
           if (!signal.aborted) {
             setEpisodes(result);
+            setTracked(tracker?.result());
             setTranscript(recovery?.finish(result.map(item => item.count), destination.ko));
           }
         } catch (cause) {
@@ -129,9 +145,11 @@ export function StudioEpisodeReference({ title, body, ...destination }: Props) {
         if (signal.aborted) return;
         const name = mode === "current" ? title : mode === "recovered"
           ? t("복원 대본", "Recovered script") : t("붙여 넣은 대본", "Pasted script");
-        const result = readScriptReference(script, name, mode !== "current");
-        if ("episodes" in result) setEpisodes(result.episodes);
-        else setError({
+        const result = readScriptReference(script, name, mode !== "current", undefined, tracker?.read);
+        if ("episodes" in result) {
+          setEpisodes(result.episodes);
+          setTracked(tracker?.result());
+        } else setError({
           empty: t("분석할 대본을 넣어 주세요.", "Provide a script to analyze."),
           size: t("한 줄은 4,096자, 한 화는 8,000줄까지 읽을 수 있어요. 대본을 나눠 주세요.",
             "Split the script into lines of at most 4,096 characters and episodes of at most 8,000 lines."),
@@ -229,7 +247,7 @@ export function StudioEpisodeReference({ title, body, ...destination }: Props) {
           </select>
         </label>
         <ReferenceCheck label={t("기기에서 말풍선 글자도 읽기", "Read bubble text on this device")} checked={recognize}
-          onChange={value => { reset(); setRecognize(value); setRecover(false); }} />
+          onChange={value => { reset(); setRecognize(value); setRecover(false); if (!value) setPropText(""); }} />
         {recognize && <ReferenceCheck label={t("읽은 대사를 컷별 대본으로 정리", "Build a script from recognized dialogue")}
           checked={recover} onChange={value => { reset(); setRecover(value); }} />}
         {comparing && <p className="text-sm leading-6">{combine
@@ -244,6 +262,23 @@ export function StudioEpisodeReference({ title, body, ...destination }: Props) {
         <ReferenceCheck label={t(PANEL_IMPORT_RIGHTS_STATEMENT_KO, "I own or have permission to use these images.")}
           checked={licensed} onChange={value => { reset(); setLicensed(value); if (!value) setRecover(false); }} />
       </>}
+      {canTrack && <details>
+        <summary className="min-h-11 cursor-pointer py-3 font-semibold leading-5 [overflow-wrap:anywhere]">
+          {t("내 소품 찾기", "Find my prop")}{prop && ` · ${prop}`}
+        </summary>
+        <label className="block font-semibold">{t("찾을 소품 이름", "Prop name")}
+          <input className={referenceField} spellCheck={false} autoComplete="off" aria-describedby={propHint}
+            aria-invalid={invalidProp} value={propText} placeholder={t("예) 유리팽이", "e.g. Glass top")}
+            onChange={event => { reset(); setPropText(event.target.value); }} />
+        </label>
+        <p className="text-sm leading-6" id={propHint}>{mode === "images"
+          ? t("손에 들 만한 물건 하나를 적어 주세요. 그림 속 물건은 구별하지 않고, 읽힌 말풍선에서만 이름을 찾아요.",
+            "Name a handheld prop. We look for its name in recognized speech bubbles only. Drawn objects are not detected.")
+          : t("손에 들 만한 물건 하나를 적어 주세요. 대사와 지문에서 이름을 찾아요. 비워 두면 건너뛰어요.",
+            "Name a handheld prop to find in dialogue and action lines. Leave blank to skip.")}</p>
+      </details>}
+      {invalidProp && <p role="alert">{t("소품 이름은 한글이나 영문을 포함해 24자까지 적어 주세요. 숫자, 띄어쓰기, 붙임표도 쓸 수 있어요.",
+        "Use up to 24 characters including Korean or English letters. Digits, spaces and hyphens are allowed.")}</p>}
       {overLimit && <p role="alert">{tooManyFiles ? t(`한 번에 ${MAX_STORY_CHAPTERS}장까지 골라 주세요.`,
         `Choose up to ${MAX_STORY_CHAPTERS} images at once.`) : t("한 번에 12만 자까지 읽을 수 있어요.", "Supply up to 120,000 characters at once.")}</p>}
     </fieldset>
@@ -261,6 +296,6 @@ export function StudioEpisodeReference({ title, body, ...destination }: Props) {
     {error && <p role="alert">{error}</p>}
     {mode === "images" && licensed && recognize && recover && transcript && <StudioRecoveredScript result={transcript}
       onOpen={recovered === null ? value => { setRecovered(value); select("recovered"); } : undefined} />}
-    {episodes.length > 0 && <StudioReferencePlan {...destination} episodes={episodes} />}
+    {episodes.length > 0 && <StudioReferencePlan {...destination} episodes={episodes} tracked={tracked} />}
   </section>;
 }

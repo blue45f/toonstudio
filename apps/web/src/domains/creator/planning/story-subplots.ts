@@ -20,6 +20,10 @@ const particle = /(?:으로부터|에서부터|에서도|으로는|으로|에서
 
 const knownCues = new Set(Object.values(catalog).flatMap(stories => stories.flatMap(story => story.cues)));
 
+export function isStoryParticle(ending: string) {
+  return Boolean(ending) && ending.replace(particle, "") === "";
+}
+
 /** 원문 대신 연출 목록에 있는 단어만 돌려준다. 화자의 이름과 위치 추정치는 호출 쪽에서 제외한다. */
 export function readSubplotCues(text: string): readonly string[] {
   const cues = new Set<string>();
