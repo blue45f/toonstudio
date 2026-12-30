@@ -465,7 +465,8 @@ export function createStudioSupergapRuntimeHub(options: StudioSupergapRuntimeHub
           licenseTier: "commercial-cleared", licenseGrantId: "grant-studio-01", issuerId: "toonstudio-local", recordedAtIso: "2026-11-28T00:00:00Z",
         }],
       });
-      const verification = wave64.verifyMerkleInclusionProof(wave64.generateMerkleInclusionProof(ledger, "entry-brush-01"));
+      // Synthetic diagnostic only: the fixture ledger is the independent trusted root.
+      const verification = wave64.verifyMerkleInclusionProof(wave64.generateMerkleInclusionProof(ledger, "entry-brush-01"), ledger.merkleRootHex);
       return {
         status: verification.valid ? "live-connected" : "browser-fallback",
         summaryKo: `INT4 추론 ${roundMs(patch.metrics.inferenceMs)}ms · 머클 포함 증명 ${verification.valid ? "유효" : "실패"}`,

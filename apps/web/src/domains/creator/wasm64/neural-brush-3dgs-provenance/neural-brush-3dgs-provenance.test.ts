@@ -439,7 +439,7 @@ describe("Wave 64 — Zero-Trust Multi-Tenant Isolation & SHA-256 Merkle Provena
       const entries = Array.from({ length: count }, (_, idx) => makeEntry({ entryId: `e-${count}-${idx}` }));
       const ledger = buildAssetProvenanceMerkleLedger({ ledgerId: `l-${count}`, tenantId: "tenant-studio-seoul", workspaceId: "ws-ep01", entries });
       for (const entry of entries) {
-        const res = verifyMerkleInclusionProof(generateMerkleInclusionProof(ledger, entry.entryId), entry);
+        const res = verifyMerkleInclusionProof(generateMerkleInclusionProof(ledger, entry.entryId), ledger.merkleRootHex, entry);
         expect(res.valid).toBe(true);
         expect(res.computedRootHex).toBe(ledger.merkleRootHex);
         expect(res.verificationMs).toBeLessThan(10);
@@ -451,13 +451,19 @@ describe("Wave 64 — Zero-Trust Multi-Tenant Isolation & SHA-256 Merkle Provena
     const entries = ["e-0", "e-1", "e-2", "e-3"].map((id) => makeEntry({ entryId: id, assetName: `${id}.bin` }));
     const ledger = buildAssetProvenanceMerkleLedger({ ledgerId: "l-tamper", tenantId: "tenant-studio-seoul", workspaceId: "ws-ep01", entries });
     const proof = generateMerkleInclusionProof(ledger, "e-2");
+    const otherLedger = buildAssetProvenanceMerkleLedger({ ledgerId: "other-synthetic-ledger",
+      tenantId: ledger.tenantId, workspaceId: ledger.workspaceId, entries: [entries[0]] });
+    expect(verifyMerkleInclusionProof(proof, ledger.merkleRootHex).valid).toBe(true);
+    expect(verifyMerkleInclusionProof(proof, otherLedger.merkleRootHex).valid).toBe(false);
+    expect(verifyMerkleInclusionProof(proof, "").valid).toBe(false);
 
-    expect(verifyMerkleInclusionProof(proof, { ...entries[2], assetName: "e-2.bio" }).valid).toBe(false);
+
+    expect(verifyMerkleInclusionProof(proof, ledger.merkleRootHex, { ...entries[2], assetName: "e-2.bio" }).valid).toBe(false);
     const sib = proof.steps[0].siblingHashHex;
     const flipped = (sib[0] === "a" ? "b" : "a") + sib.slice(1);
-    expect(verifyMerkleInclusionProof({ ...proof, steps: [{ ...proof.steps[0], siblingHashHex: flipped }, ...proof.steps.slice(1)] }).valid).toBe(false);
+    expect(verifyMerkleInclusionProof({ ...proof, steps: [{ ...proof.steps[0], siblingHashHex: flipped }, ...proof.steps.slice(1)] }, ledger.merkleRootHex).valid).toBe(false);
     const swapped = proof.steps[0].position === "left" ? ("right" as const) : ("left" as const);
-    expect(verifyMerkleInclusionProof({ ...proof, steps: [{ ...proof.steps[0], position: swapped }, ...proof.steps.slice(1)] }).valid).toBe(false);
+    expect(verifyMerkleInclusionProof({ ...proof, steps: [{ ...proof.steps[0], position: swapped }, ...proof.steps.slice(1)] }, ledger.merkleRootHex).valid).toBe(false);
   });
 
   it("25. 중복 entryId·잘못된 SHA-256 형식·단일 테넌트 혼입 시 원장 생성을 거부한다", () => {
