@@ -70,6 +70,7 @@ export function StudioPanelKnifeControlSection({
   const [angleDeg, setAngleDeg] = useState(15);
   const [snap15Deg, setSnap15Deg] = useState(false);
   const [dragSession, setDragSession] = useState<PanelKnifePointerSession | null>(null);
+  const [dragInvalidated, setDragInvalidated] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
 
@@ -78,7 +79,10 @@ export function StudioPanelKnifeControlSection({
   const canApply = Boolean(onCommitKnifeSplit || onReplaceSplitFrames);
 
   // 같은 ID라도 프레임 참조가 바뀌면 이전 위치·크기에서 그은 칼선은 적용할 수 없다.
-  const outdatedDragSession = dragSession !== null && dragSession.targetFrame !== frame;
+  const frameChanged = dragSession !== null && dragSession.targetFrame !== frame;
+  // Undo can restore the exact old frame reference. Once discarded, the old line stays discarded.
+  if (frameChanged && !dragInvalidated) setDragInvalidated(true);
+  const outdatedDragSession = dragSession !== null && (frameChanged || dragInvalidated);
   const activeDragSession = outdatedDragSession ? null : dragSession;
 
   const anglePlan = planDiagonalAnglePanelSplit({
@@ -142,6 +146,7 @@ export function StudioPanelKnifeControlSection({
       groups,
     });
     setDragSession(next);
+    setDragInvalidated(false);
     setFeedback(null);
   };
 
@@ -192,19 +197,22 @@ export function StudioPanelKnifeControlSection({
   };
 
   const handlePadKeyDown = (event: KeyboardEvent<SVGSVGElement>): void => {
-    if (event.key === "Escape" && activeDragSession) {
+    if (event.key === "Escape" && dragSession) {
       event.preventDefault();
       setDragSession(null);
+      setDragInvalidated(false);
       setFeedback(bt("직접 그은 칼선을 초기화했어요.", "Cleared the line you drew."));
       return;
     }
     if (event.key === "ArrowLeft") {
       event.preventDefault();
       setDragSession(null);
+      setDragInvalidated(false);
       setAngleDeg((prev) => Math.max(-65, prev - 5));
     } else if (event.key === "ArrowRight") {
       event.preventDefault();
       setDragSession(null);
+      setDragInvalidated(false);
       setAngleDeg((prev) => Math.min(65, prev + 5));
     }
   };
@@ -233,6 +241,7 @@ export function StudioPanelKnifeControlSection({
       return;
     }
     setDragSession(null);
+    setDragInvalidated(false);
     setFeedback(done);
   };
 
@@ -261,6 +270,7 @@ export function StudioPanelKnifeControlSection({
 
   const handleReset = (): void => {
     setDragSession(null);
+    setDragInvalidated(false);
     setCustomGutterPx(null);
     setAngleDeg(15);
     setFeedback(bt("기본 사선 설정으로 되돌렸어요.", "Back to the default diagonal."));
@@ -439,6 +449,7 @@ export function StudioPanelKnifeControlSection({
                 aria-pressed={isActive}
                 onClick={() => {
                   setDragSession(null);
+                  setDragInvalidated(false);
                   setAngleDeg(presetDeg);
                   setFeedback(null);
                 }}
