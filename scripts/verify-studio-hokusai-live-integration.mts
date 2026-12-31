@@ -1181,10 +1181,9 @@ async function runExplicitInspectorScenario(
     const selectTool = await visibleStudioControl(page.locator('[data-studio-rail-tool-id="select"]'), "Hokusai 선택 도구");
     await selectTool.click();
     await visibleStudioControl(page.locator('[data-studio-rail-tool-id="select"][aria-pressed="true"]'), "Hokusai 활성 선택 도구", 8_000);
-    // Select the exact committed source, never a sibling row or a decorative
-    // selection marker (which is hidden when the unselected row is narrow).
-    // The visible name cell is a non-control target of the same row handler;
-    // the row centre can instead hit an opacity/visibility control.
+    // Select the exact source through its visible name cell, not a sibling
+    // or the marker hidden on narrow, unselected rows. Unlike the row centre,
+    // the name cell cannot hit opacity/visibility controls that stop selection.
     const layerRow = page.locator(`[data-studio-layer-row="true"][id=${JSON.stringify(`studio-layer-${sourceElementId}`)}]`);
     await layerRow.locator('[data-studio-layer-name-cell="true"]').click();
     const selectedSourceRows = await waitForLayerRows(
