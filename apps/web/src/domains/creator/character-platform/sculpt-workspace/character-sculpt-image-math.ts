@@ -451,3 +451,33 @@ export function isEmptyPass(rgba: Uint8ClampedArray): boolean {
   }
   return true;
 }
+
+/**
+ * MSAA resolves the shaded surface and toon outline in linear light before the raster capture
+ * applies tone mapping and sRGB encoding. A byte-space PSD cannot reproduce this by placing
+ * the isolated, independently resolved ink RGB over the independently resolved body RGB.
+ * Recover the equivalent straight-alpha ink colour at fractional-coverage pixels only.
+ * The captured ink alpha and support remain exact; the clean body and solid ink are untouched.
+ */
+export function compensateCharacterOutlineByteComposition(
+  ink: Uint8ClampedArray,
+  coverage: Uint8ClampedArray,
+  shaded: Uint8ClampedArray,
+  outlined: Uint8ClampedArray,
+): Uint8ClampedArray {
+  for (const pixels of [ink, coverage, shaded, outlined]) assertRgba(pixels, "외곽선 합성");
+  if ([coverage, shaded, outlined].some(pixels => pixels.length !== ink.length)) {
+    throw new TypeError("외곽선 합성 패스 크기가 달라요.");
+  }
+  const output = ink.slice();
+  for (let i = 0; i < output.length; i += 4) {
+    const alpha = ink[i + 3] / 255;
+    if (alpha === 0 || alpha === 1) continue;
+    const body = coverage[i + 3] / 255 * (1 - alpha);
+    const resolved = outlined[i + 3] / 255;
+    for (let c = 0; c < 3; c++) {
+      output[i + c] = (outlined[i + c] * resolved - shaded[i + c] * body) / alpha;
+    }
+  }
+  return output;
+}
