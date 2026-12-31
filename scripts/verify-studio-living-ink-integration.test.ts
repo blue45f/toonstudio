@@ -1,6 +1,8 @@
+import { errors, type Page } from "playwright";
 import { describe, expect, it } from "vitest";
 
 import { readVerifierSource } from "./lib/read-verifier-source";
+import { activatePenAndWatercolor } from "./verify-studio-living-ink-integration-document.mts";
 import {
   expectedStudioLivingInkVerifierDiagnostic,
   STUDIO_LIVING_INK_INTEGRATION_REPORT_SCHEMA_VERSION,
@@ -446,5 +448,122 @@ describe("Studio Living Ink production-preview integration evidence", () => {
     expect(result.positive?.presentationReceipt?.displaySha256).toBe(HASH_A);
     expect(HASH_B).not.toBe(HASH_A);
     expect(result.positive?.canonicalHandoffReceipt?.pngSha256).toBe(HASH_C);
+  });
+});
+
+/** The retired-admission caller must traverse the actual full-tools and watercolor selection
+ * controls on both profiles, not succeed merely because a hidden draw toolbar is mounted. */
+function retiredPickerFixture(mobile: boolean, initiallyFocused = true, options: { switchFails?: boolean; retiredControls?: boolean } = {}) {
+  let focused = initiallyFocused;
+  let catalogOpen = false;
+  let selected = false;
+  let sheetOpen = false;
+  const events: string[] = [];
+  const pen = {
+    getAttribute: async () => "true",
+    click: async () => { events.push("mobile-draw"); sheetOpen = true; },
+  };
+  const trigger = {
+    filter: () => trigger,
+    count: async () => Number(!focused),
+    waitFor: async () => { if (focused) throw new Error("hidden picker"); },
+    click: async () => { events.push("catalogue"); catalogOpen = true; },
+  };
+  const selectedMarker = {
+    filter: () => selectedMarker, count: async () => Number(selected),
+    waitFor: async () => { if (!selected) throw new Error("watercolor not selected"); },
+    and: () => selectedMarker,
+  };
+  const picker = {
+    waitFor: async (timing?: { timeout?: number }) => {
+      if (!mobile) expect(timing?.timeout).toBe(8_000);
+      if (focused) throw new Error("hidden toolbar");
+      events.push("picker");
+    },
+    getAttribute: async () => sheetOpen ? "draw" : null,
+    getByRole: (role: string) => role === "button" && mobile ? pen : selectedMarker,
+    locator(selector: string) {
+      if (selector.includes("active-brush-id")) return selectedMarker;
+      if (selector.includes("open-brush-library")) return trigger;
+      if (selector.includes("brush-active-pill") && !selected) return trigger;
+      return selectedMarker;
+    },
+  };
+  const catalog = {
+    count: async () => Number(catalogOpen), filter: () => catalog,
+    waitFor: async ({ state }: { state: string }) => {
+      if ((state === "visible") !== catalogOpen) throw new Error("catalogue state");
+    },
+    getByRole: (role: string, query: { name: string }) => {
+      if (role === "searchbox") return { fill: async (id: string) => {
+        expect([query.name, id]).toEqual(["전체 브러시 검색", "watercolor"]); events.push("search");
+      } };
+      expect([role, query.name]).toEqual(["button", "수채 번짐 선택"]);
+      return { click: async () => { events.push("watercolor"); selected = true; if (mobile) catalogOpen = false; } };
+    },
+  };
+  const page = {
+    keyboard: {
+      press: async (key: string) => { expect(key).toBe("b"); if (focused) throw new Error("keyboard before full tools"); events.push("pen"); },
+    },
+    locator(selector: string) {
+      if (selector === 'html[data-studio-canvas-focus-mode="focus"]') return { count: async () => Number(focused) };
+      if (selector === 'html[data-studio-canvas-focus-mode="full-tools"]') return {
+        waitFor: async (timing: { timeout: number }) => {
+          expect(timing.timeout).toBeLessThanOrEqual(8_000);
+          if (focused) throw new errors.TimeoutError("full tools did not settle");
+          events.push("full-tools");
+        },
+      };
+      if (selector === '[data-studio-canvas-focus-bar="true"] [data-studio-canvas-focus-toggle="show-all-tools"]:visible') return {
+        count: async () => Number(focused),
+        waitFor: async () => { if (!focused) throw new Error("show all unavailable"); },
+        click: async () => { events.push("show-all"); if (!options.switchFails) focused = false; },
+      };
+      if (selector === '[data-studio-mobile-editing-dock="true"]') return {
+        isVisible: async () => mobile && !focused, getByRole: () => pen,
+      };
+      if (selector === '#studio-mobile-draw-settings' || selector === '[data-studio-draw-options="true"]') return picker;
+      if (selector.includes("brush-catalog-session")) return catalog;
+      if (selector === '[data-studio-brush-workbench-dock="true"]') return {
+        filter: () => ({ count: async () => 0 }),
+      };
+      if (selector.includes("data-studio-brush-floating")) return {
+        locator: () => catalog,
+        getByRole: () => ({ click: async () => { events.push("close-catalogue"); catalogOpen = false; } }),
+      };
+      if (selector === '[data-studio-living-ink-controls="true"]') return {
+        count: async () => { events.push("retired-check"); return Number(options.retiredControls ?? false); },
+      };
+      throw new Error(`unexpected locator ${selector}`);
+    },
+    waitForFunction: async (_callback: unknown, value: unknown, timing?: { timeout: number }) => {
+      if (value === "studio-mobile-draw-settings") {
+        expect(sheetOpen).toBe(true);
+        expect(timing?.timeout).toBe(8_000);
+      }
+      if (Array.isArray(value)) expect(catalogOpen).toBe(true);
+    },
+  };
+  return { page: page as unknown as Page, events };
+}
+
+describe("retired Living Ink actual picker entry", () => {
+  it.each([false, true])("mobile=%s: switches full tools before the exact watercolor selection and retired check", async mobile => {
+    const f = retiredPickerFixture(mobile);
+    await activatePenAndWatercolor(f.page, "retired");
+    expect(f.events).toEqual(mobile
+      ? ["show-all", "full-tools", "pen", "mobile-draw", "catalogue", "search", "watercolor", "retired-check"]
+      : ["show-all", "full-tools", "pen", "picker", "catalogue", "search", "watercolor", "close-catalogue", "retired-check"]);
+  });
+  it("does not toggle an already full editor, and does not weaken retired admission", async () => {
+    const f = retiredPickerFixture(false, false, { retiredControls: true });
+    await expect(activatePenAndWatercolor(f.page, "retired")).rejects.toThrow("retired physical controls must remain unavailable");
+    expect(f.events).toEqual(["pen", "picker", "catalogue", "search", "watercolor", "close-catalogue", "retired-check"]);
+  });
+  it("does not attempt brush selection or treat retirement as proven when opening full tools fails", async () => {
+    const f = retiredPickerFixture(false, true, { switchFails: true });
+    await expect(activatePenAndWatercolor(f.page, "retired")).rejects.toThrow("full tools did not settle");
+    expect(f.events).toEqual(["show-all"]);
   });
 });
