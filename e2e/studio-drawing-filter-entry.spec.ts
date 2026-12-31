@@ -6,7 +6,7 @@ import { expect, type Page } from "@playwright/test";
 import { decodePng } from "image-js";
 
 import { STUDIO_FILTER_DIALOG_CATALOG } from "../apps/web/src/domains/creator/filter/studio-filter-catalog";
-import { waitForStudioDrawingReady } from "../scripts/lib/studio-drawing-readiness";
+import { waitForStudioDrawingReady, waitForStudioFullToolsEntry } from "../scripts/lib/studio-drawing-readiness";
 import { openStudioExportPanel, openStudioLayerNavigator, openStudioMainMenu, showStudioProjectWindowTools } from "../scripts/lib/studio-shell-interactions";
 
 import { prepareDrawingGuest } from "./fixtures/studio-drawing-guest";
@@ -66,7 +66,7 @@ async function drawTestStroke(page: Page, mobile: boolean) {
   const pen = mobile
     ? page.locator('[data-studio-mobile-editing-dock="true"]').getByRole("button", { name: "펜", exact: true })
     : page.locator('[data-studio-rail-tool-id="pen"]');
-  await expect(pen).toBeVisible({ timeout: 90_000 });
+  await waitForStudioFullToolsEntry(page, pen, 90_000);
   const viewport = page.locator("[data-studio-canvas-viewport]").first();
   await expect(viewport).toHaveAttribute("data-studio-canvas-input-state", "ready", { timeout: 90_000 });
   if (await pen.getAttribute("aria-pressed") !== "true") await pen.click();

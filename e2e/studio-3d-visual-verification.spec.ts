@@ -681,6 +681,69 @@ async function expectStudioDocumentChangedAfterInsert(
   return insertedCanvas;
 }
 
+/** Fresh guest direct entry: do not seed login, dismiss startup, or extend the readiness budget. */
+async function openGuestBg3dDirect(page: Page, testInfo: TestInfo): Promise<void> {
+  const started = Date.now();
+  const phases: Array<{ phase: string; elapsedMs: number }> = [];
+  const requests: Array<{ path: string; status: number | "failed"; elapsedMs: number }> = [];
+  const guestEndpoint = (url: string) => {
+    const pathname = new URL(url).pathname;
+    return ["/api/auth/session", "/api/health/capabilities"].includes(pathname) ? pathname : null;
+  };
+  const mark = (phase: string) => phases.push({ phase, elapsedMs: Date.now() - started });
+  page.on("response", response => {
+    const path = guestEndpoint(response.url());
+    if (path) requests.push({ path, status: response.status(), elapsedMs: Date.now() - started });
+  });
+  page.on("requestfailed", request => {
+    const path = guestEndpoint(request.url());
+    if (path) requests.push({ path, status: "failed", elapsedMs: Date.now() - started });
+  });
+  const dialog = page.locator(BG3D_DIALOG);
+  const entry = page.getByRole("button", { name: "3D 배경", exact: true }).filter({ visible: true }).first();
+  try {
+    mark("navigate");
+    await page.goto("/studio/bg3d", { waitUntil: "domcontentloaded" });
+    mark("domcontentloaded");
+    expect(await page.evaluate(() => localStorage.getItem("toonstudio-auth-session-v1"))).toBeNull();
+    await expect(dialog.filter({ visible: true }).or(entry).first()).toBeVisible({ timeout: 30_000 });
+    mark("entry-visible");
+    if (!await dialog.isVisible()) await entry.click();
+    await expect(dialog).toBeVisible({ timeout: 30_000 });
+    mark("dialog-visible");
+    await selectBg3dProfessionalMode(page);
+    mark("professional-mode");
+    const badge = dialog.getByTestId("studio-bg3d-active-engine-badge");
+    const webgl = dialog.getByRole("button", { name: "WebGL2로 계속", exact: true });
+    // The real user must choose WebGL2 when no active accelerated engine is available.
+    await expect(webgl.or(badge.filter({ hasText: /WebGL2 활성|WebGPU 활성/u })).first()).toBeVisible();
+    if (await webgl.isVisible()) {
+      mark("webgl-user-choice");
+      await webgl.click();
+      await expect(badge).toHaveAttribute("data-active-engine", /webgl2/i);
+    }
+    mark("engine-ready");
+    expect(await page.evaluate(() => localStorage.getItem("toonstudio-auth-session-v1"))).toBeNull();
+  } catch (error) {
+    mark("entry-failed");
+    // Record actual DOM phase, not a timer-generated synthetic readiness marker.
+    const dom = await page.evaluate(() => ({
+      pathname: location.pathname,
+      readyState: document.readyState,
+      openingCover: document.querySelector("[data-studio-editor-opening-cover]")?.getAttribute("data-studio-editor-opening-cover"),
+      shellMounted: Boolean(document.querySelector('[data-studio-editor="true"]')),
+      startupMode: document.querySelector('[data-testid="studio-bg3d-startup-gate"]')?.getAttribute("data-startup-mode"),
+      dialogMounted: Boolean(document.querySelector('[data-testid="studio-bg3d-dialog"]')),
+      engine: document.querySelector('[data-testid="studio-bg3d-active-engine-badge"]')?.getAttribute("data-active-engine"),
+    })).catch(() => null);
+    await testInfo.attach("guest-bg3d-entry-diagnostics", {
+      body: JSON.stringify({ phases, requests, dom, viewport: page.viewportSize() }, null, 2),
+      contentType: "application/json",
+    });
+    throw error;
+  }
+}
+
 test.describe("Studio 3D 표면 실 브라우저 시각 검증", () => {
   test.beforeEach(async ({ page, baseURL }, info) => {
     if (!baseURL) throw new Error("3D 화면 검사를 실행할 앱 주소가 필요합니다.");
@@ -707,24 +770,12 @@ test.describe("Studio 3D 표면 실 브라우저 시각 검증", () => {
     );
   });
 
-  test("3D 배경 편집기가 실제 3D 프레임을 그린다", { tag: "@guest-render" }, async ({ page }) => {
+  test("3D 배경 편집기가 실제 3D 프레임을 그린다", { tag: "@guest-render" }, async ({ page }, testInfo) => {
     test.setTimeout(300_000);
     const fatal = collectFatalErrors(page);
-    // 서버 원고 권한 없이 3D 배경 진입부터 실제로 조작한다.
-    await page.goto("/studio/bg3d", { waitUntil: "domcontentloaded" });
+    // Guest authority is never seeded; use the actual first-entry UI and permission choice.
+    await openGuestBg3dDirect(page, testInfo);
     const dialog = page.locator(BG3D_DIALOG);
-    const entry = page.getByRole("button", { name: "3D 배경", exact: true }).filter({ visible: true }).first();
-    await expect(dialog.or(entry).first()).toBeVisible();
-    if (!await dialog.isVisible()) await entry.click();
-    await selectBg3dProfessionalMode(page);
-    const badge = dialog.getByTestId("studio-bg3d-active-engine-badge");
-    const webgl = dialog.getByRole("button", { name: "WebGL2로 계속", exact: true });
-    // ADR-0018: 가속 불가 화면에서는 사용자가 직접 선택해야 캔버스가 생긴다.
-    await expect(webgl.or(badge.filter({ hasText: /WebGL2 활성|WebGPU 활성/u })).first()).toBeVisible();
-    if (await webgl.isVisible()) {
-      await webgl.click();
-      await expect(badge).toHaveAttribute("data-active-engine", /webgl2/i);
-    }
     await prepareBg3dFrame(page);
     await expect(dialog.getByTestId("unified-stage-primitive-palette")).toBeVisible();
 
@@ -745,6 +796,27 @@ test.describe("Studio 3D 표면 실 브라우저 시각 검증", () => {
     expect(withCylinder.dominantShare).toBeLessThan(0.95);
 
     expect(fatal).toEqual([]);
+  });
+
+  test.describe("모바일 비로그인 첫 직접 진입", () => {
+    test.use({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+      deviceScaleFactor: 1,
+      storageState: { cookies: [], origins: [] },
+    });
+
+    test("3D 배경 모바일 첫 직접 진입에서 실제 프레임을 그린다", { tag: "@guest-render" }, async ({ page }, testInfo) => {
+      test.setTimeout(300_000);
+      const fatal = collectFatalErrors(page);
+      await openGuestBg3dDirect(page, testInfo);
+      await prepareBg3dFrame(page);
+      const empty = await frameStats(page, BG3D_VIEWPORT);
+      expect(empty.width).toBeGreaterThan(200);
+      expect(empty.distinctColors).toBeGreaterThan(1);
+      expect(fatal).toEqual([]);
+    });
   });
 
   test("WebGPU 기즈모 연속 회전은 이전 실루엣을 누적하지 않는다", async ({ page }, testInfo) => {
