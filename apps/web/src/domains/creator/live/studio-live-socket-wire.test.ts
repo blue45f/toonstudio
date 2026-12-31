@@ -326,7 +326,7 @@ describe("studio live socket join acknowledgement", () => {
     } };
     const parsed = parseJoinAck(canonical);
     expect(parsed).toMatchObject({ self: { connectionId: "native-editor", clientInstanceId: "native-client", role: "editor" },
-      lockSnapshotRevision: 1n, locks: [{ ownerConnectionId: "native-owner", revision: 1n }],
+      lockSnapshotRevision: BigInt(1), locks: [{ ownerConnectionId: "native-owner", revision: BigInt(1) }],
       crdtWireAdvertisement: { selectionEpoch: oldNative.crdtWireSelectionEpoch } });
     expect(parseJoinAck({ ...canonical, data: { ...canonical.data, participants: [self] } })).toBeNull();
     expect(parseJoinAck({ ok: false, code: "lock_snapshot_unavailable", message: "편집 잠금 상태를 확인하지 못했어요." }))
