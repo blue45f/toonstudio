@@ -105,7 +105,10 @@ function fixture({ clarity = true, duplicate = false, collapsed = false }: { cla
     else state.selectedImage = false;
   };
   const page = {
-    locator: (selector: string) => domLocator(() => [...document.querySelectorAll<HTMLElement>(selector)], timings),
+    locator: (selector: string) => domLocator(() => {
+      const elements = [...document.querySelectorAll<HTMLElement>(selector.replaceAll(":visible", ""))];
+      return selector.includes(":visible") ? elements.filter(isDomControlVisible) : elements;
+    }, timings),
     keyboard: { press: async (key: string) => document.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true })) },
   } as unknown as Page;
   return { page, state, timings };
@@ -262,6 +265,29 @@ describe("실제 셸의 프로젝트 메뉴 범위와 명령별 준비", () => {
     await runStudioClarityAction(page, "layers", 1_000);
 
     expect(openLayers).toHaveBeenCalledOnce();
+  });
+
+  it("집중 캔버스에서 실제 전체 도구 전환 뒤 원래 Clarity 명령을 실행한다", async () => {
+    const { page, state } = fixture();
+    const root = document.documentElement;
+    root.dataset.studioCanvasFocusMode = "focus";
+    const more = document.querySelector<HTMLElement>('[data-studio-clarity-more-trigger="true"]')!;
+    more.hidden = true;
+    const bar = document.createElement("header");
+    bar.dataset.studioCanvasFocusBar = "true";
+    const toggle = document.createElement("button");
+    toggle.dataset.studioCanvasFocusToggle = "show-all-tools";
+    bar.append(toggle);
+    document.body.append(bar);
+    toggle.onclick = () => { root.dataset.studioCanvasFocusMode = "full-tools"; bar.remove(); more.hidden = false; };
+    try {
+      await runStudioClarityAction(page, "windows", 1_000);
+      expect(root.dataset.studioCanvasFocusMode).toBe("full-tools");
+      expect(state.projectOpens).toBe(1);
+      expect(bar.isConnected).toBe(false);
+    } finally {
+      delete root.dataset.studioCanvasFocusMode;
+    }
   });
 
   it("접힌 모든 원고 도구를 실제 summary 클릭으로 열고 원래 분류·창 명령을 실행한다", async () => {
