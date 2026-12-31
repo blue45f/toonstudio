@@ -1377,6 +1377,7 @@ apps/web/src/domains/creator/handoff-envelope
 apps/web/src/domains/creator/hardware/StudioMobileEditingDockPeek.test.ts
 apps/web/src/domains/creator/hardware/mobile-editing-dock-boundary.test.ts
 apps/web/src/domains/creator/hardware/mobile-history-touch-gesture-host.test.ts
+apps/web/src/domains/creator/hardware/mobile-top-browser-harness-boundary.test.ts
 apps/web/src/domains/creator/history/StudioHistoryPanel.focus-return.test.tsx
 apps/web/src/domains/creator/host-characterization-audit/host-characterization-audit.test.ts
 apps/web/src/domains/creator/hybrid-dcc/StudioHybridDccFaceModelingTools.interaction.test.tsx
@@ -1698,6 +1699,7 @@ apps/web/src/domains/creator/project/project-restore-shared-scene.test.tsx
 apps/web/src/domains/creator/project/project-thumbnail-opfs.test.ts
 apps/web/src/domains/creator/project/workspace-route.test.ts
 apps/web/src/domains/creator/promo/PromoGoogleFlowBridge.test.tsx
+apps/web/src/domains/creator/promo/promo-model.test.ts
 apps/web/src/domains/creator/promo/promo-zip.test.ts
 apps/web/src/domains/creator/publishing/StudioPublishingCommandCenter.persistence.test.tsx
 apps/web/src/domains/creator/publishing/StudioPublishingHandoffPersistence.test.tsx
