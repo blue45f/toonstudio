@@ -1,7 +1,9 @@
 import { EventEmitter } from "node:events";
+
 import { describe, expect, it, vi } from "vitest";
 
 import { createLocalApiProxyConfig } from "../../apps/web/config/vite-local-api-proxy";
+
 import { installStudioFilterConnectionFault, observeStudioFilterNativeStages } from "./studio-filter-connection-fault";
 
 import type { Page, Route, WebSocket, WebSocketRoute } from "playwright";
