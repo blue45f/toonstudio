@@ -83,7 +83,7 @@ describe("Studio BG3D interactive LT Worker boundary", () => {
     const worker = insert.indexOf("await renderStudioBg3dLtLayersInWorker(");
     const encode = insert.indexOf("const encoded = encodeStudioBg3dLtLayers(rendered.layers)");
     const publish = insert.indexOf("const accepted = await onInsert({");
-    const adapterFence = "if (!isInsertCurrent() || captureAdapterIsStale()) return;";
+    const adapterFence = "if (!isInsertCurrent() || captureAdapterIsStale()) return reportInterruptedInsert(";
     const afterCaptureFence = insert.indexOf(adapterFence, capture);
     const afterWorkerFence = insert.indexOf(adapterFence, worker);
     const afterEncodeFence = insert.indexOf(adapterFence, encode);
