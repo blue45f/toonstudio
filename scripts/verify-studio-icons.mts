@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { chromium, expect, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
 
 import { openStudioAllTools } from "./lib/studio-bg3d-ui-interactions";
+import { waitForStudioFullToolsEntry } from "./lib/studio-drawing-readiness";
 import { openStudioMainMenu, showStudioProjectWindowTools } from "./lib/studio-shell-interactions";
 import { findFreePort, spawnVitePreview, stopChildProcess, waitForServer } from "./lib/studio-verify-preview-harness.mjs";
 
@@ -173,7 +174,7 @@ async function main() {
     page.on("pageerror", error => errors.push(error.message));
     await page.goto(url.href, { waitUntil: "domcontentloaded", timeout: 120_000 });
     const rail = page.getByRole("toolbar", { name: "그리기 도구", exact: true });
-    await rail.waitFor({ timeout: 120_000 });
+    await waitForStudioFullToolsEntry(page, rail, 120_000);
     const header = page.locator('[data-studio-drawing-clarity-header="true"]').filter({ visible: true });
     await checkNamedArtwork(rail, toolbarTools);
     await checkNamedArtwork(header, headerTools);

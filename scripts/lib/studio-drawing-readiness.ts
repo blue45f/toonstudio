@@ -21,6 +21,27 @@ export async function ensureStudioFullTools(page: Page, timeoutMs: number): Prom
   return true;
 }
 
+/** Wait for either the requested full-tool entry or the intentional focus-mode switch.
+ * No storage seeding: the actual visible switch must change the mode before the exact entry.
+ */
+export async function waitForStudioFullToolsEntry(page: Page, entry: Locator, timeoutMs: number): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  const remaining = () => {
+    const value = deadline - Date.now();
+    if (value <= 0) throw new errors.TimeoutError("Studio 전체 도구 진입 기한을 초과했습니다.");
+    return value;
+  };
+  const visibleEntry = entry.filter({ visible: true });
+  const showAll = page.locator('[data-studio-canvas-focus-bar="true"] [data-studio-canvas-focus-toggle="show-all-tools"]:visible');
+  await visibleEntry.or(showAll).first().waitFor({ state: "visible", timeout: remaining() });
+  const focus = page.locator('html[data-studio-canvas-focus-mode="focus"]');
+  if (await showAll.count() > 0 || await focus.count() > 0) {
+    await focus.waitFor({ state: "attached", timeout: remaining() });
+    if (!await ensureStudioFullTools(page, remaining())) throw new Error("집중 캔버스가 전체 도구로 전환되지 않았습니다.");
+  }
+  await visibleEntry.waitFor({ state: "visible", timeout: remaining() });
+}
+
 interface StudioDrawingReadiness {
   readonly welcomeDismissed: boolean;
   /** 실제 닫기 증거와 구분한다. 현재 모바일 Clarity가 의도적으로 접은 안내다. */

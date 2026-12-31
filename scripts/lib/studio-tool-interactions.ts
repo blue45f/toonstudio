@@ -1,3 +1,4 @@
+import { waitForStudioFullToolsEntry } from "./studio-drawing-readiness";
 import { visibleStudioControl } from "./studio-shell-interactions";
 
 import type { Locator, Page } from "playwright";
@@ -8,7 +9,10 @@ export function studioVisibleTool(page: Page, toolId: "pen" | "select"): Locator
 
 /** 숨겨진 저장 배치와 현재 도구막대가 함께 마운트되어도 보이는 버튼 하나만 조작한다. */
 export async function clickStudioToolThroughUi(page: Page, toolId: "pen" | "select"): Promise<void> {
-  const button = await visibleStudioControl(studioVisibleTool(page, toolId), `그리기 도구 ${toolId}`);
+  const deadline = Date.now() + 30_000;
+  const target = studioVisibleTool(page, toolId);
+  await waitForStudioFullToolsEntry(page, target, 30_000);
+  const button = await visibleStudioControl(target, `그리기 도구 ${toolId}`, Math.max(1, deadline - Date.now()));
   await button.click();
   await page.waitForFunction((id) => {
     let visibleCount = 0;
