@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { closeStudioInAppRouteModal } from "./studio-inapp-route-modal";
+import { closeStudioInAppRouteModal, isStudioInAppEditorRoute, STUDIO_INAPP_EDITOR_CANVAS_READY, STUDIO_INAPP_EDITOR_TOOLS_READY, verifyStudioInAppEditorReturn } from "./studio-inapp-route-modal";
 
 import type { Page } from "playwright";
 
@@ -49,6 +49,65 @@ describe("인앱 만화 모달의 정상 닫기와 편집기 복귀 준비", () 
     "%j 상태는 복귀 검증을 건너뛰거나 성공으로 표시하지 않는다", async (options) => {
       const f = fixture(options);
       await expect(closeStudioInAppRouteModal(f.page, "comic", 100)).rejects.toThrow();
+    },
+  );
+});
+
+function editorFixture(options: { focus?: boolean; showAllCount?: number; transitionFails?: boolean; returnCount?: number; wrongDestination?: boolean } = {}) {
+  let focus = options.focus ?? true;
+  let pathname = "/studio/canvas";
+  const actions: string[] = [];
+  const returnControl = {
+    filter: () => returnControl,
+    count: async () => focus ? 0 : options.returnCount ?? 1,
+    waitFor: async () => { if (focus || options.returnCount === 0) throw new Error("복귀 단추 없음"); },
+    click: async () => { actions.push("return"); pathname = options.wrongDestination ? "/help" : "/studio"; },
+  };
+  const page = {
+    locator(selector: string) {
+      if (selector === 'html[data-studio-canvas-focus-mode="focus"]') return { count: async () => Number(focus) };
+      if (selector === 'html[data-studio-canvas-focus-mode="full-tools"]') return {
+        waitFor: async () => { if (focus) throw new Error("전체 도구 전환 실패"); actions.push("full-tools"); },
+      };
+      if (selector === '[data-studio-canvas-focus-bar="true"] [data-studio-canvas-focus-toggle="show-all-tools"]:visible') return {
+        count: async () => options.showAllCount ?? 1,
+        waitFor: async () => { if (options.showAllCount === 0) throw new Error("모든 도구 보기 없음"); },
+        click: async () => { actions.push("show-all"); if (!options.transitionFails) focus = false; },
+      };
+      if (selector === '[data-studio-editor-return]') return returnControl;
+      throw new Error(`Unexpected selector: ${selector}`);
+    },
+    waitForURL: async (check: (url: URL) => boolean) => {
+      if (!check(new URL(`http://localhost${pathname}`))) throw new Error("잘못된 복귀 주소");
+      actions.push("destination");
+    },
+    url: () => `http://localhost${pathname}`,
+  };
+  return { page: page as unknown as Page, actions, audit: async () => { actions.push("audit"); } };
+}
+
+describe("인앱 편집기 실제 조작 경로 보존", () => {
+  it("네 편집기 주소 모두 원고 캔버스와 정본 도구 준비, 실제 복귀를 요구한다", () => {
+    expect(["editor", "comic", "animation", "brushes"].every(isStudioInAppEditorRoute)).toBe(true);
+    expect(["home", "projects", "invalid", "companion-workspace"].some(isStudioInAppEditorRoute)).toBe(false);
+    expect(STUDIO_INAPP_EDITOR_CANVAS_READY).toContain('[data-studio-canvas-viewport="true"]');
+    expect(STUDIO_INAPP_EDITOR_TOOLS_READY).toContain('[data-studio-focus-action="pen"]:visible');
+    expect(STUDIO_INAPP_EDITOR_TOOLS_READY).toContain('[data-studio-mobile-primary-actions="true"]:visible');
+  });
+  it("집중 캔버스에서 실제 도구를 연 뒤 확장 상태를 감사하고 유일한 복귀 단추로 /studio에 도착한다", async () => {
+    const f = editorFixture();
+    expect(await verifyStudioInAppEditorReturn(f.page, f.audit)).toEqual({ expandedFocusCanvas: true, returnDestination: "/studio" });
+    expect(f.actions).toEqual(["show-all", "full-tools", "audit", "return", "destination"]);
+  });
+  it("이미 전체 도구인 편집기는 전환 없이 실제 복귀를 검증한다", async () => {
+    const f = editorFixture({ focus: false });
+    expect(await verifyStudioInAppEditorReturn(f.page, f.audit)).toEqual({ expandedFocusCanvas: false, returnDestination: "/studio" });
+    expect(f.actions).toEqual(["audit", "return", "destination"]);
+  });
+  it.each([{ showAllCount: 0 }, { showAllCount: 2 }, { transitionFails: true }, { returnCount: 0 }, { returnCount: 2 }, { wrongDestination: true }])(
+    "%j 실패는 출구가 있다고 간주하지 않는다", async options => {
+      const f = editorFixture(options);
+      await expect(verifyStudioInAppEditorReturn(f.page, f.audit, 100)).rejects.toThrow();
     },
   );
 });
