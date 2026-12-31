@@ -118,21 +118,29 @@ function combineSignals(signals: readonly (AbortSignal | null | undefined)[]): {
   return { signal: controller.signal, cleanup };
 }
 
-function raceWithSignal<T>(promise: Promise<T>, signal: AbortSignal, onAbort?: () => void): Promise<T> {
-  if (signal.aborted) {
-    onAbort?.();
-    return Promise.reject(signal.reason);
-  }
+function raceWithSignal<T>(start: () => Promise<T>, signal: AbortSignal, onAbort?: () => void): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const abortHandler = () => {
       onAbort?.();
       reject(signal.reason);
     };
+    // Hooks may yield long enough for the caller's cleanup to abort first.
+    // Starting fetch/reading the body before this check could orphan its rejection.
+    if (signal.aborted) {
+      abortHandler();
+      return;
+    }
     signal.addEventListener("abort", abortHandler, { once: true });
-    promise.then(
-      (value) => { signal.removeEventListener("abort", abortHandler); resolve(value); },
-      (error) => { signal.removeEventListener("abort", abortHandler); reject(error); },
-    );
+    const cleanup = () => signal.removeEventListener("abort", abortHandler);
+    try {
+      start().then(
+        (value) => { cleanup(); resolve(value); },
+        (error) => { cleanup(); reject(error); },
+      );
+    } catch (error) {
+      cleanup();
+      reject(error);
+    }
   });
 }
 
@@ -202,7 +210,7 @@ async function executeAdminRequest(
       if (result instanceof Request) request = result;
       else if (result instanceof Response) { shortCircuit = result; break; }
     }
-    let response = shortCircuit ?? await raceWithSignal(globalThis.fetch(request), combined.signal);
+    let response = shortCircuit ?? await raceWithSignal(() => globalThis.fetch(request), combined.signal);
     for (const hook of options.hooks?.afterResponse ?? []) {
       const next = await hook({ request, response, options });
       if (next instanceof Response) response = next;
@@ -221,7 +229,7 @@ async function executeAdminRequest(
     try {
       const clone = typeof response.clone === "function" ? response.clone() : null;
       if (clone) {
-        const text = await raceWithSignal(clone.text(), combined.signal, () => { void clone.body?.cancel().catch(() => {}); });
+        const text = await raceWithSignal(() => clone.text(), combined.signal, () => { void clone.body?.cancel().catch(() => {}); });
         data = text ? JSON.parse(text) : undefined;
       }
     } catch {
@@ -247,7 +255,7 @@ export function createHttpClient(defaults: HttpClientOptions = {}) {
       rawPromise.catch(() => {});
       return handlePromise.then(async (handle) => {
         try {
-          return await raceWithSignal(reader(handle.response), handle.signal, () => {
+          return await raceWithSignal(() => reader(handle.response), handle.signal, () => {
             void handle.response.body?.cancel().catch(() => {});
           });
         } finally {

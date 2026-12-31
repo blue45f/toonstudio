@@ -10,6 +10,7 @@ import {
   requestAdminJson,
   wonToCents,
 } from "./admin-api";
+import { createHttpClient } from "./http-client";
 import { api } from "./web-api";
 
 describe("admin-api platform transport", () => {
@@ -173,6 +174,41 @@ describe("admin-api platform transport", () => {
 
 describe("admin web-api response lifecycle", () => {
   afterEach(() => vi.restoreAllMocks());
+
+  it("StrictMode 정리처럼 요청 훅 양보 중 취소하면 fetch를 시작하지 않는다", async () => {
+    const controller = new AbortController();
+    const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(async (request) => {
+      (request as Request).signal.throwIfAborted();
+      return new Response('{"ok":true}');
+    });
+    const pending = api.get("/admin/status", { signal: controller.signal });
+    controller.abort();
+    await expect(pending).rejects.toMatchObject({ name: "AbortError" });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("fetch 시작 안에서 취소되어도 시작된 promise의 거절을 소유한다", async () => {
+    const controller = new AbortController();
+    const reason = new DOMException("취소", "AbortError");
+    const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(() => {
+      controller.abort(reason);
+      return Promise.reject(reason);
+    });
+    const client = createHttpClient({ baseUrl: "http://localhost" });
+    await expect(client.get("/admin/status", { signal: controller.signal }).text()).rejects.toBe(reason);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("응답 훅에서 이미 열린 요청을 취소하면 본문 파서를 시작하지 않는다", async () => {
+    const controller = new AbortController();
+    const response = new Response('{"ok":true}');
+    const read = vi.spyOn(response, "text");
+    const fetch = vi.spyOn(globalThis, "fetch").mockResolvedValue(response);
+    const client = createHttpClient({ baseUrl: "http://localhost", hooks: { afterResponse: [() => controller.abort()] } });
+    await expect(client.get("/admin/status", { signal: controller.signal }).text()).rejects.toMatchObject({ name: "AbortError" });
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(read).not.toHaveBeenCalled();
+  });
 
   it("헤더 도착 후 본문을 읽는 중 호출부 취소 신호를 유지한다", async () => {
     const controller = new AbortController();
