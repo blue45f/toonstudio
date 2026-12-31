@@ -1935,6 +1935,7 @@ apps/web/src/domains/creator/studio-cuttoon-editor/StudioExpandedKnife.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioExpandedSamplePicture.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioExpandedToolRunnerHost.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioExpandedToolUiStage.shading.test.tsx
+apps/web/src/domains/creator/studio-cuttoon-editor/StudioExpandedToolUiStage.warp.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioExpandedToolsDrawer.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioFloatingSurface.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioMobileBrushTuning.test.tsx
@@ -1968,7 +1969,10 @@ apps/web/src/domains/creator/studio-cuttoon-editor/studio-cuttoon-stage-pointers
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-cuttoon-stage-pointers-publish.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-drawing-jewel-ux.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-drawing-unslop-overlap-regression.test.tsx
+apps/web/src/domains/creator/studio-cuttoon-editor/studio-ecosystem-lazy-registry.exports.test.ts
+apps/web/src/domains/creator/studio-cuttoon-editor/studio-ecosystem-lazy-registry.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-expanded-tool-engine-samples.test.ts
+apps/web/src/domains/creator/studio-cuttoon-editor/studio-expanded-tool-live-adapters.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-expanded-tool-sample-adapters.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-expanded-tool-sample-i18n.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-extended-blend.test.ts
@@ -2065,6 +2069,8 @@ apps/web/src/domains/creator/template/StudioCutToolPopoverBody.test.tsx
 apps/web/src/domains/creator/timeline/StudioAnimTimelinePanel.test.tsx
 apps/web/src/domains/creator/timeline/StudioFrameAnimationPlayback.test.tsx
 apps/web/src/domains/creator/tool-artwork/StudioToolArtwork.contract.test.tsx
+apps/web/src/domains/creator/transform/StudioOnCanvasMeshWarpOverlay.test.tsx
+apps/web/src/domains/creator/transform/studio-layer-warp.test.ts
 apps/web/src/domains/creator/vector/studio-node-edit-pointer-ownership.test.tsx
 apps/web/src/domains/creator/virtual-space
 apps/web/src/domains/creator/virtual-space/StudioReviewPolicyHistory.test.tsx
