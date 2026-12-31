@@ -39,7 +39,8 @@ export function usePageExtrasMenu() {
     const target = currentOpener?.isConnected && currentOpener.matches(".more-menu__trigger")
       && (!stage || stage.contains(currentOpener))
       ? currentOpener
-      : stage?.querySelector<HTMLElement>(".more-menu__trigger");
+      : stage?.querySelector<HTMLElement>(".more-menu__trigger:not([data-named])")
+        ?? stage?.querySelector<HTMLElement>(".more-menu__trigger");
     const doc = panel.ownerDocument;
     const active = doc.activeElement;
     if (active && active !== doc.body && active !== doc.documentElement && active !== target
