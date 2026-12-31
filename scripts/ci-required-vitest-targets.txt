@@ -198,6 +198,7 @@ apps/web/src/domains/account/UserProfilePage.test.tsx
 apps/web/src/domains/admin/router/AdminRouter.test.tsx
 apps/web/src/domains/auth/components/in-app-browser-notice.test.tsx
 apps/web/src/domains/author-notices/AuthorNoticeManager.test.tsx
+apps/web/src/domains/catalog/CalendarFilters.test.tsx
 apps/web/src/domains/catalog/DiscoverHubPage.layout.test.tsx
 apps/web/src/domains/catalog/DiscoverHubPage.test.tsx
 apps/web/src/domains/catalog/ExplorePage.layout.test.tsx
