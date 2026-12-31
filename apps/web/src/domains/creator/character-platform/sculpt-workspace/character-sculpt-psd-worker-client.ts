@@ -29,6 +29,7 @@ export interface CharacterPsdWorkerOptions {
   readonly garmentRegions?: readonly CharacterGarmentRegionLegendEntry[];
   /** G10 눈 하이라이트(잘린 레이어). */
   readonly eyeHighlight?: CharacterPsdCroppedLayer;
+  readonly outlineCompositeAlpha?: Uint8ClampedArray;
   /** G03 펜선 레이어마다 잘린 레이어 하나(위가 먼저). 비어 있으면 보내지 않는다. */
   readonly inkLayers?: readonly CharacterPsdInkLayer[];
   readonly signal?: AbortSignal;
@@ -63,7 +64,7 @@ export function assembleCharacterPsdInWorker(
   if (options.signal?.aborted) return Promise.reject(new CharacterPsdWorkerError("aborted"));
   let request: CharacterPsdWorkerRequest;
   try {
-    validateCharacterPsdPasses(passes, skipped, options.title, options.eyeHighlight, options.inkLayers);
+    validateCharacterPsdPasses(passes, skipped, options.title, options.eyeHighlight, options.inkLayers, options.outlineCompositeAlpha);
     if (options.ownership !== undefined && options.ownership !== "copy" && options.ownership !== "transfer") throw new TypeError("ownership");
     const requestId = nextId;
     nextId = nextId === Number.MAX_SAFE_INTEGER ? 1 : nextId + 1;
@@ -75,6 +76,7 @@ export function assembleCharacterPsdInWorker(
       ...(options.extractedLines !== undefined ? { extractedLines: options.extractedLines } : {}),
       ...(options.garmentRegions && options.garmentRegions.length > 0 ? { garmentRegions: options.garmentRegions.map((entry) => ({ ...entry })) } : {}),
       ...(options.eyeHighlight ? { eyeHighlight: { ...options.eyeHighlight, rgba: own(options.eyeHighlight.rgba) } } : {}),
+      ...(options.outlineCompositeAlpha ? { outlineCompositeAlpha: own(options.outlineCompositeAlpha) } : {}),
       ...(options.inkLayers && options.inkLayers.length > 0 ? { inkLayers: options.inkLayers.map(({ left, top, width, height, rgba, name, opacity, hidden }) => ({
         left, top, width, height, rgba: own(rgba), name, opacity, hidden })) } : {}),
       skipped: skipped.map(({ pass, reason }) => ({ pass, reason })),
@@ -123,7 +125,8 @@ export function assembleCharacterPsdInWorker(
         timer = setTimeout(() => fail("timeout"), boundedTimeout(options.timeoutMs, 60_000, 120_000));
         try {
           worker.postMessage(request, [...request.passes.map((pass) => pass.rgba.buffer),
-            ...(request.eyeHighlight ? [request.eyeHighlight.rgba.buffer] : []), ...(request.inkLayers ?? []).map((layer) => layer.rgba.buffer)]);
+            ...(request.eyeHighlight ? [request.eyeHighlight.rgba.buffer] : []), ...(request.inkLayers ?? []).map((layer) => layer.rgba.buffer),
+            ...(request.outlineCompositeAlpha ? [request.outlineCompositeAlpha.buffer] : [])]);
         } catch { fail("worker-failed"); }
         return;
       }

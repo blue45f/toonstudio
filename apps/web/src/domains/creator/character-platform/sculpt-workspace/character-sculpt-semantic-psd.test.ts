@@ -344,29 +344,26 @@ describe("character shaper semantic capture — passes", () => {
     expect(beauty.hidden).toEqual([]);
   });
 
-  it.each(["clean", "ink", "eye"] as const)("uses only the clean outline reference for fractional ink (%s)", async kind => {
-    const scene = buildCharacterScene({ ink: kind === "ink" });
-    if (kind === "eye") {
+  it.each(["clean", "ink", "eye", "both"] as const)("keeps mixed outline references independent (%s)", async kind => {
+    const scene = buildCharacterScene({ ink: kind === "ink" || kind === "both" });
+    if (kind === "eye" || kind === "both") {
       const overlay = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
-      overlay.userData[CHARACTER_EYE_HIGHLIGHT_MARKER] = true;
+      overlay.name = "eye-overlay"; overlay.userData[CHARACTER_EYE_HIGHLIGHT_MARKER] = true;
       scene.meshes.face.add(overlay);
     }
-    const fractional = OUTLINE.slice();
-    fractional.set([20, 20, 20, 128], 0);
+    const before = observe(scene.capture.scene), fractional = OUTLINE.slice(); fractional.set([20, 20, 20, 128], 0);
+    const resolved = BEAUTY.slice(); resolved.set([130, 130, 130, 255], 0);
     const renderer = fakeRenderer((observation, call) => {
-      if (call === 0) {
-        const resolved = BEAUTY.slice();
-        resolved.set([130, 130, 130, 255], 0);
-        return resolved;
-      }
+      if (call === 0) return kind === "clean" ? resolved.slice() : new Uint8ClampedArray(PIXELS * 4).fill(255);
       if (frameKind(observation) === "outline") return fractional.slice();
+      if (frameKind(observation) === "beauty-or-mask" && !observation.visible.includes("eye-overlay")
+        && !observation.visible.some(name => name.startsWith("surface-ink:"))) return resolved.slice();
       return null;
     });
     const { passes } = await captureCharacterSemanticPasses(baseInput(scene), renderer.dependencies);
     const inner = passes.find(pass => pass.id === "line-inner")!.rgba;
-    expect(inner[3]).toBe(128);
-    if (kind === "clean") expect(inner[0]).toBeGreaterThan(100);
-    else expect(inner.slice(0, 4)).toEqual(fractional.slice(0, 4));
+    expect(inner.slice(0, 4)).toEqual(new Uint8ClampedArray([160, 160, 160, 128]));
+    expect(observe(scene.capture.scene)).toEqual(before);
   });
 
   it("captures the colour passes without any line draw and restores every flag it touched", async () => {
@@ -377,8 +374,10 @@ describe("character shaper semantic capture — passes", () => {
     const { passes, skipped } = await captureCharacterSemanticPasses(baseInput(scene), renderer.dependencies);
 
     const kinds = renderer.observations.map(frameKind);
-    expect(kinds.slice(0, 5)).toEqual(["beauty-or-mask", "flat", "shading", "outline", "ink"]);
-    const [beauty, flat, shading, outline, ink] = renderer.observations;
+    expect(kinds.slice(0, 6)).toEqual(["beauty-or-mask", "flat", "shading", "beauty-or-mask", "outline", "ink"]);
+    const [beauty, flat, shading, reference, outline, ink] = renderer.observations;
+    expect(reference.visible).not.toContain("surface-ink:Face:stroke-1");
+    expect(reference.hidden).toEqual([]); expect(reference.holdouts).toEqual([]);
     // The viewport frame keeps everything; the colour frames drop both kinds of line draw.
     expect(beauty.visible).toContain("surface-ink:Face:stroke-1");
     for (const frame of [flat, shading]) {

@@ -11,6 +11,7 @@
 import { characterSurfaceInkLayerGroupInfo } from "../surface-ink/character-surface-ink-three-mesh";
 
 import { cropCharacterPsdLayer } from "./character-psd-eye-highlight";
+import { compensateCharacterPenRgb } from "./character-psd-overlay-color";
 import { CHARACTER_PSD_MAX_INK_LAYERS, characterPsdInkLayerName, type CharacterPsdInkLayer } from "./character-psd-ink-layers";
 import { isEmptyPass } from "./character-sculpt-image-math";
 import { characterMaterialsOf, isolateCharacterLines, type CharacterLineSources } from "./character-sculpt-line-scope";
@@ -22,6 +23,13 @@ import type * as THREE from "three";
 
 /** 한 번의 렌더: 받은 범위를 렌더 앞에 걸고(타일마다 다시 걸 수 있다) 렌더 뒤에 되돌린다. */
 type CharacterInkLayerRender = (scope: () => () => void) => Promise<Uint8ClampedArray>;
+
+/** Actual prefix renders keep each visible pen layer calibrated against its own backdrop. */
+export interface CharacterInkCalibration {
+  readonly before: Uint8ClampedArray;
+  readonly after: Uint8ClampedArray;
+  readonly renderPrefix: CharacterInkLayerRender;
+}
 
 export interface CharacterInkLayerCapture {
   /** 레이어로 나누지 못했을 때만 화면 그대로 합친 `line-ink` 패스 한 장. */
@@ -130,6 +138,13 @@ function soloInkLayer(
   }
 }
 
+/** Render a document prefix with original layer/stroke opacity, not the isolated-layer scope. */
+function hideLaterInkLayers(targets: readonly InkLayerTarget[], target: InkLayerTarget): () => void {
+  const later = targets.slice(targets.indexOf(target) + 1).map(({ group }) => ({ group, visible: group.visible }));
+  for (const { group } of later) group.visible = false;
+  return () => { for (const entry of later) entry.group.visible = entry.visible; };
+}
+
 function inkSkip(reason: string): CharacterInkLayerCapture {
   return { passes: [], skipped: [{ pass: "line-ink", reason }], layers: [] };
 }
@@ -146,7 +161,7 @@ export async function captureCharacterInkLayers(
   lines: CharacterLineSources,
   dimensions: { readonly width: number; readonly height: number },
   render: CharacterInkLayerRender,
-  reservedBytes = 0,
+  reservedBytes = 0, calibration?: CharacterInkCalibration,
 ): Promise<CharacterInkLayerCapture> {
   if (lines.inkRoots.length === 0) return inkSkip(NO_INK);
   const { width, height } = dimensions;
@@ -154,7 +169,9 @@ export async function captureCharacterInkLayers(
   const drawn = targets?.filter((target) => target.ribbons.length > 0) ?? [];
   const hiddenNote = drawn.some((target) => target.hidden) ? " 숨긴 펜선 레이어는 들어가지 않았어요." : "";
   const merged = async (lead?: string): Promise<CharacterInkLayerCapture> => {
-    const rgba = await render(() => isolateCharacterLines(meshes, lines, "ink"));
+    const captured = await render(() => isolateCharacterLines(meshes, lines, "ink"));
+    const rgba = calibration ? compensateCharacterPenRgb({ left: 0, top: 0, width, height, rgba: captured },
+      calibration.before, calibration.after, width, height, 1).rgba : captured;
     if (isEmptyPass(rgba)) return inkSkip(lead ? `${lead}, 화면에 보이는 대로 합치려 했지만 지금 시점에서 보이는 펜선이 없어요.` : NOT_VISIBLE);
     return { passes: [{ id: "line-ink", width, height, rgba }],
       skipped: lead ? [{ pass: "line-ink", reason: `${lead}, 화면에 보이는 대로 한 장으로 합쳤어요.${hiddenNote}` }] : [], layers: [] };
@@ -169,13 +186,22 @@ export async function captureCharacterInkLayers(
   const captured: CharacterPsdInkLayer[] = [];
   let bytes = 0;
   let blank = 0;
+  let preceding = calibration?.before;
+  const visible = drawn.filter(target => !target.hidden && target.opacity > 0);
   for (const target of drawn) {
     const crop = cropCharacterPsdLayer(await render(() => soloInkLayer(meshes, lines, targets, target)), width, height);
     // Every stroke of the layer is covered or off screen from this view.
     if (!crop) { blank += 1; continue; }
     bytes += crop.rgba.byteLength;
     if (bytes > allowance) return merged(OVER_BUDGET);
-    captured.push({ ...crop, name: target.name, opacity: target.opacity, hidden: target.hidden });
+    let layer = { ...crop, name: target.name, opacity: target.opacity, hidden: target.hidden };
+    if (calibration && preceding && !target.hidden && target.opacity > 0) {
+      const after = visible.at(-1) === target ? calibration.after
+        : await calibration.renderPrefix(() => hideLaterInkLayers(targets, target));
+      layer = compensateCharacterPenRgb(layer, preceding, after, width, height, target.opacity);
+      preceding = after;
+    }
+    captured.push(layer);
   }
   if (captured.length === 0) return inkSkip(NOT_VISIBLE);
   return {
