@@ -95,6 +95,24 @@ describe("Studio mobile top browser harness boundary", () => {
     expect(harness).toContain('"/api/studio-ai/status"');
   });
 
+  it("집중 캔버스와 첫 실행 안내를 실제 버튼으로 해소한 뒤 같은 시간 안에 도크 가시성을 확인한다", () => {
+    expect(harness).toContain('import { waitForStudioDrawingReady } from "./lib/studio-drawing-readiness"');
+    const start = harness.indexOf("const entryDeadline = Date.now() + 20_000");
+    const readiness = harness.indexOf("await waitForStudioDrawingReady(page, { timeoutMs: 20_000, requireFullTools: true })", start);
+    const remaining = harness.indexOf("const remaining = entryDeadline - Date.now()", readiness);
+    const dock = harness.indexOf('await dock.waitFor({ state: "visible", timeout: remaining })', remaining);
+    const metrics = harness.indexOf("const metrics = await measureTopChrome(page, mode)", dock);
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(readiness).toBeGreaterThan(start);
+    expect(remaining).toBeGreaterThan(readiness);
+    expect(dock).toBeGreaterThan(remaining);
+    expect(metrics).toBeGreaterThan(dock);
+    expect(harness).toContain("if (remaining <= 0) throw new Error");
+    expect(harness).toContain("{ cause: error }");
+    expect(harness).not.toContain("dismissHydratedQuickStart");
+    expect(harness).not.toContain("force: true");
+  });
+
   it("measures the mobile dock as an overlay while preserving scroll-safe canvas content", () => {
     expect(harness).toContain("canvasViewportPaddingBottom");
     expect(harness).toContain("canvasViewportBottom < metrics.viewportHeight - 1");
