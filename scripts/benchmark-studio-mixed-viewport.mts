@@ -87,7 +87,7 @@ try {
   if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
   await dialog.getByTestId('bg3d-essential-search-input').fill(slug);
   await dialog.getByTestId('bg3d-essential-import-blender-precision-bg-v14-' + slug).click();
-  await expect(dialog.getByTestId('bg3d-essential-status')).toContainText('모델을 가져왔어요.', { timeout: 180000 });
+  await expect(dialog.getByTestId('bg3d-essential-status').filter({ visible: true })).toHaveText(/^(?:한국 고등학교 교실·복도 창측 정밀 베이 \(V14\) 모델을 가져왔습니다\.|한국 고등학교 교실·복도 창측 정밀 베이 모델을 가져왔어요\.)$/u, { timeout: 180000 });
   await prepareStudioBg3dViewportCapture(dialog);
   const canvas = dialog.getByTestId('studio-bg3d-viewport').locator('canvas').first();
   await canvas.scrollIntoViewIfNeeded();
