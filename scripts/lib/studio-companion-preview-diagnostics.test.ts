@@ -1,6 +1,11 @@
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import { createCompanionPreviewApiDiagnostics } from "./studio-companion-preview-diagnostics";
+import { companionStaticPreviewOptions } from "./studio-companion-static-preview.mjs";
 
 const origin = "http://127.0.0.1:4179";
 const ticketUrl = `${origin}/api/studio-realtime/tickets`;
@@ -92,4 +97,61 @@ describe("동일한 로컬 companion preview의 API 부재 진단", () => {
     expect(api.observedUnavailableAbort(value)).toBe(false);
     expect(api.observeResponse(value, 404, `${origin}/api/health/capabilities`)).toBe(false);
   });
+});
+
+it("동반 창 정적 preview는 제품과 같은 문서/worker 격리 헤더를 보내고 API를 프록시하지 않는다", async () => {
+  const { preview } = await import("vite");
+  const root = await mkdtemp(join(tmpdir(), "studio-companion-preview-"));
+  let server: Awaited<ReturnType<typeof preview>> | undefined;
+  try {
+    const dist = join(root, "dist");
+    await mkdir(join(dist, "assets"), { recursive: true });
+    await writeFile(join(dist, "index.html"), "<!doctype html><title>Companion fixture</title>");
+    await writeFile(join(dist, "sw.js"), "// service worker fixture");
+    await writeFile(join(dist, "assets/engine.worker-fixture.js"), "// worker fixture");
+    await writeFile(join(dist, "assets/route-fixture.js"), "// route fixture");
+    const options = companionStaticPreviewOptions(0);
+    expect(options.configFile).toBe(false);
+    server = await preview({ ...options, root, logLevel: "silent", build: { outDir: dist } });
+    const address = server.httpServer.address();
+    if (!address || typeof address === "string") throw new Error("preview local port missing");
+    const base = `http://127.0.0.1:${address.port}`;
+    const documentRequest = (path: string) => fetch(base + path, {
+      headers: { Accept: "text/html", "Sec-Fetch-Dest": "document" },
+    });
+    for (const path of ["/studio/canvas", "/studio/companion/workspace", "/studio/companion/navigator"]) {
+      const response = await documentRequest(path);
+      expect(response.status).toBe(200);
+      expect(response.headers.get("Cross-Origin-Opener-Policy")).toBe("same-origin");
+      expect(response.headers.get("Cross-Origin-Embedder-Policy")).toBe("credentialless");
+      expect(response.headers.get("Permissions-Policy")).toContain("cross-origin-isolated=(self)");
+      await response.text();
+    }
+    const publicPage = await documentRequest("/discover");
+    expect(publicPage.headers.get("Cross-Origin-Opener-Policy")).toBeNull();
+    expect(publicPage.headers.get("Cross-Origin-Embedder-Policy")).toBeNull();
+    await publicPage.text();
+    const asset = await fetch(base + "/assets/route-fixture.js");
+    expect(asset.headers.get("Cross-Origin-Opener-Policy")).toBeNull();
+    expect(asset.headers.get("Cross-Origin-Embedder-Policy")).toBeNull();
+    await asset.text();
+    const worker = await fetch(base + "/assets/engine.worker-fixture.js", {
+      headers: { "Sec-Fetch-Dest": "worker" },
+    });
+    expect(worker.status).toBe(200);
+    expect(worker.headers.get("Cross-Origin-Embedder-Policy")).toBe("credentialless");
+    expect(worker.headers.get("Cross-Origin-Resource-Policy")).toBe("same-origin");
+    await worker.text();
+    const serviceWorker = await fetch(base + "/sw.js");
+    expect(serviceWorker.headers.get("Service-Worker-Allowed")).toBe("/");
+    expect(serviceWorker.headers.get("Cross-Origin-Embedder-Policy")).toBe("credentialless");
+    await serviceWorker.text();
+    const api = await fetch(base + "/api/analytics/traffic/page-view", { method: "POST" });
+    expect(api.status).toBe(404);
+    expect(api.headers.get("Cross-Origin-Opener-Policy")).toBeNull();
+    await api.text();
+  } finally {
+    await server?.close();
+    await rm(root, { recursive: true, force: true });
+  }
 });
