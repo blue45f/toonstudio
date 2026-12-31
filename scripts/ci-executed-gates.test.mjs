@@ -1403,6 +1403,40 @@ test("Chromium caches follow the installed browser manifest without skipping run
   assert.match(core, /pnpm exec playwright install chromium\n\s+pnpm exec playwright install-deps chromium/u);
 });
 
+test("혼합 뷰포트 ABBA 검사는 측정 리비전의 잠금 파일로 Chromium을 설치하고 먼저 실행한다", () => {
+  const mixed = suiteSource("studio-mixed-viewport-benchmark");
+  const ordered = [
+    'git diff --exit-code "$BASELINE" "$CANDIDATE" -- pnpm-lock.yaml pnpm-workspace.yaml package.json',
+    'cp scripts/benchmark-studio-mixed-viewport.mts apps/web/tools/browser-harnesses/studio-mixed-viewport.js "$RUNNER_TEMP/mixed-probe/"',
+    'git checkout --detach "$BASELINE"',
+    'uses: pnpm/action-setup@',
+    'uses: actions/setup-node@',
+    'cache: pnpm',
+    '[[ "$(git rev-parse HEAD)" == "$BASELINE" ]]',
+    'pnpm install --frozen-lockfile --prefer-offline',
+    'pnpm exec playwright install --with-deps chromium',
+    'const browser = await chromium.launch();',
+    'await browser.close();',
+    'for run in A1 B1 B2 A2; do',
+    'git checkout --detach "$revision"',
+    'STUDIO_MIXED_VIEWPORT_OUT="$RUNNER_TEMP/mixed-results/$run" pnpm exec tsx scripts/benchmark-studio-mixed-viewport.mts',
+  ];
+  let previous = -1;
+  for (const command of ordered) {
+    const position = mixed.indexOf(command);
+    assert.ok(position > previous, `공유 비교 기준보다 뒤에서 실행해야 하는 단계: ${command}`);
+    previous = position;
+  }
+  const install = mixed.split(/(?=^ {6}- )/mu).find(step =>
+    step.startsWith("      - name: Install and verify the pinned Chromium runtime\n"));
+  assert.ok(install);
+  assert.match(install, /import \{ chromium \} from 'playwright';/u);
+  assert.match(install, /require\('playwright\/package.json'\)\.version/u);
+  assert.doesNotMatch(install, /^ {8}(?:if|continue-on-error):/mu);
+  assert.equal(mixed.split("pnpm install --frozen-lockfile --prefer-offline").length - 1, 1);
+  assert.equal(mixed.split("pnpm exec playwright install --with-deps chromium").length - 1, 1);
+});
+
 test("Production browser lanes use the same installed Chromium identity and always install the browser", () => {
   const production = readFileSync(new URL("../.github/workflows/studio-production-integrity.yml", import.meta.url), "utf8");
   const setup = readFileSync(new URL("../.github/actions/setup-toonstudio/action.yml", import.meta.url), "utf8");
