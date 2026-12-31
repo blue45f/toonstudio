@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { describe, expect, it } from "vitest";
 
 import {
@@ -43,6 +45,56 @@ function gaussian(sx: number, sy: number, cx = N / 2, cy = N / 2): Float32Array 
 
 function frame(timeMs: number, field: Float32Array): FieldFrame {
   return { width: N, height: N, timeMs, field };
+}
+
+/** Failure-only oracle: one pass of scalar raw moments about the grid centre, independently
+ * of the production two-pass centroid/covariance calculation. The snapshot remains read-only.
+ */
+function scalarCovarianceOracle({ width, height, field }: FieldFrame) {
+  let mass = 0;
+  let mx = 0;
+  let my = 0;
+  let xx = 0;
+  let yy = 0;
+  let xy = 0;
+  for (let index = 0; index < width * height; index += 1) {
+    const value = field[index] ?? 0;
+    const x = index % width + 0.5 - width / 2;
+    const y = Math.floor(index / width) + 0.5 - height / 2;
+    mass += value;
+    mx += value * x;
+    my += value * y;
+    xx += value * x * x;
+    yy += value * y * y;
+    xy += value * x * y;
+  }
+  if (!(mass > 0)) return null;
+  const x = mx / mass;
+  const y = my / mass;
+  return { mass, cx: x + width / 2, cy: y + height / 2,
+    sxx: xx / mass - x * x, syy: yy / mass - y * y, sxy: xy / mass - x * y };
+}
+
+/** Only generated synthetic-scene data are hashed; no image, filesystem or user data is logged. */
+function wetSnapshotDiagnostics(first: FieldFrame, last: FieldFrame) {
+  const snapshot = (frame: FieldFrame) => ({
+    timeMs: frame.timeMs,
+    width: frame.width,
+    height: frame.height,
+    byteOffset: frame.field.byteOffset,
+    byteLength: frame.field.byteLength,
+    sha256: createHash("sha256").update(new Uint8Array(
+      frame.field.buffer, frame.field.byteOffset, frame.field.byteLength,
+    )).digest("hex"),
+    oracle: scalarCovarianceOracle(frame),
+  });
+  return {
+    sameFrame: first === last,
+    sameField: first.field === last.field,
+    sameBuffer: first.field.buffer === last.field.buffer,
+    first: snapshot(first),
+    last: snapshot(last),
+  };
 }
 
 describe("습식 시간축 지표: 임계값 표(설계 §4)", () => {
@@ -226,9 +278,11 @@ describe("습식 시간축 지표: 엔진 장면(설계 §4 임계)", () => {
           : null;
         const formatCov = (c: ReturnType<typeof fieldCovariance>) =>
           c ? `m=${c.mass.toExponential(3)},sxx=${c.sxx.toExponential(3)},syy=${c.syy.toExponential(3)},sxy=${c.sxy.toExponential(3)}` : "null";
+        const valid = anisotropyWithinTolerance(measured, aniso);
+        const diagnostic = valid ? "" : ` snapshot=${JSON.stringify(wetSnapshotDiagnostics(first, last))}`;
         expect(
-          anisotropyWithinTolerance(measured, aniso),
-          `${medium} θ=${angle} 이방비 ${measured} (first=${formatCov(covFirst)}, last=${formatCov(covLast)}, lMax=${lMax})`,
+          valid,
+          `${medium} θ=${angle} 이방비 ${measured} (first=${formatCov(covFirst)}, last=${formatCov(covLast)}, lMax=${lMax})${diagnostic}`,
         ).toBe(true);
       }
     }
@@ -250,4 +304,24 @@ describe("습식 시간축 지표: 엔진 장면(설계 §4 임계)", () => {
     expect(withinRange(ratio("sumi"), WET_TIME_TARGETS.backrunBoundaryRatio)).toBe(false);
     expect(withinRange(ratio("gouache"), WET_TIME_TARGETS.backrunBoundaryRatio)).toBe(false);
   }, 40_000);
+});
+
+
+// Placed after the existing scene acceptance cases so diagnostics do not run before them.
+describe("습식 시간축 실패 증거", () => {
+  it("독립 스칼라 모멘트와 저장소·해시가 실제 다른 프레임과 같은 바이트의 사본을 구별한다", () => {
+    const first: FieldFrame = { width: 2, height: 2, timeMs: 0, field: new Float32Array([1, 0, 0, 1]) };
+    const last: FieldFrame = { ...first, timeMs: 20, field: new Float32Array([0, 1, 1, 0]) };
+    const diagnostic = wetSnapshotDiagnostics(first, last);
+    expect(diagnostic).toMatchObject({ sameFrame: false, sameField: false, sameBuffer: false });
+    expect(diagnostic.first.oracle).toEqual({ mass: 2, cx: 1, cy: 1, sxx: 0.25, syy: 0.25, sxy: 0.25 });
+    expect(diagnostic.last.oracle).toEqual({ mass: 2, cx: 1, cy: 1, sxx: 0.25, syy: 0.25, sxy: -0.25 });
+    expect(diagnostic.first.sha256).not.toBe(diagnostic.last.sha256);
+    const copy = wetSnapshotDiagnostics(first, { ...first, field: first.field.slice() });
+    expect(copy.sameBuffer).toBe(false);
+    expect(copy.first.sha256).toBe(copy.last.sha256);
+    const alias = wetSnapshotDiagnostics(first, { ...first, field: first.field.subarray() });
+    expect(alias).toMatchObject({ sameFrame: false, sameField: false, sameBuffer: true });
+    expect(alias.first.sha256).toBe(alias.last.sha256);
+  });
 });
