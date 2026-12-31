@@ -2791,6 +2791,7 @@ scripts/production-database-connection.test.mjs
 scripts/production-hub-i18n-boundary.test.mjs
 scripts/provision-cloudflare-free-data-plane.test.mjs
 scripts/provision-gcp-free-data-plane.test.mjs
+scripts/qa/verify-studio-cross-browser-matrix.test.mjs
 scripts/rebuild-creator-bundle-local-ingest.test.mjs
 scripts/release-static-chunk-boundary.test.ts
 scripts/run-postgres-integration-tests.test.mjs
