@@ -6,7 +6,7 @@ import { type Page } from "playwright";
 import { studioAutosaveKey } from "../apps/web/src/domains/creator/studio-autosave";
 
 import { openStudioBrushCatalogThroughUi, waitForStudioSelectedBrushThroughUi } from "./lib/studio-brush-catalog-interactions";
-import { waitForStudioDrawingReady } from "./lib/studio-drawing-readiness";
+import { ensureStudioFullTools, waitForStudioDrawingReady } from "./lib/studio-drawing-readiness";
 import { openStudioLayerNavigator } from "./lib/studio-shell-interactions";
 import { readDurableStudioAutosaveDocument } from "./lib/studio-verify-durable-autosave.mjs";
 import { type BrowserMonitorSnapshot, type StoredDocumentSnapshot, invariant, MOBILE_DRAW_SETTINGS_ID, BRUSH, SCRATCH, type PointerContactEvidence, log, type StudioLivingInkFailClosedEvidence, record } from "./verify-studio-living-ink-integration-receipts.mts";
@@ -79,6 +79,9 @@ export async function activatePenAndWatercolor(
   page: Page,
   expectedState: "ready" | "failed" | "retired" = "ready",
 ): Promise<void> {
+  // Focus Canvas mounts but hides draw options and the mobile dock. Enter the visible full
+  // tools before deciding which picker to use; recovery may have remounted the editor.
+  await ensureStudioFullTools(page, 8_000);
   await page.keyboard.press("b");
   const mobileDock = page.locator('[data-studio-mobile-editing-dock="true"]');
   const mobileDockVisible = await mobileDock.isVisible({ timeout: 250 }).catch(() => false);
