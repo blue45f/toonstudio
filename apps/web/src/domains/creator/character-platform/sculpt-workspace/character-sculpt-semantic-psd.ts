@@ -652,7 +652,10 @@ export async function captureCharacterSemanticPasses(
   const split = lines.outlines.length > 0
     ? await splitCharacterOutlineInkCooperatively(
       await render("line-outer", () => isolateCharacterLines(index.meshes, lines, "outline")),
-      flat, width, height, rasterOptions("line-outer"))
+      flat, width, height, rasterOptions("line-outer"),
+      // Beauty contains the outline+body only when no separate ink or visible eye overlay is present.
+      lines.inkRoots.length === 0 && !overlays.some(overlay => overlay.visible)
+        ? { shaded: shadingReference, outlined: beauty } : undefined)
     : await sobelEdgeSplitCooperatively(flat, width, height, { inkColor: CHARACTER_INK_HEX }, rasterOptions("line-outer"));
   record("line-outer", split.outer, "바깥 외곽선으로 뽑을 만한 경계가 없어요.");
   record("line-inner", split.inner, "안쪽 선으로 뽑을 만한 경계가 없어요.");
