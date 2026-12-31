@@ -298,6 +298,7 @@ jobs:
         run: |
           pnpm run verify:studio-bg3d-physics
           pnpm run verify:studio-character-sculpt
+          node scripts/verify-character-psd-overlay.mjs
           # 예시 점수는 평가기 계약만 확인한다. 실제 공급자·모델 품질 검증으로 취급하지 않는다.
           pnpm exec vitest run apps/web/src/domains/creator/ai/studio-ai-quality-benchmark.test.ts
           pnpm run verify:studio-ai-quality --input tests/benchmarks/fixtures/studio-ai-quality.example.json
@@ -496,6 +497,7 @@ jobs:
               hybrid-dcc-integration|pnpm run verify:studio-hybrid-dcc-integration
               glb-export|pnpm run verify:studio-glb-export
               character-sculpt|pnpm run verify:studio-character-sculpt
+              character-psd-overlay|node scripts/verify-character-psd-overlay.mjs
               ai-quality-evaluator-contract|pnpm exec vitest run apps/web/src/domains/creator/ai/studio-ai-quality-benchmark.test.ts && pnpm run verify:studio-ai-quality --input tests/benchmarks/fixtures/studio-ai-quality.example.json
               canvaskit-quality-worker|pnpm run verify:studio-canvaskit-quality-worker
               vello-candidate|pnpm run verify:studio-vello-candidate

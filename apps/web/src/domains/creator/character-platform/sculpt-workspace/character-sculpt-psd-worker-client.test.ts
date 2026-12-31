@@ -42,7 +42,7 @@ class FakeWorker implements CharacterPsdWorkerLike {
   result() {
     const request = this.requests[0]!;
     return { version: CHARACTER_PSD_WORKER_VERSION, kind: "result", requestId: request.requestId,
-      ...buildCharacterSemanticPsd(request.passes, request.skipped, { title: request.title }) };
+      ...buildCharacterSemanticPsd(request.passes, request.skipped, { title: request.title, outlineCompositeAlpha: request.outlineCompositeAlpha }) };
   }
 }
 function pass(id: CharacterSemanticPass["id"] = "beauty"): CharacterSemanticPass {
@@ -254,6 +254,24 @@ describe("character PSD worker contract", () => {
     worker.emit(worker.result());
     await pending;
     expect(source.byteLength).toBe(32);
+  });
+
+  it("copies or transfers the exact isolated outline alpha plane and rejects invalid/aliased storage", async () => {
+    const plane = new Uint8ClampedArray([192, 128, 0, 255]);
+    const request = { version: CHARACTER_PSD_WORKER_VERSION, kind: "assemble", requestId: 1, title: "test",
+      passes: [pass("flat")], skipped: [], outlineCompositeAlpha: plane };
+    expect(isCharacterPsdWorkerRequest(request)).toBe(true);
+    expect(isCharacterPsdWorkerRequest({ ...request, outlineCompositeAlpha: plane.subarray(0, 3) })).toBe(false);
+    expect(isCharacterPsdWorkerRequest({ ...request, outlineCompositeAlpha: request.passes[0]!.rgba.subarray(0, 4) })).toBe(false);
+    expect(isCharacterPsdWorkerRequest({ ...request, passes: [pass()] })).toBe(false);
+    for (const ownership of ["copy", "transfer"] as const) {
+      const worker = new FakeWorker(), alpha = plane.slice();
+      const pending = assembleCharacterPsdInWorker([pass("flat")], [], { title: "test", ownership,
+        outlineCompositeAlpha: alpha, workerFactory: () => worker });
+      worker.ready(); expect(worker.requests[0]!.outlineCompositeAlpha).toEqual(plane);
+      expect(alpha.byteLength).toBe(ownership === "copy" ? 4 : 0);
+      worker.emit(worker.result()); await pending; clean(worker);
+    }
   });
 
   it("rejects wire versions, arbitrary pass properties and oversized output without huge allocation", () => {

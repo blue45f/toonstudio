@@ -13,12 +13,15 @@ export function trapCharacterPsdCoverageUnderLine(
   outer: Uint8ClampedArray,
   beauty?: Uint8ClampedArray,
 ): Uint8ClampedArray {
+  // The clean outline reference can travel as a one-byte alpha plane instead of RGBA.
+  const alphaPlane = beauty?.length === flat.length / 4;
+  if (beauty && !alphaPlane && beauty.length !== flat.length) throw new TypeError("외곽선 기준 알파 크기가 달라요.");
   const trapped = new Uint8ClampedArray(flat);
   for (let i = 3; i < flat.length; i += 4) {
     const body = flat[i];
     const line = outer[i];
     if (body === 0 || body === 255 || line === 0 || line === 255) continue;
-    const seen = beauty ? beauty[i] : Math.min(255, body + line);
+    const seen = beauty ? beauty[alphaPlane ? (i - 3) / 4 : i] : Math.min(255, body + line);
     trapped[i] = Math.min(255, Math.max(body, Math.round(255 * (seen - line) / (255 - line))));
   }
   return trapped;

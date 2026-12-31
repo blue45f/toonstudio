@@ -219,6 +219,18 @@ export async function splitCharacterOutlineInkCooperatively(
   return { outer, inner };
 }
 
+/** Reference alpha only: retain one byte per pixel, not a second RGBA pass. */
+export async function outlineCompositeAlphaCooperatively(
+  rgba: Uint8ClampedArray, options: CharacterRasterWorkOptions = {},
+): Promise<Uint8ClampedArray> {
+  assertRaster(rgba);
+  const output = new Uint8ClampedArray(rgba.length / 4);
+  await visitChunks(output.length, CHUNK_PIXELS, (start, end) => {
+    for (let p = start; p < end; p += 1) output[p] = rgba[p * 4 + 3];
+  }, options);
+  return output;
+}
+
 export async function alphaOnlyCooperatively(
   rgba: Uint8ClampedArray,
   options: CharacterRasterWorkOptions = {},

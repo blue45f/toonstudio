@@ -431,6 +431,17 @@ describe("PSD 3D 펜선 레이어별 캡처", () => {
   });
 });
 
+/** A coherent byte-space colour frame: visible strokes over an opaque 100-gray body. */
+function inkColourFrame(scene: InkScene): Uint8ClampedArray {
+  const rgba = inkFrame(scene.ink);
+  for (let i = 0; i < rgba.length; i += 4) {
+    const a = rgba[i + 3] / 255;
+    for (let c = 0; c < 3; c++) rgba[i + c] = rgba[i + c] * a + 100 * (1 - a);
+    rgba[i + 3] = 255;
+  }
+  return rgba;
+}
+
 function walk(layers: readonly Layer[] | undefined): Layer[] {
   return (layers ?? []).flatMap((layer) => [layer, ...walk(layer.children)]);
 }
@@ -452,7 +463,7 @@ describe("PSD 3D 펜선 레이어별 내보내기", () => {
     }, {
       // 몸이 홀드아웃이고 펜선이 보이면 펜선 프레임, 그 밖에는 화면을 덮는 색 프레임.
       captureRgba: () => scene.faceMaterial.blending === CustomBlending && ribbonsOf(scene.ink).some(drawable)
-        ? inkFrame(scene.ink) : new Uint8ClampedArray(WIDTH * HEIGHT * 4).fill(255),
+        ? inkFrame(scene.ink) : inkColourFrame(scene),
       assemblePsd: async (passes, skipped, options) => {
         assembled.push(passes.map((entry) => entry.id));
         return buildCharacterSemanticPsd(passes, skipped, options);
@@ -519,7 +530,7 @@ describe("PSD 3D 펜선 레이어별 내보내기", () => {
           try {
             const ink = scene.faceMaterial.blending === CustomBlending && ribbonsOf(scene.ink).some(drawable);
             if (ink) inkTiles.push(ribbonsOf(scene.ink).filter(drawable).map(strokeIdOf));
-            const frame = ink ? inkFrame(scene.ink) : new Uint8ClampedArray(rgba.length).fill(255);
+            const frame = ink ? inkFrame(scene.ink) : inkColourFrame(scene);
             rgba.set(frame.subarray(tile * row, (tile + 1) * row), tile * row);
           } finally {
             restore?.();

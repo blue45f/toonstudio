@@ -182,6 +182,7 @@ apps/web/src/app/routes/groups/community-participation-route.test.tsx
 apps/web/src/app/routes/groups/creator-brush-lab-route-contract.test.ts
 apps/web/src/app/routes/groups/creator-poser-document-lifecycle.test.tsx
 apps/web/src/app/routes/groups/learn-route.test.tsx
+apps/web/src/app/routes/groups/studio-bg3d-direct-entry-preload.test.ts
 apps/web/src/app/routes/hardcoded-link-integrity.test.ts
 apps/web/src/app/service-worker
 apps/web/src/app/spatial-campus/SpatialCampusFrame.palette.test.tsx
@@ -1111,6 +1112,7 @@ apps/web/src/domains/creator/character-platform/sculpt-workspace/character-portr
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-psd-eye-highlight.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-psd-ink-layer-capture.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-psd-ink-layers.test.ts
+apps/web/src/domains/creator/character-platform/sculpt-workspace/character-psd-overlay-color.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-saved-appearance.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-art-style-bridge.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-catalog.test.ts
