@@ -46,7 +46,7 @@ import { waitForStudioDrawingReady } from "./lib/studio-drawing-readiness";
 import { verifyStudioServiceStatusAccess } from "./lib/studio-drawing-readiness-service-status";
 import { assertStudioFilterCanonicalEvidence, assertStudioFilterCanonicalUnchanged, assertStudioFilterRecoveryUnchanged } from "./lib/studio-filter-canonical-evidence";
 import { studioFilterComparisonBandSize, studioFilterDocumentClip } from "./lib/studio-filter-comparison-region";
-import { installStudioFilterConnectionFault } from "./lib/studio-filter-connection-fault";
+import { installStudioFilterConnectionFault, observeStudioFilterNativeStages, type StudioFilterRuntimeEvidence } from "./lib/studio-filter-connection-fault";
 import {
   nudgeFirstParameterSlider, prepareStudioFilterGalleryForVerification,
   STUDIO_FILTER_TARGET_DESCRIPTION, studioFilterDialogSurface, studioFilterSurveyLabels, studioFilterTargetFromDescription,
@@ -139,7 +139,7 @@ interface FilterCaseResult {
   failure?: string;
 }
 
-interface FilterDialogReport {
+interface FilterDialogReport extends StudioFilterRuntimeEvidence {
   ok: boolean;
   stabilityRounds: number;
   mode: "representative" | "survey";
@@ -151,8 +151,6 @@ interface FilterDialogReport {
   committedBaseline: { livePresentationDiff: PixelDiff; originalDrawCount: number; persistedHistoryUnchanged: boolean } | null;
   consoleErrorCount: number;
   failedResponses: string[];
-  connectionFault: ReturnType<Awaited<ReturnType<typeof installStudioFilterConnectionFault>>["evidence"]> | null;
-  canonicalUnchangedChecks: number;
 }
 
 function log(message: string): void {
@@ -582,6 +580,7 @@ async function main(runtime?: AuthenticatedRuntime): Promise<void> {
   let browser: Browser | null = null;
   let evidencePage: Page | null = null;
   let connectionFault: Awaited<ReturnType<typeof installStudioFilterConnectionFault>> | null = null;
+  let nativeStages: ReturnType<typeof observeStudioFilterNativeStages> | null = null;
   let canonicalUnchangedChecks = 0;
   const pool = runtime ? new pg.Pool({ connectionString: runtime.databaseTarget.databaseUrl, max: 1 }) : null;
   const canonicalCheckpoints: FilterDialogReport["canonicalCheckpoints"] = [];
@@ -654,6 +653,7 @@ async function main(runtime?: AuthenticatedRuntime): Promise<void> {
     }
     const page = await context.newPage();
     evidencePage = page;
+    if (runtime) nativeStages = observeStudioFilterNativeStages(page, origin);
     if (EXPECT_DENIAL) connectionFault = await installStudioFilterConnectionFault(page, origin);
     let canonicalImageId: string | null = null;
     const selectCanonicalImage = async () => {
@@ -1317,7 +1317,7 @@ async function main(runtime?: AuthenticatedRuntime): Promise<void> {
     writeFileSync(REPORT_PATH, `${JSON.stringify({ ok: false, startedAt, finishedAt: new Date().toISOString(),
       authority: VERIFICATION_AUTHORITY,
       cases: results, committedBaseline, canonicalCheckpoints, browserErrors,
-      connectionFault: connectionFault?.evidence() ?? null, canonicalUnchangedChecks,
+      connectionFault: connectionFault?.evidence() ?? null, nativeStages: nativeStages?.evidence() ?? null, canonicalUnchangedChecks,
       failure: String(error instanceof Error ? error.message : error) }, null, 2)}\n`);
     throw error;
   } finally {
@@ -1342,7 +1342,7 @@ async function main(runtime?: AuthenticatedRuntime): Promise<void> {
     committedBaseline,
     authority: VERIFICATION_AUTHORITY,
     canonicalCheckpoints,
-    connectionFault: connectionFault?.evidence() ?? null, canonicalUnchangedChecks,
+    connectionFault: connectionFault?.evidence() ?? null, nativeStages: nativeStages?.evidence() ?? null, canonicalUnchangedChecks,
     consoleErrorCount: browserErrors.messages.length,
     failedResponses: browserErrors.failedResponses,
   };
