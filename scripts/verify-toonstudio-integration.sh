@@ -34,7 +34,7 @@ fs.writeFileSync(config, `${JSON.stringify({
     incremental: true,
     noEmit: true,
     skipLibCheck: true,
-    tsBuildInfoFile: `.cache/ci/toonstudio/${cacheName}.tsbuildinfo`,
+    tsBuildInfoFile: `.cache/ci/toonstudio/${cacheName}${cacheName === "ui-assets" ? ".native" : ""}.tsbuildinfo`,
   },
   // 검사 진입점은 files로 한정하고 웹의 기존 전역·외부 모듈 선언은 함께 읽는다.
   include: ["apps/web/src/**/*.d.ts"],
@@ -44,7 +44,14 @@ fs.writeFileSync(config, `${JSON.stringify({
 NODE
 
   echo "::group::Typecheck ${track}/${label}"
-  NODE_OPTIONS=--max-old-space-size=6144 pnpm exec tsc -p "$config" --pretty false
+  # UI assets brings the large transitive creator graph into one no-emit check.
+  # The JS compiler exhausted its 6 GiB heap here; keep the exact same config
+  # and use the existing pinned, memory-guarded native compiler without fallback.
+  if [[ "$track" == "ui" && "$label" == "assets" ]]; then
+    node scripts/run-native-standalone-typecheck.mjs "$config"
+  else
+    NODE_OPTIONS=--max-old-space-size=6144 pnpm exec tsc -p "$config" --pretty false
+  fi
   echo "::endgroup::"
   rm -f "$config"
 }
