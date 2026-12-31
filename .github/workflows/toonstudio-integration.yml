@@ -289,6 +289,7 @@ jobs:
             packages
             patches
             scripts
+            tools/typescript-native
       - name: Install pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
@@ -304,9 +305,9 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: .cache/ci/toonstudio
-          key: toonstudio-${{ matrix.track }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'eslint.config.mjs', 'tsconfig.json', 'scripts/verify-toonstudio-integration.sh') }}-${{ github.sha }}
+          key: toonstudio-${{ matrix.track }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'eslint.config.mjs', 'tsconfig.json', 'scripts/verify-toonstudio-integration.sh', 'scripts/run-native-standalone-typecheck.mjs', 'scripts/run-tsgo-guarded.mjs', 'scripts/lib/typecheck-tsgo-engine.mjs', 'tools/typescript-native/package.json') }}-${{ github.sha }}
           restore-keys: |
-            toonstudio-${{ matrix.track }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'eslint.config.mjs', 'tsconfig.json', 'scripts/verify-toonstudio-integration.sh') }}-
+            toonstudio-${{ matrix.track }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'eslint.config.mjs', 'tsconfig.json', 'scripts/verify-toonstudio-integration.sh', 'scripts/run-native-standalone-typecheck.mjs', 'scripts/run-tsgo-guarded.mjs', 'scripts/lib/typecheck-tsgo-engine.mjs', 'tools/typescript-native/package.json') }}-
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --prefer-offline
       - name: Lint changed files first
