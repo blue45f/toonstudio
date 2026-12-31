@@ -3,9 +3,11 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AtelierPageVisualHero } from "../AtelierPageVisualHero";
-import { PageExtra } from "./PageExtras";
+import { MoreMenu } from "./MoreMenu";
+import { PageExtra, PageExtrasDock } from "./PageExtras";
 import { openPageExtras, pageExtrasItem } from "./page-extras.test-support";
 import { SceneHead } from "./SceneHead";
+import { usePageExtrasMenu } from "./use-page-extras-menu";
 
 const TRIGGER = { name: "소개·소리·숫자" };
 
@@ -137,6 +139,57 @@ describe("더보기가 있는 머리", () => {
     expect(pageExtrasItem()).toBeTruthy();
     rerender(view(false));
     expect(screen.queryByRole("menuitem", TRIGGER)).toBeNull();
+  });
+
+  it("모바일 시트에서 연 뒤 닫기 단추가 커밋되자마자 눌러도 초점이 더보기로 돌아온다", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("max-width: 47.99rem"), media: query,
+      addEventListener: () => undefined, removeEventListener: () => undefined,
+    }));
+    render(
+      <>
+        <SceneHead scene="podium" title="랭킹" more={more} />
+        {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
+        <PageExtra><audio /></PageExtra>
+      </>,
+    );
+    const moreButton = screen.getByRole("button", { name: "더보기" });
+    fireEvent.click(moreButton);
+    fireEvent.click(within(screen.getByRole("dialog", { name: "더보기" })).getByRole("button", TRIGGER));
+    const close = await screen.findByRole("button", CLOSE);
+    fireEvent.click(close);
+    expect(screen.queryByRole("button", CLOSE)).toBeNull();
+    expect(document.activeElement).toBe(moreButton);
+  });
+
+  it("이름표 메뉴와 더보기가 함께 있을 때 열기 단추가 교체되어도 더보기로 초점이 돌아온다", async () => {
+    function HeaderWithFilterAndMore({ triggerKey }: { readonly triggerKey: string }) {
+      const extras = usePageExtrasMenu();
+      return (
+        <header>
+          <MoreMenu key={`filter-${triggerKey}`} label="거르기" text="거르기" items={[{ label: "전체", onSelect: () => undefined }]} />
+          <MoreMenu key={`more-${triggerKey}`} label="더보기" items={extras.append(more)} />
+          <PageExtrasDock control={extras.control} inMenu />
+        </header>
+      );
+    }
+    const view = (triggerKey: string) => (
+      <>
+        <HeaderWithFilterAndMore triggerKey={triggerKey} />
+        <PageExtra><span>숫자</span></PageExtra>
+      </>
+    );
+    const { rerender } = render(view("a"));
+    const opener = screen.getByRole("button", { name: "더보기" });
+    opener.focus();
+    fireEvent.keyDown(opener, { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitem", TRIGGER));
+    await screen.findByRole("button", CLOSE);
+    // 열기 당시 트리거를 DOM에서 교체해 폴백 경로를 강제한다.
+    rerender(view("b"));
+    const replacedMore = screen.getByRole("button", { name: "더보기" });
+    fireEvent.click(screen.getByRole("button", CLOSE));
+    expect(document.activeElement).toBe(replacedMore);
   });
 });
 

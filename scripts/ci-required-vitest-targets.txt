@@ -2595,6 +2595,7 @@ apps/web/src/shared/components/mobile-route-density-contract.test.ts
 apps/web/src/shared/components/page-entrance/PageEntrance.test.tsx
 apps/web/src/shared/components/page-intro.test.tsx
 apps/web/src/shared/components/route-purpose-scene.contract.test.ts
+apps/web/src/shared/components/scene/page-extras.test.tsx
 apps/web/src/shared/components/scene/scene-kit.test.tsx
 apps/web/src/shared/components/site-beta-strip.contract.test.ts
 apps/web/src/shared/components/site-experience/node-resolvable-imports.contract.test.ts
