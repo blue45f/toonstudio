@@ -378,7 +378,11 @@ describe("Studio Hokusai production-preview integration evidence", () => {
     expect(source).toContain('[data-studio-sheet-id="props"]');
     expect(source).toContain('name: "선택 획을 자연매체로 변환"');
     expect(source).toContain('[data-studio-layer-row="true"]');
-    expect(source).toContain('[data-studio-layer-selection-marker]');
+    expect(source).toContain('[data-studio-layer-row="true"][id=${JSON.stringify(`studio-layer-${sourceElementId}`)}]');
+    expect(source).toContain('await layerRow.locator(\'[data-studio-layer-name-cell="true"]\').click();');
+    expect(source).not.toContain("layerRow.locator('[data-studio-layer-selection-marker]').click");
+    expect(source).toContain("rows.length === 1 && rows[0]?.id === sourceElementId");
+    expect(source).toContain('rows[0].selected && rows[0].semanticKind === "vector" && !rows[0].hidden');
     expect(source).toContain('data-studio-layer-selection-state');
     expect(source).toContain('[data-studio-rail-tool-id="select"]');
     expect(source).toContain('page.keyboard.press("Meta+z")');

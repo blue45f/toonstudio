@@ -400,6 +400,27 @@ describe("StudioLayerNavigator selection interaction", () => {
     expect(row(/인물 선화/).className).toContain("focus-visible:outline-cool");
   });
 
+  it("selects the exact layer from its name cell even when an unselected row marker is hidden in a narrow panel", () => {
+    render(<Harness initial={["front"]} />);
+    const target = row(/배경 채색/);
+    expect(target.id).toBe("studio-layer-back");
+    expect(target.getAttribute("aria-selected")).toBe("false");
+    const marker = target.querySelector('[data-studio-layer-selection-marker="none"]');
+    expect(marker?.getAttribute("aria-hidden")).toBe("true");
+    expect(marker?.className).toContain("@max-[23rem]/layerrow:hidden");
+
+    const nameCell = target.querySelector<HTMLElement>('[data-studio-layer-name-cell="true"]');
+    expect(nameCell?.className).toContain("min-w-20");
+    expect(nameCell?.className).not.toContain("/layerrow:hidden");
+    if (!nameCell) throw new Error("Layer name cell is missing");
+    fireEvent.click(nameCell);
+
+    expect(row(/배경 채색/).getAttribute("aria-selected")).toBe("true");
+    expect(row(/배경 채색/).getAttribute("aria-current")).toBe("true");
+    expect(row(/주인공 대사/).getAttribute("aria-selected")).toBe("false");
+    expect(row(/인물 선화/).getAttribute("aria-selected")).toBe("false");
+  });
+
   it("turns touch multi-select into visible per-row checks with 44px targets", () => {
     render(<Harness />);
 
