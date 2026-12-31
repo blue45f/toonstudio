@@ -40,10 +40,12 @@ export function usePageExtrasMenu() {
   );
   const close = (panel: HTMLElement | null) => {
     setOpen(false);
-    // 화면 폭이 바뀌면 더보기 단추가 새로 그려진다. 그때는 같은 머리의 새 단추를 찾는다.
+    // 화면 폭이 바뀌면 더보기 단추가 새로 그려진다. 그때는 같은 머리의 이름표 없는 더보기 단추를 우선 찾는다.
+    const container = panel?.closest("header, .post-stage, .work-stage");
     const target = opener.current?.isConnected && opener.current !== document.body
       ? opener.current
-      : panel?.closest("header, .post-stage, .work-stage")?.querySelector<HTMLElement>(".more-menu__trigger");
+      : container?.querySelector<HTMLElement>(".more-menu__trigger:not([data-named])")
+        ?? container?.querySelector<HTMLElement>(".more-menu__trigger");
     target?.focus();
   };
   const control: PageExtrasControl = { open, request, setOpen, setFilled, close };

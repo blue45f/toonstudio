@@ -67,7 +67,7 @@ export function PageExtrasDock({ rank = "head", children, control, inMenu = fals
   // 보조 내용은 늦게 들어온다. 담긴 것이 생기는 때 더보기에도 항목이 생긴다.
   useLayoutEffect(() => { setFilled?.(filled); }, [filled, setFilled]);
 
-  useEffect(() => { if (request > 0) trigger.current?.focus(); }, [request]);
+  useLayoutEffect(() => { if (shown && request > 0) trigger.current?.focus(); }, [request, shown]);
 
   const close = () => {
     hush(panel.current);
