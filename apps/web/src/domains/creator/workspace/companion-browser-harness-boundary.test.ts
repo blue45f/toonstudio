@@ -167,9 +167,82 @@ describe("Studio companion browser harness boundary", () => {
     expect(harness).toContain("(image as HTMLImageElement).naturalHeight > 0");
     expect(harness).not.toContain("document.querySelector<HTMLImageElement>");
     expect(harness.split("await waitForNavigatorPreview(navigator)").length).toBe(3);
-    expect(harness).toContain("previewServer = await preview({");
+    expect(harness).toContain('import { preview, type PreviewServer } from "vite"');
+    expect(harness).toContain('import { companionStaticPreviewOptions } from "./lib/studio-companion-static-preview.mjs"');
+    expect(harness).toContain("previewServer = await preview(companionStaticPreviewOptions(port))");
     expect(harness).toContain("await previewServer?.close()");
     expect(harness).not.toContain('spawn("pnpm"');
     expect(harness).not.toContain('preview.kill("SIGTERM")');
   });
+
+  it("passes the offline isolation config to the real preview entry and awaits shutdown on startup failure", async () => {
+    const optionsSource = readFileSync(
+      resolve(root, "scripts/lib/studio-companion-static-preview.mts"),
+      "utf8",
+    );
+    const optionsFile = ts.createSourceFile("options.mts", optionsSource, ts.ScriptTarget.Latest, true);
+    const isolationImports = optionsFile.statements.filter((statement): statement is ts.ImportDeclaration =>
+      ts.isImportDeclaration(statement) && ts.isStringLiteral(statement.moduleSpecifier)
+      && statement.moduleSpecifier.text === "../../apps/web/config/vite-studio-cross-origin-isolation");
+    expect(isolationImports).toHaveLength(1);
+    const isolationClause = isolationImports[0]?.importClause;
+    expect(isolationClause?.isTypeOnly).toBe(false);
+    expect(isolationClause?.name).toBeUndefined();
+    const isolationBindings = isolationClause?.namedBindings;
+    if (!isolationBindings || !ts.isNamedImports(isolationBindings)) {
+      throw new Error("실제 preview 격리 플러그인 import가 없습니다.");
+    }
+    expect(isolationBindings.elements).toHaveLength(1);
+    expect(isolationBindings.elements[0]?.name.text).toBe("studioCrossOriginIsolationPlugin");
+    expect(isolationBindings.elements[0]?.propertyName).toBeUndefined();
+    expect(isolationBindings.elements[0]?.isTypeOnly).toBe(false);
+    const optionsDeclaration = optionsFile.statements.find((statement): statement is ts.FunctionDeclaration =>
+      ts.isFunctionDeclaration(statement) && statement.name?.text === "companionStaticPreviewOptions");
+    if (!optionsDeclaration) throw new Error("실제 preview 설정 함수가 없습니다.");
+    const isolationPlugin = { name: "isolation-probe" };
+    const options = runInNewContext(ts.transpile(
+      optionsDeclaration.getText(optionsFile).replace(/^export /u, ""),
+      { target: ts.ScriptTarget.ES2022 },
+    ) + "\ncompanionStaticPreviewOptions", {
+      studioCrossOriginIsolationPlugin: () => isolationPlugin,
+    }) as (port: number) => unknown;
+    const expected = {
+      configFile: false, plugins: [isolationPlugin],
+      preview: { host: "127.0.0.1", port: 4179, strictPort: true },
+    };
+    expect(options(4179)).toEqual(expected);
+
+    const harnessFile = ts.createSourceFile("companion.mts", harness, ts.ScriptTarget.Latest, true);
+    const mainDeclaration = harnessFile.statements.find((statement): statement is ts.FunctionDeclaration =>
+      ts.isFunctionDeclaration(statement) && statement.name?.text === "main");
+    if (!mainDeclaration) throw new Error("실제 preview 진입 함수가 없습니다.");
+    const startupError = new Error("preview startup failure");
+    let finishClose: (() => void) | undefined;
+    let closeStarted = false;
+    const main = runInNewContext(ts.transpile(mainDeclaration.getText(harnessFile), {
+      target: ts.ScriptTarget.ES2022,
+    }) + "\nmain", {
+      findFreePort: async () => 4179,
+      companionStaticPreviewOptions: options,
+      preview: async (config: unknown) => {
+        expect(config).toEqual(expected);
+        return { close: () => {
+          closeStarted = true;
+          return new Promise<void>((resolveClose) => { finishClose = resolveClose; });
+        } };
+      },
+      waitForServer: async () => { throw startupError; },
+    }) as () => Promise<void>;
+    let settled = false;
+    const result = main().catch((error: unknown) => {
+      settled = true;
+      return error;
+    });
+    await new Promise<void>((resolveTick) => setImmediate(resolveTick));
+    expect(closeStarted).toBe(true);
+    expect(settled).toBe(false);
+    finishClose?.();
+    expect(await result).toBe(startupError);
+  });
+
 });

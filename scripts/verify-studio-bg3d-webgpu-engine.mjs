@@ -461,6 +461,11 @@ async function main() { // NOSONAR javascript:S3776
       // A cold cache must not discover another Three/TSL graph halfway through a capture.
       noDiscovery: true,
       include: [
+        // React is CommonJS; noDiscovery would otherwise deliver its raw index.js
+        // when a production runtime imports it through the VRM/creator graph.
+        "react",
+        "react-dom/client",
+        "react/jsx-runtime",
         "three",
         "three/webgpu",
         "three/tsl",

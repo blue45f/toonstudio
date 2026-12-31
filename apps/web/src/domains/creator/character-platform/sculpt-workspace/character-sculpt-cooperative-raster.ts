@@ -1,11 +1,14 @@
 /** Bounded CPU work for PSD passes; pixel math stays in the synchronous reference functions. */
 import {
   alphaOnly,
+  compensateCharacterOutlineByteComposition,
   deriveCharacterShadingLayers,
   sobelEdgeAlpha,
   sobelEdgeSplit,
   splitCharacterOutlineInk,
 } from "./character-sculpt-image-math";
+
+import { trapCharacterPsdCoverageUnderLine } from "./character-sculpt-psd-coverage";
 
 import type { CharacterLineSplit, CharacterShadingLayers, CharacterSobelOptions } from "./character-sculpt-image-math";
 
@@ -183,10 +186,15 @@ export async function splitCharacterOutlineInkCooperatively(
   width: number,
   height: number,
   options: CharacterRasterWorkOptions = {},
+  composition?: { readonly shaded: Uint8ClampedArray; readonly outlined: Uint8ClampedArray },
 ): Promise<CharacterLineSplit> {
   const message = "외곽선 나누기 버퍼 크기가 가로·세로와 맞지 않아요.";
   assertStripeRaster(ink, width, height, message);
   assertStripeRaster(base, width, height, message);
+  if (composition) {
+    assertStripeRaster(composition.shaded, width, height, message);
+    assertStripeRaster(composition.outlined, width, height, message);
+  }
   checkWork(options);
   const outer = new Uint8ClampedArray(ink.length);
   const inner = new Uint8ClampedArray(ink.length);
@@ -194,8 +202,19 @@ export async function splitCharacterOutlineInkCooperatively(
     const from = haloStart * width * 4;
     const to = haloEnd * width * 4;
     const band = splitCharacterOutlineInk(ink.subarray(from, to), base.subarray(from, to), width, haloEnd - haloStart);
-    outer.set(band.outer.subarray(offset, offset + (end - start) * 4), start * 4);
-    inner.set(band.inner.subarray(offset, offset + (end - start) * 4), start * 4);
+    const copy = (pixels: Uint8ClampedArray, destination: Uint8ClampedArray) =>
+      destination.set(pixels.subarray(offset, offset + (end - start) * 4), start * 4);
+    if (composition) {
+      const coverage = base.subarray(from, to);
+      const shaded = composition.shaded.subarray(from, to);
+      const outlined = composition.outlined.subarray(from, to);
+      copy(compensateCharacterOutlineByteComposition(band.outer,
+        trapCharacterPsdCoverageUnderLine(coverage, band.outer, outlined), shaded, outlined), outer);
+      copy(compensateCharacterOutlineByteComposition(band.inner, coverage, shaded, outlined), inner);
+    } else {
+      copy(band.outer, outer);
+      copy(band.inner, inner);
+    }
   }, options);
   return { outer, inner };
 }

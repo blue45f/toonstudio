@@ -1,5 +1,5 @@
 import { Info } from "lucide-react";
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -26,6 +26,27 @@ export function usePageExtrasMenu() {
   const [filled, setFilled] = useState(false);
   const [request, setRequest] = useState(0);
   const opener = useRef<HTMLElement | null>(null);
+  const pendingFocus = useRef<{ panel: HTMLElement | null } | null>(null);
+
+  useLayoutEffect(() => {
+    if (open || !pendingFocus.current) return;
+    const { panel } = pendingFocus.current;
+    pendingFocus.current = null;
+    // 닫기 단추가 DOM에서 제거된 뒤 초점을 복원한다. 전환 도중의 초점은 믿지 않는다.
+    if (!panel?.isConnected) return;
+    const stage = panel.closest("header, .post-stage, .work-stage");
+    const currentOpener = opener.current;
+    const target = currentOpener?.isConnected && currentOpener.matches(".more-menu__trigger")
+      && (!stage || stage.contains(currentOpener))
+      ? currentOpener
+      : stage?.querySelector<HTMLElement>(".more-menu__trigger:not([data-named])")
+        ?? stage?.querySelector<HTMLElement>(".more-menu__trigger");
+    const doc = panel.ownerDocument;
+    const active = doc.activeElement;
+    if (active && active !== doc.body && active !== doc.documentElement && active !== target
+      && !panel.contains(active)) return;
+    target?.focus({ preventScroll: true });
+  }, [open]);
 
   const show = () => {
     // 메뉴는 창을 여는 항목을 부르기 전에 초점을 제 단추에 돌려놓는다.
@@ -39,14 +60,8 @@ export function usePageExtrasMenu() {
       : items
   );
   const close = (panel: HTMLElement | null) => {
+    pendingFocus.current = { panel };
     setOpen(false);
-    // 화면 폭이 바뀌면 더보기 단추가 새로 그려진다. 그때는 같은 머리의 이름표 없는 더보기 단추를 우선 찾는다.
-    const container = panel?.closest("header, .post-stage, .work-stage");
-    const target = opener.current?.isConnected && opener.current !== document.body
-      ? opener.current
-      : container?.querySelector<HTMLElement>(".more-menu__trigger:not([data-named])")
-        ?? container?.querySelector<HTMLElement>(".more-menu__trigger");
-    target?.focus();
   };
   const control: PageExtrasControl = { open, request, setOpen, setFilled, close };
   return { append, control };

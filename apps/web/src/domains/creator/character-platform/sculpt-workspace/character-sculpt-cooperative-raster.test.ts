@@ -24,6 +24,42 @@ function raster(pixels: number, seed = 1729): Uint8ClampedArray {
 
 // Compare bytes as typed arrays, never rounded image metrics that could hide a stripe seam.
 describe("cooperative character raster", () => {
+  it("preserves actual fractional toon ink coverage while matching the resolved sRGB frame", async () => {
+    // Actual export counterexample from the nightly 2048×1154 artifact, fully covered face.
+    const ink = new Uint8ClampedArray([40, 2, 9, 192, 10, 20, 30, 255, 8, 9, 10, 0]);
+    const base = new Uint8ClampedArray([226,220,216,255, 150,150,150,255, 100,100,100,255]);
+    const shaded = new Uint8ClampedArray([226,219,214,255, 150,150,150,255, 100,100,100,255]);
+    const outlined = new Uint8ClampedArray([158,137,130,255, 10,20,30,255, 100,100,100,255]);
+    const original = ink.slice();
+    const raw = await splitCharacterOutlineInkCooperatively(ink, base, 3, 1);
+    const corrected = await splitCharacterOutlineInkCooperatively(ink, base, 3, 1, {}, { shaded, outlined });
+    const compose = (line: Uint8ClampedArray, channel: number) =>
+      Math.round(line[channel] * line[3] / 255 + shaded[channel] * (1 - line[3] / 255));
+    expect(Math.abs(compose(raw.inner, 1) - outlined[1])).toBeGreaterThan(4);
+    for (let channel = 0; channel < 3; channel++) {
+      expect(Math.abs(compose(corrected.inner, channel) - outlined[channel])).toBeLessThanOrEqual(1);
+    }
+    expect(corrected.inner[3]).toBe(192);
+    expect(corrected.inner.slice(4)).toEqual(raw.inner.slice(4));
+    expect(corrected.outer).toEqual(raw.outer);
+    expect(ink).toEqual(original);
+  });
+
+  it("compensates partial contour pixels using the same trapped body alpha as PSD assembly", async () => {
+    const ink = new Uint8ClampedArray([40, 50, 60, 128, 0, 0, 0, 0]);
+    const flat = new Uint8ClampedArray([180, 180, 180, 64, 0, 0, 0, 0]);
+    const shaded = new Uint8ClampedArray([160, 160, 160, 64, 0, 0, 0, 0]);
+    const outlined = new Uint8ClampedArray([130, 135, 140, 192, 0, 0, 0, 0]);
+    const result = await splitCharacterOutlineInkCooperatively(ink, flat, 2, 1, {}, { shaded, outlined });
+    expect(result.outer[3]).toBe(128);
+    expect(result.inner.every(value => value === 0)).toBe(true);
+    const trapped = Math.round(255 * (192 - 128) / (255 - 128));
+    for (let c = 0; c < 3; c++) {
+      const premultiplied = result.outer[c] * 128 / 255 + shaded[c] * trapped / 255 * (1 - 128 / 255);
+      expect(Math.abs(premultiplied - outlined[c] * 192 / 255)).toBeLessThanOrEqual(1);
+    }
+  });
+
   it.each([[1, 1], [1, 2048], [2048, 1], [257, 131], [1025, 35], [2048, 17]])(
     "preserves every Sobel byte at %i × %i including halo and partial stripes", async (width, height) => {
       const source = raster(width * height);

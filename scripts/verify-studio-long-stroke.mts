@@ -41,11 +41,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { chromium, type Browser, type CDPSession, type Locator, type Page } from "playwright";
+import { chromium, type Browser, type CDPSession, type Page } from "playwright";
 
 import { STUDIO_CANVAS_WIDTH } from "../apps/web/src/domains/creator/canvas/studio-canvas-constants";
 import { studioAutosaveKey } from "../apps/web/src/domains/creator/studio-autosave";
 
+import { waitForStudioDrawingReady } from "./lib/studio-drawing-readiness";
+import { prepareEvidenceFixture } from "./lib/studio-long-stroke-evidence-fixture";
 import { installStudioOfflinePreviewFixture } from "./lib/studio-offline-preview-fixture.mjs";
 import { readDurableStudioAutosaveDocument, readDurableStudioAutosaveError } from "./lib/studio-verify-durable-autosave.mjs";
 import {
@@ -74,14 +76,6 @@ const SPAWN_PREVIEW = process.env.TOONSPECTRUM_LONG_STROKE_SPAWN_PREVIEW === "1"
 const OUT_DIR = join(process.env.TOONSPECTRUM_VERIFY_DIR ?? tmpdir(), "studio-long-stroke");
 const REPORT_PATH = join(OUT_DIR, "report.json");
 const VIEWPORT = { width: 1600, height: 1000 } as const;
-/** High-contrast evidence colour, deliberately distinct from white paper and editor chrome. */
-const EVIDENCE_STROKE_COLOR = "#0b9b6d";
-/** Transient editor chrome is not raster evidence and must never satisfy an ink assertion. */
-const EVIDENCE_CHROME_SELECTOR = [
-  '[data-studio-tool-hint="true"]',
-  '[data-studio-brush-hud="true"]',
-].join(",");
-
 // ── 임계값(리포트 thresholds 에 그대로 실린다) ─────────────────────────────────────────────
 const PERF_SAMPLES = Number(process.env.TOONSPECTRUM_LONG_STROKE_PERF_SAMPLES ?? "3200") || 3_200;
 const PARITY_SAMPLES = Number(process.env.TOONSPECTRUM_LONG_STROKE_PARITY_SAMPLES ?? "1200") || 1_200;
@@ -194,108 +188,6 @@ async function dismissChrome(page: Page): Promise<void> {
     }
     await page.waitForTimeout(250);
   }
-}
-
-async function firstVisible(locator: Locator): Promise<Locator> {
-  const count = await locator.count();
-  for (let index = 0; index < count; index += 1) {
-    const candidate = locator.nth(index);
-    if (await candidate.isVisible().catch(() => false)) return candidate;
-  }
-  throw new Error(`no visible locator matched ${String(locator)}`);
-}
-
-/**
- * Evidence screenshots intentionally exclude transient tooltip/HUD chrome and use a
- * deterministic, high-contrast paint colour. The previous gate captured a rich tooltip in
- * 00-blank and then counted its disappearance as committed ink while all three ink frames
- * were actually white.
- */
-async function prepareEvidenceFixture(page: Page): Promise<Readonly<{
-  strokeColor: string;
-  transparentColorDisabled: boolean;
-  hiddenChromeSelector: string;
-}>> {
-  await page.addStyleTag({
-    content: `${EVIDENCE_CHROME_SELECTOR} { display: none !important; }`,
-  });
-  await page.keyboard.press("Escape").catch(() => undefined);
-
-  const zoomReset = page.getByRole("button", { name: /100% 실제 크기로 맞추기/u }).first();
-  if (await zoomReset.isVisible().catch(() => false)) {
-    const pressed = await zoomReset.getAttribute("aria-pressed").catch(() => null);
-    if (pressed === "false") {
-      await zoomReset.click().catch(() => undefined);
-      await page.waitForTimeout(120);
-    }
-  }
-
-  const pressedTransparent = page.locator(
-    '[data-studio-transparent-color-well="true"][aria-pressed="true"]',
-  );
-  for (let index = 0; index < await pressedTransparent.count(); index += 1) {
-    const toggle = pressedTransparent.nth(index);
-    if (await toggle.isVisible().catch(() => false)) await toggle.click();
-  }
-
-  const visibleColorInputs = page.locator('input[type="color"][aria-label^="주 색 선택"]');
-  let hasNativeColorInput = false;
-  for (let index = 0; index < await visibleColorInputs.count(); index += 1) {
-    if (await visibleColorInputs.nth(index).isVisible().catch(() => false)) {
-      hasNativeColorInput = true;
-      break;
-    }
-  }
-  if (hasNativeColorInput) {
-    const colorInput = await firstVisible(visibleColorInputs);
-    await colorInput.fill(EVIDENCE_STROKE_COLOR);
-    await page.waitForFunction(
-      ({ color, selector }) => {
-        const visibleInputs = Array.from(
-          document.querySelectorAll<HTMLInputElement>(selector),
-        ).filter((input) => input.getBoundingClientRect().width > 0);
-        return visibleInputs.some((input) => input.value.toLowerCase() === color);
-      },
-      {
-        color: EVIDENCE_STROKE_COLOR,
-        selector: 'input[type="color"][aria-label^="주 색 선택"]',
-      },
-      { timeout: 5_000 },
-    );
-  } else {
-    const trigger = await firstVisible(page.getByRole("button", { name: "주 색", exact: true }));
-    await trigger.click();
-    const hexInput = await firstVisible(page.getByRole("textbox", { name: "헥스 색상 코드" }));
-    await hexInput.fill(EVIDENCE_STROKE_COLOR);
-    await (await firstVisible(page.getByRole("button", { name: "색상 적용" }))).click();
-  }
-  const state = await page.evaluate(({ chromeSelector, color }) => {
-    const chromeVisible = Array.from(document.querySelectorAll(chromeSelector)).some((node) => {
-      const style = getComputedStyle(node);
-      const rect = node.getBoundingClientRect();
-      return style.display !== "none" && style.visibility !== "hidden"
-        && rect.width > 0 && rect.height > 0;
-    });
-    const transparentColorEnabled = Array.from(document.querySelectorAll(
-      '[data-studio-transparent-color-well="true"]',
-    )).some((node) => node.getAttribute("aria-pressed") === "true");
-    const visibleColorMatches = Array.from(document.querySelectorAll<HTMLInputElement>(
-      'input[type="color"][aria-label^="주 색 선택"]',
-    )).some((input) => input.getBoundingClientRect().width > 0
-      && input.value.toLowerCase() === color)
-      || document.querySelector('[data-studio-dual-color-well="true"]')
-        ?.getAttribute("data-studio-primary-color")?.toLowerCase() === color;
-    return { chromeVisible, transparentColorEnabled, visibleColorMatches };
-  }, { chromeSelector: EVIDENCE_CHROME_SELECTOR, color: EVIDENCE_STROKE_COLOR });
-  invariant(!state.chromeVisible, "transient tooltip/HUD chrome remained in raster evidence");
-  invariant(!state.transparentColorEnabled, "transparent-colour drawing stayed enabled");
-  invariant(state.visibleColorMatches,
-    `evidence stroke colour did not settle to ${EVIDENCE_STROKE_COLOR}`);
-  return Object.freeze({
-    strokeColor: EVIDENCE_STROKE_COLOR,
-    transparentColorDisabled: true,
-    hiddenChromeSelector: EVIDENCE_CHROME_SELECTOR,
-  });
 }
 
 /** Fail before drawing when any sampled gesture point is covered by editor chrome. */
@@ -917,8 +809,7 @@ async function main(): Promise<void> {
     const gpuAdapter = await inspectGpuAdapter(page);
     report.gpuAdapter = gpuAdapter;
     log(`gpu adapter: ${gpuAdapter.adapterClass} · ${gpuAdapter.adapterFingerprint ?? "unidentified"}`);
-    await page.locator(".konvajs-content").first().waitFor({ state: "visible", timeout: 60_000 })
-      .catch(() => undefined);
+    await waitForStudioDrawingReady(page, { requireFullTools: true, timeoutMs: 60_000 });
     await dismissChrome(page);
     const brush = await resolveBrush(page, !preview);
     await activateBrushOperation(page, brush.operation);

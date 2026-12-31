@@ -2,6 +2,8 @@ import { initializeCanvas, readPsd } from "ag-psd";
 import * as THREE from "three";
 import { describe, expect, it, vi } from "vitest";
 
+import { CHARACTER_EYE_HIGHLIGHT_MARKER } from "../runtime/character-eye-highlight-surfaces";
+
 import {
   CHARACTER_SEMANTIC_MASK_ORDER,
   boundCharacterSemanticCaptureSize,
@@ -340,6 +342,31 @@ describe("character shaper semantic capture — passes", () => {
     expect(flat.shading).toContain("FaceBase (Outline):#1b1714:-0.25:0.9");
     expect(flat.hidden).toEqual(["FaceBase (Outline)"]);
     expect(beauty.hidden).toEqual([]);
+  });
+
+  it.each(["clean", "ink", "eye"] as const)("uses only the clean outline reference for fractional ink (%s)", async kind => {
+    const scene = buildCharacterScene({ ink: kind === "ink" });
+    if (kind === "eye") {
+      const overlay = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
+      overlay.userData[CHARACTER_EYE_HIGHLIGHT_MARKER] = true;
+      scene.meshes.face.add(overlay);
+    }
+    const fractional = OUTLINE.slice();
+    fractional.set([20, 20, 20, 128], 0);
+    const renderer = fakeRenderer((observation, call) => {
+      if (call === 0) {
+        const resolved = BEAUTY.slice();
+        resolved.set([130, 130, 130, 255], 0);
+        return resolved;
+      }
+      if (frameKind(observation) === "outline") return fractional.slice();
+      return null;
+    });
+    const { passes } = await captureCharacterSemanticPasses(baseInput(scene), renderer.dependencies);
+    const inner = passes.find(pass => pass.id === "line-inner")!.rgba;
+    expect(inner[3]).toBe(128);
+    if (kind === "clean") expect(inner[0]).toBeGreaterThan(100);
+    else expect(inner.slice(0, 4)).toEqual(fractional.slice(0, 4));
   });
 
   it("captures the colour passes without any line draw and restores every flag it touched", async () => {

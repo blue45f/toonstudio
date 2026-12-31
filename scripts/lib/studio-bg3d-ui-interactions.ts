@@ -1,3 +1,4 @@
+import { ensureStudioFullTools } from "./studio-drawing-readiness";
 import { runStudioClarityAction, runStudioClarityDrawerQuickAction, visibleStudioControl } from "./studio-shell-interactions";
 
 import type { Locator, Page } from "playwright";
@@ -84,18 +85,36 @@ export async function prepareStudioBg3dViewportCapture(dialog: Locator): Promise
 }
 
 /** 데스크톱의 전체 도구와 모바일 더보기는 같은 출시 카탈로그로 연결된다. */
-export async function openStudioAllTools(page: Page): Promise<Locator> {
+export async function openStudioAllTools(page: Page, timeoutMs = 60_000): Promise<Locator> {
   const catalog = page.getByRole("dialog", { name: "전체 도구", exact: true }).filter({ visible: true });
   if (await catalog.count() === 0) {
+    const deadline = Date.now() + timeoutMs;
+    await ensureStudioFullTools(page, timeoutMs);
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) throw new Error("전체 도구 카탈로그 준비 기한을 초과했습니다.");
     const trigger = page.locator('[data-studio-rail-all-tools="true"]')
       .or(page.locator('[data-studio-tool-rail-settings="true"]').getByRole("button", { name: "전체 도구", exact: true }))
       .filter({ visible: true });
     // 머리글이 먼저 뜨고 도구 줄과 메뉴는 조금 뒤에 붙는다. 어느 길이든 보인 뒤에 고른다.
     await trigger
       .or(page.locator('[data-studio-clarity-menu-trigger="true"][data-studio-menu-drawer="true"], [data-studio-clarity-more-trigger="true"]'))
-      .filter({ visible: true }).first().waitFor({ state: "visible", timeout: 60_000 });
+      .filter({ visible: true }).first().waitFor({ state: "visible", timeout: remaining });
     if (await trigger.count() > 0) await (await visibleStudioControl(trigger, "전체 도구 열기")).click();
     else if (!await runStudioClarityDrawerQuickAction(page, "all-tools")) await runStudioClarityAction(page, "all");
   }
   return visibleStudioControl(catalog, "전체 도구 카탈로그");
+}
+
+/** 3D background is a locked built-in command in the compact rail, not a pinnable shortcut. */
+export async function openStudioBg3dFromCurrentTools(page: Page, timeoutMs = 60_000): Promise<void> {
+  const rail = page.locator('button[data-studio-rail-tool-id="bg3d"]').filter({ visible: true });
+  if (await rail.count() > 0) {
+    await (await visibleStudioControl(rail, "3D 배경 레일", timeoutMs)).click();
+    return;
+  }
+  const catalog = await openStudioAllTools(page, timeoutMs);
+  await catalog.getByRole("searchbox", { name: "전체 도구 검색", exact: true }).fill("bg3d");
+  const entry = catalog.locator('button[data-studio-catalog-tool-id="bg3d"]');
+  await (await visibleStudioControl(entry, "3D 배경 카탈로그 명령", timeoutMs)).click();
+  await catalog.waitFor({ state: "hidden", timeout: timeoutMs });
 }

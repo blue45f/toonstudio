@@ -217,7 +217,15 @@ export async function auditSkipLinks(page) {
   const links = page.locator('a[data-studio-skip-link="true"][href^="#"]');
   for (let index = 0; index < await links.count(); index += 1) {
     const link = links.nth(index);
-    if (await link.evaluate((node) => Boolean(node.closest('[hidden], [inert], [aria-hidden="true"]')))) continue;
+    if (await link.evaluate((node) => {
+      if (node.closest('[hidden], [inert], [aria-hidden="true"]')) return true;
+      for (let element = node; element; element = element.parentElement) {
+        const style = getComputedStyle(element);
+        // sr-only links remain focusable; a display:none ancestor is a genuinely absent entry.
+        if (style.display === "none") return true;
+      }
+      return getComputedStyle(node).visibility === "hidden";
+    })) continue;
     const href = await link.getAttribute("href");
     await link.focus();
     const shown = await link.evaluate((node) => {
@@ -237,9 +245,36 @@ export async function auditSkipLinks(page) {
   return failures;
 }
 
+/** A stationary or infinite animation must not leave the entire route matrix waiting forever. */
+export async function settleRouteAnimations(page, timeoutMs = 60_000) {
+  await page.waitForFunction(() => document.getAnimations().every((animation) => {
+    if (animation.playState !== "running" && !animation.pending) return true;
+    return animation.effect?.getComputedTiming().iterations === Infinity;
+  }), undefined, { timeout: timeoutMs, polling: "raf" });
+}
+
+/** Keep the initial route evidence, then enter the actual full editor to test its menu and skip links. */
+export async function auditEditorRoute(page, routeId, dependencies, auditInitial, auditExpanded) {
+  const canvas = page.locator('[data-studio-editor="true"] [data-studio-canvas-viewport="true"]');
+  await canvas.filter({ visible: true }).first().waitFor({ state: "visible", timeout: 60_000 });
+  const menubar = page.locator('[data-studio-app-menubar="true"]');
+  const showAll = page.locator('[data-studio-canvas-focus-bar="true"] [data-studio-canvas-focus-toggle="show-all-tools"]');
+  await menubar.filter({ visible: true }).or(showAll.filter({ visible: true })).first().waitFor({ state: "visible", timeout: 60_000 });
+  const initial = await auditInitial();
+  const closedRouteModal = await dependencies.closeStudioInAppRouteModal(page, routeId, 60_000);
+  const expandedFocusCanvas = await dependencies.ensureStudioFullTools(page, 60_000);
+  await menubar.filter({ visible: true }).first().waitFor({ state: "visible", timeout: 60_000 });
+  await dependencies.waitForStudioShellHydration(page, 60_000);
+  const expanded = await auditExpanded();
+  return { initial, expanded, closedRouteModal, expandedFocusCanvas };
+}
+
 async function main() { // NOSONAR javascript:S3776
   // 이 모듈의 감사 함수는 Playwright도 불러온다. 편집기 준비 검사는 실제 CLI에서만 로드한다.
-  const { waitForStudioShellHydration } = await import("../lib/studio-shell-hydration.ts");
+  const { tsImport } = await import("tsx/esm/api");
+  const { waitForStudioShellHydration } = await tsImport("../lib/studio-shell-hydration.ts", import.meta.url);
+  const { ensureStudioFullTools } = await tsImport("../lib/studio-drawing-readiness.ts", import.meta.url);
+  const { closeStudioInAppRouteModal } = await tsImport("../lib/studio-inapp-route-modal.ts", import.meta.url);
   await mkdir(OUTPUT_DIR, { recursive: true });
   const externalBaseUrl = process.env.TOONSPECTRUM_VERIFY_BASE_URL;
   const port = externalBaseUrl ? 0 : await findFreePort();
@@ -312,24 +347,41 @@ async function main() { // NOSONAR javascript:S3776
               try {
                 await page.goto(`${baseUrl}${route.path}`, { waitUntil: "domcontentloaded", timeout: 60_000 });
                 await page.locator("body").waitFor({ state: "visible", timeout: 20_000 });
-                const readySelector = route.id === "lift3d"
-                  ? "#studio-lift3d-title"
-                  : route.id === "publish" ? "input" : route.id === "home" ? "h1" : '[data-studio-app-menubar="true"]';
-                await page.locator(readySelector).filter({ visible: true }).first().waitFor({ state: "visible", timeout: 60_000 });
-                if (!["home", "lift3d", "publish"].includes(route.id)) {
-                  await waitForStudioShellHydration(page, 60_000);
+                const auditSurface = async () => {
+                  await page.waitForTimeout(route.path.startsWith("/studio") ? 2_500 : 1_000);
+                  await settleRouteAnimations(page);
+                  return { metrics: await auditPage(page), failures: await auditSkipLinks(page) };
+                };
+                const editorRoute = !["home", "lift3d", "publish"].includes(route.id);
+                let editorEvidence = null;
+                let metrics;
+                let failures;
+                if (editorRoute) {
+                  editorEvidence = await auditEditorRoute(page, route.id, {
+                    waitForStudioShellHydration, ensureStudioFullTools, closeStudioInAppRouteModal,
+                  }, async () => {
+                    const initial = await auditSurface();
+                    const firstMetrics = initial.metrics;
+                    if (initial.failures.length || firstMetrics.documentOverflowX > 1 || firstMetrics.offscreen.length
+                      || (process.env.TOONSPECTRUM_VERIFY_STRICT_A11Y === "1" && (firstMetrics.smallTargets.length || firstMetrics.unnamed.length))
+                      || process.env.TOONSPECTRUM_VERIFY_SCREENSHOTS === "1") {
+                      await page.screenshot({ path: join(OUTPUT_DIR, `${scope.replaceAll("/", "--")}--initial.png`), fullPage: false });
+                    }
+                    return initial;
+                  }, auditSurface);
+                  metrics = editorEvidence.expanded.metrics;
+                  failures = [...editorEvidence.initial.failures.map((item) => `initial: ${item}`), ...editorEvidence.expanded.failures];
+                } else {
+                  const selector = route.id === "lift3d" ? "#studio-lift3d-title" : route.id === "publish" ? "input" : "h1";
+                  await page.locator(selector).filter({ visible: true }).first().waitFor({ state: "visible", timeout: 60_000 });
+                  ({ metrics, failures } = await auditSurface());
                 }
-                await page.waitForTimeout(route.path.startsWith("/studio") ? 2_500 : 1_000);
-                // Measure the settled hit area, including reduced-motion and entrance transitions.
-                await page.evaluate(async () => {
-                  await Promise.allSettled(document.getAnimations().filter((animation) =>
-                    animation.effect?.getComputedTiming().iterations !== Infinity
-                  ).map((animation) => animation.finished));
-                });
-                const metrics = await auditPage(page);
-                const failures = await auditSkipLinks(page);
-                if (metrics.documentOverflowX > 1) failures.push(`document horizontal overflow ${metrics.documentOverflowX}px`);
-                for (const item of metrics.offscreen) failures.push(`offscreen control: ${item}`);
+                const checkedSurfaces = editorEvidence
+                  ? [["initial: ", editorEvidence.initial.metrics], ["", metrics]] : [["", metrics]];
+                for (const [phase, surface] of checkedSurfaces) {
+                  if (surface.documentOverflowX > 1) failures.push(`${phase}document horizontal overflow ${surface.documentOverflowX}px`);
+                  for (const item of surface.offscreen) failures.push(`${phase}offscreen control: ${item}`);
+                }
                 for (const item of pageErrors.slice(0, 5)) failures.push(`page error: ${item}`);
                 for (const item of consoleErrors.slice(0, 5)) failures.push(`console error: ${item}`);
                 for (const item of previewFixture.unexpectedResponses.slice(fixtureUnexpectedStart)) {
@@ -337,26 +389,30 @@ async function main() { // NOSONAR javascript:S3776
                 }
 
                 if (process.env.TOONSPECTRUM_VERIFY_STRICT_A11Y === "1") {
-                  failures.push(...metrics.smallTargets.map((item) => `small tap target: ${item}`));
-                  failures.push(...metrics.unnamed.map((item) => `unnamed control: ${item}`));
+                  for (const [phase, surface] of checkedSurfaces) {
+                    failures.push(...surface.smallTargets.map((item) => `${phase}small tap target: ${item}`));
+                    failures.push(...surface.unnamed.map((item) => `${phase}unnamed control: ${item}`));
+                  }
                 }
                 const serviceWorker = await page.evaluate(() => ({
                   supported: "serviceWorker" in navigator,
                   controller: navigator.serviceWorker?.controller?.scriptURL ?? null,
                   state: navigator.serviceWorker?.controller?.state ?? null,
                 }));
-                results.push({ scope, metrics, previewFixture: fixtureEvidence(), serviceWorker, pageErrors, consoleErrors, consoleDetails, failedResponses, failures });
+                results.push({ scope, metrics, editorEvidence, previewFixture: fixtureEvidence(), serviceWorker, pageErrors, consoleErrors, consoleDetails, failedResponses, failures });
                 for (const failure of failures) {
                   hardFailures += 1;
                   log(`${scope} FAIL: ${failure}`);
                 }
-                for (const item of metrics.smallTargets) {
-                  warnings += 1;
-                  log(`${scope} warn: small tap target: ${item}`);
-                }
-                for (const item of metrics.unnamed) {
-                  warnings += 1;
-                  log(`${scope} warn: unnamed control: ${item}`);
+                for (const [phase, surface] of checkedSurfaces) {
+                  for (const item of surface.smallTargets) {
+                    warnings += 1;
+                    log(`${scope} warn: ${phase}small tap target: ${item}`);
+                  }
+                  for (const item of surface.unnamed) {
+                    warnings += 1;
+                    log(`${scope} warn: ${phase}unnamed control: ${item}`);
+                  }
                 }
                 if (failures.length || process.env.TOONSPECTRUM_VERIFY_SCREENSHOTS === "1") {
                   await page.screenshot({

@@ -29,7 +29,7 @@ import { pathToFileURL } from "node:url";
 
 import { chromium, type Browser, type Page, type Request } from "playwright";
 
-import { closeStudioInAppRouteModal } from "./lib/studio-inapp-route-modal";
+import { closeStudioInAppRouteModal, isStudioInAppEditorRoute, STUDIO_INAPP_EDITOR_CANVAS_READY, STUDIO_INAPP_EDITOR_TOOLS_READY, verifyStudioInAppEditorReturn } from "./lib/studio-inapp-route-modal";
 import { buildStudioInAppReport, createStudioInAppCatalog, selectStudioInAppCases, studioInAppResultLine,
   type StudioInAppCase, type StudioInAppFatalFailure, type StudioInAppSelection } from "./lib/studio-inapp-selection-report.mjs";
 import { auditStudioInAppClosedDetails, createStudioInAppPreviewApiDiagnostics } from "./lib/studio-inapp-sweep-harness.mjs";
@@ -116,10 +116,10 @@ const VALID_COMPANION_SESSION = "studio-inapp-verify-session-0001";
 export const ROUTES: readonly RouteProbe[] = Object.freeze([
   { id: "home", path: "/studio", readySelector: "h1" },
   { id: "immersive", path: "/studio/immersive", readySelector: '[data-studio-immersive-hub="true"]' },
-  { id: "editor", path: "/studio/canvas", readySelector: '[data-studio-mobile-editing-dock="true"]' },
-  { id: "comic", path: "/studio/comic", readySelector: '[data-studio-mobile-editing-dock="true"]' },
-  { id: "animation", path: "/studio/animation", readySelector: '[data-studio-mobile-editing-dock="true"]' },
-  { id: "brushes", path: "/studio/brushes", readySelector: '[data-studio-mobile-editing-dock="true"]' },
+  { id: "editor", path: "/studio/canvas", readySelector: STUDIO_INAPP_EDITOR_CANVAS_READY },
+  { id: "comic", path: "/studio/comic", readySelector: STUDIO_INAPP_EDITOR_CANVAS_READY },
+  { id: "animation", path: "/studio/animation", readySelector: STUDIO_INAPP_EDITOR_CANVAS_READY },
+  { id: "brushes", path: "/studio/brushes", readySelector: STUDIO_INAPP_EDITOR_CANVAS_READY },
   { id: "publish", path: "/studio/publish", readySelector: "h1" },
   { id: "companion-workspace", path: "/studio/companion/workspace", readySelector: "h1" },
   { id: "companion-review", path: "/studio/companion/review", readySelector: "h1" },
@@ -189,6 +189,8 @@ interface RouteResult {
   readonly openedDetailsAudited: number;
   readonly returnDestination: string | null;
   readonly closedRouteModal: string | null;
+  readonly expandedFocusCanvas: boolean;
+  readonly expandedEditorMetrics: RouteMetrics | null;
 }
 
 function log(message: string): void {
@@ -403,11 +405,18 @@ async function runRoute(
     timeout: 60_000,
     waitUntil: "domcontentloaded",
   });
+  const editorRoute = isStudioInAppEditorRoute(route.id);
+  const readyDeadline = Date.now() + 45_000;
   const ready = await page
     .waitForSelector(route.readySelector, { timeout: 45_000 })
     .then(() => true)
     .catch(() => false);
   if (!ready) hardFailures.push(`route never reached ${route.readySelector}`);
+  if (ready && editorRoute) {
+    const toolsReady = await page.waitForSelector(STUDIO_INAPP_EDITOR_TOOLS_READY, { timeout: Math.max(1, readyDeadline - Date.now()) })
+      .then(() => true).catch(() => false);
+    if (!toolsReady) hardFailures.push("editor never reached its visible drawing tool surface");
+  }
   await page.waitForTimeout(1_500);
   await dismissCoachSurfaces(page);
   await settleAnimations(page);
@@ -431,7 +440,8 @@ async function runRoute(
   for (const issue of metrics.deadPopupControls) {
     hardFailures.push(`dead popup affordance: ${issue.label} ${issue.detail}`);
   }
-  if (metrics.exitAffordances.length === 0) {
+  // Editor exit is proved by the real return journey after the modal/focus surface below.
+  if (!editorRoute && metrics.exitAffordances.length === 0) {
     hardFailures.push(
       "no in-page exit — an in-app browser has no address bar or back chrome",
     );
@@ -445,15 +455,38 @@ async function runRoute(
 
   const closedRouteModal = await closeStudioInAppRouteModal(page, route.id);
   let returnDestination: string | null = null;
-  const editorReturn = page.locator('[data-studio-editor-return]').filter({ visible: true });
-  if (closedRouteModal && await editorReturn.count() === 0) hardFailures.push("closed route modal has no editor return control");
-  if (await editorReturn.count() > 0) {
-    if (await editorReturn.count() !== 1) hardFailures.push("editor return has multiple visible controls");
-    else {
-      await editorReturn.click();
-      const returned = await page.waitForURL((url) => url.pathname === "/studio", { timeout: 10_000 }).then(() => true).catch(() => false);
+  let expandedFocusCanvas = false;
+  let expandedEditorMetrics: RouteMetrics | null = null;
+  if (editorRoute) {
+    try {
+      const returned = await verifyStudioInAppEditorReturn(page, async () => {
+        await settleAnimations(page);
+        const expanded = await page.evaluate(AUDIT_SCRIPT) as RouteMetrics;
+        expandedEditorMetrics = expanded;
+        await page.screenshot({ path: join(SCRATCH, `studio-inapp-${profile.id}-${route.id}-editor-return.png`) });
+        if (expanded.docOverflowX > 0) hardFailures.push(`expanded editor overflows horizontally by ${expanded.docOverflowX}px`);
+        for (const issue of expanded.overflowContributors) hardFailures.push(`expanded editor offscreen control: ${issue.label} ${issue.detail}`);
+        for (const issue of expanded.deadPopupControls) hardFailures.push(`expanded editor dead popup affordance: ${issue.label} ${issue.detail}`);
+        for (const issue of expanded.smallTargets) warnings.push(`expanded editor small tap target: ${issue.label} ${issue.detail}`);
+        for (const issue of expanded.unnamedControls) warnings.push(`expanded editor unnamed control: ${issue.label} ${issue.detail}`);
+        if (expanded.exitAffordances.length === 0) hardFailures.push("expanded editor has no in-page exit");
+      });
+      expandedFocusCanvas = returned.expandedFocusCanvas;
+      returnDestination = returned.returnDestination;
+    } catch (error) {
+      hardFailures.push(`editor return journey failed: ${error instanceof Error ? error.message : String(error)}`);
       returnDestination = new URL(page.url()).pathname;
-      if (!returned) hardFailures.push(`clean editor return did not reach the workspace home: ${returnDestination}`);
+    }
+  } else {
+    const editorReturn = page.locator('[data-studio-editor-return]').filter({ visible: true });
+    if (await editorReturn.count() > 0) {
+      if (await editorReturn.count() !== 1) hardFailures.push("editor return has multiple visible controls");
+      else {
+        await editorReturn.click();
+        const returned = await page.waitForURL((url) => url.pathname === "/studio", { timeout: 10_000 }).then(() => true).catch(() => false);
+        returnDestination = new URL(page.url()).pathname;
+        if (!returned) hardFailures.push(`clean editor return did not reach the workspace home: ${returnDestination}`);
+      }
     }
   }
   if (consoleErrors.length > 0) hardFailures.push(`console errors: ${consoleErrors.length}`);
@@ -475,7 +508,7 @@ async function runRoute(
   }
 
   await context.close();
-  return { hardFailures, metrics, ok, profile: profile.id, route: route.id, shot, warnings, openedDetailsAudited, returnDestination, closedRouteModal };
+  return { hardFailures, metrics, ok, profile: profile.id, route: route.id, shot, warnings, openedDetailsAudited, returnDestination, closedRouteModal, expandedFocusCanvas, expandedEditorMetrics };
 }
 
 async function main(): Promise<void> {

@@ -124,11 +124,15 @@ describe("Studio 3D viewport Motion Coach integration", () => {
       .toBeGreaterThanOrEqual(2);
   });
 
-  it("grounds every unlocked member of a mixed multi-selection", () => {
+  it("grounds every unlocked member of a mixed multi-selection without moving held artwork", () => {
     expect(backgroundSource).toContain(
-      "const canGroundSelection = selectedEntities.some((entity) => !isBgObjectTransformBlocked(entity));"
+      "const canGroundSelection = !hasHeldArtwork && selectedEntities.some((entity) => !isBgObjectTransformBlocked(entity));"
     );
-    expect(backgroundSource).toContain("const groundSelectionDisabledReason =");
+    expect(backgroundSource).toContain("const hasHeldArtwork = isStageHeldArtwork(h, selectedIds);");
+    expect(backgroundSource).toContain("const groundSelectionDisabledReason = hasHeldArtwork ? stageHeldArtworkNotice() :");
+    const command = sliceBetween(backgroundSource, "function groundSelectedEntity()", "h.groundSelectedEntity = groundSelectedEntity");
+    expect(command).toContain('if (blockStageHeldArtwork(h, targets)) return { status: "unavailable" };');
+    expect(command.indexOf("blockStageHeldArtwork(h, targets)")).toBeLessThan(command.indexOf("planStudioBg3dGroundSelection("));
     const ground = sliceBetween(
       readBackgroundToolbars(),
       "<StudioToolHintTarget hint={BG3D_VIEWPORT_HINTS.ground}",

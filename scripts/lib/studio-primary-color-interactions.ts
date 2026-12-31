@@ -3,7 +3,7 @@ import { visibleStudioControl } from "./studio-shell-interactions";
 import type { Page } from "playwright";
 
 /** 현재 표시된 그리기 UI로 주 색을 고르고, 적용된 도구 색까지 확인한다. */
-export async function setStudioPrimaryColorThroughUi(page: Page, color: string): Promise<void> {
+export async function setStudioPrimaryColorThroughUi(page: Page, color: string): Promise<string> {
   if (!/^#[\da-f]{6}$/iu.test(color)) throw new Error("주 색은 #RRGGBB 형식이어야 합니다.");
   const expected = color.toLowerCase();
   const nativeSelector = '[data-studio-draw-options="true"] input[type="color"][aria-label="주 색 선택"]';
@@ -23,7 +23,7 @@ export async function setStudioPrimaryColorThroughUi(page: Page, color: string):
       }
       return matched === 1;
     }, { selector: nativeSelector, value: expected });
-    return;
+    return (await native.inputValue()).toLowerCase();
   }
   await well.getByRole("button", { name: "주 색", exact: true }).click();
   const popover = await visibleStudioControl(
@@ -42,4 +42,7 @@ export async function setStudioPrimaryColorThroughUi(page: Page, color: string):
     }
     return matched === 1;
   }, { selector: wellSelector, value: expected });
+  const applied = await well.getAttribute("data-studio-primary-color");
+  if (applied === null) throw new Error("주 색의 실제 적용값이 없습니다.");
+  return applied;
 }

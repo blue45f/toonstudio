@@ -701,6 +701,36 @@ test("ToonStudio 통합 검사는 Vitest 설정과 Vello 브라우저 모듈을 
   }
 });
 
+test("세션 목표 PR의 모션 컷 회귀는 실제 그림 입력만 최초 체크아웃한다", async () => {
+  const workflow = suiteSource("toonstudio-session-goals");
+  const source = await fs.readFile(path.join(root,
+    "apps/web/src/domains/creator/motion-webtoon/MotionEpisodeHeader.test.tsx"), "utf8");
+  const inputs = [...new Set([...source.matchAll(/\bsampleFile\("([^"\n]+\.webp)"\)/gu)]
+    .map((match) => `apps/web/public/${match[1]}`))].sort();
+  assert.deepEqual(inputs, [
+    "apps/web/public/assets/studio/samples/rain-harbour-colour.webp",
+    "apps/web/public/assets/studio/samples/rain-letter-colour.webp",
+    "apps/web/public/brand/ink-tide/cuts/whale-sunset.webp",
+    "apps/web/public/brand/ink-tide/scenes/devices-small.webp",
+  ]);
+  assertTrackedDocumentInputs(inputs.map((file) => `/${file}`), { cwd: root });
+  const supplemental = inputs.filter((file) => file.startsWith("apps/web/public/assets/"));
+  const alwaysIncluded = inputs.filter((file) => !supplemental.includes(file));
+  const unrelated = [
+    "apps/web/public/assets/studio/samples/rain-harbour-ink.webp",
+    "apps/web/public/assets/studio/samples/reply-colour.webp",
+  ];
+  for (const eventName of ["pull_request", "workflow_dispatch"]) {
+    const isPr = eventName === "pull_request";
+    const patterns = sparsePatterns(workflow, { eventName });
+    for (const file of supplemental) {
+      assert.equal(patterns.includes(`/${file}`), isPr, `${eventName}: ${file}`);
+    }
+    await assertSparseInputs(`${patterns.join("\n")}\n`,
+      isPr ? inputs : alwaysIncluded, isPr ? unrelated : [...unrelated, ...supplemental]);
+  }
+});
+
 test("세션 목표 PR은 related 검사가 읽는 VRM·배경·가상 스튜디오 캐릭터 원본과 미리보기를 최초 체크아웃한다", async () => {
   const workflow = suiteSource("toonstudio-session-goals");
   const job = parse(workflow).jobs["focused-validation"];

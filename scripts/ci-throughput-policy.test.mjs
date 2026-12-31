@@ -269,3 +269,22 @@ test("select.mjs paths-ignore는 문서 전용 PR에서 full-test-diagnostic과 
   assert.equal(select(collabSuites, "pull_request", prOpen, ["apps/web/src/shared/styles/studio-route.css", "apps/web/src/app/App.tsx"]).jobs.includes("architecture-boundaries"), true);
   assert.equal(select(collabSuites, "pull_request", prOpen, ["apps/brush-lab/docs/license-policy.md"]).jobs.includes("architecture-boundaries"), true);
 });
+
+test("혼합 뷰포트 비교는 지정된 교실 모델의 구·신 완료 문구만 허용한다", () => {
+  const benchmark = readFileSync(new URL("./benchmark-studio-mixed-viewport.mts", import.meta.url), "utf8");
+  const assertion = benchmark.match(/getByTestId\('bg3d-essential-status'\)\.filter\(\{ visible: true \}\)\)\.toHaveText\(\/(.+)\/u, \{ timeout: 180000 \}\)/u);
+  assert.ok(assertion, "실제로 표시된 지정 모델의 완료 문구를 정확히 확인해야 합니다.");
+  const completed = new RegExp(assertion[1], "u");
+  for (const message of [
+    "한국 고등학교 교실·복도 창측 정밀 베이 (V14) 모델을 가져왔습니다.",
+    "한국 고등학교 교실·복도 창측 정밀 베이 모델을 가져왔어요.",
+  ]) assert.ok(completed.test(message), message);
+  for (const message of [
+    "한국 고등학교 교실·복도 창측 정밀 베이 (V14) GLB 모델을 준비하고 있습니다...",
+    "한국 고등학교 교실·복도 창측 정밀 베이 모델을 가져오기 경로로 전달했어요.",
+    "한국 고등학교 교실·복도 창측 정밀 베이 (V14) 가져오기를 마치지 못했습니다.",
+    "다른 모델을 가져왔습니다.",
+    "다른 모델을 가져왔어요.",
+    "한국 고등학교 교실·복도 창측 정밀 베이 모델을 가져왔어요. 실패",
+  ]) assert.equal(completed.test(message), false, message);
+});

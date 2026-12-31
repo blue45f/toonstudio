@@ -13,7 +13,7 @@ vi.mock("./lib/studio-filter-menu-workspace", () => ({ prepareFilterMenuWorkspac
 vi.mock("./lib/studio-shell-interactions", () => ({ openStudioLayerNavigator: vi.fn() }));
 vi.mock("./lib/studio-verifier-entry-points", () => ({ openStudioProjectCenter: vi.fn() }));
 
-function fixture({ clarity = true, onboarding = false, betaGate = false, focus = false, workId = "review-work" } = {}) {
+function fixture({ clarity = true, onboarding = false, betaGate = false, focus = false, workId = "review-work", routeUrl, afterToolsUrl }: { clarity?: boolean; onboarding?: boolean; betaGate?: boolean; focus?: boolean; workId?: string; routeUrl?: string; afterToolsUrl?: string } = {}) {
   const calls: string[] = [];
   const state = { onboarding, betaGate, focus, panel: "closed" };
   const showAll = {};
@@ -66,7 +66,7 @@ function fixture({ clarity = true, onboarding = false, betaGate = false, focus =
       if (selector === '[data-studio-canvas-focus-bar="true"] [data-studio-canvas-focus-toggle="show-all-tools"]:visible') return showAll;
       expect(selector).toBe('[data-studio-clarity-more-trigger="true"]:visible'); return layoutMenu;
     },
-    url: () => `http://127.0.0.1:5173/studio?id=${workId}`,
+    url: () => (calls.includes("prepare-menu") && afterToolsUrl) || routeUrl || `http://127.0.0.1:5173/studio/work/${workId}/canvas`,
   } as unknown as Page;
   vi.mocked(ensureStudioFullTools).mockImplementation(async (actualPage, timeout) => {
     expect(actualPage).toBe(page); expect(timeout).toBe(10_000);
@@ -124,6 +124,38 @@ describe("실제 인증 원고의 현재 프로젝트·레이어 도구 진입",
     await expect(openStudioReviewHost(f.page, origin, "review-work")).rejects.toThrow("정확한 인증 원고");
     expect(ensureStudioFullTools).not.toHaveBeenCalled();
     expect(prepareFilterMenuWorkspace).not.toHaveBeenCalled();
+  });
+
+  it("정식 원고 경로로 정규화된 현재 캔버스 원고를 확인한다", async () => {
+    const f = fixture({ routeUrl: "http://127.0.0.1:5173/studio/work/review-work/canvas" });
+    await openStudioReviewHost(f.page, origin, "review-work");
+    expect(f.calls).toContain("layers");
+  });
+
+  it("명시된 캔버스의 기존 쿼리 진입도 실제 원고일 때만 허용한다", async () => {
+    const f = fixture({ routeUrl: "http://127.0.0.1:5173/studio/canvas?id=review-work" });
+    await openStudioReviewHost(f.page, origin, "review-work");
+    expect(f.calls).toContain("layers");
+  });
+
+  it.each([
+    "https://foreign.example/studio/work/review-work/canvas",
+    "http://127.0.0.1:5173/studio/work/review-work/canvas?id=other-work",
+    "http://127.0.0.1:5173/studio/canvas?id=review-work&id=review-work",
+    "http://127.0.0.1:5173/studio/work/review-work/brushes",
+    "http://127.0.0.1:5173/studio/work/review-work/canvas?mode=upload",
+    "http://127.0.0.1:5173/studio/work/review-work/canvas?remix=other-work",
+  ])("정확한 인증 캔버스가 아닌 경로를 거부한다: %s", async (routeUrl) => {
+    const f = fixture({ routeUrl });
+    await expect(openStudioReviewHost(f.page, origin, "review-work")).rejects.toThrow("정확한 인증 원고");
+    expect(ensureStudioFullTools).not.toHaveBeenCalled();
+    expect(prepareFilterMenuWorkspace).not.toHaveBeenCalled();
+  });
+
+  it("프로젝트 도구 준비 후 원고 경로가 바뀌면 레이어를 열지 않는다", async () => {
+    const f = fixture({ afterToolsUrl: "http://127.0.0.1:5173/studio/work/other-work/canvas" });
+    await expect(openStudioReviewHost(f.page, origin, "review-work")).rejects.toThrow("도구 준비가 인증 원고");
+    expect(openStudioLayerNavigator).not.toHaveBeenCalled();
   });
 
   it("제목 준비가 실패하면 프로젝트 도구 검증으로 진행하지 않는다", async () => {

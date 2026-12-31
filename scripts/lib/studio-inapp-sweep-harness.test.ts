@@ -17,10 +17,13 @@ function firstRunPage(options: {
   mobileHint?: boolean;
   readinessError?: Error;
   keepQuickStart?: boolean;
+  focusMode?: boolean;
+  focusTransitionFails?: boolean;
 } = {}) {
   const events: string[] = [];
   let quickStartVisible = options.quickStart ?? false;
   let mobileHintVisible = options.mobileHint ?? false;
+  let focusMode = options.focusMode ?? false;
   const quickStartDismiss = {
     click: vi.fn(async () => {
       events.push("dismiss-quick-start");
@@ -56,10 +59,22 @@ function firstRunPage(options: {
     }),
   };
   const dock = {
-    waitFor: vi.fn(async () => {
+    filter: () => dock,
+    or: () => ({ first: () => ({
+      waitFor: async () => {
+        events.push("entry-ready");
+        if (options.readinessError) throw options.readinessError;
+      },
+    }) }),
+    waitFor: vi.fn(async (_options: { state: string; timeout: number }) => {
       events.push("dock-ready");
-      if (options.readinessError) throw options.readinessError;
+      if (focusMode || options.readinessError) throw options.readinessError ?? new Error("dock hidden");
     }),
+  };
+  const showAll = {
+    count: async () => Number(focusMode),
+    waitFor: async () => { if (!focusMode) throw new Error("focus trigger hidden"); },
+    click: async () => { events.push("show-all"); if (!options.focusTransitionFails) focusMode = false; },
   };
   const coach = {
     getByRole: vi.fn((role: string, name: unknown) => {
@@ -71,6 +86,13 @@ function firstRunPage(options: {
   const page = {
     locator: vi.fn((selector: string) => {
       if (selector === '[data-studio-mobile-editing-dock="true"]') return dock;
+      if (selector === '[data-studio-canvas-focus-bar="true"] [data-studio-canvas-focus-toggle="show-all-tools"]:visible') return showAll;
+      if (selector === 'html[data-studio-canvas-focus-mode="focus"]') return {
+        count: async () => Number(focusMode), waitFor: async () => { if (!focusMode) throw new Error("focus marker absent"); },
+      };
+      if (selector === 'html[data-studio-canvas-focus-mode="full-tools"]') return {
+        waitFor: async () => { if (focusMode) throw new Error("focus transition failed"); events.push("full-tools"); },
+      };
       if (selector === '[data-studio-creative-starter="true"]') return quickStart;
       if (selector === '[data-studio-canvas-transient="coach"]') return coach;
       throw new Error(`unexpected selector: ${selector}`);
@@ -232,8 +254,9 @@ describe("in-app first-run dismissal", () => {
   it("checks readiness before either surface and adds no waits when both are absent", async () => {
     const state = firstRunPage();
     await dismissStudioInAppFirstRunSurfaces(state.page);
-    expect(state.events).toEqual(["dock-ready", "inspect-quick-start", "inspect-mobile-hint"]);
-    expect(state.dock.waitFor).toHaveBeenCalledWith({ state: "visible", timeout: 25_000 });
+    expect(state.events).toEqual(["entry-ready", "dock-ready", "inspect-quick-start", "inspect-mobile-hint"]);
+    expect(state.dock.waitFor).toHaveBeenCalledWith({ state: "visible", timeout: expect.any(Number) });
+    expect(state.dock.waitFor.mock.calls[0]?.[0].timeout).toBeLessThanOrEqual(25_000);
     expect(state.quickStartDismiss.click).not.toHaveBeenCalled();
     expect(state.mobileHint.click).not.toHaveBeenCalled();
     expect(state.quickStart.waitFor).not.toHaveBeenCalled();
@@ -242,10 +265,23 @@ describe("in-app first-run dismissal", () => {
     expect(state.route).not.toHaveBeenCalled();
   });
 
+  it("집중 모드에서는 실제 전환 뒤 보이는 도크에서만 첫 화면을 처리한다", async () => {
+    const state = firstRunPage({ focusMode: true, quickStart: true });
+    await dismissStudioInAppFirstRunSurfaces(state.page);
+    expect(state.events).toEqual(["entry-ready", "show-all", "full-tools", "dock-ready", "inspect-quick-start", "dismiss-quick-start", "quick-start-hidden", "inspect-mobile-hint"]);
+  });
+
+  it("전체 도구로 전환되지 않으면 숨은 도크를 준비로 간주하지 않는다", async () => {
+    const state = firstRunPage({ focusMode: true, focusTransitionFails: true });
+    await expect(dismissStudioInAppFirstRunSurfaces(state.page)).rejects.toThrow("focus transition failed");
+    expect(state.events).toEqual(["entry-ready", "show-all"]);
+    expect(state.quickStart.isVisible).not.toHaveBeenCalled();
+  });
+
   it("never inspects or dismisses a surface before readiness succeeds", async () => {
     const state = firstRunPage({ quickStart: true, mobileHint: true, readinessError: new Error("not ready") });
     await expect(dismissStudioInAppFirstRunSurfaces(state.page)).rejects.toThrow("not ready");
-    expect(state.events).toEqual(["dock-ready"]);
+    expect(state.events).toEqual(["entry-ready"]);
     expect(state.quickStart.isVisible).not.toHaveBeenCalled();
     expect(state.mobileHint.isVisible).not.toHaveBeenCalled();
   });
@@ -267,7 +303,7 @@ describe("in-app first-run dismissal", () => {
       expect(state.mobileHint.click).toHaveBeenCalledWith({ timeout: 1_000 });
       expect(state.mobileHint.waitFor).toHaveBeenCalledWith({ state: "hidden", timeout: 1_000 });
     }
-    expect(state.events[0]).toBe("dock-ready");
+    expect(state.events.slice(0, 2)).toEqual(["entry-ready", "dock-ready"]);
     expect(state.waitForTimeout).not.toHaveBeenCalled();
   });
 

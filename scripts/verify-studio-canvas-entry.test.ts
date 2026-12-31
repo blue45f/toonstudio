@@ -21,6 +21,11 @@ describe("production canvas diagnostic entry", () => {
     // 정상 상태의 More 진입과 실패 상태 칩 모두 실제 진단을 열고 원래 캔버스로 복귀해야 한다.
     const access = verifier.match(/async function verifyReliabilityAccess\([\s\S]+?\n\}/)?.[0];
     expect(access).toBeDefined();
+    expect(access).toContain("await ensureStudioFullTools(page, 30_000)");
+    expect(access!.indexOf("await ensureStudioFullTools")).toBeLessThan(access!.indexOf("const before = await viewport.boundingBox()"));
+    expect(verifier).toContain("const fullToolsMetrics = await measure(page);");
+    expect(verifier).toContain("for (const metrics of [initialMetrics, fullToolsMetrics])");
+    expect(verifier).toContain("mobile.fullToolsMetrics.noticeStripFlowHeight === 0");
     for (const contract of [
       "const before = await viewport.boundingBox();",
       "page.locator('[data-studio-reliability-chip]').filter({ visible: true })",

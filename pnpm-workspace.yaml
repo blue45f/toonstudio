@@ -64,10 +64,11 @@ allowBuilds:
   electron-winstaller: false
 
 overrides:
-  # GHSA-c6wh-w8c3-cv3g: ignore 패턴 brace 경로 우회 — 14.0.7으로 올린다.
+  # GHSA-c6wh-w8c3-cv3g · GHSA-hp5p-9wvv-f553(#187) · GHSA-c2rc-mfgr-7g6v(#188) · GHSA-ph72-6qx5-m2gq(#191):
+  # ignore 패턴 우회 취약 범위를 모두 닫기 위해 이미 트리에 있는 glob@15.0.12로 수렴한다.
   # electron-builder/LHCI 경로의 glob@7(callback API)은 아래 asar·chrome-launcher·temp 패치로
   # 트리에서 제거하고, Promise API를 쓰는 rimraf 4/6·asar 4만 남긴다.
-  'glob@>=9.0.0 <14.0.7': 14.0.7
+  'glob@>=9.0.0 <15.0.5': 15.0.12
   # app-builder-lib가 고정한 asar 3.4.1(glob 7)을 glob 14를 쓰는 4.3.4로 수렴한다.
   '@electron/asar@<4.3.4': 4.3.4
   # @lhci/cli의 chrome-launcher 0.13(rimraf 3→glob 7)을 rimraf 없는 1.2.3으로 올린다.
@@ -89,8 +90,8 @@ overrides:
   handlebars: '>=4.7.10'
   multer: '>=2.5.0'
   undici: '7.30.1'
-  # GHSA-37g9-w4hg-h9qr: 8.x 수정 버전보다 낮은 설치를 막는다.
-  ws: '>=8.23.0'
+  # GHSA-37g9-w4hg-h9qr · GHSA-w7p6-25gg-jppr(#190) · GHSA-rx28-c24h-x234(#189): 8.x 수정 버전보다 낮은 설치를 막는다.
+  ws: '>=8.23.2'
   form-data: '>=4.0.6'
   'colord@<2.9.4': 2.9.4
   hono: '>=4.12.25'
@@ -119,7 +120,8 @@ overrides:
   # Socket.IO Engine.IO DoS(GHSA-2gc4-cqfq-p2gv / GHSA-v775-f652-7rv6 / GHSA-c8pq-854x-25q2):
   # 취약 범위만 6.6.13 수정 릴리스로 올린다.
   'engine.io@>=6.6.0 <6.6.13': 6.6.13
-  'js-yaml@>=4.0.0 <4.3.2': 4.3.2
+  # GHSA-2xrw-5p2q-h55j(#186): js-yaml 4.x 리소스 소모 DoS 수정판으로 올린다.
+  'js-yaml@>=4.0.0 <4.3.3': 4.3.3
   'postcss@>=8.0.0 <8.5.23': 8.5.23
   # xcode@3.0.1 still requests uuid ^7; force only the vulnerable range onto the
   # last CommonJS-compatible patched major for GHSA-w5hq-g745-h8pq.

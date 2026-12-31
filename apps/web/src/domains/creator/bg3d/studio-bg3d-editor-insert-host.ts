@@ -208,6 +208,10 @@ export function attachStudioBg3dEditorInsertHost(h: StudioBg3dEditorHostBag) {
       ltInsertAbortRef.current === insertController &&
       modalAssetSessionRef.current === session &&
       isModalAssetSessionCurrent(session);
+    const reportInterruptedInsert = (stage: string, adapterChanged = false) => {
+      if (!ownsInsertSession() || !componentActiveRef.current || insertController.cancelledByUser) return;
+      setError(`3D 원고 적용이 중단되었어요 (${stage}: ${adapterChanged ? "촬영 화면 변경" : "장면 또는 작업 변경"}). 장면은 그대로예요. 다시 적용해 주세요.`);
+    };
     const isInsertCurrent = () => (
       !insertController.signal.aborted &&
       ownsInsertSession() &&
@@ -241,7 +245,7 @@ export function attachStudioBg3dEditorInsertHost(h: StudioBg3dEditorHostBag) {
       | "commit" = "lt";
     try {
       const saved = await persistTemporaryStudioModels(customModels, attachmentByStorageModelIdRef.current, insertController.signal);
-      if (!isInsertCurrent()) return;
+      if (!isInsertCurrent()) return reportInterruptedInsert("모델 저장");
       if (!saved) { setError(SESSION_MODEL_STORAGE_NOTICE); return; }
       // React/R3F가 캡처 전용 visibility와 셰이딩 상태를 반영할 시간을 보장한다.
       const captureAdapter = await acquireStudioBg3dCaptureAdapterAfterViewTransition({
@@ -254,13 +258,13 @@ export function attachStudioBg3dEditorInsertHost(h: StudioBg3dEditorHostBag) {
       if (!captureAdapter) {
         if (isInsertCurrent()) {
           setError("캡처할 단일 3D 시점을 준비하지 못했어요. 잠시 후 다시 시도해 주세요.");
-        }
+        } else reportInterruptedInsert("촬영 준비");
         return;
       }
       const captureAdapterIsStale = () => captureRef.current.adapter !== captureAdapter;
 
       const sourceSize = await getStudioBg3dCaptureSourceSize(captureAdapter);
-      if (!isInsertCurrent() || captureAdapterIsStale()) return;
+      if (!isInsertCurrent() || captureAdapterIsStale()) return reportInterruptedInsert("촬영 크기", captureAdapterIsStale());
       // The document owns capture aspect; legacy documents retain the full viewport ratio.
       const captureFrame = resolveStudioBg3dCaptureFrame({
         viewportWidth: sourceSize.width,
@@ -379,7 +383,7 @@ const captureSize = resolveStudioBg3dLtCaptureSize({
         })
         // 성공·실패·취소 어느 쪽이든 라이브 카메라를 원래 view 창으로 되돌린다(멱등).
         .finally(releaseCaptureFrameViewOffset);
-      if (!isInsertCurrent() || captureAdapterIsStale()) return;
+      if (!isInsertCurrent() || captureAdapterIsStale()) return reportInterruptedInsert("장면 촬영", captureAdapterIsStale());
       if (pinnedCut) assertStudioSixPassActorCoverage(sharedCharacters, captured.frozenCastPixels, captured.width * captured.height);
       insertController.update("processing");
       const ltRenderInput = Object.freeze({
@@ -401,7 +405,7 @@ const captureSize = resolveStudioBg3dLtCaptureSize({
           timeoutMs: STUDIO_BG3D_LT_INSERT_WORKER_TIMEOUT_MS,
         },
       );
-      if (!isInsertCurrent() || captureAdapterIsStale()) return;
+      if (!isInsertCurrent() || captureAdapterIsStale()) return reportInterruptedInsert("선·톤 변환", captureAdapterIsStale());
       if (rendered.layers.length === 0) {
         setError("현재 LT 설정에서는 보이는 선화나 톤이 만들어지지 않아요. 선화 또는 톤을 켜 주세요.");
         return;
@@ -432,7 +436,7 @@ const captureSize = resolveStudioBg3dLtCaptureSize({
           new Map(),
         );
         const babylonEntry = await loadStudioBg3dBabylonSpecialistEntry();
-        if (!isInsertCurrent() || captureAdapterIsStale()) return;
+        if (!isInsertCurrent() || captureAdapterIsStale()) return reportInterruptedInsert("매직 도구 준비", captureAdapterIsStale());
         // Magic is a shipped product capture, not a cross-engine diagnostic. It must use exactly
         // the backend the artist selected for BG3D; failure remains visible instead of silently
         // changing the pixels to an independently configured engine.
@@ -463,7 +467,7 @@ const captureSize = resolveStudioBg3dLtCaptureSize({
           },
           signal: insertController.signal,
         });
-        if (!isInsertCurrent() || captureAdapterIsStale()) return;
+        if (!isInsertCurrent() || captureAdapterIsStale()) return reportInterruptedInsert("매직 오브젝트 촬영", captureAdapterIsStale());
         const magicMask = buildStudioBg3dMagicFilterMask({
           width: objectIdCapture.width,
           height: objectIdCapture.height,
@@ -483,7 +487,7 @@ const captureSize = resolveStudioBg3dLtCaptureSize({
           signal: insertController.signal,
           timeoutMs: STUDIO_BG3D_LT_INSERT_WORKER_TIMEOUT_MS,
         });
-        if (!isInsertCurrent() || captureAdapterIsStale()) return;
+        if (!isInsertCurrent() || captureAdapterIsStale()) return reportInterruptedInsert("매직 마스크 인코딩", captureAdapterIsStale());
         magicFilterMask = Object.freeze({
           pngDataUrl: magicMaskPngDataUrl,
           width: magicMask.width,
@@ -494,7 +498,7 @@ const captureSize = resolveStudioBg3dLtCaptureSize({
 
       insertPhase = "lt-encode";
       const encoded = encodeStudioBg3dLtLayers(rendered.layers);
-      if (!isInsertCurrent() || captureAdapterIsStale()) return;
+      if (!isInsertCurrent() || captureAdapterIsStale()) return reportInterruptedInsert("레이어 인코딩", captureAdapterIsStale());
       // 소실점도 캡처 프레임 기준이어야 한다. 중앙 크롭은 NDC 선형 확대라 카메라 설정을 프레임
       // 배율로 환산하면 잘린 래스터 좌표계에서 렌더러와 정확히 같은 위치가 나온다.
       const perspectiveGuides = deriveStudioBg3dVanishingPoints(
@@ -506,7 +510,7 @@ const captureSize = resolveStudioBg3dLtCaptureSize({
         x: point.x / rendered.width,
         y: point.y / rendered.height,
       }));
-      if (!isInsertCurrent() || captureAdapterIsStale()) return;
+      if (!isInsertCurrent() || captureAdapterIsStale()) return reportInterruptedInsert("최종 적용 준비", captureAdapterIsStale());
       const receiptAuthority = verifySharedCharacterCaptureAuthority(
         sharedCharacterAuthorityLease,
         "receipt",

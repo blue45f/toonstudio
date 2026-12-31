@@ -111,7 +111,8 @@ describe("portable Remotion kit", () => {
     const ciManifest = JSON.parse(readFileSync(".github/ci-tools/promo-render/package.json", "utf8"));
     expect(pkg.dependencies).toEqual(ciManifest.dependencies);
     expect(pkg.overrides).toEqual(ciManifest.overrides);
-    expect(pkg.overrides["@remotion/renderer"].ws).toBe("8.23.1");
+    expect(pkg.overrides["@remotion/renderer"].ws).toBe("8.23.4");
+    expect(pkg.overrides["js-yaml@^4.0.0"]).toBe("4.3.3");
     expect(pkg.scripts.render).toContain("--codec=h264");
     expect(files["src/index.ts"]).toContain("registerRoot(Root)");
     expect(files["src/Promo.tsx"]).toContain("drawPromoFrame");

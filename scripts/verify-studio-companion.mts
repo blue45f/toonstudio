@@ -23,6 +23,7 @@ import { preview, type PreviewServer } from "vite";
 
 import { createCompanionPreviewApiDiagnostics } from "./lib/studio-companion-preview-diagnostics";
 import { observeCompanionRequestTimeline, type CompanionRequestTimeline } from "./lib/studio-companion-request-timeline";
+import { companionStaticPreviewOptions } from "./lib/studio-companion-static-preview.mjs";
 import { observeStudioPreviewNavigationRequests, type StudioNavigationSettlementReceipt } from "./lib/studio-preview-navigation-settlement";
 import { openStudioMainMenu } from "./lib/studio-shell-interactions";
 import { findFreePort, waitForServer } from "./lib/studio-verify-preview-harness.mjs";
@@ -433,13 +434,7 @@ async function main(): Promise<void> {
   let previewServer: PreviewServer | null = null;
 
   try {
-    previewServer = await preview({
-      preview: {
-        host: "127.0.0.1",
-        port,
-        strictPort: true,
-      },
-    });
+    previewServer = await preview(companionStaticPreviewOptions(port));
     await waitForServer(baseUrl, {
       notReadyMessage: `preview did not become ready: ${baseUrl}`,
     });

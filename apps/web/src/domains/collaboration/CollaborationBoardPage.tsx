@@ -1,5 +1,5 @@
 import { ArrowRight, ArrowUp, Bookmark, Check, ChevronDown, Compass, FileText, Handshake, LayoutList, Megaphone, Paintbrush, PenLine, Plus, RefreshCw, Search, Send, ShieldCheck, SlidersHorizontal, Table2, UsersRound, X } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 import type { CSSProperties } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
@@ -250,8 +250,8 @@ export function CollaborationBoardPage() {
       return { targetId: suiteTarget.suiteId, map: { ...baseMap, [suiteId]: open } };
     });
   }
-  // 필터 시트 안에서 Escape: 시트를 닫고 초점을 [필터]로 돌려준다.
-  useEffect(() => {
+  // 필터 시트의 첫 초점과 Escape, 닫힌 뒤 복원을 같은 레이아웃 커밋에서 처리한다.
+  useLayoutEffect(() => {
     if (!filtersOpen) {
       const target = restoreFilterFocus.current;
       restoreFilterFocus.current = null;
@@ -262,8 +262,6 @@ export function CollaborationBoardPage() {
     restoreFilterFocus.current = null;
     const sheet = filterSheetRef.current;
     if (!sheet) return;
-    // 열리면 판이 초점을 받는다. 화면이 판까지 따라가고 Escape도 바로 듣는다.
-    sheet.focus();
     const handleKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
       event.preventDefault();
@@ -271,6 +269,8 @@ export function CollaborationBoardPage() {
       closeFilters();
     };
     sheet.addEventListener("keydown", handleKeyDown);
+    // 첫 초점을 받는 순간부터 Escape가 작동해야 한다.
+    sheet.focus();
     return () => sheet.removeEventListener("keydown", handleKeyDown);
   }, [filtersOpen]);
   const prevIsPlazaViewRef = useRef(false);

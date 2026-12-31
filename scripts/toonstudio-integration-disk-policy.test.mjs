@@ -1,6 +1,10 @@
 import { suiteSource } from "./lib/ci-suite-source.mjs";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 const read = (name) => suiteSource(name);
@@ -79,4 +83,94 @@ test("브러시 디스크 보완은 전체 입력·산출물·matrix·검증을 
   assert(job.steps.some((step) => step.run === "pnpm run verify:studio-brushes"));
   assert(job.steps.some((step) => step.run === "test -s dist/.vite/manifest.json"));
   assert.doesNotMatch(source, /continue-on-error|[|][|] true/u);
+});
+
+test("UI 자산·셸 검사만 동일 설정으로 네이티브를 호출하고 실패를 전파한다", (context) => {
+  const job = integration.jobs.validate;
+  const checkout = job.steps.find((step) => step.uses?.startsWith("actions/checkout@"));
+  assert(checkout.with["sparse-checkout"].split("\n").includes("tools/typescript-native"));
+  const cache = job.steps.find((step) => step.id === "analysis-cache");
+  for (const path of ["scripts/verify-toonstudio-integration.sh", "scripts/run-native-standalone-typecheck.mjs", "scripts/run-tsgo-guarded.mjs", "scripts/lib/typecheck-tsgo-engine.mjs", "tools/typescript-native/package.json", "pnpm-lock.yaml"]) {
+    assert(cache.with.key.includes(path));
+    assert(cache.with["restore-keys"].includes(path));
+  }
+
+  const scratch = mkdtempSync(join(tmpdir(), "toon-integration-typecheck-"));
+  (context.onTestFinished ?? context.after).call(context, () => rmSync(scratch, { recursive: true, force: true }));
+  mkdirSync(join(scratch, "scripts"));
+  const receipt = join(scratch, "calls.jsonl");
+  const record = String.raw`
+    import { appendFileSync, readFileSync } from "node:fs";
+    const args = process.argv.slice(2);
+    const native = process.argv[1].endsWith("run-native-standalone-typecheck.mjs");
+    const config = native ? args[0] : args[0] === "exec" && args[1] === "tsc" ? args[3] : null;
+    appendFileSync(process.env.TYPECHECK_RECEIPT, JSON.stringify({
+      native, args, config: config ? JSON.parse(readFileSync(config, "utf8")) : null,
+      nodeOptions: process.env.NODE_OPTIONS,
+    }) + "\n");
+    if (native && args[0] === process.env.FAIL_TYPECHECK_CONFIG) process.exitCode = 17;
+  `;
+  // These fixtures only record the actual shell command/config; the standalone
+  // compiler's separate test exercises real diagnostics and incremental cache.
+  writeFileSync(join(scratch, "scripts/run-native-standalone-typecheck.mjs"), record);
+  writeFileSync(join(scratch, "pnpm"), "#!/usr/bin/env node\n" + record, { mode: 0o755 });
+  writeFileSync(join(scratch, "package.json"), '{"type":"module"}');
+  const run = (track, fail = "") => {
+    writeFileSync(receipt, "");
+    const result = spawnSync("bash", [fileURLToPath(new URL("./verify-toonstudio-integration.sh", import.meta.url)), track], {
+      cwd: scratch, encoding: "utf8", env: {
+        ...process.env,
+        PATH: scratch + ":" + process.env.PATH,
+        TYPECHECK_RECEIPT: receipt, FAIL_TYPECHECK_CONFIG: fail,
+      },
+    });
+    const calls = readFileSync(receipt, "utf8").trim().split("\n").filter(Boolean).map(JSON.parse);
+    assert(!readdirSync(scratch).some((name) => name.startsWith(".toonstudio-tsconfig-")));
+    return { result, calls };
+  };
+
+  const { result, calls } = run("ui");
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  const native = calls.filter((call) => call.native);
+  const expectedNative = [
+    ["assets", [
+      "apps/web/src/domains/creator/studio-shell/StudioAssetHubPage.tsx",
+      "apps/web/src/domains/creator/studio-shell/StudioSeriesKitPanel.tsx",
+    ]],
+    ["shell", [
+      "apps/web/src/domains/creator/studio-shell/StudioProjectIntegratedPage.tsx",
+      "apps/web/src/domains/creator/studio-shell/StudioProjectShellPage.tsx",
+      "apps/web/src/domains/creator/studio-shell/useStudioProjectWorkspace.ts",
+    ]],
+  ];
+  assert.equal(native.length, expectedNative.length);
+  for (const [index, [label, files]] of expectedNative.entries()) {
+    assert.deepEqual(native[index].args, [`.toonstudio-tsconfig-ui-${label}.json`]);
+    assert.deepEqual(native[index].config, {
+      extends: "./tsconfig.json",
+      compilerOptions: {
+        allowJs: false, checkJs: false, incremental: true, noEmit: true, skipLibCheck: true,
+        tsBuildInfoFile: `.cache/ci/toonstudio/ui-${label}.native.tsbuildinfo`,
+      },
+      include: ["apps/web/src/**/*.d.ts"], exclude: [],
+      files: ["apps/web/src/vite-env.d.ts", ...files],
+    });
+  }
+  const js = calls.filter((call) => !call.native && call.config);
+  assert.equal(js.length, 6);
+  assert(js.every((call) => call.nodeOptions === "--max-old-space-size=6144"
+    && call.args[4] === "--pretty" && call.args[5] === "false"
+    && !call.config.compilerOptions.tsBuildInfoFile.includes(".native.")));
+  const coreRun = run("core");
+  assert.equal(coreRun.result.status, 0, coreRun.result.stdout + coreRun.result.stderr);
+  assert.deepEqual(coreRun.calls.filter((call) => call.native), []);
+  assert.equal(coreRun.calls.filter((call) => call.config).length, 10);
+  for (const [label, callCount] of [["assets", 2], ["shell", 6]]) {
+    const config = `.toonstudio-tsconfig-ui-${label}.json`;
+    const failed = run("ui", config);
+    assert.equal(failed.result.status, 17);
+    assert.equal(failed.calls.length, callCount, "native 실패 후 대체 검사나 lint/test를 실행하지 않습니다.");
+    assert.equal(failed.calls.at(-1).native, true);
+    assert.deepEqual(failed.calls.at(-1).args, [config]);
+  }
 });

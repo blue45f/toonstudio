@@ -76,7 +76,8 @@ export function promoRemotionFiles(input: PromoProject, sources: PromoRenderSour
       "cross-spawn": "^7.1.0",
       "semver@^6.0.0": "^6.3.2",
       "semver@^7.0.0": "^7.8.6",
-      "@remotion/renderer": { ws: "8.23.1" },
+      "js-yaml@^4.0.0": "4.3.3",
+      "@remotion/renderer": { ws: "8.23.4" },
     },
   }, null, 2);
   files["src/index.ts"] = 'import {registerRoot} from "remotion";\nimport {Root} from "./Root";\nregisterRoot(Root);\n';

@@ -1181,15 +1181,15 @@ async function runExplicitInspectorScenario(
     const selectTool = await visibleStudioControl(page.locator('[data-studio-rail-tool-id="select"]'), "Hokusai 선택 도구");
     await selectTool.click();
     await visibleStudioControl(page.locator('[data-studio-rail-tool-id="select"][aria-pressed="true"]'), "Hokusai 활성 선택 도구", 8_000);
-    const layerRow = page.locator('[data-studio-layer-row="true"]').first();
-    // Clicking the row's geometric centre can land on an inline opacity or
-    // visibility control, which intentionally stops row selection. The
-    // selection marker is the shipped non-control target for primary/current
-    // selection and bubbles through the same row handler as a user click.
-    await layerRow.locator('[data-studio-layer-selection-marker]').click();
+    // Select the exact source through its visible name cell, not a sibling
+    // or the marker hidden on narrow, unselected rows. Unlike the row centre,
+    // the name cell cannot hit opacity/visibility controls that stop selection.
+    const layerRow = page.locator(`[data-studio-layer-row="true"][id=${JSON.stringify(`studio-layer-${sourceElementId}`)}]`);
+    await layerRow.locator('[data-studio-layer-name-cell="true"]').click();
     const selectedSourceRows = await waitForLayerRows(
       page,
-      (rows) => rows.some(({ id, selected }) => id === sourceElementId && selected),
+      (rows) => rows.length === 1 && rows[0]?.id === sourceElementId
+        && rows[0].selected && rows[0].semanticKind === "vector" && !rows[0].hidden,
       "explicit inspector source layer was not selected",
     );
     const navigator = page.getByTestId("studio-inspector-navigator");

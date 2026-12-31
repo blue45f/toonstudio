@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { Suspense } from "react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -93,7 +94,10 @@ describe("CreatorAdaptiveOnboardingGate", () => {
     const view = render(gateUi());
     await fillWorkspace();
     fireEvent.click(screen.getByRole("button", { name: "이 작업실로 시작" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(screen.getByTestId("gate-location").textContent).toBe("/story-lab");
+    });
     expect(mocks.updateMyProfile).toHaveBeenCalledTimes(1);
     expect(mocks.updateMyProfile).toHaveBeenCalledWith({ creatorRoleProfile: expect.objectContaining({
       experienceLevel: "professional", primaryRole: "story", secondaryRoles: ["assistant"], activeRole: "story",
@@ -109,6 +113,47 @@ describe("CreatorAdaptiveOnboardingGate", () => {
     view.unmount();
     render(gateUi());
     expect(mocks.getMyProfile).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps both persistence barriers, then reaches the exact story route even if the destination suspends", async () => {
+    let finishProfile!: (value: typeof emptyProfile) => void;
+    let finishWorkspace!: (value: ReturnType<typeof workspaceState>) => void;
+    mocks.updateMyProfile.mockReturnValueOnce(new Promise<typeof emptyProfile>(resolve => { finishProfile = resolve; }));
+    mocks.saveWorkspace.mockReturnValueOnce(new Promise<ReturnType<typeof workspaceState>>(resolve => { finishWorkspace = resolve; }));
+    let finishDestination!: () => void;
+    let destinationReady = false;
+    const loadingDestination = new Promise<void>(resolve => { finishDestination = resolve; });
+    function DelayedLocationProbe() {
+      const { pathname } = useLocation();
+      if (pathname === "/story-lab" && !destinationReady) throw loadingDestination;
+      return <output data-testid="gate-location">{pathname}</output>;
+    }
+    render(<MemoryRouter initialEntries={["/studio"]} useTransitions>
+      <CreatorAdaptiveOnboardingGate />
+      <Suspense fallback={<span>Loading destination</span>}><DelayedLocationProbe /></Suspense>
+    </MemoryRouter>);
+    await fillWorkspace();
+    fireEvent.click(screen.getByRole("button", { name: "이 작업실로 시작" }));
+    const assertPending = () => {
+      expect(screen.getByRole("dialog")).toBeTruthy();
+      expect(screen.getByTestId("gate-location").textContent).toBe("/studio");
+      expect(hasAcknowledgedCreatorOnboarding(mocks.userId)).toBe(false);
+    };
+    assertPending();
+    expect(mocks.updateMyProfile).toHaveBeenCalledTimes(1);
+    expect(mocks.saveWorkspace).not.toHaveBeenCalled();
+    await act(async () => { finishProfile({ ...emptyProfile, id: mocks.userId }); });
+    assertPending();
+    expect(mocks.saveWorkspace).toHaveBeenCalledTimes(1);
+    await act(async () => { finishWorkspace(workspaceState("ready", true)); });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(hasAcknowledgedCreatorOnboarding(mocks.userId)).toBe(true);
+    // The external acknowledgement can commit before the router transition. The old route is
+    // still displayed while the destination's content is loading; it is not a failed navigation.
+    expect(screen.getByTestId("gate-location").textContent).toBe("/studio");
+    await act(async () => { destinationReady = true; finishDestination(); });
+    await waitFor(() => expect(screen.getByTestId("gate-location").textContent).toBe("/story-lab"));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("previews role quick actions in order with preset defaults on the final step", async () => {
@@ -170,7 +215,10 @@ describe("CreatorAdaptiveOnboardingGate", () => {
     // 목적을 고르지 않아도 완료 지점의 단일 다음 행동이 미리보기에 표시된다.
     expect(screen.getByText(/완료하면 바로 “작품 시작하기”/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "이 작업실로 시작" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(screen.getByTestId("gate-location").textContent).toBe("/create");
+    });
     expect(mocks.updateMyProfile).toHaveBeenCalledWith({ creatorRoleProfile: expect.objectContaining({
       experienceLevel: "beginner", primaryRole: null, secondaryRoles: [], activeRole: null,
       onboarding: expect.objectContaining({ status: "completed" }),
@@ -288,8 +336,12 @@ describe("CreatorAdaptiveOnboardingGate", () => {
     expect((await screen.findByRole("alert")).textContent).toMatch(/저장/);
     expect(screen.getByRole("dialog")).toBeTruthy();
     expect(hasAcknowledgedCreatorOnboarding(mocks.userId)).toBe(false);
+    expect(screen.getByTestId("gate-location").textContent).toBe("/studio");
     fireEvent.click(screen.getByRole("button", { name: "이 작업실로 시작" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(screen.getByTestId("gate-location").textContent).toBe("/story-lab");
+    });
     expect(mocks.saveWorkspace).toHaveBeenCalledTimes(2);
   });
 

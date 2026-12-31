@@ -26,6 +26,17 @@ describe("배경 편집기의 WebGPU 브라우저 검증", () => {
     );
   });
 
+  it("retains first-attempt visual failure traces without retrying or changing the guest scenario", () => {
+    const config = read("../playwright.config.ts");
+    expect(config).toContain("retries: 0");
+    expect(config).toContain("expect: { timeout: 30_000 }");
+    expect(scripts["verify:studio-3d-visual"]).toBe(
+      "playwright test e2e/studio-3d-visual-verification.spec.ts --trace=retain-on-failure",
+    );
+    expect(workflow).toMatch(/studio-3d-visual\|xvfb-run[^\n]* pnpm run verify:studio-3d-visual\s*$/mu);
+    expect(workflow).toMatch(/name: Preserve logs, screenshots, traces and browser evidence[\s\S]*?if: always\(\)[\s\S]*?test-results\//u);
+  });
+
   it("keeps the exhaustive gate read-only and requires a real browser result", () => {
     expect(workflow).toContain("contents: read");
     expect(workflow).not.toContain("contents: write");

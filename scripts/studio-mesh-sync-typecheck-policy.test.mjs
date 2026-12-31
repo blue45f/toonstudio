@@ -20,16 +20,32 @@ test("Linux 동기화·재접속 시험과 lint는 같은 플랫폼·제한으�
   assert.match(commands(job), /node --experimental-strip-types --test scripts\/verify-studio-p2p-channel-lifecycle\.mjs/u);
 });
 
-test("전체 타입 검사는 같은 입력과 표준 명령을 유지하고 Core 정본 native 30분·독립 3MiB/110분 제한을 구분한다", () => {
+test("전체 타입 검사는 같은 입력과 표준 명령을 유지하고 Core 전체 45분·native 30분·Rust 15분·독립 3MiB/110분 제한을 구분한다", () => {
   const job = workflow.jobs["application-typecheck"];
-  assert.equal(job["runs-on"], core.jobs.typecheck["runs-on"]);
-  // Core는 고정 안정판 native 전체 검사, 독립 application-typecheck은 기존 110분 제한을 유지한다.
-  assert.equal(core.jobs.typecheck["timeout-minutes"], 30);
-  assert.equal(core.jobs.typecheck.env.TOONSTUDIO_TYPECHECK_ENGINE, "tsgo");
-  assert.equal(core.jobs.typecheck.env.TOONSTUDIO_TSGO_PINNED_STABLE, "1");
+  const coreJob = core.jobs.typecheck;
+  assert.equal(job["runs-on"], coreJob["runs-on"]);
+  // #4635: 기존 Core 러너 전체 45분 안에서 native 전체 검사 30분과 조건부 Rust 검사 15분을 각각 제한한다.
+  assert.equal(coreJob["timeout-minutes"], 45);
+  const nativeStep = coreJob.steps.find((step) => step.id === "application-typecheck");
+  assert.ok(nativeStep);
+  assert.equal(nativeStep["timeout-minutes"], 30);
+  assert.match(nativeStep.run, /(?:^|\n)pnpm run typecheck(?:\n|$)/u);
+  assert.match(nativeStep.run, /(?:^|\n)pnpm run typecheck:cloudflare-realtime(?:\n|$)/u);
+  assert.equal(nativeStep.if, undefined);
+  assert.equal(nativeStep["continue-on-error"], undefined);
+  const rustStep = coreJob.steps.find((step) => step.name === "Core API Rust integration inventory and tests");
+  assert.ok(rustStep);
+  assert.equal(rustStep["timeout-minutes"], 15);
+  assert.equal(rustStep.if, "steps.core-api-rust-changes.outputs.required == 'true'");
+  assert.equal(rustStep["continue-on-error"], undefined);
+  assert.equal(coreJob.env.TOONSTUDIO_TYPECHECK_ENGINE, "tsgo");
+  assert.equal(coreJob.env.TOONSTUDIO_TSGO_PINNED_STABLE, "1");
   assert.equal(job["timeout-minutes"], 110);
   const checkout = (value) => value.steps.find((step) => step.uses?.startsWith("actions/checkout@")).with;
-  assert.deepEqual(checkout(job), checkout(core.jobs.typecheck));
+  // Core의 변경 경로 검사는 Git 전체 이력이 필요하지만 독립 타입 검사의 입력 경계는 동일하다.
+  const { "fetch-depth": coreFetchDepth, ...coreCheckout } = checkout(coreJob);
+  assert.equal(coreFetchDepth, 0);
+  assert.deepEqual(checkout(job), coreCheckout);
   const types = job.steps.find((step) => step.run === "pnpm run typecheck");
   assert.ok(types);
   assert.equal(types.env?.TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES, "3145728");
