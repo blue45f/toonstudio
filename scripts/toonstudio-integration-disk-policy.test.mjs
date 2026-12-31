@@ -85,7 +85,7 @@ test("브러시 디스크 보완은 전체 입력·산출물·matrix·검증을 
   assert.doesNotMatch(source, /continue-on-error|[|][|] true/u);
 });
 
-test("UI 자산 검사만 동일 설정으로 네이티브를 호출하고 실패를 전파한다", (context) => {
+test("UI 자산·셸 검사만 동일 설정으로 네이티브를 호출하고 실패를 전파한다", (context) => {
   const job = integration.jobs.validate;
   const checkout = job.steps.find((step) => step.uses?.startsWith("actions/checkout@"));
   assert(checkout.with["sparse-checkout"].split("\n").includes("tools/typescript-native"));
@@ -108,20 +108,20 @@ test("UI 자산 검사만 동일 설정으로 네이티브를 호출하고 실�
       native, args, config: config ? JSON.parse(readFileSync(config, "utf8")) : null,
       nodeOptions: process.env.NODE_OPTIONS,
     }) + "\n");
-    if (native && process.env.FAIL_ASSETS === "1") process.exitCode = 17;
+    if (native && args[0] === process.env.FAIL_TYPECHECK_CONFIG) process.exitCode = 17;
   `;
   // These fixtures only record the actual shell command/config; the standalone
   // compiler's separate test exercises real diagnostics and incremental cache.
   writeFileSync(join(scratch, "scripts/run-native-standalone-typecheck.mjs"), record);
   writeFileSync(join(scratch, "pnpm"), "#!/usr/bin/env node\n" + record, { mode: 0o755 });
   writeFileSync(join(scratch, "package.json"), '{"type":"module"}');
-  const run = (track, fail = false) => {
+  const run = (track, fail = "") => {
     writeFileSync(receipt, "");
     const result = spawnSync("bash", [fileURLToPath(new URL("./verify-toonstudio-integration.sh", import.meta.url)), track], {
       cwd: scratch, encoding: "utf8", env: {
         ...process.env,
         PATH: scratch + ":" + process.env.PATH,
-        TYPECHECK_RECEIPT: receipt, FAIL_ASSETS: fail ? "1" : "0",
+        TYPECHECK_RECEIPT: receipt, FAIL_TYPECHECK_CONFIG: fail,
       },
     });
     const calls = readFileSync(receipt, "utf8").trim().split("\n").filter(Boolean).map(JSON.parse);
@@ -132,23 +132,32 @@ test("UI 자산 검사만 동일 설정으로 네이티브를 호출하고 실�
   const { result, calls } = run("ui");
   assert.equal(result.status, 0, result.stdout + result.stderr);
   const native = calls.filter((call) => call.native);
-  assert.equal(native.length, 1);
-  assert.deepEqual(native[0].args, [".toonstudio-tsconfig-ui-assets.json"]);
-  assert.deepEqual(native[0].config, {
-    extends: "./tsconfig.json",
-    compilerOptions: {
-      allowJs: false, checkJs: false, incremental: true, noEmit: true, skipLibCheck: true,
-      tsBuildInfoFile: ".cache/ci/toonstudio/ui-assets.native.tsbuildinfo",
-    },
-    include: ["apps/web/src/**/*.d.ts"], exclude: [],
-    files: [
-      "apps/web/src/vite-env.d.ts",
+  const expectedNative = [
+    ["assets", [
       "apps/web/src/domains/creator/studio-shell/StudioAssetHubPage.tsx",
       "apps/web/src/domains/creator/studio-shell/StudioSeriesKitPanel.tsx",
-    ],
-  });
+    ]],
+    ["shell", [
+      "apps/web/src/domains/creator/studio-shell/StudioProjectIntegratedPage.tsx",
+      "apps/web/src/domains/creator/studio-shell/StudioProjectShellPage.tsx",
+      "apps/web/src/domains/creator/studio-shell/useStudioProjectWorkspace.ts",
+    ]],
+  ];
+  assert.equal(native.length, expectedNative.length);
+  for (const [index, [label, files]] of expectedNative.entries()) {
+    assert.deepEqual(native[index].args, [`.toonstudio-tsconfig-ui-${label}.json`]);
+    assert.deepEqual(native[index].config, {
+      extends: "./tsconfig.json",
+      compilerOptions: {
+        allowJs: false, checkJs: false, incremental: true, noEmit: true, skipLibCheck: true,
+        tsBuildInfoFile: `.cache/ci/toonstudio/ui-${label}.native.tsbuildinfo`,
+      },
+      include: ["apps/web/src/**/*.d.ts"], exclude: [],
+      files: ["apps/web/src/vite-env.d.ts", ...files],
+    });
+  }
   const js = calls.filter((call) => !call.native && call.config);
-  assert.equal(js.length, 7);
+  assert.equal(js.length, 6);
   assert(js.every((call) => call.nodeOptions === "--max-old-space-size=6144"
     && call.args[4] === "--pretty" && call.args[5] === "false"
     && !call.config.compilerOptions.tsBuildInfoFile.includes(".native.")));
@@ -156,8 +165,12 @@ test("UI 자산 검사만 동일 설정으로 네이티브를 호출하고 실�
   assert.equal(coreRun.result.status, 0, coreRun.result.stdout + coreRun.result.stderr);
   assert.deepEqual(coreRun.calls.filter((call) => call.native), []);
   assert.equal(coreRun.calls.filter((call) => call.config).length, 10);
-  const failed = run("ui", true);
-  assert.equal(failed.result.status, 17);
-  assert.equal(failed.calls.length, 2, "native 실패 후 대체 검사나 lint/test를 실행하지 않습니다.");
-  assert.equal(failed.calls[1].native, true);
+  for (const [label, callCount] of [["assets", 2], ["shell", 6]]) {
+    const config = `.toonstudio-tsconfig-ui-${label}.json`;
+    const failed = run("ui", config);
+    assert.equal(failed.result.status, 17);
+    assert.equal(failed.calls.length, callCount, "native 실패 후 대체 검사나 lint/test를 실행하지 않습니다.");
+    assert.equal(failed.calls.at(-1).native, true);
+    assert.deepEqual(failed.calls.at(-1).args, [config]);
+  }
 });

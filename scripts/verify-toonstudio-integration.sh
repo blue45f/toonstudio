@@ -16,11 +16,17 @@ typecheck_group() {
   local label="$1"
   shift
   local config=".toonstudio-tsconfig-${track}-${label}.json"
+  local engine="js"
+  # Both groups exhausted the 6 GiB JS heap in real integration runs.
+  # Keep their full transitive type graph and use the guarded native compiler.
+  case "$track/$label" in
+    ui/assets|ui/shell) engine="native" ;;
+  esac
   temporary_configs+=("$config")
 
-  node - "$config" "$@" <<'NODE'
+  node - "$config" "$engine" "$@" <<'NODE'
 const fs = require("node:fs");
-const [config, ...files] = process.argv.slice(2);
+const [config, engine, ...files] = process.argv.slice(2);
 const cacheName = config.replace(/^\.toonstudio-tsconfig-/, "").replace(/\.json$/, "");
 fs.mkdirSync(".cache/ci/toonstudio", { recursive: true });
 if (!config || files.length === 0) {
@@ -34,7 +40,7 @@ fs.writeFileSync(config, `${JSON.stringify({
     incremental: true,
     noEmit: true,
     skipLibCheck: true,
-    tsBuildInfoFile: `.cache/ci/toonstudio/${cacheName}${cacheName === "ui-assets" ? ".native" : ""}.tsbuildinfo`,
+    tsBuildInfoFile: `.cache/ci/toonstudio/${cacheName}${engine === "native" ? ".native" : ""}.tsbuildinfo`,
   },
   // 검사 진입점은 files로 한정하고 웹의 기존 전역·외부 모듈 선언은 함께 읽는다.
   include: ["apps/web/src/**/*.d.ts"],
@@ -44,10 +50,8 @@ fs.writeFileSync(config, `${JSON.stringify({
 NODE
 
   echo "::group::Typecheck ${track}/${label}"
-  # UI assets brings the large transitive creator graph into one no-emit check.
-  # The JS compiler exhausted its 6 GiB heap here; keep the exact same config
-  # and use the existing pinned, memory-guarded native compiler without fallback.
-  if [[ "$track" == "ui" && "$label" == "assets" ]]; then
+  # Do not fall back after a native checker failure.
+  if [[ "$engine" == "native" ]]; then
     node scripts/run-native-standalone-typecheck.mjs "$config"
   else
     NODE_OPTIONS=--max-old-space-size=6144 pnpm exec tsc -p "$config" --pretty false
