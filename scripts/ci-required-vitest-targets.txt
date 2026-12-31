@@ -1583,6 +1583,7 @@ apps/web/src/domains/creator/motion-webtoon/scenario-storage-compatibility.test.
 apps/web/src/domains/creator/motion-webtoon/scenario-storage-concurrency.test.ts
 apps/web/src/domains/creator/motion-webtoon/use-scenario-project.test.tsx
 apps/web/src/domains/creator/offline
+apps/web/src/domains/creator/onboarding/CreatorAdaptiveOnboardingGate.test.tsx
 apps/web/src/domains/creator/onboarding/StudioCharacterOnboardingPage.test.tsx
 apps/web/src/domains/creator/onnx-comic-ocr/studio-comic-ocr-runtime.test.ts
 apps/web/src/domains/creator/onnx-slimsam/studio-onnx-slimsam-runtime.test.ts
