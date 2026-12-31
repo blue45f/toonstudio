@@ -1,5 +1,6 @@
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { lazyPage } from "./lazy-page";
+import { startStudioBg3dDirectEntryPreload } from "./studio-bg3d-direct-entry-preload";
 
 /** Preload only the locale core required before an immersive Studio route mounts. */
 function startStudioI18nCorePreload(): void {
@@ -130,6 +131,14 @@ export const StudioManualPage = lazyRetry(
 export const StudioRouter = lazyRetry(
   () => {
     startStudioI18nCorePreload();
+    // The direct local BG3D URL otherwise waits for StudioRouter to download and
+    // render before React can begin the much larger adapter import. Start only
+    // the raw module request in parallel; StudioEditorRoute owns its mount,
+    // authorization, document recovery and lazyRetry error handling.
+    startStudioBg3dDirectEntryPreload(
+      typeof window === "undefined" ? undefined : window.location,
+      () => import("@/domains/creator/studio-legacy-editor-adapter"),
+    );
     return import("@/domains/creator/studio-router/StudioRouter").then((module) => ({
       default: module.StudioRouter,
     }));

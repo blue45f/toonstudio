@@ -37,6 +37,22 @@ describe("배경 편집기의 WebGPU 브라우저 검증", () => {
     expect(workflow).toMatch(/name: Preserve logs, screenshots, traces and browser evidence[\s\S]*?if: always\(\)[\s\S]*?test-results\//u);
   });
 
+  it("collects desktop and fresh mobile guest direct entry under the same 30-second visual gate", () => {
+    const spec = read("../e2e/studio-3d-visual-verification.spec.ts");
+    expect(spec).toContain('session: info.tags.includes("@guest-render") ? null : TEST_CREATOR_SESSION');
+    expect(spec).toContain('page.goto("/studio/bg3d", { waitUntil: "domcontentloaded" })');
+    expect(spec).toContain('dialog.filter({ visible: true }).or(entry).first()).toBeVisible({ timeout: 30_000 })');
+    expect(spec).toContain('storageState: { cookies: [], origins: [] }');
+    expect(spec).toContain('viewport: { width: 390, height: 844 }');
+    expect(spec).toContain("isMobile: true");
+    expect(spec).toContain("hasTouch: true");
+    expect(spec).toContain('test("3D 배경 편집기가 실제 3D 프레임을 그린다", { tag: "@guest-render" }');
+    expect(spec).toContain('test("3D 배경 모바일 첫 직접 진입에서 실제 프레임을 그린다", { tag: "@guest-render" }');
+    expect(spec.match(/await openGuestBg3dDirect\(page, testInfo\)/gu)).toHaveLength(2);
+    expect(spec).toContain('await webgl.click()');
+    expect(spec).toContain('guest-bg3d-entry-diagnostics');
+  });
+
   it("keeps the exhaustive gate read-only and requires a real browser result", () => {
     expect(workflow).toContain("contents: read");
     expect(workflow).not.toContain("contents: write");
