@@ -56,7 +56,7 @@ export function verifyCodeScanningAndDependabotHardening({ root = REPOSITORY_ROO
     tar: "^8.2.2",
     "minimatch@>=4 <11": "11.0.31",
     "minimatch@>=11.0.0 <11.0.25": "11.0.31",
-    "glob@>=9.0.0 <15.0.5": "15.0.12",
+    "glob@>=9.0.0 <15.0.14": "15.0.14",
     ws: ">=8.23.2",
     "js-yaml@>=4.0.0 <4.3.3": "4.3.3",
   };
