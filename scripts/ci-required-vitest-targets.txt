@@ -1806,6 +1806,7 @@ apps/web/src/domains/creator/scene-3d/core-runtime/studio-scene3d-cut-organizati
 apps/web/src/domains/creator/scene-3d/imported-rig/studio-mannequin-imported-sqlite.test.ts
 apps/web/src/domains/creator/scene-3d/occt-wasm-streaming.test.ts
 apps/web/src/domains/creator/scene-3d/story-scene-cues.test.ts
+apps/web/src/domains/creator/scene-3d/studio-3d-viewport-motion-coach.test.ts
 apps/web/src/domains/creator/scene-3d/studio-asset3d-rig-storage.test.ts
 apps/web/src/domains/creator/scene-3d/studio-mannequin-bg3d-preset-sqlite-repository.test.ts
 apps/web/src/domains/creator/scene-3d/studio-mannequin-foot-grounding-status-text.test.ts
