@@ -447,6 +447,10 @@ test.describe("desktop quad scene", () => {
         return sceneId;
       }
       try {
+        const more = viewport.getByTestId("bg3d-viewport-more-tools-btn");
+        if (await more.getAttribute("aria-expanded") === "false") await activate(more);
+        await expect(more).toHaveAttribute("aria-expanded", "true");
+        await expect(openQuad).toBeVisible();
         await activate(openQuad);
         const sceneId = await checkSharedScene();
         await expect(viewport).toHaveAttribute(selection, selected);

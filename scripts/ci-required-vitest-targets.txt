@@ -2743,6 +2743,7 @@ scripts/lib/sitewide-audit-route-inventory.test.mjs
 scripts/lib/sitewide-visual-ux-audit.test.mjs
 scripts/lib/studio-3d-production-audit-policy.test.mjs
 scripts/lib/studio-bg3d-rotation-ring.test.ts
+scripts/lib/studio-bg3d-ui-interactions.test.ts
 scripts/lib/studio-brush-first-contact-diagnostics.test.ts
 scripts/lib/studio-brush-latency-eraser-fixture.test.ts
 scripts/lib/studio-brush-latency-evidence.test.ts
@@ -2810,6 +2811,7 @@ scripts/setup-toonstudio-blender-pipeline.test.mjs
 scripts/story-authoring-database-contract.test.mjs
 scripts/studio-ai-persistence-runtime-acl.test.mjs
 scripts/studio-bg3d-bundle-runtime-acl.test.mjs
+scripts/studio-bg3d-webgpu-engine-browser.test.ts
 scripts/studio-brush-frame-budget-policy.test.ts
 scripts/studio-brush-frame-budget-profiler.test.ts
 scripts/studio-openai-credit-evaluation.test.ts

@@ -22,7 +22,7 @@ export const VITE_ERROR_OVERLAY_SELECTOR = [
   "[data-vite-error-overlay]",
 ].join(",");
 export const EXPECTED_R3F_VERSION = "9.6.1";
-export const EXPECTED_THREE_VERSION = "0.187.0";
+export const EXPECTED_THREE_VERSION = "0.188.0";
 export const R3F_CONTEXT_LOSS_DIAGNOSTIC = "THREE.WebGLRenderer: Context Lost.";
 export const SHARED_POSE_CATALOG_API_PATH = "/api/creator/assets/catalog";
 export function classifyStudio3dPngEncoderWorker(url: string): "vrm" | "bg3d" | null {

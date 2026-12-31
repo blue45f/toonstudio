@@ -603,6 +603,24 @@ describe("원고 삽입 응답의 편집 세션 소유권", () => {
 });
 
 describe("실제 삽입·AI 참조 host의 캡처 정착", () => {
+  it("촬영 어댑터가 크기 확인 중 교체되면 이전 픽셀을 적용하지 않고 재시도 이유를 알린다", async () => {
+    const f = fixture();
+    const originalAdapter = f.host.captureRef.current.adapter;
+    f.host.getStudioBg3dCaptureSourceSize = adapter => {
+      const size = getStudioBg3dCaptureSourceSize(adapter);
+      f.host.captureRef.current.adapter = { ...originalAdapter };
+      return size;
+    };
+    attachStudioBg3dEditorInsertHost(f.editor);
+    await f.host.handleInsert?.();
+    expect(f.host.setError).toHaveBeenLastCalledWith(expect.stringMatching(/촬영 크기: 촬영 화면 변경/u));
+    expect(f.host.captureRef.current.adapter).not.toBe(originalAdapter);
+    expect(f.host.captureInFlightRef.current).toBe(false);
+    expect(f.host.onClose).not.toHaveBeenCalled();
+    expect(f.capture).not.toHaveBeenCalled();
+    expect(f.insert).not.toHaveBeenCalled();
+  });
+
   for (const action of ["insert", "ai-reference"] as const) {
     it.each(["abort-resolve", "abort-reject", "timeout-resolve", "timeout-reject", "gpu-failure"] as const)(`${action} %s는 제출 정착 후 frame·배경·잠금을 정리한다`, async mode => {
       vi.useFakeTimers();

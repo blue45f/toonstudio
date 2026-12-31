@@ -353,18 +353,31 @@ export async function readEnginePanel(page: Page): Promise<ProfileResult["engine
 /** Selects the WebGL2 engine the way an artist inside this host has to. */
 export async function selectWebGl2Engine(page: Page): Promise<void> {
   const dialog = page.getByTestId("studio-bg3d-dialog");
-  const previousTab = await visibleStudioControl(
-    dialog.locator('[id^="bg3d-tab-"][role="tab"][aria-selected="true"]'), "3D 기존 작업 탭", 30_000,
-  );
+  const recovery = dialog.getByTestId("studio-bg3d-recovery-webgl2").filter({ visible: true });
+  const compactInspector = dialog.getByTestId("studio-unified-stage-inspector").filter({ visible: true });
+  const expand = dialog.getByTestId("unified-stage-open-full-pro-tabs").filter({ visible: true });
+  const selectedTab = dialog.locator('[id^="bg3d-tab-"][role="tab"][aria-selected="true"]').filter({ visible: true });
+  // The recovery surface can be the first visible control (especially on mobile), before any
+  // professional inspector tabs exist. Keep the explicit WebGL2 selection before entering them.
+  await recovery.or(expand).or(selectedTab).first().waitFor({ state: "visible", timeout: 30_000 });
+  if (await recovery.count() > 0) {
+    await (await visibleStudioControl(recovery, "WebGL2로 계속")).click();
+  }
+  await expand.or(selectedTab).first().waitFor({ state: "visible", timeout: 30_000 });
+  const previousCompactStage = await expand.count() > 0
+    ? await (await visibleStudioControl(compactInspector, "3D 기존 간편 인스펙터")).getAttribute("data-active-stage")
+    : null;
+  if (await expand.count() > 0) {
+    if (!previousCompactStage) throw new Error("3D 기존 간편 인스펙터 단계가 없습니다.");
+    await (await visibleStudioControl(expand, "3D 세부 도구 열기")).click();
+    await dialog.getByTestId("unified-stage-return-streamlined-btn").waitFor({ state: "visible", timeout: 30_000 });
+  }
+  const previousTab = await visibleStudioControl(selectedTab, "3D 기존 작업 탭", 30_000);
   const previousTabId = await previousTab.getAttribute("id");
   const previousViewSection = dialog.locator('[id^="bg3d-view-tab-"][aria-selected="true"]').filter({ visible: true });
   const previousViewSectionId = await previousViewSection.count() > 0
     ? await (await visibleStudioControl(previousViewSection, "3D 기존 보기 설정")).getAttribute("id")
     : null;
-  const recovery = dialog.getByTestId("studio-bg3d-recovery-webgl2").filter({ visible: true });
-  if (await recovery.count() > 0) {
-    await (await visibleStudioControl(recovery, "WebGL2로 계속")).click();
-  }
   await openStudioBg3dEnginePanel(dialog, 30_000);
   const webgl2Selector = '[data-testid="studio-bg3d-engine-preference-webgl2"]';
   const webgl2 = await visibleStudioControl(dialog.locator(webgl2Selector), "WebGL2 엔진 선택", 15_000);
@@ -388,6 +401,12 @@ export async function selectWebGl2Engine(page: Page): Promise<void> {
   } else if (previousViewSectionId && previousViewSectionId !== "bg3d-view-tab-camera") {
     await dialog.locator(`#${previousViewSectionId}`).click();
     await dialog.locator(`#${previousViewSectionId}[aria-selected="true"]`).waitFor({ state: "visible" });
+  }
+  if (previousCompactStage) {
+    const back = dialog.getByTestId("unified-stage-return-streamlined-btn");
+    await (await visibleStudioControl(back, "3D 간편 인스펙터 복귀")).click();
+    await compactInspector.and(dialog.locator(`[data-active-stage="${previousCompactStage}"]`))
+      .waitFor({ state: "visible", timeout: 30_000 });
   }
 }
 
