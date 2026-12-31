@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { StudioBrowserNpuAccelerator } from "../../sab-npu-pipeline/studio-browser-npu-accelerator";
+import { StudioBrowserNpuAccelerator } from "./studio-browser-npu-accelerator";
 import { DualAbiLinearMemory } from "./studio-wasm64-drawing-worker-engine";
 import {
   StudioWasm64CrdtBridge,
