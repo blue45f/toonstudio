@@ -30,12 +30,12 @@ import {
   StudioBrowserNpuAccelerator,
   type StudioNpuBackendTier,
   type StudioRuntimeHardwareProbeEnv,
-} from "../../sab-npu-pipeline/studio-browser-npu-accelerator";
+} from "./studio-browser-npu-accelerator";
 import {
   StudioZeroCopyTransportChannel,
   type StudioTransportMode,
   type StudioZeroCopyTransportOptions,
-} from "../../sab-npu-pipeline/studio-sab-atomic-ring-buffer";
+} from "./studio-sab-atomic-ring-buffer";
 import {
   StudioOffscreenWgslCowRenderLoop,
   type OffscreenRenderFrameReport,

@@ -2201,6 +2201,8 @@ apps/web/src/domains/creator/wasm64/autonomous-director-orchestrator/autonomous-
 apps/web/src/domains/creator/wasm64/autonomous-overnight-finishing-qa/autonomous-overnight-finishing-qa.test.ts
 apps/web/src/domains/creator/wasm64/capability-thermal-orchestrator/wasm64-capability-runtime-hub.test.ts
 apps/web/src/domains/creator/wasm64/centennial-deterministic-c2pa-archive/centennial-deterministic-c2pa-archive.test.ts
+apps/web/src/domains/creator/wasm64/core-runtime/studio-browser-npu-accelerator.test.ts
+apps/web/src/domains/creator/wasm64/core-runtime/studio-wasm64-worker-coordinator.test.ts
 apps/web/src/domains/creator/wasm64/dependency-auditor/dependency-wasm64-audit.test.tsx
 apps/web/src/domains/creator/wasm64/drawing-runtime/wasm64-drawing-engine.test.tsx
 apps/web/src/domains/creator/wasm64/episode-deadline-cpm-assistant-load-balancer/episode-deadline-cpm-and-assistant-load-balancer.test.ts
