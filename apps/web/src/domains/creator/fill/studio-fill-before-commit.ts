@@ -4,7 +4,7 @@ type Layers = readonly { readonly id: string }[];
 interface PageLike<Element> { readonly id: string; readonly elements: Element[]; readonly groups?: Layers }
 
 interface StudioDocumentCommits<Element, Page extends PageLike<Element>, Patch, PageOptions> {
-  readonly commit: (next: Element[], patch?: Patch, pageId?: string) => boolean;
+  readonly commit: (next: Element[], patch?: Patch, pageId?: string, reportRejection?: import("../project/studio-scene-mutation-rejection").StudioSceneMutationRejectionReporter) => boolean;
   readonly commitCoalesced: (next: Element[], key: string, patch?: Patch) => void;
   readonly commitPages: (next: Page[], options?: PageOptions) => boolean;
 }
@@ -32,9 +32,9 @@ export function settleStudioFillBeforeCommits<Element extends { readonly id: str
     return (next: Element[], layers?: Layers) => carryStudioFill(next, before, after, layers);
   };
   return {
-    commit: (next, patch, pageId) => {
+    commit: (next, patch, pageId, reportRejection) => {
       const carry = settled();
-      return commits.commit(carry && (pageId ?? fill.pageId) === fill.pageId ? carry(next, patch?.groups) : next, patch, pageId);
+      return commits.commit(carry && (pageId ?? fill.pageId) === fill.pageId ? carry(next, patch?.groups) : next, patch, pageId, ...(reportRejection ? [reportRejection] : []));
     },
     commitCoalesced: (next, key, patch) => {
       const carry = settled();

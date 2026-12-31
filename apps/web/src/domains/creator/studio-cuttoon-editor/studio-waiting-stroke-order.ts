@@ -11,7 +11,7 @@ interface StrokeBatch { readonly pageId: string; readonly strokes: readonly Draw
 interface StudioDocumentAccess { readonly documentGeneration: number; readonly strokesOnly?: StudioStrokeOnlyGenerations }
 
 interface StudioDocumentCommits<PageOptions, Batch> {
-  readonly commit: (next: El[], patch?: Patch, pageId?: string) => boolean;
+  readonly commit: (next: El[], patch?: Patch, pageId?: string, reportRejection?: import("../project/studio-scene-mutation-rejection").StudioSceneMutationRejectionReporter) => boolean;
   readonly commitCoalesced: (next: El[], key: string, patch?: Partial<Pick<PageState, "canvasH">>) => void;
   readonly commitPages: (next: PageState[], options?: PageOptions) => boolean;
   readonly expandDeferredStrokeCommitHistory: (batch: Batch) => void;
@@ -147,15 +147,15 @@ export function createStudioWaitingStrokeOrder(ports: StudioWaitingStrokePorts) 
     /** `commitPages`는 거절할 편집을 획보다 먼저 가려내야 해서 스스로 획을 넣는다. */
     inOrder<PageOptions, Batch>(commits: StudioDocumentCommits<PageOptions, Batch>): StudioDocumentCommits<PageOptions, Batch> {
       return {
-        commit: (next, patch, pageId) => {
+        commit: (next, patch, pageId, reportRejection) => {
           settle();
-          if (ports.masterEditMode) return commits.commit(next, patch, pageId);
+          if (ports.masterEditMode) return commits.commit(next, patch, pageId, ...(reportRejection ? [reportRejection] : []));
           const { elements, groups } = carry(next, pageId ?? ports.activePageId, patch?.groups);
           const target = pageId ?? ports.activePageId;
           const before = ports.readPages();
           const strokes = addedStudioStrokes(before.find(({ id }) => id === target)?.elements ?? [], elements);
           const access = ports.collaborationAccessRef.current;
-          if (!commits.commit(elements, groups === patch?.groups ? patch : { ...patch, groups }, pageId)) return false;
+          if (!commits.commit(elements, groups === patch?.groups ? patch : { ...patch, groups }, pageId, ...(reportRejection ? [reportRejection] : []))) return false;
           if (!strokes) return true;
           note({ strokes });
           if (onlyStudioStrokesAdded(before, ports.readPages(), target)) keepAcrossStrokes(access);

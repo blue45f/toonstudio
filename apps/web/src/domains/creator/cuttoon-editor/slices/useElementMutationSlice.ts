@@ -510,7 +510,7 @@ export function useElementMutationSlice({
     );
     if (commitPages(nextPages, { bypassReviewLock: true })) setError(null);
   }
-  function patchEl(id: string, patch: Partial<El>): boolean {
+  function patchEl(id: string, patch: Partial<El>, reportRejection?: import("../../project/studio-scene-mutation-rejection").StudioSceneMutationRejectionReporter): boolean {
     const target = elementById.get(id);
     if (!target) return false;
     // 다중선택 드래그는 Stage의 onStageDragEnd가 모든 unlocked 멤버를 한 스냅샷으로 커밋한다.
@@ -550,7 +550,7 @@ export function useElementMutationSlice({
             patch as unknown as StudioInlineFilterMaskMutationPatch
           )
         : applyStudioBundleSourcePatch(e, applied);
-    }));
+    }), ...(reportRejection ? [undefined, undefined, reportRejection] as const : [] as const));
     if (!committed) return false;
     maybeRecordMacroFromPatch(patch);
     return true;

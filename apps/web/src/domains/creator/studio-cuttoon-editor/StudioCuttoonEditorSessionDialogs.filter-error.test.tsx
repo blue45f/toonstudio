@@ -15,7 +15,7 @@ vi.mock("../studio-page-lazy-ui", async () => ({
 const SAVE_ERROR = "원고 서버에 연결하지 못했어요.";
 const FILTER_ERROR = "필터 대상 이미지가 현재 페이지에 없어요. 다시 선택해 주세요.";
 
-function Harness({ patchResult = true }: { patchResult?: boolean }) {
+function Harness({ patchResult = true, referenceDenied = false }: { patchResult?: boolean; referenceDenied?: boolean }) {
   const [error, setError] = useState<string | null>(SAVE_ERROR);
   const [session, setSession] = useState<StudioCuttoonEditorViewSession["studioFilterSession"]>(null);
   const idRef = useRef(0);
@@ -37,7 +37,10 @@ function Harness({ patchResult = true }: { patchResult?: boolean }) {
     studioFilterPreparationBusy: false, studioFilterDialogMutationLocked: false,
     studioLayerLiftUi: { open: false }, setStudioFilterPreview: vi.fn(),
     elementById: new Map(), modalMobileSheet: null, projectArchiveStatus: null,
-    patchEl: () => patchResult, setLastStudioFilterDraft: vi.fn(), setStudioFilterApplying: vi.fn(),
+    patchEl: (_id: string, _patch: unknown, report?: import("../project/studio-scene-mutation-rejection").StudioSceneMutationRejectionReporter) => {
+      if (referenceDenied) { setError("private-image-id: 소재 참조 요소는 서버 정본 연결 후 수정해 주세요."); report?.("offline-reference-requires-online"); return false; }
+      return patchResult;
+    }, setLastStudioFilterDraft: vi.fn(), setStudioFilterApplying: vi.fn(),
   } as unknown as StudioCuttoonEditorViewSession;
   return <div ref={rootRef}>
     <button onClick={open}>필터 열기</button>
@@ -66,6 +69,26 @@ describe("filter session error ownership", () => {
     expect(within(next).queryByText(FILTER_ERROR)).toBeNull();
     expect(within(next).queryByText(SAVE_ERROR)).toBeNull();
     expect(screen.getByText(SAVE_ERROR)).toBeTruthy();
+  });
+
+  it("shows only the scoped safe reference denial in the retryable modal", async () => {
+    const { rerender } = render(<Harness referenceDenied />);
+    fireEvent.click(screen.getByRole("button", { name: "필터 열기" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("radio", { name: "전체 이미지" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "적용" }));
+    expect(within(dialog).getByRole("alert").textContent).toContain("소재 참조 요소는 서버 정본 연결 후 수정해 주세요.");
+    expect(within(dialog).getByRole("alert").textContent).not.toContain("private-image-id");
+    expect(within(dialog).getByRole("button", { name: "적용" })).not.toHaveProperty("disabled", true);
+    fireEvent.click(within(dialog).getByRole("button", { name: "취소" }));
+    rerender(<Harness patchResult={false} />);
+    fireEvent.click(screen.getByRole("button", { name: "필터 열기" }));
+    const next = await screen.findByRole("dialog");
+    expect(within(next).queryByRole("alert")).toBeNull();
+    expect(screen.getByText("private-image-id: 소재 참조 요소는 서버 정본 연결 후 수정해 주세요.")).toBeTruthy();
+    fireEvent.click(within(next).getByRole("radio", { name: "전체 이미지" }));
+    fireEvent.click(within(next).getByRole("button", { name: "적용" }));
+    expect(within(next).getByRole("alert").textContent).toContain("필터를 적용하지 못했어요.");
   });
 
   it.each([true, false])("preserves the editor error on a whole-image mutation (accepted=%s)", async (patchResult) => {

@@ -18,7 +18,7 @@ export function useStudioCrdtRuntime() {
   const publishStudioCrdtSceneTransitionRef = useRef<(
     previousPages: readonly PageState[],
     nextPages: readonly PageState[],
-    registerNewDraws?: boolean,
+    registerNewDraws?: boolean, offlineRealtimeStrokeIds?: readonly string[], reportRejection?: import("../../project/studio-scene-mutation-rejection").StudioSceneMutationRejectionReporter,
   ) => boolean>(() => false);
   const [studioCrdtDocument, setStudioCrdtDocument] =
     useState<StudioCrdtDocument | null>(null);

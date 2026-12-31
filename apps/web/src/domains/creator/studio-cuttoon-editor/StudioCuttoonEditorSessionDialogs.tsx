@@ -119,11 +119,15 @@ export function StudioCuttoonEditorSessionDialogs(s: StudioCuttoonEditorViewSess
               if (studioFilterApplyBusyRef.current || studioFilterSession.id !== studioFilterSessionIdRef.current) return;
               setFilterApplyError(null);
               const reportError = (message: string) => reportFilterApplyError(studioFilterSession.id, message);
-              const reportRejectedMutation = () => reportError(studioFilterDialogMutationLockReason
+              let rejection: import("../project/studio-scene-mutation-rejection").StudioSceneMutationRejectionCode | undefined;
+              const reportRejection: import("../project/studio-scene-mutation-rejection").StudioSceneMutationRejectionReporter = (code) => { rejection = code; };
+              const reportRejectedMutation = () => reportError(rejection === "offline-reference-requires-online"
+                ? bt("소재 참조 요소는 서버 정본 연결 후 수정해 주세요.", "Reconnect to the canonical server before editing referenced assets.")
+                : studioFilterDialogMutationLockReason
                 ?? bt("필터를 적용하지 못했어요. 편집 잠금이나 원고 상태를 확인해 주세요.", "Could not apply the filter. Check editing locks and manuscript status."));
               if (studioFilterSession.target === "image") {
                 if (applicationScope === "whole") {
-                  if (!patchEl(studioFilterSession.elementId, patch as Partial<El>)) {
+                  if (!patchEl(studioFilterSession.elementId, patch as Partial<El>, reportRejection)) {
                     reportRejectedMutation();
                     return;
                   }
@@ -181,7 +185,7 @@ export function StudioCuttoonEditorSessionDialogs(s: StudioCuttoonEditorViewSess
                     result.transaction,
                     (transaction) => patchEl(
                       transaction.targetId,
-                      transaction.patch as Partial<El>,
+                      transaction.patch as Partial<El>, reportRejection,
                     ),
                   );
                   if (!committed) { reportRejectedMutation(); return; }
@@ -262,7 +266,7 @@ export function StudioCuttoonEditorSessionDialogs(s: StudioCuttoonEditorViewSess
                   closeStudioFilterDialog();
                   return;
                 }
-                if (!commit(applied.elements, undefined, studioFilterSession.pageId)) { reportRejectedMutation(); return; }
+                if (!commit(applied.elements, undefined, studioFilterSession.pageId, reportRejection)) { reportRejectedMutation(); return; }
                 setMarqueeIds([]);
                 setSelectedId(composite.id);
                 watchAppliedFilter?.(composite);
