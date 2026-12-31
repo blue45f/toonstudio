@@ -13,7 +13,7 @@ import { StudioDocumentLayoutContext, type StudioDocumentLayoutRuntime } from ".
 import { createStudioProject } from "../project/project-library-store";
 import { createStudioProjectDocument } from "../project/project-document-store";
 import { StudioPoserPage } from "./StudioPoserPage";
-import { StudioPoserPageHeader, StudioPoserPageTools } from "./StudioPoserPageHeader";
+import { StudioPoserHistoryCorner, StudioPoserPageHeader, StudioPoserPageTools } from "./StudioPoserPageHeader";
 import * as stageHandoff from "./studio-mannequin-stage-handoff";
 import type { StudioMannequinCameraReading, StudioMannequinCameraRequest } from "./studio-mannequin-poser-panel-contract";
 import type { Studio3dQuickPoseHandle, StudioPoserPageChrome } from "./poser/studio-mannequin-poser-contracts";
@@ -28,6 +28,25 @@ afterEach(() => {
   localStorage.clear();
   vi.restoreAllMocks();
   useI18n.setState({ lang: "ko" });
+});
+
+describe("StudioPoserHistoryCorner", () => {
+  it("되돌릴 수 있는 방향만 활성화하고 기록이 없으면 표시하지 않는다", () => {
+    const onStep = vi.fn();
+    const { rerender } = render(<StudioPoserHistoryCorner canUndo={false} canRedo={false} isKo onStep={onStep} />);
+    expect(screen.queryByRole("button", { name: "되돌리기" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "다시 실행" })).toBeNull();
+
+    rerender(<StudioPoserHistoryCorner canUndo canRedo={false} isKo onStep={onStep} />);
+    fireEvent.click(screen.getByRole("button", { name: "되돌리기" }));
+    expect(screen.getByRole("button", { name: "다시 실행" })).toHaveProperty("disabled", true);
+    expect(onStep).toHaveBeenCalledExactlyOnceWith("undo");
+
+    rerender(<StudioPoserHistoryCorner canUndo={false} canRedo isKo={false} onStep={onStep} />);
+    expect(screen.getByRole("button", { name: "Undo" })).toHaveProperty("disabled", true);
+    fireEvent.click(screen.getByRole("button", { name: "Redo" }));
+    expect(onStep.mock.calls).toEqual([["undo"], ["redo"]]);
+  });
 });
 
 const { applyBody, quickApplyCameraLens, quickApplyLightingTimeOfDay } = vi.hoisted(() => ({
