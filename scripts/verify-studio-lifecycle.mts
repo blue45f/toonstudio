@@ -27,6 +27,7 @@ import { STUDIO_CANVAS_WIDTH } from "../apps/web/src/domains/creator/canvas/stud
 import { DEFAULT_CANVAS_H } from "../apps/web/src/domains/creator/workspace/pages";
 
 import { DIST_DIR } from "./lib/repo-paths.mjs";
+import { waitForStudioDrawingReady } from "./lib/studio-drawing-readiness";
 import {
   activatePen,
   captureDownload,
@@ -45,6 +46,7 @@ import {
 } from "./lib/studio-lifecycle-browser-helpers";
 import { planStudioLifecyclePhysicalCapture } from "./lib/studio-lifecycle-capture-policy.mjs";
 import { captureStableLifecycleArtwork, comparePngPixels } from "./lib/studio-lifecycle-capture.mjs";
+import { installLifecycleSourceFixture, waitForLifecycleSourceHeading } from "./lib/studio-lifecycle-source-hydration";
 import { prepareOfflineLifecycle } from "./lib/studio-verify-offline-readiness";
 import {
   cleanScratchDir,
@@ -108,6 +110,7 @@ async function runLifecycle(browser: Browser, origin: string): Promise<Lifecycle
 
   try {
     await prepareStudio(page, studioUrl);
+    await waitForStudioDrawingReady(page, { requireFullTools: true, timeoutMs: 20_000 });
     await activatePen(page);
     await dismissQuickStart(page);
     const stage = page.locator(".konvajs-content").first();
@@ -403,40 +406,19 @@ async function verifySourceHydration(browser: Browser, origin: string): Promise<
   const page = await context.newPage();
   const workId = "83000000-0000-4000-8000-000000000001";
   const sourceTitle = "Source hydration regression";
-  let sourceRequests = 0;
+  let receipt: Awaited<ReturnType<typeof installLifecycleSourceFixture>> | undefined;
   try {
-    await page.route("**/api/auth/session", (route) => route.fulfill({ json: {
-      authenticated: true,
-      user: { id: "source-owner", name: "Source owner", email: "source@example.test", image: null, role: "creator" },
-    } }));
-    await page.route(`**/api/creator/works/${workId}/team/document`, (route) => {
-      sourceRequests += 1;
-      return route.fulfill({ json: {
-        workId,
-        role: "owner",
-        status: "active",
-        capabilities: { view: true, edit: true },
-        revision: 1,
-        crdtServerSequence: "0",
-        updatedAt: "2026-09-07T00:00:00.000Z",
-        document: {
-          titleId: null, title: sourceTitle, description: "", cover: "", tags: [],
-          format: "cuttoon", pages: [], status: "draft", seriesId: null,
-          episodeNo: null, challengeId: null, remixFromId: null,
-          doc: { width: 720, pagesList: [{
-            id: "source-page", elements: [], bg: "#ffffff", bgGrad: null, canvasH: 1080,
-          }], currentPageId: "source-page" },
-        },
-      } });
-    });
+    receipt = await installLifecycleSourceFixture(page, origin, workId, sourceTitle);
     await page.goto(`${origin}studio?id=${workId}`, { waitUntil: "domcontentloaded" });
-    await page.getByRole("heading", { name: sourceTitle, exact: true }).waitFor({ timeout: 20_000 });
+    await waitForLifecycleSourceHeading(page, sourceTitle);
     // This fixture covers source loading only. Editing still requires the real CRDT server,
     // which is exercised separately by the authenticated API/browser journey.
     await page.keyboard.press("b");
     await page.keyboard.press("v");
     await page.waitForTimeout(2_000);
-    invariant(sourceRequests === 1, `source hydration repeated ${sourceRequests} requests`);
+    invariant(receipt.sourceRequests === 1, `source hydration repeated ${receipt.sourceRequests} requests`);
+    invariant(receipt.scopeRequests > 0, "the strict source policy fixture was not requested");
+    invariant(receipt.mutations === 0, "source-only fixture attempted to mutate a manuscript");
     invariant(await page.getByRole("heading", { name: sourceTitle, exact: true }).isVisible(),
       "a subsequent editor render discarded the hydrated source");
     await page.screenshot({ path: join(SCRATCH, "studio-lifecycle-source-hydrated.png") });
@@ -444,7 +426,7 @@ async function verifySourceHydration(browser: Browser, origin: string): Promise<
   } catch (error) {
     await page.screenshot({ path: join(SCRATCH, "studio-lifecycle-source-failed.png") });
     writeFileSync(join(SCRATCH, "studio-lifecycle-source-failed.txt"), await page.locator("body").innerText());
-    log(`source hydration fixture requests: ${sourceRequests}`);
+    log(`source hydration fixture requests: ${receipt?.sourceRequests ?? "not-installed"}, policy: ${receipt?.scopeRequests ?? "not-installed"}, mutations: ${receipt?.mutations ?? "not-installed"}`);
     throw error;
   } finally {
     await context.close();
