@@ -1,6 +1,6 @@
 /**
  * PSD 「눈 하이라이트」 레이어(G10): 잘린 레이어의 계약, 작업자 프로토콜(패스 상한 · 바이트 예산 그대로), 조립 위치 ·
- * 혼합 방식, 캡처에서 오버레이가 미리보기와 자기 패스에만 보이는지.
+ * 혼합 방식, 캡처에서 오버레이가 미리보기와 자기 패스·합성 기준에만 보이는지.
  */
 import { initializeCanvas, readPsd } from "ag-psd";
 import * as THREE from "three";
@@ -38,6 +38,13 @@ const pass = (id: CharacterSemanticPassId, rgba: Uint8ClampedArray): CharacterSe
 const OPAQUE = frame(() => [150, 120, 110, 255]);
 /** 오른쪽 위 2×1 픽셀에만 흰 하이라이트. */
 const HIGHLIGHT = frame((x, y) => (y === 1 && (x === 3 || x === 4) ? [255, 255, 255, x === 3 ? 255 : 128] : null));
+/** GPU sRGB 렌더는 선형광에서 흰색을 128/255로 합성한다: [150,120,110] → [211,203,200]. */
+function eyeReference(shaded: Uint8ClampedArray): Uint8ClampedArray {
+  const rgba = shaded.slice();
+  rgba.set([255, 255, 255, 255], (WIDTH + 3) * 4);
+  rgba.set([211, 203, 200, 255], (WIDTH + 4) * 4);
+  return rgba;
+}
 
 describe("PSD 눈 하이라이트 — 잘린 레이어", () => {
   it("덮인 픽셀의 경계 상자만 잘라 내고, 덮인 픽셀이 없으면 null 이다", () => {
@@ -123,34 +130,37 @@ function captureScene(outline = false) {
 }
 
 describe("PSD 눈 하이라이트 — 캡처", () => {
-  it("오버레이는 미리보기와 자기 패스에만 보이고, 자기 패스에서는 캐릭터의 다른 그리기가 모두 홀드아웃이다", async () => {
+  it("오버레이는 미리보기와 자기 패스·합성 기준에만 보이고, 자기 패스에서는 캐릭터의 다른 그리기가 모두 홀드아웃이다", async () => {
     const { root, scene, face, overlay } = captureScene();
-    const calls: { visible: boolean; heldOut: boolean }[] = [];
+    const calls: { pass: string; visible: boolean; heldOut: boolean }[] = [];
+    let rendering = "";
     const result = await captureCharacterSemanticPasses(
-      { capture: { gl: {} as THREE.WebGLRenderer, scene, camera: new THREE.PerspectiveCamera() }, vrm: { scene: root } as unknown as VRM, width: WIDTH, height: HEIGHT },
+      { capture: { gl: {} as THREE.WebGLRenderer, scene, camera: new THREE.PerspectiveCamera() }, vrm: { scene: root } as unknown as VRM, width: WIDTH, height: HEIGHT,
+        onProgress: ({ pass, phase }) => { if (phase === "render") rendering = pass; } },
       { captureRgba: () => {
         const heldOut = face.blending === THREE.CustomBlending;
-        calls.push({ visible: overlay.visible, heldOut });
-        return heldOut && overlay.visible ? HIGHLIGHT.slice() : OPAQUE.slice();
+        calls.push({ pass: rendering, visible: overlay.visible, heldOut });
+        return heldOut && overlay.visible ? HIGHLIGHT.slice() : overlay.visible ? eyeReference(OPAQUE) : OPAQUE.slice();
       } },
     );
-    expect(calls[0]).toEqual({ visible: true, heldOut: false });
+    expect(calls[0]).toEqual({ pass: "beauty", visible: true, heldOut: false });
     const own = calls.filter((call) => call.visible && call.heldOut);
     expect(own).toHaveLength(1);
-    expect(calls.slice(1).filter((call) => call.visible)).toEqual(own);
+    expect(calls.slice(1).filter((call) => call.visible)).toEqual([
+      { pass: "eye-highlight", visible: true, heldOut: true },
+      { pass: "eye-reference", visible: true, heldOut: false },
+    ]);
     expect(result.eyeHighlight).toMatchObject({ left: 3, top: 1, width: 2, height: 1 });
-    expect(result.passes.some((entry) => (entry.id as string) === "eye-highlight")).toBe(false);
+    expect(result.passes.some((entry) => ["eye-highlight", "eye-reference"].includes(entry.id))).toBe(false);
     expect(overlay.visible).toBe(true);
     expect(face.blending).toBe(THREE.NormalBlending);
   });
 
   it.each([false, true])("눈 하이라이트를 일반 음영에 굽지 않는다 (외곽선: %s)", async (outline) => {
     const { root, scene, overlay } = captureScene(outline);
-    const beauty = OPAQUE.slice();
-    beauty.set([255, 255, 255, 255], (WIDTH + 3) * 4);
     const cleanShading = OPAQUE.slice();
     cleanShading.set([220, 220, 220, 255], 0);
-    beauty.set([220, 220, 220, 255], 0);
+    const beauty = eyeReference(cleanShading);
     let rendering = "";
     const result = await captureCharacterSemanticPasses(
       { capture: { gl: {} as THREE.WebGLRenderer, scene, camera: new THREE.PerspectiveCamera() }, vrm: { scene: root } as unknown as VRM, width: WIDTH, height: HEIGHT,
@@ -162,14 +172,20 @@ describe("PSD 눈 하이라이트 — 캡처", () => {
           return cleanShading.slice();
         }
         if (rendering === "eye-highlight") return HIGHLIGHT.slice();
+        if (rendering === "eye-reference") {
+          expect(overlay.visible).toBe(true);
+          return eyeReference(cleanShading);
+        }
         return OPAQUE.slice();
       } },
     );
     const highlight = result.passes.find((entry) => entry.id === "highlight")!;
     expect(highlight.rgba[3]).toBe(255);
     expect(highlight.rgba[(WIDTH + 3) * 4 + 3]).toBe(0);
+    expect(highlight.rgba[(WIDTH + 4) * 4 + 3]).toBe(0);
     expect(result.passes.find((entry) => entry.id === "beauty")?.rgba).toEqual(beauty);
     expect(result.eyeHighlight?.rgba).toEqual(cropCharacterPsdLayer(HIGHLIGHT, WIDTH, HEIGHT)?.rgba);
+    expect(result.eyeHighlight?.rgba[7]).toBe(128);
     expect(overlay.visible).toBe(true);
   });
 
