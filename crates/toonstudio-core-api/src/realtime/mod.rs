@@ -54,6 +54,8 @@ mod pg17_crdt_scoped_write_tests;
 #[cfg(test)]
 mod room_crdt_lock_tests;
 #[cfg(test)]
+mod native_join_contract_tests;
+#[cfg(test)]
 mod room_events_tests;
 #[cfg(test)]
 mod room_events_voice_space_tests;
