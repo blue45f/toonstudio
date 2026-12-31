@@ -13,6 +13,7 @@ import { join } from "node:path";
 
 import { chromium, type Browser, type Page } from "playwright";
 
+import { waitForStudioDrawingReady } from "./lib/studio-drawing-readiness";
 import { isStaticPreviewReadinessUnavailable } from "./lib/studio-preview-readiness";
 import { findFreePort, waitForServer } from "./lib/studio-verify-preview-harness.mjs";
 
@@ -214,24 +215,6 @@ async function installStudioGuestSessionBoundary(page: Page): Promise<void> {
       body: JSON.stringify({ ready: true }),
     });
   });
-}
-
-async function dismissHydratedQuickStart(page: Page): Promise<void> {
-  const quickStart = page.locator('[data-studio-creative-starter="true"]');
-  // The first-use flag is SQLite/OPFS-owned. It can resolve after the mobile shell is already
-  // visible, so the retired localStorage seed above is only a compatibility hint. Close the real
-  // product coach after hydration before measuring unrelated top-chrome hit targets.
-  const mounted = await quickStart
-    .waitFor({ state: "visible", timeout: 5_000 })
-    .then(() => true)
-    .catch(() => false);
-  if (!mounted) return;
-  const dismiss = quickStart.locator('[data-studio-quickstart-dismiss="true"]');
-  // The canvas welcome can mount one frame after the quick-start coach and temporarily overlap
-  // its close control. This verifier is not testing coach z-order, so dispatch the product action
-  // directly instead of timing out on an unrelated transient hit-test race.
-  await dismiss.click({ force: true });
-  await quickStart.waitFor({ state: "detached", timeout: 3_000 });
 }
 
 /**
@@ -744,11 +727,17 @@ async function runMode(
 
   await page.goto(url, { waitUntil: "domcontentloaded", timeout: 15000 });
   const dock = page.locator('[data-studio-mobile-editing-dock="true"]');
-  const dockVisible = await dock
-    .waitFor({ state: "visible", timeout: 20000 })
-    .then(() => true)
-    .catch(() => false);
-  if (!dockVisible) {
+  // Focus Canvas intentionally hides the dock. A fresh editor can also show its beta
+  // notice above the real Show All Tools button. Acknowledge visible surfaces and
+  // switch tools through the product UI before requiring the full mobile chrome.
+  // Keep the original 20-second entry budget shared by readiness and dock visibility.
+  const entryDeadline = Date.now() + 20_000;
+  try {
+    await waitForStudioDrawingReady(page, { timeoutMs: 20_000, requireFullTools: true });
+    const remaining = entryDeadline - Date.now();
+    if (remaining <= 0) throw new Error("mobile editing dock entry deadline exceeded");
+    await dock.waitFor({ state: "visible", timeout: remaining });
+  } catch (error) {
     const diagnostic = await page.evaluate(() => ({
       href: window.location.href,
       bodyText: document.body.innerText.slice(0, 1200),
@@ -757,6 +746,7 @@ async function runMode(
     }));
     throw new Error(
       `mobile editing dock did not become visible: ${JSON.stringify(diagnostic)}; errors=${JSON.stringify(consoleErrors.slice(0, 8))}`,
+      { cause: error },
     );
   }
   await page
@@ -764,7 +754,6 @@ async function runMode(
     .waitFor({ state: "attached", timeout: 5000 });
   // Let the lazy menubar content + belt suspense settle before measuring.
   await page.locator('[data-studio-app-menubar="true"]').filter({ visible: true }).waitFor({ state: "visible", timeout: 8000 });
-  await dismissHydratedQuickStart(page);
   await page.waitForTimeout(400);
 
   const metrics = await measureTopChrome(page, mode);
