@@ -1543,6 +1543,7 @@ apps/web/src/domains/creator/live/studio-live-purpose-routed-transport.test.ts
 apps/web/src/domains/creator/live/studio-live-retained-media-overlay.test.ts
 apps/web/src/domains/creator/live/studio-live-socket-transport.test.ts
 apps/web/src/domains/creator/live/studio-live-socket-wire-boundary.test.ts
+apps/web/src/domains/creator/live/studio-live-socket-wire.test.ts
 apps/web/src/domains/creator/live/studio-live-stamp-overlay.test.ts
 apps/web/src/domains/creator/live/studio-live-transform-*.test.ts
 apps/web/src/domains/creator/live/studio-opfs-asset-store.test.ts

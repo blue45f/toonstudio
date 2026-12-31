@@ -611,6 +611,7 @@ mod tests {
         );
         assert_eq!(denied["ok"], json!(false));
         assert_eq!(denied["code"], json!("forbidden"));
+        assert!(denied.get("data").is_none());
         assert!(!hub.has_room_member_connection("w-auth", "u-verified", &guest_id));
         assert!(hub.verify_acoustic_binding("w-auth", "u-verified", 3, &guest_id, "tab-g").is_none());
 
@@ -633,6 +634,7 @@ mod tests {
             json!({ "workId": "w-denied", "clientInstanceId": "tab-1" }),
         );
         assert_eq!(denied_work["code"], json!("forbidden"));
+        assert!(denied_work.get("data").is_none());
         assert!(!hub.has_room_member_connection("w-denied", "u-verified", &ok_id));
 
         // 승인된 작품 참가 시 역할·권한이 meta에 기록되고 단일 source-of-truth로 음향 바인딩이 통과한다.
@@ -641,9 +643,17 @@ mod tests {
             "e-ok",
             &ok_sink,
             "studio:join",
-            json!({ "workId": "w-auth", "clientInstanceId": "tab-1" }),
+            json!({ "workId": "w-auth", "clientInstanceId": "tab-1", "role": "owner",
+                "capabilities": { "manageMembers": true } }),
         );
         assert_eq!(joined["ok"], json!(true));
+        assert_eq!(joined["data"]["self"]["connectionId"], json!(ok_id));
+        assert_eq!(joined["data"]["self"]["clientInstanceId"], json!("tab-1"));
+        assert_eq!(joined["data"]["self"]["role"], json!("editor"));
+        assert_eq!(joined["data"]["self"]["capabilities"]["edit"], json!(true));
+        assert_eq!(joined["data"]["self"]["capabilities"]["manageMembers"], json!(false));
+        assert_eq!(joined["data"]["participants"], json!([joined["data"]["self"].clone()]));
+        assert!(joined["data"]["self"].get("userId").is_none());
         {
             let guard = hub.inner.lock().expect("lock");
             let conn = guard.connections.get(&ok_id).expect("conn");

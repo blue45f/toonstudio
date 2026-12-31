@@ -538,6 +538,22 @@ fn join_ack_returns_active_lock_leases_and_matching_snapshot_revision() {
     );
     assert_eq!(bob_join["lockSnapshotRevision"], json!("1"));
     assert_eq!(bob_join["locks"], json!([expected_lock]));
+    assert_eq!(bob_join["data"]["locks"], bob_join["locks"]);
+    assert_eq!(bob_join["data"]["lockSnapshotRevision"], json!("1"));
+    let bob = &bob_join["data"]["self"];
+    assert_eq!(bob["clientInstanceId"], json!("c-b"));
+    assert_eq!(bob["role"], json!("editor"));
+    let owner_id = bob_join["data"]["locks"][0]["ownerConnectionId"].as_str().expect("lock owner");
+    assert!(bob_join["data"]["participants"].as_array().expect("participants").iter()
+        .any(|p| p["connectionId"] == json!(owner_id)));
+    // Rejoining the same live connection receives the same server-side lease snapshot and a fresh wire epoch.
+    let retry = call_sio_ack(&hub, "e-ls-b", &bob_sink, 4, "studio:join",
+        json!({ "workId": "w-snap", "clientInstanceId": "c-b" }));
+    assert_eq!(retry["data"]["self"]["connectionId"], bob["connectionId"]);
+    assert_eq!(retry["data"]["locks"], bob_join["data"]["locks"]);
+    assert_eq!(retry["data"]["lockSnapshotRevision"], bob_join["data"]["lockSnapshotRevision"]);
+    assert_ne!(retry["data"]["crdtWireSelectionEpoch"], bob_join["data"]["crdtWireSelectionEpoch"]);
+
 }
 
 #[test]

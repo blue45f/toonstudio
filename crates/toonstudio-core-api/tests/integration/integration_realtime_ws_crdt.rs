@@ -242,10 +242,14 @@ fn native_studio_live_rooms_locks_webrtc_signal_and_atomic_tslv_crdt_sync() {
         "studio:peer-joined"
     );
     let join_b = NativePacket::decode_text(&peer_b.read_text()).unwrap();
-    assert_eq!(
-        join_b.data.unwrap()[0]["peers"].as_array().unwrap().len(),
-        2
-    );
+    let join_b_payload = join_b.data.unwrap()[0].clone();
+    assert_eq!(join_b_payload["peers"].as_array().unwrap().len(), 2);
+    assert_eq!(join_b_payload["data"]["self"]["connectionId"], json!(sid_b));
+    assert_eq!(join_b_payload["data"]["self"]["role"], json!("viewer"));
+    assert_eq!(join_b_payload["data"]["participants"].as_array().unwrap().len(), 2);
+    assert_eq!(join_b_payload["data"]["locks"], json!([]));
+    assert_eq!(join_b_payload["data"]["lockSnapshotRevision"], json!("0"));
+    assert!(join_b_payload["data"]["crdtWireSelectionEpoch"].is_string());
 
     peer_a.send_text(
         &NativePacket::event(

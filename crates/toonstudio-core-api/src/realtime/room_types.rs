@@ -153,6 +153,49 @@ impl RoomConnectionMeta {
     }
 }
 
+/// Canonical browser join payload, built only from the admitted room and real lock ledger.
+pub(crate) fn canonical_join_data(
+    guard: &HubInner,
+    conn_id: &str,
+    peer_ids: &[String],
+    work_id: &str,
+    locks: &Value,
+    lock_snapshot_rev: &str,
+    crdt_wire_epoch: &str,
+) -> Option<Value> {
+    use crate::realtime::crdt_protocol::STUDIO_CRDT_SUPPORTED_WIRE_FORMATS;
+    use crate::realtime::lock_leases::{
+        STUDIO_LIVE_LOCK_PROTOCOL_VERSION, STUDIO_LIVE_LOCK_REVISION_VERSION,
+    };
+    let connection = guard.connections.get(conn_id)?;
+    let self_participant = connection.meta.public_participant_json(conn_id, &connection.display_name);
+    let participants: Vec<Value> = peer_ids.iter()
+        .filter_map(|id| guard.connections.get(id))
+        .map(|c| c.meta.public_participant_json(&c.connection_id, &c.display_name))
+        .collect();
+    let voice_members: Vec<Value> = peer_ids.iter()
+        .filter_map(|id| guard.connections.get(id)?.meta.voice_member.as_ref())
+        .filter(|member| member.work_id == work_id)
+        .map(VoiceMembership::to_public_json)
+        .collect();
+    let screen_shares: Vec<Value> = peer_ids.iter()
+        .filter_map(|id| guard.connections.get(id)?.meta.active_screen_share.as_ref())
+        .filter(|share| share.work_id == work_id)
+        .map(|share| json!({
+            "connectionId": share.connection_id, "shareId": share.share_id, "label": share.label,
+        }))
+        .collect();
+    Some(json!({
+        "self": self_participant, "participants": participants, "locks": locks,
+        "voiceMembers": voice_members, "screenShares": screen_shares,
+        "lockProtocolVersion": STUDIO_LIVE_LOCK_PROTOCOL_VERSION,
+        "lockRevisionVersion": STUDIO_LIVE_LOCK_REVISION_VERSION,
+        "lockSnapshotRevision": lock_snapshot_rev,
+        "crdtWireFormats": STUDIO_CRDT_SUPPORTED_WIRE_FORMATS,
+        "crdtWireSelectionEpoch": crdt_wire_epoch,
+    }))
+}
+
 #[derive(Debug, Clone, Copy)]
 struct RateLimitBucket {
     count: usize,

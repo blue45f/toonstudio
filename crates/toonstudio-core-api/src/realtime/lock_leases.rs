@@ -351,14 +351,10 @@ pub(crate) fn lock_snapshot_json_locked(
     guard: &HubInner,
     work_id: &str,
     now_ms: u64,
-) -> (Value, String) {
-    match guard.lock_leases.store.snapshot(work_id, now_ms) {
-        Ok(snapshot) => {
-            let locks = snapshot.locks.iter().map(public_lock_json).collect();
-            (Value::Array(locks), snapshot.revision.to_string())
-        }
-        Err(_) => (Value::Array(Vec::new()), "0".to_string()),
-    }
+) -> Result<(Value, String), LockStoreError> {
+    let snapshot = guard.lock_leases.store.snapshot(work_id, now_ms)?;
+    let locks = snapshot.locks.iter().map(public_lock_json).collect();
+    Ok((Value::Array(locks), snapshot.revision.to_string()))
 }
 
 pub(crate) fn dispatch_lock_lease_event_at_ms(

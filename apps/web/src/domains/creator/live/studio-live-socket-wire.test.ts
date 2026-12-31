@@ -308,6 +308,31 @@ describe("studio live socket join acknowledgement", () => {
     expect(parsed.screenShares).toHaveLength(1);
   });
 
+  it("admits the authoritative canonical native ACK but rejects the old flat peer inventory", () => {
+    // Rust RealtimeHub previously serialized only this legacy inventory.
+    const oldNative = { ok: true, connectionId: "native-editor", workId: "work-1",
+      peers: [{ connectionId: "native-editor", userId: "editor-id", userName: "작가" }],
+      locks: [], lockProtocolVersion: 2, lockRevisionVersion: 1, lockSnapshotRevision: "0",
+      crdtWireFormats: ["binary-v1", "base64-v4"], crdtWireSelectionEpoch: "00000000-0000-4000-8000-000000000101" };
+    expect(parseJoinAck(oldNative)).toBeNull();
+    const self = participant({ connectionId: "native-editor", clientInstanceId: "native-client", role: "editor" });
+    const owner = participant({ connectionId: "native-owner", clientInstanceId: "owner-client", role: "owner" });
+    const activeLocks = [lock({ ownerConnectionId: "native-owner", revision: "1" })];
+    const canonical = { ...oldNative, locks: activeLocks, lockSnapshotRevision: "1", data: {
+      self, participants: [self, owner], locks: activeLocks,
+      lockProtocolVersion: 2, lockRevisionVersion: 1, lockSnapshotRevision: "1",
+      crdtWireFormats: oldNative.crdtWireFormats, crdtWireSelectionEpoch: oldNative.crdtWireSelectionEpoch,
+      voiceMembers: [], screenShares: [],
+    } };
+    const parsed = parseJoinAck(canonical);
+    expect(parsed).toMatchObject({ self: { connectionId: "native-editor", clientInstanceId: "native-client", role: "editor" },
+      lockSnapshotRevision: BigInt(1), locks: [{ ownerConnectionId: "native-owner", revision: BigInt(1) }],
+      crdtWireAdvertisement: { selectionEpoch: oldNative.crdtWireSelectionEpoch } });
+    expect(parseJoinAck({ ...canonical, data: { ...canonical.data, participants: [self] } })).toBeNull();
+    expect(parseJoinAck({ ok: false, code: "lock_snapshot_unavailable", message: "편집 잠금 상태를 확인하지 못했어요." }))
+      .toMatchObject({ ok: false, code: "lock_snapshot_unavailable" });
+  });
+
   it("keeps legacy missing additive collections compatible but rejects malformed present values", () => {
     const legacy = parseJoinAck({
       ok: true,
