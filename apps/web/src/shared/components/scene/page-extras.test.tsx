@@ -129,6 +129,38 @@ describe("더보기가 있는 머리", () => {
     }
   });
 
+  it("모바일 더보기에서 닫기 단추를 제거한 뒤 초점을 복원한다", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("max-width: 47.99rem"), media: query,
+      addEventListener: () => undefined, removeEventListener: () => undefined,
+    }));
+    render(<><SceneHead scene="podium" title="랭킹" more={more} /><PageExtra><span>숫자</span></PageExtra></>);
+    const trigger = screen.getByRole("button", { name: "더보기" });
+    fireEvent.click(trigger);
+    fireEvent.click(within(screen.getByRole("dialog", { name: "더보기" })).getByRole("button", TRIGGER));
+    const close = await screen.findByRole("button", CLOSE);
+    close.focus();
+    const focus = trigger.focus.bind(trigger);
+    // A pending focus scope may reject a focus transfer while the closing control is still mounted.
+    const transfer = vi.spyOn(trigger, "focus").mockImplementation((options) => {
+      if (!close.isConnected) focus(options);
+    });
+    fireEvent.click(close);
+    expect(close.isConnected).toBe(false);
+    expect(transfer).toHaveBeenCalled();
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it("닫을 때 이미 다른 화면 요소가 초점을 얻었으면 다시 빼앗지 않는다", async () => {
+    render(<><SceneHead scene="podium" title="랭킹" more={more} /><PageExtra><span>숫자</span></PageExtra><button type="button">다른 작업</button></>);
+    await openPageExtras();
+    const outside = screen.getByRole("button", { name: "다른 작업" });
+    outside.focus();
+    fireEvent.click(screen.getByRole("button", CLOSE));
+    expect(screen.queryByRole("button", CLOSE)).toBeNull();
+    expect(document.activeElement).toBe(outside);
+  });
+
   it("담긴 것이 사라지면 항목도 사라진다", () => {
     const view = (extra: boolean) => (
       <><SceneHead scene="podium" title="랭킹" more={more} />{extra ? <PageExtra><span>숫자</span></PageExtra> : null}</>
