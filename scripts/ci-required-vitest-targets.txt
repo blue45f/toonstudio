@@ -2757,6 +2757,7 @@ scripts/lib/studio-hokusai-preview-diagnostics.test.ts
 scripts/lib/studio-inapp-route-modal.test.ts
 scripts/lib/studio-inapp-sweep-harness.test.ts
 scripts/lib/studio-inapp-sweep-interactions.test.ts
+scripts/lib/studio-long-stroke-evidence-fixture.test.ts
 scripts/lib/studio-memory-growth-policy.test.mjs
 scripts/lib/studio-p2p-failure-diagnostics.test.ts
 scripts/lib/studio-preview-navigation-settlement.test.ts
