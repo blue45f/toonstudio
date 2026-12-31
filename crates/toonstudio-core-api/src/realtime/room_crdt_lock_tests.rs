@@ -30,14 +30,14 @@ use crate::realtime::ws::handshake::{base64_std_decode, base64_std_encode};
 
 const BASE_MS: u64 = 1_760_000_000_000;
 
-struct Peer {
-    eio_sid: String,
-    conn_id: String,
+pub(super) struct Peer {
+    pub(super) eio_sid: String,
+    pub(super) conn_id: String,
     sink: ClientSink,
 }
 
 impl Peer {
-    fn connect(hub: &RealtimeHub, eio_sid: &str, user_id: &str, name: &str) -> Self {
+    pub(super) fn connect(hub: &RealtimeHub, eio_sid: &str, user_id: &str, name: &str) -> Self {
         let sink = ClientSink::new_capture();
         hub.open_live_session(eio_sid, sink.clone());
         hub.handle_native_packet(
@@ -61,7 +61,7 @@ impl Peer {
         }
     }
 
-    fn set_auth(&self, hub: &RealtimeHub, role: ParticipantRole, edit: bool) {
+    pub(super) fn set_auth(&self, hub: &RealtimeHub, role: ParticipantRole, edit: bool) {
         assert!(hub.set_connection_participant_auth(
             &self.conn_id,
             role,
@@ -74,7 +74,7 @@ impl Peer {
         ));
     }
 
-    fn join(&self, hub: &RealtimeHub, work_id: &str) -> Value {
+    pub(super) fn join(&self, hub: &RealtimeHub, work_id: &str) -> Value {
         hub.handle_native_packet(
             &self.eio_sid,
             NativePacket::event(

@@ -35,7 +35,7 @@ use crate::realtime::{
         apply_pre_join_auth_locked, prepare_pre_join_auth, PreJoinAuthOutcome, RoomAuthorizer,
     },
     project_space::{cleanup_project_space_connection_locked, ProjectSpaceRegistry},
-    room_types::{RateLimitLedger, RoomConnectionMeta, SioHandlerAck},
+    room_types::{ack_err, canonical_join_data, RateLimitLedger, RoomConnectionMeta, SioHandlerAck},
     screen_voice::{
         cleanup_ephemeral_room_state_locked, dispatch_room_parity_event_with_remote_locked,
         emit_disconnect_ephemeral_cleanup_locked, is_room_parity_event,
@@ -422,6 +422,10 @@ impl RealtimeHub {
         else {
             return json!({ "ok": false, "code": "INVALID_WORK_ID" });
         };
+        // A failed durable snapshot must not create a room membership or empty revision.
+        let Ok((locks, lock_snapshot_rev)) = lock_snapshot_json_locked(guard, work_id, unix_timestamp_ms()) else {
+            return ack_err("lock_snapshot_unavailable", "편집 잠금 상태를 확인하지 못했어요.");
+        };
         if let Some(name) = payload
             .get("userName")
             .and_then(Value::as_str)
@@ -475,12 +479,14 @@ impl RealtimeHub {
         Self::queue_room_broadcast(guard, &room_key, &peer_ids, Some(conn_id), joined_ev, outgoing);
         let crdt_wire_epoch = issue_join_crdt_wire_epoch_locked(guard, conn_id, work_id);
         sync_crdt_node_load_counts_locked(guard);
-        let (locks, lock_snapshot_rev) =
-            lock_snapshot_json_locked(guard, work_id, unix_timestamp_ms());
+        let Some(data) = canonical_join_data(guard, conn_id, &peer_ids, work_id, &locks, &lock_snapshot_rev, &crdt_wire_epoch) else {
+            return ack_err("not_joined", "실시간 작업실에 다시 참여해 주세요.");
+        };
         json!({
             "ok": true, "connectionId": conn_id, "workId": work_id, "peers": peers, "locks": locks, "stateVersion": state_version,
             "lockProtocolVersion": STUDIO_LIVE_LOCK_PROTOCOL_VERSION, "lockRevisionVersion": STUDIO_LIVE_LOCK_REVISION_VERSION,
             "lockSnapshotRevision": lock_snapshot_rev, "crdtWireFormats": STUDIO_CRDT_SUPPORTED_WIRE_FORMATS, "crdtWireSelectionEpoch": crdt_wire_epoch,
+            "data": data,
         })
     }
 
