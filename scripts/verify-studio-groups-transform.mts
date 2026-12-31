@@ -224,9 +224,9 @@ export async function createMixedFixture(
 
   // Text insertion inherits Studio's primary colour. Reset it so the native SceneCanvas sentinel
   // scan can attribute every green pixel to the draw fixture instead of unioning a distant glyph.
-  await setStudioPrimaryColorThroughUi(page, FIXTURE_TEXT_FILL);
+  const appliedTextFill = await setStudioPrimaryColorThroughUi(page, FIXTURE_TEXT_FILL);
   invariant(
-    (await page.locator('[data-studio-draw-options="true"] [data-studio-dual-color-well="true"]').getAttribute("data-studio-primary-color")) === FIXTURE_TEXT_FILL,
+    appliedTextFill === FIXTURE_TEXT_FILL,
     "fixture primary colour did not leave the draw pixel sentinel",
   );
   const addText = await visible(

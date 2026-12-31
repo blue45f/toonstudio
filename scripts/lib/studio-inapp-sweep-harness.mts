@@ -13,6 +13,7 @@
  */
 import { chromium, type Browser, type ConsoleMessage, type Locator, type Page, type Request } from "playwright";
 
+import { waitForStudioFullToolsEntry } from "./studio-drawing-readiness";
 import { isStaticPreviewReadinessUnavailable } from "./studio-preview-readiness";
 import { installStudioWorkerErrorObserver } from "./studio-worker-error-observer";
 
@@ -335,7 +336,7 @@ export async function auditStudioInAppClosedDetails(
 /** Fall back to the visible UI when a WebView rejects the preloaded storage state. */
 export async function dismissStudioInAppFirstRunSurfaces(page: Page): Promise<void> {
   const dock = page.locator('[data-studio-mobile-editing-dock="true"]');
-  await dock.waitFor({ state: "visible", timeout: 25_000 });
+  await waitForStudioFullToolsEntry(page, dock, 25_000);
 
   // An absent first-run surface must not add a timeout to every successful profile.
   const quickStart = page.locator('[data-studio-creative-starter="true"]');

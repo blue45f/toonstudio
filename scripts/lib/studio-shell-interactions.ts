@@ -2,6 +2,7 @@ import { errors, type Locator, type Page } from "playwright";
 
 import { studioStandardSevenMenuGroupFor } from "../../apps/web/src/domains/creator/studio-shell/studio-standard-seven-menu-projection";
 
+import { ensureStudioFullTools } from "./studio-drawing-readiness";
 import { waitForStudioShellHydration } from "./studio-shell-hydration";
 
 export { waitForStudioShellHydration };
@@ -105,6 +106,7 @@ export async function runStudioClarityAction(page: Page, actionId: string, timeo
     if (timeout === undefined) await target.click();
     else await target.click({ timeout });
   };
+  await ensureStudioFullTools(page, remaining() ?? 30_000);
   remaining();
   const action = page.locator(actionId === "search"
     ? '[data-studio-clarity-action="search"], [data-studio-more-search-all="true"]'

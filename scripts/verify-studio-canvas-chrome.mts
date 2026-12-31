@@ -30,7 +30,8 @@ import { join } from "node:path";
 
 import { chromium, type Browser, type Page } from "playwright";
 
-import { runStudioClarityAction, visibleStudioControl } from "./lib/studio-shell-interactions";
+import { ensureStudioFullTools } from "./lib/studio-drawing-readiness";
+import { runStudioClarityAction, visibleStudioControl, waitForStudioShellHydration } from "./lib/studio-shell-interactions";
 import {
   findFreePort,
   spawnVitePreview,
@@ -74,6 +75,9 @@ interface CanvasChromeMetrics {
 }
 
 async function verifyReliabilityAccess(page: Page): Promise<boolean> {
+  // The deliberate focus-to-full transition changes the chrome layout. Measure the
+  // same full-tools viewport immediately before and after the diagnostic itself.
+  if (await ensureStudioFullTools(page, 30_000)) await waitForStudioShellHydration(page, 30_000);
   const viewport = page.locator('[data-studio-canvas-viewport="true"]');
   const before = await viewport.boundingBox();
   const chip = page.locator('[data-studio-reliability-chip]').filter({ visible: true });
@@ -161,7 +165,7 @@ async function main(): Promise<void> {
     });
     browser = await chromium.launch({ headless: true, args: ["--no-sandbox"] });
 
-    const results: { viewport: string; metrics: CanvasChromeMetrics; reliabilityReachable: boolean }[] = [];
+    const results: { viewport: string; metrics: CanvasChromeMetrics; fullToolsMetrics: CanvasChromeMetrics; reliabilityReachable: boolean }[] = [];
     for (const testCase of VIEWPORTS) {
       const context = await browser.newContext({
         viewport: { width: testCase.width, height: testCase.height },
@@ -220,27 +224,31 @@ async function main(): Promise<void> {
       await page.waitForTimeout(2_500);
 
       const metrics = await measure(page);
+      await page.screenshot({ path: join(SCRATCH, `studio-canvas-chrome-${testCase.name}-initial.png`) });
       const reliabilityReachable = await verifyReliabilityAccess(page);
-      results.push({ viewport: testCase.name, metrics, reliabilityReachable });
+      const fullToolsMetrics = await measure(page);
+      results.push({ viewport: testCase.name, metrics, fullToolsMetrics, reliabilityReachable });
       await page.screenshot({
         path: join(SCRATCH, `studio-canvas-chrome-${testCase.name}.png`),
       });
       await context.close();
     }
 
-    for (const { viewport, metrics, reliabilityReachable } of results) {
-      invariant(
-        metrics.viewportHeight > 0 && metrics.columnHeight > 0,
-        `${viewport}: could not measure the canvas column`,
-      );
-      invariant(
-        !metrics.reliabilityIdleRowPresent,
-        `${viewport}: the idle "저장·GPU 이상 없음" row is back in the layout`,
-      );
-      invariant(
-        !metrics.reliabilityRailInFlow,
-        `${viewport}: the reliability rail is back in the canvas flow — a failure arriving mid-stroke would move the stage origin`,
-      );
+    for (const { viewport, metrics: initialMetrics, fullToolsMetrics, reliabilityReachable } of results) {
+      for (const metrics of [initialMetrics, fullToolsMetrics]) {
+        invariant(
+          metrics.viewportHeight > 0 && metrics.columnHeight > 0,
+          `${viewport}: could not measure the canvas column`,
+        );
+        invariant(
+          !metrics.reliabilityIdleRowPresent,
+          `${viewport}: the idle "저장·GPU 이상 없음" row is back in the layout`,
+        );
+        invariant(
+          !metrics.reliabilityRailInFlow,
+          `${viewport}: the reliability rail is back in the canvas flow — a failure arriving mid-stroke would move the stage origin`,
+        );
+      }
       invariant(
         reliabilityReachable,
         `${viewport}: save/GPU/storage diagnostics cannot be reached through the visible status control`,
@@ -249,7 +257,7 @@ async function main(): Promise<void> {
 
     const mobile = results.find((entry) => entry.viewport === "mobile-360");
     invariant(
-      mobile !== undefined && mobile.metrics.noticeStripFlowHeight === 0,
+      mobile !== undefined && mobile.metrics.noticeStripFlowHeight === 0 && mobile.fullToolsMetrics.noticeStripFlowHeight === 0,
       "mobile-360: the empty notice strip still reserves drawing area",
     );
 
