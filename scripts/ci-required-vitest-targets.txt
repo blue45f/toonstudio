@@ -2801,6 +2801,7 @@ scripts/setup-toonstudio-blender-pipeline.test.mjs
 scripts/story-authoring-database-contract.test.mjs
 scripts/studio-ai-persistence-runtime-acl.test.mjs
 scripts/studio-bg3d-bundle-runtime-acl.test.mjs
+scripts/studio-bg3d-runtime-release-wiring.test.ts
 scripts/studio-brush-frame-budget-policy.test.ts
 scripts/studio-brush-frame-budget-profiler.test.ts
 scripts/studio-openai-credit-evaluation.test.ts
