@@ -7,7 +7,7 @@ import { join } from "node:path";
 
 import { REQUIRED_CORE_GATES } from "./ci-core-gate.mjs";
 import {
-  EXPECTED_HELPER_TESTS, MAX_LOG_JSON_BYTES, MAX_STEP_SUMMARY_BYTES,
+  APPROVED_HELPER_FILES, EXPECTED_HELPER_TESTS, MAX_LOG_JSON_BYTES, MAX_STEP_SUMMARY_BYTES,
   REGRESSION_GATES, REPOSITORY_ROOT, SOURCE_GATE_IDS,
   initializeRun, publishRun, runRegressionPlan, validateHelperReport, validateLivingInkReport,
 } from "./run-studio-exhaustive-regressions.mjs";
@@ -44,11 +44,14 @@ function completedPublicationFixture(t, id = "large") {
 }
 
 function helperReport(count = EXPECTED_HELPER_TESTS) {
+  const files = Object.entries(APPROVED_HELPER_FILES).flatMap(([file, total]) => Array(total).fill(file));
   return {
     errors: [], stats: { expected: count, unexpected: 0, flaky: 0, skipped: 0 },
-    suites: [{ suites: [{ specs: Array.from({ length: count }, () => ({ tests: [{
-      expectedStatus: "passed", status: "expected", results: [{ status: "passed" }],
-    }] })) }] }],
+    suites: [{ suites: [{ specs: Array.from({ length: count }, (_, index) => ({
+      id: `helper-${index}`, file: files[index] ?? files[0], tests: [{
+        expectedStatus: "passed", status: "expected", results: [{ status: "passed" }],
+      }],
+    })) }] }],
   };
 }
 
@@ -65,13 +68,13 @@ function livingInkReport() {
   };
 }
 
-test("원래 source harness 8개와 presentation/LivingInk, DOM·CSS 55개를 정확히 실행한다", () => {
+test("원래 source harness 8개와 presentation/LivingInk, DOM·CSS 61개를 정확히 실행한다", () => {
   assert.deepEqual(SOURCE_GATE_IDS, [
     "gpu-committed-parity", "engine-webgpu-filter-parity", "canvaskit-quality-worker",
     "dynamic-dual-tip-webgpu", "dynamic-dual-tip-webgpu-scripts", "engine-webgpu-textured-brush",
     "engine-webgpu-tile-provider", "engine-tile-storage-opfs",
   ]);
-  assert.equal(EXPECTED_HELPER_TESTS, 60);
+  assert.equal(EXPECTED_HELPER_TESTS, 61);
   assert.equal(REGRESSION_GATES.length, 11);
   assert.equal(new Set(REGRESSION_GATES.map(gate => gate.id)).size, 11);
   assert.deepEqual(REGRESSION_GATES.slice(-2).map(gate => gate.id), ["engine-webgpu-presentation", "living-ink-execution"]);
@@ -100,6 +103,7 @@ test("helper·CSS의 실제 다섯 파일/표시 selector/실패 계약을 유�
   assert.match(brush, /\["direct", "dock", "mobile"\]/u);
   assert.match(brush, /setStudioPrimaryColorThroughUi\(page, "#A1B2C3"\)/u);
   assert.match(brush, /clickStudioToolThroughUi\(page, "select"\)\)\.rejects\.toThrow/u);
+  assert.match(shell, /다른 분류에서 돌아오면 바로 보이는 전체 명령 검색을 연다/u);
   assert.match(shell, /openStudioMainMenu\(page, "view"\)/u);
   assert.match(shell, /toHaveAttribute\("data-selection", "active"\)/u);
   assert.match(shell, /expect\(failures\)\.toHaveLength\(2\)/u);
@@ -112,21 +116,25 @@ test("helper·CSS의 실제 다섯 파일/표시 selector/실패 계약을 유�
 });
 
 test("UI report는 누락·추가·skip·retry·expected failure를 성공으로 승인하지 않는다", () => {
-  assert.equal(validateHelperReport(helperReport()), 60);
-  for (const count of [0, 49, 50, 51, 54, 56, 57, 59, 61]) {
+  assert.equal(validateHelperReport(helperReport()), 61);
+  for (const count of [0, 49, 50, 51, 54, 56, 57, 59, 60, 62]) {
     const report = helperReport(count);
     assert.throws(() => validateHelperReport(report));
     report.stats.expected = EXPECTED_HELPER_TESTS;
     assert.throws(() => validateHelperReport(report));
   }
   for (const [key, value] of [["unexpected", 1], ["flaky", 1], ["skipped", 1],
-    ["expected", 49], ["expected", 50], ["expected", 54], ["expected", 56], ["expected", 57], ["expected", 59], ["expected", 61]]) {
+    ["expected", 49], ["expected", 50], ["expected", 54], ["expected", 56], ["expected", 57], ["expected", 59], ["expected", 60], ["expected", 62]]) {
     const report = helperReport();
     report.stats[key] = value;
     assert.throws(() => validateHelperReport(report), key);
   }
   for (const mutate of [
     report => { report.errors = [{ message: "setup failed" }]; },
+    report => { report.suites[0].suites[0].specs[1].id = report.suites[0].suites[0].specs[0].id; },
+    report => { report.suites[0].suites[0].specs[0].file = "unapproved.spec.mts"; },
+    report => { report.suites[0].suites[0].specs[0].file = "studio-qa-shell-interactions.spec.mts"; },
+    report => { delete report.suites[0].suites[0].specs[0].id; },
     report => { report.suites[0].suites[0].specs[0].tests[0].expectedStatus = "failed"; },
     report => { report.suites[0].suites[0].specs[0].tests[0].results.push({ status: "passed" }); },
     report => { report.suites[0].suites[0].specs[0].tests[0].results[0].status = "skipped"; },

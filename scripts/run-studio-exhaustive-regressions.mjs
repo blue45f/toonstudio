@@ -9,7 +9,15 @@ import { basename, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 export const REPOSITORY_ROOT = fileURLToPath(new URL("../", import.meta.url));
-export const EXPECTED_HELPER_TESTS = 60;
+// Approved five-file inventory; never derive the expected count from the run itself.
+export const APPROVED_HELPER_FILES = Object.freeze({
+  "studio-bg3d-qa-interactions.spec.mts": 12,
+  "studio-drawing-chrome-layout.spec.mts": 7,
+  "studio-qa-interactions.spec.mts": 17,
+  "studio-qa-shell-interactions.spec.mts": 15,
+  "studio-qa-ux-followup.spec.mts": 10,
+});
+export const EXPECTED_HELPER_TESTS = Object.values(APPROVED_HELPER_FILES).reduce((sum, count) => sum + count, 0);
 export const MAX_LOG_JSON_BYTES = 4 * 1024 * 1024;
 export const MAX_STEP_SUMMARY_BYTES = 512 * 1024;
 export const SOURCE_GATE_IDS = Object.freeze([
@@ -61,15 +69,28 @@ export function initializeRun(directory, deadlineMs, gates = REGRESSION_GATES) {
 }
 
 /** Playwright 보고서에서 모든 필수 검사가 첫 시도에 통과했는지 확인한다. */
-export function validateHelperReport(report, expected = EXPECTED_HELPER_TESTS) {
+export function validateHelperReport(report) {
+  const expected = EXPECTED_HELPER_TESTS;
   const tests = [];
+  const specs = new Set();
+  const counts = new Map();
+  let invalidInventory = false;
   const visit = suite => {
-    for (const spec of suite.specs ?? []) tests.push(...(spec.tests ?? []));
+    for (const spec of suite.specs ?? []) {
+      // Playwright JSON uses testDir-relative POSIX file names; allow Windows separators.
+      const file = typeof spec.file === "string" ? spec.file.replaceAll("\\", "/") : "";
+      if (!Object.hasOwn(APPROVED_HELPER_FILES, file) || typeof spec.id !== "string"
+        || !spec.id || specs.has(spec.id) || spec.tests?.length !== 1) invalidInventory = true;
+      specs.add(spec.id);
+      counts.set(file, (counts.get(file) ?? 0) + 1);
+      tests.push(...(spec.tests ?? []));
+    }
     for (const nested of suite.suites ?? []) visit(nested);
   };
   for (const suite of report.suites ?? []) visit(suite);
   const stats = report.stats ?? {};
-  if (report.errors?.length || tests.length !== expected || stats.expected !== expected
+  if (invalidInventory || Object.entries(APPROVED_HELPER_FILES).some(([file, count]) => counts.get(file) !== count)
+    || report.errors?.length || tests.length !== expected || stats.expected !== expected
     || stats.unexpected !== 0 || stats.flaky !== 0 || stats.skipped !== 0
     || tests.some(test => test.expectedStatus !== "passed" || test.status !== "expected"
       || test.results?.length !== 1 || test.results[0].status !== "passed")) {

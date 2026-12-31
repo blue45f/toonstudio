@@ -7,7 +7,7 @@ import {
   SOURCE_MODES, SUITES, browsersFor, diskCleanupPlan, ensureDiskCapacity, execute, initialize, parseInputs, planFor, publish, runCases,
   validateBuild, validateChangedPaths, validateDiskSpace, validateFreshSource, validateMetadata, validateReport,
 } from "./run-studio-exhaustive-followup.mjs";
-import { EXPECTED_HELPER_TESTS } from "./run-studio-exhaustive-regressions.mjs";
+import { APPROVED_HELPER_FILES, EXPECTED_HELPER_TESTS } from "./run-studio-exhaustive-regressions.mjs";
 
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 const sha = "a".repeat(40);
@@ -37,7 +37,7 @@ function metadata() {
 
 function reportFor(item) {
   if (item.kind === "helpers") return { errors: [], stats: { expected: EXPECTED_HELPER_TESTS, unexpected: 0, flaky: 0, skipped: 0 },
-    suites: [{ specs: Array.from({ length: EXPECTED_HELPER_TESTS }, () => ({ tests: [{ expectedStatus: "passed", status: "expected", results: [{ status: "passed" }] }] })) }] };
+    suites: [{ specs: Object.entries(APPROVED_HELPER_FILES).flatMap(([file, count]) => Array.from({ length: count }, (_, index) => ({ id: `${file}:${index}`, file, tests: [{ expectedStatus: "passed", status: "expected", results: [{ status: "passed" }] }] }))) }] };
   if (item.kind === "sw") return { ok: true, phase: "complete", failures: [], pageErrors: [], workerState: { buildId: build.buildId } };
   if (item.kind === "matrix") return { hardFailures: 0, locale: "ko-KR", colorScheme: "light", reducedMotion: "no-preference",
     results: [{ scope: item.scope, failures: [], pageErrors: [], consoleErrors: [], previewFixture: { unexpectedResponses: [] } }] };
