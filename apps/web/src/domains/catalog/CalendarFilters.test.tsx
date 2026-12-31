@@ -1,12 +1,21 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { EMPTY_TITLE_FILTERS, type TitleFilterState } from "@/shared/lib/title-filters";
 
 import { CalendarFilters } from "./CalendarFilters";
 
-afterEach(cleanup);
+// Keep the 2025–2026 fixture stable regardless of the CI runner’s clock.
+// Fake only Date; React and Testing Library still use real timers.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-06-01T00:00:00Z"));
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 function props(filters: TitleFilterState = EMPTY_TITLE_FILTERS) {
   return {
@@ -76,6 +85,23 @@ describe("시안 기반 캘린더 조건줄", () => {
   ])("추가 프리셋의 실제 값을 복원한다: $value", ({ filters, value }) => {
     render(<CalendarFilters {...props(filters)} />);
     expect(pickedPresets()).toEqual([value]);
+  });
+
+  it("서울 자정에 신작 범위가 바뀌고 이전에 저장한 범위는 직접 고른 조건으로 유지된다", () => {
+    vi.setSystemTime(new Date("2026-12-31T14:59:59Z"));
+    const input = props({ ...EMPTY_TITLE_FILTERS, status: ["ongoing"], yearRange: [2025, 2026] });
+    const { rerender } = render(<CalendarFilters {...input} />);
+    expect(pickedPresets()).toEqual(["2025·2026 신작"]);
+
+    vi.setSystemTime(new Date("2026-12-31T15:00:00Z"));
+    rerender(<CalendarFilters {...input} />);
+    expect(pickedPresets()).toEqual([]);
+    expect(screen.getByRole("button", { name: /이용권·연재 방식/u }).textContent).toBe("직접 고른 조건");
+    pickPreset("2026·2027 신작");
+    expect(input.onPreset).toHaveBeenCalledWith("new");
+    expect(input.onChange).not.toHaveBeenCalled();
+    rerender(<CalendarFilters {...input} filters={{ ...input.filters, yearRange: [2026, 2027] }} />);
+    expect(pickedPresets()).toEqual(["2026·2027 신작"]);
   });
 
   it("프리셋은 메뉴 한곳에만 두고 플랫폼 변경은 다른 조건을 보존한다", async () => {
