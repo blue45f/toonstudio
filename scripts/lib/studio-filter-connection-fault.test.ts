@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { createLocalApiProxyConfig } from "../../apps/web/config/vite-local-api-proxy";
 import { installStudioFilterConnectionFault } from "./studio-filter-connection-fault";
 
 import type { Page, Route, WebSocketRoute } from "playwright";
@@ -33,16 +34,34 @@ describe("필터 연결 단절 검증의 권한과 실제 전달", () => {
     expect(f.routeWebSocket).not.toHaveBeenCalled();
   });
 
-  it("같은 origin의 Socket.IO 경로에만 적용하고 HTTP 데이터 API는 보존한다", async () => {
+  it("같은 origin의 실제 native와 Socket.IO 경로에만 적용하고 HTTP 데이터 API는 보존한다", async () => {
     const f = harness();
     await installStudioFilterConnectionFault(f.page, origin);
     const [matches] = f.route.mock.calls[0]!;
     expect(matches(new URL(`${origin}/socket.io/?EIO=4&transport=polling`))).toBe(true);
     expect(matches(new URL("ws://127.0.0.1:5181/socket.io/?transport=websocket"))).toBe(true);
+    for (const path of ["/studio-live", "/studio-live-collab"]) {
+      expect(matches(new URL("ws://127.0.0.1:5181" + path))).toBe(true);
+      expect(matches(new URL(origin + path + "/socket"))).toBe(true);
+      expect(matches(new URL(origin + path + "-other"))).toBe(false);
+      expect(matches(new URL("ws://127.0.0.1:4355" + path))).toBe(false);
+    }
     for (const url of [`${origin}/api/creator/works`, `${origin}/socket.io-other`,
       "http://127.0.0.1:4355/socket.io/", "https://127.0.0.1:5181/socket.io/", "wss://other.test/socket.io/"]) {
       expect(matches(new URL(url)), url).toBe(false);
     }
+  });
+
+  it("기존 API와 Socket.IO 목적지는 유지하고 native proxy만 실제 Rust 서비스에 연결한다", () => {
+    const nest = "http://127.0.0.1:4355", native = "http://127.0.0.1:4356";
+    const defaults = createLocalApiProxyConfig(nest);
+    expect(defaults["/studio-live"]?.target).toBe(nest);
+    const isolated = createLocalApiProxyConfig(nest, native);
+    expect(isolated["/api"]?.target).toBe(nest);
+    expect(isolated["/socket.io"]?.target).toBe(nest);
+    expect(isolated["/studio-live"]?.target).toBe(native);
+    expect(isolated["/studio-live"]?.ws).toBe(true);
+    expect(isolated["/studio-live"]?.changeOrigin).toBe(false);
   });
 
   it("서버 연결 전에는 단절 검증을 성공으로 처리하지 않는다", async () => {
@@ -95,6 +114,11 @@ describe("필터 연결 단절 검증의 권한과 실제 전달", () => {
     // 이미 닫은 연결을 다시 닫지 않고 이번에 실제로 연결한 소켓만 닫는다.
     expect(serverClose).toHaveBeenCalledTimes(2);
     expect(fault.isExpectedConsoleFailure(`WebSocket failed ws://127.0.0.1:5181/socket.io/`)).toBe(true);
+    for (const path of ["/studio-live", "/studio-live-collab"]) {
+      expect(fault.isExpectedConsoleFailure("WebSocket failed ws://127.0.0.1:5181" + path)).toBe(true);
+      expect(fault.isExpectedConsoleFailure("WebSocket failed ws://127.0.0.1:5181" + path + "-other")).toBe(false);
+      expect(fault.isExpectedConsoleFailure("WebSocket failed ws://127.0.0.1:4355" + path)).toBe(false);
+    }
     expect(fault.isExpectedConsoleFailure(`TypeError: unexpected application crash ${origin}/socket.io/`)).toBe(false);
     expect(fault.isExpectedConsoleFailure("WebSocket failed wss://realtime.toonstudio.cloud/socket.io/")).toBe(false);
   });

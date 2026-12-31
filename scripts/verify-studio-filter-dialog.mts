@@ -1368,7 +1368,7 @@ async function main(runtime?: AuthenticatedRuntime): Promise<void> {
 
 (AUTHENTICATED
   ? withStudioReviewHostQaRuntime(process.env, (runtime: AuthenticatedRuntime) => main(runtime), {
-    webMode: "preview", webOutDir: process.env.STUDIO_QA_WEB_OUT_DIR, apiEntry: "compiled",
+    webMode: "preview", webOutDir: process.env.STUDIO_QA_WEB_OUT_DIR, apiEntry: "compiled", nativeRealtime: true,
   })
   : main())
   .then(() => process.exit(0))

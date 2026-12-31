@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 
 import { isolatedMarketApiEntryArguments } from "./isolated-market-api.mjs";
-import { studioReviewHostWebLaunch, withStudioReviewHostQaRuntime } from "./studio-review-host-qa-runtime.mjs";
+import { studioReviewHostWebLaunch, studioReviewNativeRealtimeLaunch, withStudioReviewHostQaRuntime } from "./studio-review-host-qa-runtime.mjs";
 
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -42,6 +42,24 @@ test("임의 origin·실행 방식·모호한 빌드 입력을 거절한다", ()
   assert.throws(() => studioReviewHostWebLaunch({}, { webOutDir: "dist" }), /preview/u);
   assert.throws(() => studioReviewHostWebLaunch({}, { webMode: "external" }), /development/u);
   assert.throws(() => isolatedMarketApiEntryArguments("arbitrary.js"), /source/u);
+});
+
+test("native realtime QA는 실제 Nest 서명과 동일한 disposable DB를 쓰고 임의 환경을 상속하지 않는다", () => {
+  const web = new URL("http://127.0.0.1:5173");
+  const target = { apiPort: 4355, apiHost: "127.0.0.1", apiOrigin: "http://127.0.0.1:4355",
+    databaseUrl: "postgresql://studio_filter_test@127.0.0.1:5432/studio_filter_test" };
+  const environment = { NODE_ENV: "test", DATABASE_URL: "postgresql://not-used.example/prod", AUTH_SESSION_SECRET: "not-used" };
+  assert.equal(studioReviewNativeRealtimeLaunch(environment, target, web), null);
+  const launch = studioReviewNativeRealtimeLaunch(environment, target, web, { nativeRealtime: true });
+  assert.equal(launch.native.apiOrigin, "http://127.0.0.1:4356");
+  assert.equal(launch.env.DATABASE_URL, target.databaseUrl);
+  assert.equal(launch.env.AUTH_SESSION_SECRET, "toonstudio-isolated-market-qa-session-v1");
+  assert.equal(launch.env.RUST_PG17_DOMAINS, "studio-live");
+  assert.equal(launch.env.LEGACY_API_UPSTREAM_URL, target.apiOrigin);
+  assert.equal(launch.env.API_CORS_ALLOWED_ORIGINS, web.origin);
+  assert.equal(launch.env.CORE_API_HOST, "127.0.0.1");
+  assert.throws(() => studioReviewNativeRealtimeLaunch(environment, { ...target, apiPort: 4356 }, web, { nativeRealtime: true }), /separate/u);
+  assert.throws(() => studioReviewNativeRealtimeLaunch(environment, { ...target, databaseUrl: "postgresql://db.example/prod" }, web, { nativeRealtime: true }));
 });
 
 test("빌드가 없으면 API나 DB를 시작하기 전에 실패한다", async () => {
@@ -82,6 +100,7 @@ test("필터 CI는 로컬 편집·인증 연결 단절·정본 production 검증
   assert.equal(canonical.env.TOONSPECTRUM_FILTER_DIALOG_ROUNDS, "3");
   assert.equal(canonical.env.STUDIO_QA_BASE_URL, preparation.env.VITE_STUDIO_LIVE_ORIGIN);
   assert.equal(canonical.env.TEST_DATABASE_URL, preparation.env.TEST_DATABASE_URL);
+  assert.match(preparation.run, /cargo \+1\.97\.0 build --locked .* -p toonstudio-core-api --bin toonstudio-core-api-server/u);
   assert.match(preparation.run, /pnpm --filter @webtoon-nest\/api build/u);
   assert.match(preparation.run, /node scripts\/prepare-studio-review-test-db\.mjs/u);
   assert.match(preparation.run, /pnpm run prebuild/u);
@@ -107,7 +126,7 @@ test("CI 셸은 Vite·license·CSP·manifest를 같은 절대 QA 빌드 경로�
       fs.writeFileSync(path.join(args[at + 1], '.vite/manifest.json'), '{}'); }
   `;
   try {
-    for (const name of ["pnpm", "node"]) writeFileSync(join(bin, name), stub, { mode: 0o755 });
+    for (const name of ["pnpm", "node", "rustup", "cargo"]) writeFileSync(join(bin, name), stub, { mode: 0o755 });
     const result = spawnSync("bash", ["-c", command], {
       cwd: directory, env: { PATH: `${bin}:${process.env.PATH}`, QA_CALLS: calls }, encoding: "utf8",
     });
@@ -135,7 +154,8 @@ test("실제 API·하네스·정본 연결 변경도 PR과 스케줄·수동 필
     "scripts/lib/studio-filter-verification-mode.ts", "scripts/lib/studio-filter-verification-mode.test.ts",
     "scripts/lib/studio-filter-comparison-clip.ts", "scripts/lib/studio-filter-responsive-layout.ts",
     "scripts/lib/studio-filter-connection-fault.ts", "scripts/lib/studio-filter-canonical-evidence.ts",
-    "apps/web/src/domains/creator/live/studio-live-socket-endpoint.ts", "apps/web/vite.config.ts"]) {
+    "apps/web/src/domains/creator/live/studio-live-socket-endpoint.ts", "apps/web/vite.config.ts",
+    "apps/web/config/vite-local-api-proxy.ts"]) {
     assert(workflow.on.pull_request.paths.some((pattern) => matchesGlob(file, pattern)), `pull_request: ${file}`);
   }
 });

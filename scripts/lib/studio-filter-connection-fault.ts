@@ -9,7 +9,8 @@ export async function installStudioFilterConnectionFault(page: Page, origin: str
   }
   const matches = (url: URL) => url.host === target.host
     && ["http:", "ws:"].includes(url.protocol)
-    && (url.pathname === "/socket.io" || url.pathname.startsWith("/socket.io/"));
+    && ["/socket.io", "/studio-live", "/studio-live-collab"].some((path) =>
+      url.pathname === path || url.pathname.startsWith(path + "/"));
   let disconnected = false;
   let connectedSockets = 0;
   let blockedSockets = 0;
@@ -47,7 +48,8 @@ export async function installStudioFilterConnectionFault(page: Page, origin: str
     },
     evidence: () => ({ disconnected, connectedSockets, blockedSockets, blockedPollingRequests }),
     isExpectedConsoleFailure(message: string) {
-      return disconnected && message.includes(`${target.host}/socket.io`)
+      return disconnected && (message.match(/(?:https?|wss?):\/\/[^\s'"<>]+/gu) ?? [])
+        .some((url) => { try { return matches(new URL(url)); } catch { return false; } })
         && /WebSocket|ERR_CONNECTION_RESET|ERR_FAILED/u.test(message);
     },
   };

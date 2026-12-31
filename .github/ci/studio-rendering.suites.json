@@ -57,6 +57,7 @@
         "apps/web/src/domains/creator/workspace/status-overlay-stacking.test.ts",
         "apps/web/src/domains/creator/live/studio-live-socket-endpoint*",
         "apps/web/vite.config.ts",
+        "apps/web/config/vite-local-api-proxy.ts",
         "scripts/verify-studio-source-hydration.mts",
         "apps/web/src/platform/creator-work-read-options*",
         "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx",
