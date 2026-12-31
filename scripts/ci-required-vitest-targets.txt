@@ -627,6 +627,7 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-mood-integration-boundary.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-object-clipboard-cache.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-object-clipboard-controller.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-object-clipboard.test.ts
+apps/web/src/domains/creator/bg3d/studio-bg3d-opening-prop.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-opening.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-organization-controller.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-organization-mutation.test.ts

@@ -1,7 +1,9 @@
 import { Object3D, OrthographicCamera, PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 import { EMPTY_STUDIO_SHARED_3D_SCENE_SESSION } from "../runtime-leaves/studio-shared-3d-character-identity";
+import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
 import { createBgCustomModelInstance } from "../workspace/background-3d-model";
+import { createStudioShared3dSceneSession } from "../workspace/shared-3d-scene-bridge";
 import { applyStudioBg3dViewToThreeCamera } from "./studio-bg3d-camera-application";
 import {
   applyOrDeferStudioBg3dHistoryCamera,
@@ -17,6 +19,10 @@ import {
   type StudioBg3dHistoryCommandRefs,
 } from "./studio-bg3d-history-command-adapter";
 import { STUDIO_BG3D_ENVIRONMENT_ASSETS, STUDIO_BG3D_LEGACY_ENVIRONMENT_ASSETS } from "./studio-bg3d-environment-catalog";
+import { frameExternalStageModel } from "./studio-bg3d-import-placement";
+import { captureStudioBg3dOpeningCamera } from "./studio-bg3d-opening-camera";
+import { createStudioBg3dTrackedViewportApi } from "./studio-bg3d-viewport-mutation";
+import { canFrameIncomingCast } from "./studio-stage-linked-cast";
 import { planStageBundleLayout } from "./studio-stage-bundle-layout";
 import { resolveGenreStarterBundleSpawnPlan } from "./studio-stage-mcp-asset-packs";
 import { STAGE_SKIES, studioStageFloor } from "./studio-stage-sky";
@@ -28,6 +34,7 @@ import {
   commitStudioBg3dModelImport,
   fitStudioStageInitialCamera,
   readUneditedStudioStageView,
+  stageOpeningView,
   type StudioStageImportCameraContext,
   type StudioStageInitialCamera,
 } from "./studio-bg3d-stage-import";
@@ -276,6 +283,76 @@ function makeHistoryHost() {
   });
   return { ...host, refs };
 }
+
+describe("원화 소품의 첫 구도", () => {
+  it.each(["빈 장면", "연결된 인물", "사용자 직접 지정"] as const)(
+    "%s에서는 14cm 휴대폰 반입과 구도 이력을 구분한다", mode => {
+      const linked = mode !== "빈 장면";
+      const session = linked ? createStudioShared3dSceneSession([{
+        elementId: "lead", label: "주연", scene: createStudioVrmSceneDocument(),
+        stageTransform: { position: [0, 0, 0], rotationY: 0 },
+      }]) : EMPTY_STUDIO_SHARED_3D_SCENE_SESSION;
+      const portrait = { ...document.camera, position: [0, 0.85, 2.8] as const, target: [0, 0.85, 0] as const, fovDegrees: 36 };
+      const view = linked ? portrait : document.camera;
+      const scene = { ...empty, revision: 0, document: { ...document, camera: view } };
+      const frame = { view, viewportAspect: 16 / 9 };
+      const applyView = vi.fn(() => true);
+      const viewport = createStudioBg3dTrackedViewportApi({
+        readView: () => frame.view, readFramingState: () => frame,
+        applyView, zoomBy: () => true, applyPreset: () => true, focusOn: vi.fn(),
+      });
+      const openingHost = {
+        operation: "insert" as const, physicsRuntimeSourceRef: { current: scene },
+        viewportApiRef: { current: viewport.api }, pendingInitialCameraRef: { current: null },
+        modalAssetSessionRef: { current: { epoch: 1 } },
+        sharedCharacters: session.characters.map(source => ({ ...source, placementAuthority: "stage-override" as const })),
+        sharedCharacterCaptureElementIds: linked ? ["lead"] : [], liveSharedSceneSession: session,
+      };
+      const opening = captureStudioBg3dOpeningCamera(openingHost);
+      expect(Boolean(opening)).toBe(!linked);
+      const { ctx } = makeHost();
+      ctx.stageCamera = {
+        viewportApiRef: openingHost.viewportApiRef, pendingInitialCameraRef: openingHost.pendingInitialCameraRef,
+        isFresh: () => canFrameIncomingCast(openingHost), readOpeningCamera: () => linked ? view : undefined,
+        canFrameEmptyStage: () => Boolean(opening?.(openingHost)),
+      };
+      expect(readUneditedStudioStageView(ctx.stageCamera, scene)).not.toBeNull();
+      const refs: StudioBg3dHistoryCommandRefs = {
+        historyRef: { current: [] }, historyIndexRef: { current: -1 }, historyCommandTimelineRef: { current: null },
+      };
+      resetStudioBg3dCommandHistory(refs, createStudioBg3dHistorySnapshot(scene));
+      ctx.commitImmediateHistoryTransition.mockImplementation((primitives, customModels, next, before, options) => {
+        if (!before) throw new Error("반입 전 이력이 누락됐습니다.");
+        commitStudioBg3dHistoryTransition(refs, {
+          before, after: createStudioBg3dHistorySnapshot({ primitives, customModels, document: next }), commandId: options?.commandId,
+        });
+      });
+      const phone = createBgCustomModelInstance("phone", 0, [1, 1, 1]);
+      phone.position = [0.8, 0, 0];
+      const proposed = frameExternalStageModel(phone, { size: [0.07, 0.14, 0.009], localInsertionPoint: [0, 0, 0] });
+      expect(proposed.target[1]).toBeCloseTo(0.07);
+      const explicit = mode === "사용자 직접 지정" ? { ...portrait, fovDegrees: 41 } : undefined;
+      // 실제 반입과 같이 명시적 구도를 우선하고, 자동 소품 구도만 빈 장면 허가를 확인한다.
+      const next = explicit ?? stageOpeningView(ctx, [{ source: "studio-generated", classification: "prop", heightMeters: 0.14 }], proposed);
+      commitStudioBg3dModelImport(ctx, scene, [phone], next);
+      expect(ctx.commitImmediateHistoryTransition).toHaveBeenCalledOnce();
+      const [, models, after, before, options] = ctx.commitImmediateHistoryTransition.mock.calls[0];
+      if (!before || !options) throw new Error("반입 구도 이력과 옵션이 누락됐습니다.");
+      expect(models).toEqual([phone]);
+      expect(before.document.camera).toEqual(view);
+      if (mode === "연결된 인물") {
+        expect(applyView).not.toHaveBeenCalled();
+        expect(after.camera).toEqual(portrait);
+        expect(options.preserveBeforeCamera).toBeUndefined();
+      } else {
+        expect(applyView).toHaveBeenCalledExactlyOnceWith(after.camera);
+        expect(after.camera.target).toEqual(explicit ? portrait.target : proposed.target);
+        expect(options.preserveBeforeCamera).toBe(true);
+      }
+      expect(stepStudioBg3dCommandHistory(refs, "undo")?.state).toMatchObject({ customModels: [], document: scene.document });
+      expect(stepStudioBg3dCommandHistory(refs, "redo")?.state).toMatchObject({ customModels: [phone], document: after });
+    });
+});
 
 describe("포즈에서 장면으로 넘긴 인물의 구도", () => {
   const portrait = 375 / 812;
