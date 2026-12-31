@@ -7,11 +7,12 @@ import { studioHistoryControlSelector } from "./studio-verify-history-controls.m
 
 import type { Locator, Page } from "@playwright/test";
 
-function fixture({ mode = "clarity", entryError, categoryError, exportError, downloadError, noPanel = false, noBlocked = false }: {
-  mode?: "clarity" | "menu" | "direct"; entryError?: Error; categoryError?: Error; exportError?: Error; downloadError?: Error;
+function fixture({ mode = "clarity", focus = false, focusError, duplicateFocus = false, noFocusTransition = false, entryError, categoryError, exportError, downloadError, noPanel = false, noBlocked = false }: {
+  mode?: "clarity" | "menu" | "direct"; focus?: boolean; focusError?: Error;
+  duplicateFocus?: boolean; noFocusTransition?: boolean; entryError?: Error; categoryError?: Error; exportError?: Error; downloadError?: Error;
   noPanel?: boolean; noBlocked?: boolean;
 } = {}) {
-  const state = { task: false, category: null as "output" | null, panel: false, blocked: false, menu: false };
+  const state = { task: false, category: null as "output" | null, panel: false, blocked: false, menu: false, focus };
   const calls: string[] = [];
   const outcomeError = new Error("실제 출력 설정 또는 안료 차단 결과에 도착하지 않았습니다.");
   function control(visible: () => boolean, click?: () => Promise<void>, onWait?: (expected: string) => void): Locator {
@@ -30,7 +31,15 @@ function fixture({ mode = "clarity", entryError, categoryError, exportError, dow
     };
     return locator as unknown as Locator;
   }
+  // Model the shipped focus marker and user-visible layout switch independently.
+  // No other selector is accepted and a failed switch cannot expose output controls.
+  const showAll = Object.assign(control(() => state.focus, async () => {
+    calls.push("show-all-tools");
+    if (focusError) throw focusError;
+    if (!noFocusTransition) state.focus = false;
+  }), { count: async () => state.focus ? (duplicateFocus ? 2 : 1) : 0 });
   const enter = async () => {
+    expect(state.focus).toBe(false);
     calls.push("entry-" + mode);
     if (entryError) throw entryError;
     if (mode === "clarity") state.task = true;
@@ -84,6 +93,15 @@ function fixture({ mode = "clarity", entryError, categoryError, exportError, dow
     },
   });
   const page = { locator: (selector: string) => {
+    if (selector === 'html[data-studio-canvas-focus-mode="focus"]') return control(() => state.focus);
+    if (selector === '[data-studio-canvas-focus-bar="true"] [data-studio-canvas-focus-toggle="show-all-tools"]:visible') return showAll;
+    if (selector === 'html[data-studio-canvas-focus-mode="full-tools"]') return {
+      waitFor: async ({ state: expected }: { state: string }) => {
+        expect(expected).toBe("attached");
+        if (state.focus) throw outcomeError;
+        calls.push("full-tools-attached");
+      },
+    };
     if (selector === '[data-studio-export-menu-panel="true"]') return panel;
     if (selector === '[data-studio-clarity-export-btn="true"]') return control(() => mode === "direct", enter);
     if (selector === '[data-studio-clarity-more-trigger="true"]') return control(() => mode === "clarity", enter);
@@ -105,6 +123,34 @@ describe("이전 안료 원고의 실제 내보내기 차단 진입", () => {
     expect(f.calls).toEqual(["entry-clarity", "choose-output", "choose-export", "panel-visible", "request-current-png", "panel-hidden", "blocked-visible"]);
     expect(f.chooseOutput).toHaveBeenCalledOnce(); expect(f.exportAction).toHaveBeenCalledOnce();
     expect(f.download).toHaveBeenCalledOnce(); expect(f.state.blocked).toBe(true);
+  });
+
+  it("집중 캔버스는 실제 모든 도구 보기 전환을 확인한 뒤 같은 PNG 차단 경로를 실행한다", async () => {
+    const f = fixture({ focus: true }); await clickPigmentBlockedPngExport(f.page, f.blocked);
+    expect(f.calls).toEqual(["show-all-tools", "full-tools-attached", "entry-clarity", "choose-output",
+      "choose-export", "panel-visible", "request-current-png", "panel-hidden", "blocked-visible"]);
+    expect(f.state).toMatchObject({ focus: false, blocked: true });
+    expect(f.download).toHaveBeenCalledOnce();
+  });
+
+  it("집중 모드 전환 클릭 실패는 원래 오류 그대로 전파한다", async () => {
+    const error = new Error("실제 모든 도구 보기 클릭 실패"), f = fixture({ focus: true, focusError: error });
+    await expect(clickPigmentBlockedPngExport(f.page, f.blocked)).rejects.toBe(error);
+    expect(f.calls).toEqual(["show-all-tools"]);
+    expect(f.download).not.toHaveBeenCalled();
+    expect(f.state.focus).toBe(true);
+  });
+
+  it("집중 모드 전환 진입점이 중복되면 PNG를 요청하지 않는다", async () => {
+    const f = fixture({ focus: true, duplicateFocus: true });
+    await expect(clickPigmentBlockedPngExport(f.page, f.blocked)).rejects.toThrow("보이는 모든 도구 보기 진입점은 하나여야 합니다.");
+    expect(f.calls).toEqual([]); expect(f.download).not.toHaveBeenCalled();
+  });
+
+  it("클릭 뒤 전체 도구 마커가 붙지 않으면 PNG를 요청하지 않는다", async () => {
+    const f = fixture({ focus: true, noFocusTransition: true });
+    await expect(clickPigmentBlockedPngExport(f.page, f.blocked)).rejects.toBe(f.outcomeError);
+    expect(f.calls).toEqual(["show-all-tools"]); expect(f.download).not.toHaveBeenCalled();
   });
 
   it("구 primary 버튼과 더보기가 없는 셸도 실제 파일 메뉴에서 PNG 차단까지 진행한다", async () => {
