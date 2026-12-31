@@ -39,6 +39,7 @@ import { type Browser, chromium } from "playwright";
 
 import { STUDIO_LISTED_ALL_BRUSH_CATALOG_ITEMS, STUDIO_ALL_BRUSH_CATALOG_ITEMS, STUDIO_PAINT_BRUSH_CATALOG_ITEMS, STUDIO_ERASER_BRUSH_CATALOG_ITEMS } from "../apps/web/src/domains/creator/brush/studio-brush-catalog";
 
+import { writeStudioBrushBrowserReceipt } from "./lib/studio-brush-browser-receipt";
 import { type DeferredDurabilityResult } from "./lib/studio-durability-viewport";
 import { cleanScratchDir, findFreePort, spawnVitePreview, waitForServer, stopChildProcess } from "./lib/studio-verify-preview-harness.mjs";
 import { type DesktopBrushResult, type LongBrushResult, type SmartShapeResult, type MobileTouchResult, log, REQUESTED_BRUSH_VERIFY_IDS, ALL_BRUSH_LONG_MATRIX, SCRATCH, assertProductBrushCatalogContract, invariant, LONG_BRUSH_CATALOG_COUNT, BRUSH_MATRIX_CATALOG_ITEMS, LOG_PATH, BRUSH_MATRIX_CATALOG_COUNT } from "./verify-studio-brushes-catalog.mts";
@@ -52,7 +53,8 @@ const EVIDENCE_RECEIPT_PATH = fileURLToPath(
 );
 
 /**
- * Writes the wave's checked-in receipt from the run that just passed. Hand-transcribing it from
+ * Writes the wave's receipt from the run that just passed: local runs update the checked-in
+ * proof, CI publishes the same receipt alongside its evidence without modifying source. Hand-transcribing it from
  * stdout is how the receipt came to claim full route coverage while the same run's log recorded a
  * discrete carrier at four sixths — a number no assertion could catch, because both the claim and
  * the check were typed by the same hand. Only a complete, unfiltered run may author it: a focused
@@ -166,8 +168,11 @@ function writeBrowserEvidenceReceipt(run: {
       errorCount: durability.errorCount,
     },
   };
-  writeFileSync(EVIDENCE_RECEIPT_PATH, `${JSON.stringify(receipt, null, 2)}\n`);
-  log(`receipt: wrote ${EVIDENCE_RECEIPT_PATH}`);
+  const output = writeStudioBrushBrowserReceipt({
+    receipt, checkedInPath: EVIDENCE_RECEIPT_PATH, evidenceDirectory: SCRATCH,
+    ci: process.env.CI === "1" || process.env.CI === "true",
+  });
+  log(`receipt: wrote ${output}`);
 }
 
 function cleanScratch(): void {
