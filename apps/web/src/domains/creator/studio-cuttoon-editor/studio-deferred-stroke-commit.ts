@@ -522,7 +522,7 @@ export function createStudioDeferredStrokeCommitEngine(
     const { sliderKey, sameDrag } = planStudioSliderHistoryEdit({ control: coalesceKeyRef, pages: commitBasePages, atTip: currentHistoryIndex > 0 && currentHistoryIndex === currentHistory.length - 1, pageId: commitPageId, previous: commitBaseElements, next: resolved, enabled: !extraPatch && !targetPageId });
     coalesceKeyRef.current = null;
     const localNextPages = commitBasePages.map((p) => p.id === commitPageId ? { ...p, ...finalExtraPatch, elements: resolved } : p);
-    if (!admitStudioScopedPagesCommit({ owner: collaborationAccessRef, reportError: setError, lockMessage: collaborationLockMessage, previous: commitBasePages, next: localNextPages }) || !publishStudioCrdtSceneTransition(commitBasePages, localNextPages, ...(reportRejection ? [undefined, undefined, reportRejection] as const : [] as const))) return false;
+    if (!admitStudioScopedPagesCommit({ owner: collaborationAccessRef, reportError: setError, lockMessage: collaborationLockMessage, previous: commitBasePages, next: localNextPages }) || !(reportRejection ? publishStudioCrdtSceneTransition(commitBasePages, localNextPages, undefined, undefined, reportRejection) : publishStudioCrdtSceneTransition(commitBasePages, localNextPages))) return false;
     const nextPages = mergeStudioCrdtFrontier(localNextPages);
     const appended = appendStudioPagesHistorySnapshot(currentHistory, sameDrag ? currentHistoryIndex - 1 : currentHistoryIndex, nextPages);
     onHistoryBranch();

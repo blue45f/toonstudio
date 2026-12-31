@@ -149,13 +149,13 @@ export function createStudioWaitingStrokeOrder(ports: StudioWaitingStrokePorts) 
       return {
         commit: (next, patch, pageId, reportRejection) => {
           settle();
-          if (ports.masterEditMode) return commits.commit(next, patch, pageId, ...(reportRejection ? [reportRejection] : []));
+          if (ports.masterEditMode) return (reportRejection ? commits.commit(next, patch, pageId, reportRejection) : commits.commit(next, patch, pageId));
           const { elements, groups } = carry(next, pageId ?? ports.activePageId, patch?.groups);
           const target = pageId ?? ports.activePageId;
           const before = ports.readPages();
           const strokes = addedStudioStrokes(before.find(({ id }) => id === target)?.elements ?? [], elements);
           const access = ports.collaborationAccessRef.current;
-          if (!commits.commit(elements, groups === patch?.groups ? patch : { ...patch, groups }, pageId, ...(reportRejection ? [reportRejection] : []))) return false;
+          if (!(reportRejection ? commits.commit(elements, groups === patch?.groups ? patch : { ...patch, groups }, pageId, reportRejection) : commits.commit(elements, groups === patch?.groups ? patch : { ...patch, groups }, pageId))) return false;
           if (!strokes) return true;
           note({ strokes });
           if (onlyStudioStrokesAdded(before, ports.readPages(), target)) keepAcrossStrokes(access);

@@ -542,7 +542,7 @@ export function useElementMutationSlice({
     );
     if (!changed) return true;
     const applied = withScaledBubbleOutline(target, patch.opacity === undefined ? patch : { ...patch, ...studioElementOpacityPatch(target, patch.opacity) } as Partial<El>);
-    const committed = commit(elements.map((e) => {
+    const nextElements = elements.map((e) => {
       if (e.id !== id) return e;
       return replacesInlineFilterMask && e.type === "image"
         ? applyStudioInlineFilterMaskMutation(
@@ -550,7 +550,8 @@ export function useElementMutationSlice({
             patch as unknown as StudioInlineFilterMaskMutationPatch
           )
         : applyStudioBundleSourcePatch(e, applied);
-    }), ...(reportRejection ? [undefined, undefined, reportRejection] as const : [] as const));
+    });
+    const committed = reportRejection ? commit(nextElements, undefined, undefined, reportRejection) : commit(nextElements);
     if (!committed) return false;
     maybeRecordMacroFromPatch(patch);
     return true;

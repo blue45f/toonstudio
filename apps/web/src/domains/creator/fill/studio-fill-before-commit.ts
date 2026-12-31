@@ -34,7 +34,8 @@ export function settleStudioFillBeforeCommits<Element extends { readonly id: str
   return {
     commit: (next, patch, pageId, reportRejection) => {
       const carry = settled();
-      return commits.commit(carry && (pageId ?? fill.pageId) === fill.pageId ? carry(next, patch?.groups) : next, patch, pageId, ...(reportRejection ? [reportRejection] : []));
+      const resolved = carry && (pageId ?? fill.pageId) === fill.pageId ? carry(next, patch?.groups) : next;
+      return reportRejection ? commits.commit(resolved, patch, pageId, reportRejection) : commits.commit(resolved, patch, pageId);
     },
     commitCoalesced: (next, key, patch) => {
       const carry = settled();
