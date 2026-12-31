@@ -2,7 +2,7 @@ import { initializeCanvas, readPsd } from 'ag-psd';
 import { describe, expect, it } from 'vitest';
 
 import { buildCharacterSemanticPsd } from '../../apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-psd-assembly.ts';
-import { deriveCharacterShadingLayers } from '../../apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-image-math.ts';
+import { compensateCharacterOutlineByteComposition, deriveCharacterShadingLayers } from '../../apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-image-math.ts';
 
 import { compositeCharacterPsdLayers } from './character-psd-reference-compositor.mjs';
 
@@ -133,6 +133,44 @@ describe('independent Character PSD layer recomposition', () => {
     expectPixels(compositeCharacterPsdLayers(psd), beauty.rgba);
     psd.children.find((layer) => layer.name === '선화').hidden = true;
     expectPixels(compositeCharacterPsdLayers(psd), flat.rgba);
+  });
+
+  it('keeps a fractional outer edge, eye highlight and separate pen editable at the same pixel', async () => {
+    const flat = pass('flat', [180, 160, 140, 128, 50, 90, 120, 255, 0, 0, 0, 0]);
+    const isolated = pass('line-outer', [20, 20, 20, 127, 0, 0, 0, 0, 0, 0, 0, 0]);
+    const target = pass('beauty', [100, 90, 80, 191, 50, 90, 120, 255, 0, 0, 0, 0]);
+    const rgba = compensateCharacterOutlineByteComposition(isolated.rgba, flat.rgba, flat.rgba, target.rgba);
+    expect(rgba[3]).toBe(127); expect(isolated.rgba.slice(0, 4)).toEqual(new Uint8ClampedArray([20, 20, 20, 127]));
+    const eye = { top: 0, left: 0, width: 1, height: 1, rgba: new Uint8ClampedArray([255, 210, 170, 64]) };
+    const pen = { top: 0, left: 0, width: 1, height: 1, rgba: new Uint8ClampedArray([30, 140, 220, 128]),
+      name: '독립 펜', opacity: 1, hidden: false };
+    // Reference: eye is within the opaque colour group, the group mask is applied once,
+    // then outline and pen source-over in documented order. Do not use the production compositor to calculate target.
+    const overPixel = (below, above) => {
+      const a = above[3] / 255, b = below[3] / 255, out = a + b * (1 - a);
+      return new Uint8ClampedArray([...Array.from({ length: 3 }, (_, c) => (above[c] * a + below[c] * b * (1 - a)) / out), out * 255]);
+    };
+    const paintedBody = overPixel([180, 160, 140, 255], eye.rgba); paintedBody[3] = 128;
+    const withOutline = overPixel(paintedBody, rgba.subarray(0, 4));
+    const expected = overPixel(withOutline, pen.rgba);
+    const beauty = { ...target, rgba: target.rgba.slice() }; beauty.rgba.set(expected, 0);
+    const passes = [beauty, flat, { ...isolated, rgba }];
+    const options = { eyeHighlight: eye, inkLayers: [pen], outlineCompositeAlpha: new Uint8ClampedArray([191, 255, 0]) };
+    const psd = await roundTrip(passes, options);
+    expectPixels(compositeCharacterPsdLayers(psd), beauty.rgba);
+    const polluted = await roundTrip(passes, { eyeHighlight: eye, inkLayers: [pen] });
+    expect(compositeCharacterPsdLayers(polluted)[3]).toBeGreaterThan(expected[3]);
+    const character = psd.children.find(layer => layer.name === '캐릭터');
+    const lines = psd.children.find(layer => layer.name === '선화');
+    const eyeLayer = character.children.find(layer => layer.name.includes('눈 하이라이트'));
+    const penGroup = lines.children.find(layer => layer.name === '3D 펜선');
+    const outlineLayer = lines.children.find(layer => layer.name === '외곽선');
+    expect(character.mask.imageData.data[0]).toBe(128);
+    expect(eyeLayer.imageData.data).toEqual(eye.rgba); expect(penGroup.children[0].imageData.data).toEqual(pen.rgba);
+    expect(outlineLayer.imageData.data[3]).toBe(127); expect(lines.children.map(layer => layer.name)).toEqual(['외곽선', '3D 펜선']);
+    penGroup.hidden = true; expectPixels(compositeCharacterPsdLayers(psd).subarray(0, 4), withOutline);
+    eyeLayer.hidden = true; expectPixels(compositeCharacterPsdLayers(psd).subarray(0, 4), target.rgba.subarray(0, 4));
+    outlineLayer.hidden = true; expectPixels(compositeCharacterPsdLayers(psd).subarray(0, 4), flat.rgba.subarray(0, 4));
   });
 
   it('traps the colour under the outer contour so an anti-aliased edge composites to the preview', async () => {

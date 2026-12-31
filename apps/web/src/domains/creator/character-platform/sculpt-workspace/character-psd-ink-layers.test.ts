@@ -111,7 +111,7 @@ describe("PSD 3D 펜선 레이어 — 작업자 프로토콜", () => {
   });
 
   it("작업자 버전을 올리고, 영수증 레이어 이름 상한을 펜선 레이어 32개만큼 늘린다", () => {
-    expect(CHARACTER_PSD_WORKER_VERSION).toBe(4);
+    expect(CHARACTER_PSD_WORKER_VERSION).toBe(5);
     expect(CHARACTER_PSD_MAX_LAYER_NAMES).toBe(64 + CHARACTER_PSD_MAX_INK_LAYERS);
     const blob = new Blob([new Uint8Array(64)], { type: "image/vnd.adobe.photoshop" });
     const response = (count: number) => ({
@@ -121,12 +121,14 @@ describe("PSD 3D 펜선 레이어 — 작업자 프로토콜", () => {
     expect(isCharacterPsdWorkerResponse(response(CHARACTER_PSD_MAX_LAYER_NAMES))).toBe(true);
     expect(isCharacterPsdWorkerResponse(response(CHARACTER_PSD_MAX_LAYER_NAMES + 1))).toBe(false);
     expect(isCharacterPsdWorkerResponse({ ...response(1), version: 3 })).toBe(false);
+    expect(isCharacterPsdWorkerResponse({ ...response(1), version: 4 })).toBe(false);
   });
 
   it("잘린 펜선 레이어 목록을 따로 받고, 모양이 틀린 목록은 거절한다", () => {
     expect(isCharacterPsdWorkerRequest(request([upper(), lower()]))).toBe(true);
     expect(isCharacterPsdWorkerRequest(request(undefined))).toBe(true);
     expect(isCharacterPsdWorkerRequest({ ...request([upper()]), version: 3 })).toBe(false);
+    expect(isCharacterPsdWorkerRequest({ ...request([upper()]), version: 4 })).toBe(false);
     const malformed: readonly unknown[] = ["x", {}, [upper({ name: "" })], [{ ...upper(), extra: 1 }], [upper({ width: 9 })],
       Array.from({ length: CHARACTER_PSD_MAX_INK_LAYERS + 1 }, () => lower())];
     for (const value of malformed) {

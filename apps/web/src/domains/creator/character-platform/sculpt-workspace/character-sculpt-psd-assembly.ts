@@ -34,6 +34,8 @@ export interface BuildCharacterSemanticPsdOptions {
    * 아래 색과 섞이지 않고 그 색으로 보인다. 선화는 그 위에 남는다.
    */
   readonly eyeHighlight?: CharacterPsdCroppedLayer;
+  /** 눈/펜선 제외 몸체+외곽선 참조의 픽셀당 알파(레이어로 내보내지 않는다). */
+  readonly outlineCompositeAlpha?: Uint8ClampedArray;
   /**
    * G03: 3D 펜선 레이어마다 그 레이어의 획만 그린 픽셀(잘린 레이어, 펜선 패널처럼 위가 먼저). 있으면 「선화」의
    * 「3D 펜선」이 레이어 이름을 단 자식들의 묶음이 되고, 펜선 레이어의 숨김·불투명도가 PSD 레이어에 그대로 실린다.
@@ -204,7 +206,7 @@ export function buildCharacterSemanticPsd(
   options: BuildCharacterSemanticPsdOptions,
 ): CharacterSemanticPsdResult {
   if (passes.length === 0) throw new Error("PSD로 저장할 렌더 패스가 없어요.");
-  validateCharacterPsdPasses(passes, skipped, options.title, options.eyeHighlight, options.inkLayers);
+  validateCharacterPsdPasses(passes, skipped, options.title, options.eyeHighlight, options.inkLayers, options.outlineCompositeAlpha);
   const { width, height } = passes[0];
   const byId = new Map<CharacterSemanticPassId, CharacterSemanticPass>();
   for (const pass of passes) {
@@ -245,7 +247,7 @@ export function buildCharacterSemanticPsd(
   // anti-aliased edge pixel with the body, the colour is trapped under it so the stack still
   // composites to the preview there.
   const appearance = flat && lineOuter && !extracted
-    ? trapCharacterPsdCoverageUnderLine(flat.rgba, lineOuter.rgba, beauty?.rgba) : base?.rgba;
+    ? trapCharacterPsdCoverageUnderLine(flat.rgba, lineOuter.rgba, options.outlineCompositeAlpha ?? beauty?.rgba) : base?.rgba;
   const coverage = base && appearance
     ? partitionCharacterPsdCoverage(base.rgba, appearance, semanticMasks.map((mask) => mask.rgba)) : null;
   const shadow = byId.get("shadow");

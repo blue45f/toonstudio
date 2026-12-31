@@ -25,6 +25,7 @@ scope.addEventListener("message", (event: MessageEvent<unknown>) => {
       garmentRegions: request.garmentRegions,
       eyeHighlight: request.eyeHighlight,
       inkLayers: request.inkLayers,
+      outlineCompositeAlpha: request.outlineCompositeAlpha,
     });
     post({ version: CHARACTER_PSD_WORKER_VERSION, kind: "result", requestId: request.requestId, blob, receipt });
   } catch {

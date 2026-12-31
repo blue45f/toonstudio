@@ -3,10 +3,10 @@ name: character-merge-validation
 on:
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
-    paths: ["scripts/check-studio-bundle.mjs","scripts/lib/studio-crdt-bundle-boundary*","scripts/lib/repo-paths.mjs","scripts/integration-test-runner-ci-policy.test.mjs","apps/web/vite.config.ts","package.json","pnpm-lock.yaml",".github/workflows/character-merge-validation.yml","apps/web/src/domains/creator/vrm/**","apps/web/src/domains/creator/character-platform/**","apps/web/src/domains/creator/studio-router/**","scripts/verify-character-contact-naturalness.mjs","e2e/studio-drawing-character-selection.spec.ts","e2e/helpers/studio-eight-cut-character-task.ts","apps/web/public/assets/3d/everyday_glasses.glb","scripts/verify-studio-vrm-cooperative-capture.mjs","apps/web/tools/browser-harnesses/vrm-cooperative-capture.ts","apps/web/src/domains/creator/canvas/**",".github/ci/character-merge-validation.suites.json",".github/ci/select.mjs",".github/actions/setup-toonstudio/action.yml","vitest.config.ts","vitest.setup.ts","vitest.setup.dom.ts","scripts/character-contact-naturalness-ci-policy.test.ts","scripts/studio-vrm-grip-compiler.vitest.config.mts","scripts/verify-vrm-hand-visual-audit.mts","apps/web/tools/browser-harnesses/hand-compare.html","apps/web/tools/browser-harnesses/hand-compare-main.ts","apps/web/tools/browser-harnesses/props-compare.html","apps/web/tools/browser-harnesses/props-compare-main.ts","apps/web/tools/browser-harnesses/vrm-hand-review-camera.ts","apps/web/tools/browser-harnesses/vrm-prop-review-visibility.ts","config/blender/**","docs/studio/blender-character-pipeline.md","scripts/blender/**","scripts/import-blender-character-package.mts","scripts/setup-toonstudio-blender-pipeline.mts","scripts/verify-blender-character-pipeline.mjs","scripts/verify-blender-package-roundtrip.mts","tests/blender/**","tools/blender/toonstudio_blender_kit/**","scripts/blender/refine_studio_environments.py","scripts/verify-studio-environment-pack.mjs","scripts/verify-studio-environment-pack.test.mjs","tests/blender/test_studio_environment_release.py","apps/web/public/assets/3d/environments/refined-v6/**"]
+    paths: ["scripts/check-studio-bundle.mjs","scripts/lib/studio-crdt-bundle-boundary*","scripts/lib/repo-paths.mjs","scripts/integration-test-runner-ci-policy.test.mjs","apps/web/vite.config.ts","package.json","pnpm-lock.yaml",".github/workflows/character-merge-validation.yml","apps/web/src/domains/creator/vrm/**","apps/web/src/domains/creator/character-platform/**","apps/web/src/domains/creator/studio-router/**","scripts/verify-character-contact-naturalness.mjs","e2e/studio-drawing-character-selection.spec.ts","e2e/helpers/studio-eight-cut-character-task.ts","apps/web/public/assets/3d/everyday_glasses.glb","scripts/verify-studio-vrm-cooperative-capture.mjs","apps/web/tools/browser-harnesses/vrm-cooperative-capture.ts","scripts/verify-character-psd-overlay.mjs","apps/web/tools/browser-harnesses/character-psd-overlay.ts","apps/web/src/domains/creator/canvas/**",".github/ci/character-merge-validation.suites.json",".github/ci/select.mjs",".github/actions/setup-toonstudio/action.yml","vitest.config.ts","vitest.setup.ts","vitest.setup.dom.ts","scripts/character-contact-naturalness-ci-policy.test.ts","scripts/studio-vrm-grip-compiler.vitest.config.mts","scripts/verify-vrm-hand-visual-audit.mts","apps/web/tools/browser-harnesses/hand-compare.html","apps/web/tools/browser-harnesses/hand-compare-main.ts","apps/web/tools/browser-harnesses/props-compare.html","apps/web/tools/browser-harnesses/props-compare-main.ts","apps/web/tools/browser-harnesses/vrm-hand-review-camera.ts","apps/web/tools/browser-harnesses/vrm-prop-review-visibility.ts","config/blender/**","docs/studio/blender-character-pipeline.md","scripts/blender/**","scripts/import-blender-character-package.mts","scripts/setup-toonstudio-blender-pipeline.mts","scripts/verify-blender-character-pipeline.mjs","scripts/verify-blender-package-roundtrip.mts","tests/blender/**","tools/blender/toonstudio_blender_kit/**","scripts/blender/refine_studio_environments.py","scripts/verify-studio-environment-pack.mjs","scripts/verify-studio-environment-pack.test.mjs","tests/blender/test_studio_environment_release.py","apps/web/public/assets/3d/environments/refined-v6/**"]
   push:
     branches: [main]
-    paths: ["scripts/check-studio-bundle.mjs","scripts/lib/studio-crdt-bundle-boundary*","scripts/lib/repo-paths.mjs","scripts/integration-test-runner-ci-policy.test.mjs","apps/web/vite.config.ts","package.json","pnpm-lock.yaml",".github/workflows/character-merge-validation.yml","apps/web/src/domains/creator/vrm/**","apps/web/src/domains/creator/character-platform/**","apps/web/src/domains/creator/studio-router/**","scripts/verify-character-contact-naturalness.mjs","e2e/studio-drawing-character-selection.spec.ts","e2e/helpers/studio-eight-cut-character-task.ts","apps/web/public/assets/3d/everyday_glasses.glb","scripts/verify-studio-vrm-cooperative-capture.mjs","apps/web/tools/browser-harnesses/vrm-cooperative-capture.ts","apps/web/src/domains/creator/canvas/**",".github/ci/character-merge-validation.suites.json",".github/ci/select.mjs",".github/actions/setup-toonstudio/action.yml","vitest.config.ts","vitest.setup.ts","vitest.setup.dom.ts","scripts/character-contact-naturalness-ci-policy.test.ts","scripts/studio-vrm-grip-compiler.vitest.config.mts","scripts/verify-vrm-hand-visual-audit.mts","apps/web/tools/browser-harnesses/hand-compare.html","apps/web/tools/browser-harnesses/hand-compare-main.ts","apps/web/tools/browser-harnesses/props-compare.html","apps/web/tools/browser-harnesses/props-compare-main.ts","apps/web/tools/browser-harnesses/vrm-hand-review-camera.ts","apps/web/tools/browser-harnesses/vrm-prop-review-visibility.ts"]
+    paths: ["scripts/check-studio-bundle.mjs","scripts/lib/studio-crdt-bundle-boundary*","scripts/lib/repo-paths.mjs","scripts/integration-test-runner-ci-policy.test.mjs","apps/web/vite.config.ts","package.json","pnpm-lock.yaml",".github/workflows/character-merge-validation.yml","apps/web/src/domains/creator/vrm/**","apps/web/src/domains/creator/character-platform/**","apps/web/src/domains/creator/studio-router/**","scripts/verify-character-contact-naturalness.mjs","e2e/studio-drawing-character-selection.spec.ts","e2e/helpers/studio-eight-cut-character-task.ts","apps/web/public/assets/3d/everyday_glasses.glb","scripts/verify-studio-vrm-cooperative-capture.mjs","apps/web/tools/browser-harnesses/vrm-cooperative-capture.ts","scripts/verify-character-psd-overlay.mjs","apps/web/tools/browser-harnesses/character-psd-overlay.ts","apps/web/src/domains/creator/canvas/**",".github/ci/character-merge-validation.suites.json",".github/ci/select.mjs",".github/actions/setup-toonstudio/action.yml","vitest.config.ts","vitest.setup.ts","vitest.setup.dom.ts","scripts/character-contact-naturalness-ci-policy.test.ts","scripts/studio-vrm-grip-compiler.vitest.config.mts","scripts/verify-vrm-hand-visual-audit.mts","apps/web/tools/browser-harnesses/hand-compare.html","apps/web/tools/browser-harnesses/hand-compare-main.ts","apps/web/tools/browser-harnesses/props-compare.html","apps/web/tools/browser-harnesses/props-compare-main.ts","apps/web/tools/browser-harnesses/vrm-hand-review-camera.ts","apps/web/tools/browser-harnesses/vrm-prop-review-visibility.ts"]
   schedule:
     - cron: "37 14 * * 3"
   workflow_dispatch:
@@ -81,6 +81,16 @@ jobs:
           if [[ -n "$changed" ]]; then
             echo 'run=true' >> "$GITHUB_OUTPUT"
           fi
+          psd_changed=$(git diff --name-only HEAD^1 HEAD -- \
+            'apps/web/src/domains/creator/character-platform/sculpt-workspace/*psd*' \
+            'apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-overlay-capture.ts' \
+            'apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-cooperative-raster.ts' \
+            'apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-image-math.ts' \
+            'apps/web/tools/browser-harnesses/character-psd-overlay.ts' 'scripts/verify-character-psd-overlay.mjs' \
+            '.github/workflows/character-merge-validation.yml')
+          if [[ -n "$psd_changed" ]]; then
+            echo 'psd=true' >> "$GITHUB_OUTPUT"
+          fi
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
@@ -88,20 +98,37 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile --prefer-offline
       - name: Restore Playwright browser cache
-        if: steps.linked-cuts.outputs.run == 'true'
+        if: steps.linked-cuts.outputs.run == 'true' || steps.linked-cuts.outputs.psd == 'true'
         id: playwright-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-${{ runner.arch }}-playwright-v2-${{ hashFiles('node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/browsers.json') != '' && hashFiles('node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/browsers.json', 'node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/package.json') || hashFiles('pnpm-lock.yaml') }}
+      - name: Install pinned Chromium for the selected character browser checks
+        if: steps.linked-cuts.outputs.run == 'true' || steps.linked-cuts.outputs.psd == 'true'
+        run: pnpm exec playwright install --with-deps chromium
       - name: 실제 VRM으로 연결된 컷의 프레임과 픽셀 검증
         if: steps.linked-cuts.outputs.run == 'true'
         env:
           TOONSPECTRUM_CHARACTER_GPU_LANE: swiftshader
           TOONSPECTRUM_VERIFY_DIR: ${{ runner.temp }}/vrm-linked-cut-capture
-        run: |
-          pnpm exec playwright install --with-deps chromium
-          node scripts/verify-studio-vrm-cooperative-capture.mjs
+        run: node scripts/verify-studio-vrm-cooperative-capture.mjs
+      - name: 실제 Chromium 혼합 PSD 개별 레이어 합성 검증
+        if: steps.linked-cuts.outputs.psd == 'true'
+        env:
+          TOONSPECTRUM_VERIFY_DIR: ${{ runner.temp }}/character-psd-overlay
+        run: node scripts/verify-character-psd-overlay.mjs
+      - name: PSD 합성 검증 증거 저장
+        if: always() && steps.linked-cuts.outputs.psd == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: character-psd-overlay
+          path: |
+            ${{ runner.temp }}/character-psd-overlay/result.json
+            ${{ runner.temp }}/character-psd-overlay/*.png
+            ${{ runner.temp }}/character-psd-overlay/*.psd
+          if-no-files-found: error
+          retention-days: 7
       - name: Save Playwright browser cache on main
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.linked-cuts.outputs.run == 'true' && steps.playwright-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
