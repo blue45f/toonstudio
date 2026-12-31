@@ -180,8 +180,22 @@ describe("Studio companion browser harness boundary", () => {
       resolve(root, "scripts/lib/studio-companion-static-preview.mts"),
       "utf8",
     );
-    expect(optionsSource).toContain('import { studioCrossOriginIsolationPlugin } from "../../apps/web/config/vite-studio-cross-origin-isolation"');
     const optionsFile = ts.createSourceFile("options.mts", optionsSource, ts.ScriptTarget.Latest, true);
+    const isolationImports = optionsFile.statements.filter((statement): statement is ts.ImportDeclaration =>
+      ts.isImportDeclaration(statement) && ts.isStringLiteral(statement.moduleSpecifier)
+      && statement.moduleSpecifier.text === "../../apps/web/config/vite-studio-cross-origin-isolation");
+    expect(isolationImports).toHaveLength(1);
+    const isolationClause = isolationImports[0]?.importClause;
+    expect(isolationClause?.isTypeOnly).toBe(false);
+    expect(isolationClause?.name).toBeUndefined();
+    const isolationBindings = isolationClause?.namedBindings;
+    if (!isolationBindings || !ts.isNamedImports(isolationBindings)) {
+      throw new Error("실제 preview 격리 플러그인 import가 없습니다.");
+    }
+    expect(isolationBindings.elements).toHaveLength(1);
+    expect(isolationBindings.elements[0]?.name.text).toBe("studioCrossOriginIsolationPlugin");
+    expect(isolationBindings.elements[0]?.propertyName).toBeUndefined();
+    expect(isolationBindings.elements[0]?.isTypeOnly).toBe(false);
     const optionsDeclaration = optionsFile.statements.find((statement): statement is ts.FunctionDeclaration =>
       ts.isFunctionDeclaration(statement) && statement.name?.text === "companionStaticPreviewOptions");
     if (!optionsDeclaration) throw new Error("실제 preview 설정 함수가 없습니다.");
