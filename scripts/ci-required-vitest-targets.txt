@@ -221,6 +221,8 @@ apps/web/src/domains/character-chat/character-chat-voice-settings.test.ts
 apps/web/src/domains/character-chat/character-chat-voice.test.ts
 apps/web/src/domains/character-chat/character-classroom-share.test.ts
 apps/web/src/domains/character-chat/use-character-conversation-generation.test.ts
+apps/web/src/domains/collaboration/CollaborationBoardPage.active-filters.test.tsx
+apps/web/src/domains/collaboration/CollaborationBoardPage.test.tsx
 apps/web/src/domains/collaboration/hiring/HiringDiscovery.test.tsx
 apps/web/src/domains/collaboration/hiring/RecruitingBoardPage.test.tsx
 apps/web/src/domains/collaboration/hiring/plaza/PlazaTalkComposer.test.tsx

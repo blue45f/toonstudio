@@ -359,6 +359,44 @@ describe("구인·의뢰 게시판 상태", () => {
     }
   });
 
+  it("모바일 필터 판이 초점을 얻는 순간 첫 Escape도 닫히고 보기 단추로 돌아온다", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("max-width: 47.99rem"), media: query, addEventListener: () => undefined, removeEventListener: () => undefined,
+    }));
+    list.mockResolvedValue({ items: [], nextCursor: null, hasMore: false, canModerate: false });
+    renderBoard();
+    const trigger = document.querySelector<HTMLElement>("#collab-view-switch button")!;
+    let focused = false;
+    const escapeOnFocus = (event: FocusEvent) => {
+      if (!(event.target instanceof HTMLElement) || event.target.dataset.testid !== "collab-filter-sheet") return;
+      focused = true;
+      event.target.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    };
+    document.addEventListener("focusin", escapeOnFocus);
+    try {
+      fireEvent.click(trigger);
+      fireEvent.click(within(screen.getByRole("dialog", { name: "공고 보기" })).getByRole("button", { name: "필터" }));
+      await waitFor(() => expect(focused).toBe(true));
+      expect(screen.queryByTestId("collab-filter-sheet")).toBeNull();
+      expect(document.activeElement).toBe(trigger);
+    } finally {
+      document.removeEventListener("focusin", escapeOnFocus);
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("필터 판을 닫을 때 이미 검색창에 초점이 있다면 그대로 유지한다", async () => {
+    list.mockResolvedValue({ items: [], nextCursor: null, hasMore: false, canModerate: false });
+    renderBoard();
+    fireEvent.click(screen.getByTestId("collab-filter-toggle"));
+    const filters = screen.getByTestId("collab-filter-sheet");
+    const search = screen.getByRole("searchbox", { name: "공고 검색어" });
+    search.focus();
+    fireEvent.click(within(filters).getByRole("button", { name: "닫기" }));
+    expect(screen.queryByTestId("collab-filter-sheet")).toBeNull();
+    expect(document.activeElement).toBe(search);
+  });
+
   it("목록이 정해진 시간 안에 오지 않으면 골격을 멈추고 실패 상태와 [다시 불러오기]를 보여 준다", async () => {
     vi.useFakeTimers();
     try {
