@@ -2040,6 +2040,7 @@ apps/web/src/domains/creator/studio-shell/StudioStoryDevelopmentPanel.sequence.t
 apps/web/src/domains/creator/studio-shell/StudioStoryDevelopmentPanel.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioThumbRibbonDrop.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioVisualGuidance.test.tsx
+apps/web/src/domains/creator/studio-shell/StudioVisualIdentity.contract.test.ts
 apps/web/src/domains/creator/studio-shell/studio-active-tool-command.test.ts
 apps/web/src/domains/creator/studio-shell/studio-platform-delivery-plan.test.ts
 apps/web/src/domains/creator/studio-shell/studio-shell-default-safe-viewport.test.ts
