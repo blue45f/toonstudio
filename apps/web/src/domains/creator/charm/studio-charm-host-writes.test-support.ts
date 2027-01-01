@@ -13,7 +13,7 @@
  *
  * 한계(정직하게): 호스트 파일 밖에서 온 함수(import, 훅이 돌려준 함수, 위의 기본 쓰기 셋 외)의 내부, `ref.current.fn()` 같은
  * 멤버 호출, 동적 호출은 따라가지 못한다. 이런 호출은 허용 목록에 이름이 없으면 실패하지만, 이미 허용된 외부 함수 내부가
- * 바뀌는 것은 이 시험이 보지 못한다. 한 함수 안의 분기(if/else)는 호출 위치를 모두 더하므로 보수적으로 센다.
+ * 바뀌는 것은 이 시험이 보지 못한다. if/else 문은 호출 위치를 모두 더해 보수적으로 센다. 조건식(?:)은 조건 평가와 두 상호 배타 분기 중 더 큰 쓰기 수를 합한다.
  */
 
 import ts from "typescript";
@@ -107,6 +107,25 @@ function callSitesOf(fn: FunctionLike): CallSite[] {
   return sites;
 }
 
+/** 조건식의 조건은 항상 실행되지만 두 결과는 상호 배타적이다. 그 외 구문은 기존처럼 보수적으로 합산한다. */
+function countHistoryWrites(fn: FunctionLike, writes: (callee: string) => number): number {
+  function visit(node: ts.Node, nested: boolean, loopDepth: number): number {
+    if (ts.isConditionalExpression(node)) {
+      return visit(node.condition, nested, loopDepth) + Math.max(
+        visit(node.whenTrue, nested, loopDepth), visit(node.whenFalse, nested, loopDepth),
+      );
+    }
+    const own = ts.isCallExpression(node) && ts.isIdentifier(node.expression) ? writes(node.expression.text) : 0;
+    let total = own > 0 && (nested || loopDepth > 0) ? Number.POSITIVE_INFINITY : own;
+    const entersFunction = ts.isArrowFunction(node) || ts.isFunctionExpression(node) || ts.isFunctionDeclaration(node);
+    ts.forEachChild(node, (child) => {
+      total += visit(child, nested || entersFunction, isLoop(node) ? loopDepth + 1 : loopDepth);
+    });
+    return total;
+  }
+  return fn.body ? visit(fn.body, false, 0) : 0;
+}
+
 /** 함수 하나를 한 번 부를 때 쌓이는 히스토리 쓰기 수. 호스트 파일 밖의 함수는 0 으로 본다(위 한계). */
 function writesPerCall(name: string, index: HostFunctionIndex, memo: Map<string, number>, stack: ReadonlySet<string>): number {
   if (BASE_HISTORY_WRITERS.has(name)) return 1;
@@ -118,13 +137,7 @@ function writesPerCall(name: string, index: HostFunctionIndex, memo: Map<string,
   const nextStack = new Set(stack).add(name);
   let worst = 0;
   for (const declaration of declarations) {
-    let total = 0;
-    for (const site of callSitesOf(declaration)) {
-      const calleeWrites = writesPerCall(site.callee, index, memo, nextStack);
-      if (calleeWrites > 0 && (site.nested || site.inLoop)) total = Number.POSITIVE_INFINITY;
-      else total += calleeWrites;
-    }
-    worst = Math.max(worst, total);
+    worst = Math.max(worst, countHistoryWrites(declaration, (callee) => writesPerCall(callee, index, memo, nextStack)));
   }
   memo.set(name, worst);
   return worst;
@@ -142,14 +155,10 @@ export function analyzeHostCommand(
   let writes = 0;
   const unreviewed = new Set<string>();
   for (const declaration of declarations) {
-    let total = 0;
     for (const site of callSitesOf(declaration)) {
       if (!reviewedCallees.has(site.callee)) unreviewed.add(site.callee);
-      const calleeWrites = writesPerCall(site.callee, index, memo, new Set([command]));
-      if (calleeWrites > 0 && (site.nested || site.inLoop)) total = Number.POSITIVE_INFINITY;
-      else total += calleeWrites;
     }
-    writes = Math.max(writes, total);
+    writes = Math.max(writes, countHistoryWrites(declaration, (callee) => writesPerCall(callee, index, memo, new Set([command]))));
   }
   return { found: true, writes, unreviewed: [...unreviewed] };
 }

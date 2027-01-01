@@ -321,7 +321,7 @@ function attachSilentSocketErrorHandler(proxy: { on: (event: string, listener: (
  * 로컬 개발 서버(Vite)에서 백엔드 API/DB가 꺼져 있을 때 콘솔·터미널 503 폭주를 막고
  * 트래픽 분석과 AI 풀 상태 조회를 조용한 오프라인 응답으로 폴백한다.
  */
-export function createLocalApiProxyConfig(apiTarget: string): Record<string, ProxyOptions> {
+export function createLocalApiProxyConfig(apiTarget: string, nativeRealtimeTarget = apiTarget): Record<string, ProxyOptions> {
   return {
     "/api": {
       target: apiTarget,
@@ -339,7 +339,7 @@ export function createLocalApiProxyConfig(apiTarget: string): Record<string, Pro
       configure: attachSilentSocketErrorHandler,
     },
     "/studio-live": {
-      target: apiTarget,
+      target: nativeRealtimeTarget,
       changeOrigin: false,
       ws: true,
       configure: attachSilentSocketErrorHandler,

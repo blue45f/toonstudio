@@ -146,6 +146,7 @@ export function stageStudioOfflineSceneTransition(
   nextPages: readonly PageState[],
   reportNotice: (message: string) => void,
   reportError?: (message: string) => void,
+  reportRejection?: import("../../project/studio-scene-mutation-rejection").StudioSceneMutationRejectionReporter,
 ): boolean | null {
   const offlineBranch = runtime?.offlineBranch ?? null;
   if (!offlineBranch?.shouldStageSceneTransition()) return null;
@@ -158,6 +159,7 @@ export function stageStudioOfflineSceneTransition(
   if (result.unsupported.length > 0) {
     // 연결 패널에만 남기지 않고 명령을 실행한 편집기의 오류 안내에도 같은 거절 사유를 전달한다.
     reportError?.(result.unsupported.join("\n"));
+    for (const code of result.rejectionCodes ?? []) reportRejection?.(code);
   }
 
   // A pointer-contact CRDT stream can materialize the exact completed local stroke before the

@@ -54,7 +54,7 @@ export interface EditorForwardSlots {
   cancelRejectedSelectedGpuPendingStroke: (strokeId: string, reason?: string) => void;
   clearStudioHokusaiRetainedDraftPixels: (state: StudioHokusaiPinnedLiveStroke) => void;
   clearStudioLivingInkRetainedDraftPixels: (state: Pick<StudioLivingInkPinnedStroke, "strokeId">) => void;
-  commit: (nextElements: El[], extraPatch?: Partial<Omit<PageState, "elements" | "id">> | undefined, targetPageId?: string | undefined) => boolean;
+  commit: (nextElements: El[], extraPatch?: Partial<Omit<PageState, "elements" | "id">> | undefined, targetPageId?: string | undefined, reportRejection?: import("../../project/studio-scene-mutation-rejection").StudioSceneMutationRejectionReporter) => boolean;
   commitQuickMask: () => void;
   createEditableRasterCopyForInspector: (resumeToolId?: "clone-stamp" | "content-aware-fill" | "crop" | "dodge-burn" | "filter" | "frame-animation" | "heal" | "history-brush" | "layer-mask" | "liquify" | "magic-wand" | "paint-bucket" | "pixel-lasso" | "pixel-marquee" | "pixel-transform" | "puppet-warp" | "smudge" | "wet-mix" | undefined, options?: { readonly sourceIds?: readonly string[] | undefined; readonly layerName?: string | undefined; } | undefined) => Promise<void>;
   currentCanvasInsertionTarget: () => { key: string; center: { x: number; y: number; }; placement: CanvasImagePlacement; };
@@ -93,7 +93,7 @@ export interface EditorForwardSlots {
   openStudioObjectInsert: (request: { readonly openTarget: "bg3d-editor" | "bg3d-templates" | "vrm-poser"; readonly sourceId: string; }) => void;
   openStudioQuickActionsAtCanvasPointer: () => void;
   patchDialogueText: (pageId: string, elId: string, text: string) => boolean;
-  patchEl: (id: string, patch: Partial<El>) => boolean;
+  patchEl: (id: string, patch: Partial<El>, reportRejection?: import("../../project/studio-scene-mutation-rejection").StudioSceneMutationRejectionReporter) => boolean;
   patchStudioLivingInkMaterial: (patch: Partial<StudioLivingInkMaterialControls>) => void;
   preparePixelMarqueeRasterTarget: (kind: PixelSelectionActivationKind) => Promise<void>;
   prepareStudioSymmetryForBrush: (brushId: unknown) => void;

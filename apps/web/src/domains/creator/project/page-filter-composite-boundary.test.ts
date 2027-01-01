@@ -336,10 +336,36 @@ describe("StudioPage page-composite filter integration boundary", () => {
     expect(apply).toContain("const composite = {");
     expect(apply).toContain("...studioFilterSession.image");
     expect(apply).toContain("...patch");
-    expect(apply.match(/\bcommit\(/gu)).toHaveLength(1);
-    expect(apply).toContain(
-      "commit(applied.elements, undefined, studioFilterSession.pageId)",
-    );
+    const { expression, sourceFile } = applyCallback;
+    const copyCalls: ts.CallExpression[] = [];
+    const commits: ts.CallExpression[] = [];
+    function visit(node: ts.Node): void {
+      if (ts.isCallExpression(node)) {
+        const callee = node.expression.getText(sourceFile);
+        if (callee === "rasterRuntime.applyStudioEditableRasterCopy") copyCalls.push(node);
+        if (callee === "commit") commits.push(node);
+      }
+      ts.forEachChild(node, visit);
+    }
+    visit(expression);
+    expect(copyCalls).toHaveLength(1);
+    expect(commits).toHaveLength(1);
+    const commit = commits[0]!;
+    expect(commit.arguments.map((argument) => argument.getText(sourceFile))).toEqual([
+      "applied.elements", "undefined", "studioFilterSession.pageId", "reportRejection",
+    ]);
+    expect(copyCalls[0]!.getEnd()).toBeLessThan(commit.getStart(sourceFile));
+    const failure = commit.parent;
+    expect(ts.isPrefixUnaryExpression(failure) && failure.operator === ts.SyntaxKind.ExclamationToken).toBe(true);
+    const guard = failure.parent;
+    expect(ts.isIfStatement(guard)).toBe(true);
+    if (!ts.isIfStatement(guard)) throw new Error("Missing failed-commit guard");
+    expect(guard.expression).toBe(failure);
+    expect(ts.isBlock(guard.thenStatement)).toBe(true);
+    if (!ts.isBlock(guard.thenStatement)) throw new Error("Missing failed-commit block");
+    expect(guard.thenStatement.statements.map((statement) => statement.getText(sourceFile))).toEqual([
+      "reportRejectedMutation();", "return;",
+    ]);
   });
 
   it("invalidates cancel and stale sessions without committing a virtual preview", () => {

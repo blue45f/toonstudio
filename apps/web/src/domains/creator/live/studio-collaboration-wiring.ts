@@ -161,7 +161,7 @@ export interface StudioCollaborationWiringContext {
   readonly publishStudioCrdtSceneTransitionRef: MutableRefObject<(
     previousPages: readonly PageState[],
     nextPages: readonly PageState[],
-    registerNewDraws?: boolean
+    registerNewDraws?: boolean, offlineRealtimeStrokeIds?: readonly string[], reportRejection?: import("../project/studio-scene-mutation-rejection").StudioSceneMutationRejectionReporter
   ) => boolean>;
   readonly rebaseStudioHistoryJournal: (
     resultingPages: readonly PageState[],

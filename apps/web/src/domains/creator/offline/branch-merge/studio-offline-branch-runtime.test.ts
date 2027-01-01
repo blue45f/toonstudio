@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { settleStudioFillBeforeCommits } from "../../fill/studio-fill-before-commit";
 import { StudioCrdtDocument } from "../../live/studio-crdt-document";
 import { reconcileStudioCrdtSceneGraphPages } from "../../live/studio-crdt-page-bridge";
 import { publishStudioCrdtSceneGraphDiff } from "../../live/studio-crdt-scene-publisher";
@@ -10,7 +11,7 @@ import {
 } from "./studio-offline-branch-yjs";
 import { StudioOfflineBranchRuntime } from "./studio-offline-branch-runtime";
 
-import type { DrawEl } from "../../studio-element-model";
+import type { DrawEl, ImageEl } from "../../studio-element-model";
 import type { StudioCrdtSceneGraphRuntime } from "../../live/StudioLiveCollaborationProvider";
 import type { StudioDeferredStrokeCommitEngineContext } from "../../studio-cuttoon-editor/studio-deferred-stroke-commit";
 import type { PageState } from "../../project/page-state";
@@ -87,6 +88,31 @@ function offlineCommitEditor(
 }
 
 describe("StudioOfflineBranchRuntime", () => {
+  it("returns a scoped reference denial through actual document commit without changing canonical or local history", async () => {
+    const image: ImageEl = { id: "private-image-id", type: "image", src: "data:image/png;base64,iVBORw0KGgo=", x: 29, y: 62, width: 663, height: 442, rotation: 0 };
+    const initial = { ...page(), elements: [image] };
+    const branch = await StudioOfflineBranchRuntime.create(runtimeOptions(new MemoryStorage()));
+    const editor = offlineCommitEditor(branch, initial);
+    try {
+      branch.observeCanonicalPages([initial]);
+      const before = editor.document.encodeStateAsUpdate();
+      const reason = vi.fn();
+      const commits = settleStudioFillBeforeCommits(editor.engine, { pending: () => false, settle: vi.fn(), pages: editor.currentPages, pageId: initial.id });
+      expect(commits.commit([{ ...image, opacity: 0.5 }], undefined, initial.id, reason)).toBe(false);
+      expect(reason).toHaveBeenCalledExactlyOnceWith("offline-reference-requires-online");
+      expect(editor.reportError).toHaveBeenCalledWith("private-image-id: 소재 참조 요소는 서버 정본 연결 후 수정해 주세요.");
+      expect(editor.currentPages()).toEqual([initial]);
+      expect(editor.document.encodeStateAsUpdate()).toEqual(before);
+      expect(branch.status.pendingOperations).toBe(0);
+      const unrelated = vi.fn();
+      expect(commits.commit(initial.elements, { canvasH: 8000 }, initial.id, unrelated)).toBe(false);
+      expect(unrelated).not.toHaveBeenCalled();
+    } finally {
+      await branch.close();
+      editor.document.destroy();
+    }
+  });
+
   it("정본 병합 뒤에도 기기에 수락한 도형 교정을 히스토리에 보존하고 원격 획을 지우지 않는다", async () => {
     const original = { ...stroke("local-shape", 10), points: [10, 10, 20, 11, 30, 9, 40, 10] };
     const initial = page("선화", [original]);
