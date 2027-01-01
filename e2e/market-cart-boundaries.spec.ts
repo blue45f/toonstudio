@@ -90,6 +90,17 @@ test("같은 상품에서 이전 계정의 지연 견적은 새 계정의 견적
   if (!record) throw new Error("유료 소재 fixture가 필요합니다.");
   await seedCarts(context, { [`account:${ALICE}`]: [record.id] });
   await market.signIn(ALICE);
+  const prerequisitePaths = [
+    `/api/creator/marketplace/resources/${record.id}`, "/api/creator/marketplace/library",
+  ];
+  const completedGets = new Set<BrowserRequest>();
+  const observePrerequisite = (request: BrowserRequest) => {
+    if (request.method() === "GET" && prerequisitePaths.includes(new URL(request.url()).pathname)) {
+      completedGets.add(request);
+    }
+  };
+  // 링크의 선행 조회가 클릭 전에 끝나도 실제 완료된 응답을 잃지 않는다.
+  context.on("requestfinished", observePrerequisite);
   await openMarket(page, "/market/cart");
   market.api.setQuote(record.id, { amount: 1_900 });
   const pending = market.api.holdQuote(record.id);
@@ -107,13 +118,21 @@ test("같은 상품에서 이전 계정의 지연 견적은 새 계정의 견적
   context.on("requestfailed", observeSettlement);
   try {
     // 견적만 보류한다. 계정 전환으로 함께 시작된 상품 상세·보유 목록 조회까지 취소하지 않는다.
-    const finishedGet = (path: string) => page.waitForEvent("requestfinished", {
-      predicate: (request) => request.method() === "GET" && new URL(request.url()).pathname === path,
-      timeout: 10_000,
-    });
     await Promise.all([
-      finishedGet(`/api/creator/marketplace/resources/${record.id}`),
-      finishedGet("/api/creator/marketplace/library"),
+      expect.poll(async () => {
+        const completedPaths = new Set<string>();
+        for (const request of completedGets) {
+          const response = await request.response();
+          const path = new URL(request.url()).pathname;
+          const fixtureId = response?.headers()["x-market-browser-fixture"];
+          if (response?.status() === 200 && market.api.requests.some((entry) =>
+            entry.requestId === fixtureId && entry.userId === ALICE && entry.pathname === path
+            && entry.method === "GET" && entry.status === 200)) {
+            completedPaths.add(path);
+          }
+        }
+        return prerequisitePaths.every((path) => completedPaths.has(path));
+      }, { message: "이전 계정의 상세·보유 목록 조회가 실제 완료돼야 합니다.", timeout: 10_000 }).toBe(true),
       cartRow(page, record.name).getByRole("link", { name: "이 소재 결제하기", exact: true }).click(),
     ]);
     await expect.poll(() => market.api.requests.filter((request) => request.held
@@ -135,6 +154,7 @@ test("같은 상품에서 이전 계정의 지연 견적은 새 계정의 견적
     expect(market.api.requests.some((request) => request.pathname.endsWith(`/${record.id}/quote`) && request.userId === BOB)).toBe(true);
     assertReadOnly(market.api.requests);
   } finally {
+    context.off("requestfinished", observePrerequisite);
     context.off("request", observeRequest);
     context.off("requestfinished", observeSettlement);
     context.off("requestfailed", observeSettlement);
