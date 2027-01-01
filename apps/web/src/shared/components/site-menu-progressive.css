@@ -223,12 +223,12 @@
     --menu-soft-line: color-mix(in srgb, var(--folio-paper) 78%, var(--folio-ink));
     --menu-radius: 0.875rem;
     border-color: var(--menu-soft-line);
-    box-shadow: 0 12px 44px rgb(0 0 0 / 0.22);
+    box-shadow: 0 12px 44px color-mix(in srgb, var(--color-scrim) 22%, transparent);
   }
   [data-site-menu-overlay][data-menu-origin="bottom"] [data-site-menu-panel] {
     border-radius: 1.5rem 1.5rem 0 0;
     border-block-start: 1px solid var(--menu-soft-line);
-    box-shadow: 0 -8px 36px rgb(0 0 0 / 0.22);
+    box-shadow: 0 -8px 36px color-mix(in srgb, var(--color-scrim) 22%, transparent);
   }
   [data-site-menu-overlay][data-menu-origin="top"] [data-site-menu-panel] {
     border-radius: 0 0 1.25rem 1.25rem;
@@ -312,7 +312,7 @@
       width: min(680px, calc(100vw - 48px));
       border: 1px solid var(--menu-soft-line);
       border-radius: 1.25rem;
-      box-shadow: 0 20px 60px rgb(0 0 0 / 0.24);
+      box-shadow: 0 20px 60px color-mix(in srgb, var(--color-scrim) 24%, transparent);
     }
   }
   :root[data-design-theme="contrast"] [data-site-menu-panel] {
