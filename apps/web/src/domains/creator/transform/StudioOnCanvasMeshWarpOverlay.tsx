@@ -1,11 +1,4 @@
-/**
- * 메인 캔버스 직접 조작 메쉬(2×2~13×13, 세로·가로 연동)·코너핀(4점) 변형 오버레이.
- *
- * 인스펙터 미니 프리뷰 대신 실제 캔버스 좌표계 위에서 격자 제어점과 원근 모서리 핸들을
- * 포인터 드래그 및 키보드 방향키로 직접 조작하고, 복수 레이어 동시 변형을 확정한다.
- * `React.lazy` 동적 임포트에 맞춘 독립 UI 모듈이다.
- */
-
+/** 그림 위에서 격자와 네 모서리를 포인터·방향키로 조절한다. */
 import { Check, Grid3X3, Layers, MoveDiagonal2, RotateCcw, X } from "lucide-react";
 import { useCallback, useMemo, useRef, useState } from "react";
 
@@ -30,6 +23,7 @@ import {
 } from "./studio-raster-mesh-transform";
 import { STUDIO_MESH_LINK_I18N_KO } from "./studio-mesh-link-i18n";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
@@ -62,6 +56,10 @@ export interface StudioOnCanvasMeshWarpOverlayProps {
   readonly onCancel?: () => void;
   readonly busy?: boolean;
   readonly className?: string;
+  readonly preview?: ReactElement;
+  readonly applyDisabled?: boolean;
+  readonly showOriginal?: boolean;
+  readonly message?: ReactElement;
 }
 
 type ActiveHandle =
@@ -102,10 +100,15 @@ export function StudioOnCanvasMeshWarpOverlay({
   onCancel,
   busy = false,
   className,
+  preview,
+  message,
+  showOriginal = false,
+  applyDisabled = false,
 }: StudioOnCanvasMeshWarpOverlayProps): ReactElement {
   const overlayRef = useRef<HTMLDivElement | null>(null);
   const [activeHandle, setActiveHandle] = useState<ActiveHandle | null>(null);
-  const [dragging, setDragging] = useState(false);
+  const drag = useRef<{ id: number; handle: ActiveHandle; dx: number; dy: number } | null>(null);
+  const bt = useBilingual("StudioOnCanvasMeshWarpOverlay");
   const t = useT();
   // MediBang 메시 변형의 Vertical Link·Horizontal Link — 켜면 잡은 점의 세로줄·가로줄이 함께 움직인다.
   const [linkVertical, setLinkVertical] = useState(false);
@@ -120,7 +123,7 @@ export function StudioOnCanvasMeshWarpOverlay({
     () => (cornerQuad ? validateCornerPinQuad(cornerQuad) : null),
     [cornerQuad],
   );
-  const canApply = !busy && (mode !== "corner-pin" || (quadValidation?.valid ?? true));
+  const canApply = !busy && !applyDisabled && !showOriginal && Boolean(onApply) && (mode !== "corner-pin" || (quadValidation?.valid ?? true));
 
   const updateCornerPoint = useCallback(
     (key: CornerPinKey, nextX: number, nextY: number) => {
@@ -143,20 +146,25 @@ export function StudioOnCanvasMeshWarpOverlay({
     (clientX: number, clientY: number): { readonly x: number; readonly y: number } => {
       const rect = overlayRef.current?.getBoundingClientRect();
       if (!rect) return { x: 0, y: 0 };
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
       return {
-        x: (clientX - rect.left) / scale,
-        y: (clientY - rect.top) / scale,
+        x: (preview ? Math.min(frame.widthPx + 10, Math.max(-10, x)) : x) / scale,
+        y: (preview ? Math.min(frame.heightPx + 10, Math.max(-10, y)) : y) / scale,
       };
     },
-    [scale],
+    [frame.heightPx, frame.widthPx, preview, scale],
   );
 
   const handlePointerDown = useCallback(
     (handle: ActiveHandle, event: PointerEvent<HTMLButtonElement>) => {
-      if (busy) return;
+      if (busy || drag.current || event.button !== 0) return;
       event.stopPropagation();
+      const rect = event.currentTarget.getBoundingClientRect();
+      drag.current = { id: event.pointerId, handle,
+        dx: event.clientX - rect.left - rect.width / 2,
+        dy: event.clientY - rect.top - rect.height / 2 };
       setActiveHandle(handle);
-      setDragging(true);
       if (typeof event.currentTarget.setPointerCapture === "function") {
         try {
           event.currentTarget.setPointerCapture(event.pointerId);
@@ -170,26 +178,21 @@ export function StudioOnCanvasMeshWarpOverlay({
 
   const handlePointerMove = useCallback(
     (event: PointerEvent<HTMLButtonElement>) => {
-      if (!dragging || !activeHandle || busy) return;
-      const pt = clientToDocPoint(event.clientX, event.clientY);
-      if (activeHandle.kind === "mesh" && lattice && onLatticeChange) {
-        onLatticeChange(moveRasterMeshNode(lattice, activeHandle.row, activeHandle.col, pt.x, pt.y, meshLink));
-      } else if (activeHandle.kind === "corner") {
-        updateCornerPoint(activeHandle.key, pt.x, pt.y);
+      const current = drag.current;
+      if (!current || current.id !== event.pointerId || busy) return;
+      const { dx, dy, handle } = current;
+      const pt = clientToDocPoint(event.clientX - dx, event.clientY - dy);
+      if (handle.kind === "mesh" && lattice && onLatticeChange) {
+        onLatticeChange(moveRasterMeshNode(lattice, handle.row, handle.col, pt.x, pt.y, meshLink));
+      } else if (handle.kind === "corner") {
+        updateCornerPoint(handle.key, pt.x, pt.y);
       }
     },
-    [activeHandle, busy, clientToDocPoint, dragging, lattice, meshLink, onLatticeChange, updateCornerPoint],
+    [busy, clientToDocPoint, lattice, meshLink, onLatticeChange, updateCornerPoint],
   );
 
   const handlePointerUp = useCallback((event: PointerEvent<HTMLButtonElement>) => {
-    setDragging(false);
-    if (typeof event.currentTarget.releasePointerCapture === "function") {
-      try {
-        event.currentTarget.releasePointerCapture(event.pointerId);
-      } catch {
-        // 포인터 캡처가 없는 합성 이벤트 무시.
-      }
-    }
+    if (drag.current?.id === event.pointerId) drag.current = null;
   }, []);
 
   const handleHandleKeyDown = useCallback(
@@ -204,12 +207,14 @@ export function StudioOnCanvasMeshWarpOverlay({
       else if (event.key === "ArrowDown") dy = step;
       else if (event.key === "Escape") {
         event.preventDefault();
+        event.stopPropagation();
         onCancel?.();
         return;
       } else {
         return;
       }
       event.preventDefault();
+      event.stopPropagation();
       setActiveHandle(handle);
       if (handle.kind === "mesh" && lattice && onLatticeChange) {
         const node = lattice.nodes[handle.row * lattice.cols + handle.col];
@@ -273,133 +278,25 @@ export function StudioOnCanvasMeshWarpOverlay({
     }).join(" ");
   }, [cornerQuad, mode, scale]);
 
+  const presetNames = { arc: "Arch", bulge: "Bulge", flag: "Wave", "perspective-arch": "Perspective" };
+  const cornerNames = { topLeft: "Top left", topRight: "Top right", bottomLeft: "Bottom left", bottomRight: "Bottom right" };
   const safeLayerCount = Math.max(1, Math.trunc(targetLayerCount));
 
   return (
     <div
       data-testid="studio-on-canvas-mesh-warp-overlay"
       role="region"
-      aria-label={mode === "mesh" ? "캔버스 메쉬 변형 오버레이" : "캔버스 원근 변형 오버레이"}
+      aria-label={mode === "mesh" ? bt("캔버스 메쉬 변형 오버레이", "Mesh controls") : bt("캔버스 원근 변형 오버레이", "Perspective controls")}
       className={cn(
-        "pointer-events-none fixed inset-0 z-30 select-none [word-break:keep-all]",
+        "select-none [word-break:keep-all]",
+        preview ? "min-w-0 space-y-2" : "pointer-events-none fixed inset-0 z-30",
         className,
       )}
     >
-      {/* 상단 컨텍스트 액션 바 */}
-      <div className="pointer-events-auto mx-auto mt-3 flex w-fit flex-wrap items-center gap-2 rounded-2xl border border-line bg-panel/95 p-2 shadow-sm">
-        <span className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg">
-          {mode === "mesh" ? (
-            <Grid3X3 size={15} className="text-accent" aria-hidden />
-          ) : (
-            <MoveDiagonal2 size={15} className="text-accent" aria-hidden />
-          )}
-          <span>{mode === "mesh" ? "캔버스 메쉬 변형" : "캔버스 원근 변형"}</span>
-        </span>
-
-        <span
-          data-testid="warp-target-layer-badge"
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-raised px-2.5 text-xs font-medium text-fg-2 tabular-nums"
-        >
-          <Layers size={14} aria-hidden />
-          <span>{safeLayerCount > 1 ? `레이어 ${safeLayerCount}개 동시 변형` : "단일 레이어 변형"}</span>
-        </span>
-
-        {mode === "mesh" && lattice ? (
-          <div className="flex items-center gap-1" role="group" aria-label="메쉬 프리셋 빠른 적용">
-            {RASTER_MESH_PRESET_IDS.map((presetId) => (
-              <button
-                key={presetId}
-                type="button"
-                disabled={busy}
-                onClick={() => handlePresetClick(presetId)}
-                className={cn(
-                  TOOLBAR_BUTTON_CLASS,
-                  "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
-                )}
-              >
-                {RASTER_MESH_PRESET_LABELS[presetId]}
-              </button>
-            ))}
-          </div>
-        ) : null}
-
-        {mode === "mesh" && lattice ? (
-          <div
-            className="flex items-center gap-1"
-            role="group"
-            aria-label={t("studio.meshWarp.linkGroup", STUDIO_MESH_LINK_I18N_KO["studio.meshWarp.linkGroup"])}
-            title={t("studio.meshWarp.linkHint", STUDIO_MESH_LINK_I18N_KO["studio.meshWarp.linkHint"])}
-          >
-            {(
-              [
-                ["studio.meshWarp.linkVertical", linkVertical, setLinkVertical],
-                ["studio.meshWarp.linkHorizontal", linkHorizontal, setLinkHorizontal],
-              ] as const
-            ).map(([key, pressed, setPressed]) => (
-              <button
-                key={key}
-                type="button"
-                aria-pressed={pressed}
-                disabled={busy}
-                onClick={() => setPressed((value) => !value)}
-                className={cn(
-                  TOOLBAR_BUTTON_CLASS,
-                  pressed
-                    ? "border-accent bg-accent text-on-accent"
-                    : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
-                )}
-              >
-                {t(key, STUDIO_MESH_LINK_I18N_KO[key])}
-              </button>
-            ))}
-          </div>
-        ) : null}
-
-        {mode === "corner-pin" && quadValidation && !quadValidation.valid ? (
-          <span
-            role="status"
-            aria-live="polite"
-            className="inline-flex min-h-11 items-center rounded-lg border border-bad/40 bg-bad/10 px-2.5 text-xs font-semibold text-bad"
-          >
-            교차 또는 오목 사각형 경고
-          </span>
-        ) : null}
-
-        <button
-          type="button"
-          disabled={busy}
-          onClick={handleResetClick}
-          className={cn(TOOLBAR_BUTTON_CLASS, "border-line bg-card text-fg-2 hover:bg-raised")}
-        >
-          <RotateCcw size={14} aria-hidden />
-          <span>초기화</span>
-        </button>
-
-        <button
-          type="button"
-          disabled={busy}
-          onClick={onCancel}
-          className={cn(TOOLBAR_BUTTON_CLASS, "border-line bg-card text-fg-2 hover:bg-raised")}
-        >
-          <X size={14} aria-hidden />
-          <span>취소</span>
-        </button>
-
-        <button
-          type="button"
-          disabled={!canApply}
-          onClick={onApply}
-          className={cn(
-            TOOLBAR_BUTTON_CLASS,
-            "border-accent bg-accent text-on-accent hover:opacity-95",
-          )}
-        >
-          <Check size={14} aria-hidden />
-          <span>변형 적용</span>
-        </button>
-      </div>
-
-      {/* 문서 프레임 기준 SVG 와이어프레임 + 44px 터치 핸들 */}
+      <div
+        className={preview ? "relative isolate overflow-hidden rounded-xl border border-line bg-panel" : "contents"}
+        style={preview ? { height: frame.heightPx + frame.topPx * 2 + 2 } : undefined}
+      >
       <div
         ref={overlayRef}
         style={{
@@ -410,6 +307,8 @@ export function StudioOnCanvasMeshWarpOverlay({
         }}
         className="pointer-events-none absolute"
       >
+        {preview}
+        <div hidden={showOriginal}>
         <svg
           width={Math.max(1, frame.widthPx)}
           height={Math.max(1, frame.heightPx)}
@@ -452,7 +351,8 @@ export function StudioOnCanvasMeshWarpOverlay({
                   key={`mesh-${node.row}-${node.col}`}
                   type="button"
                   disabled={busy}
-                  aria-label={`메쉬 제어점 ${node.row + 1}행 ${node.col + 1}열 (${Math.round(node.x)}, ${Math.round(node.y)})`}
+                  aria-label={bt(`메쉬 제어점 ${node.row + 1}행 ${node.col + 1}열 (${Math.round(node.x)}, ${Math.round(node.y)})`,
+                    `Mesh point row ${node.row + 1} column ${node.col + 1} (${Math.round(node.x)}, ${Math.round(node.y)})`)}
                   data-mesh-handle={`${node.row}-${node.col}`}
                   data-moved={moved ? "true" : "false"}
                   style={{
@@ -464,11 +364,13 @@ export function StudioOnCanvasMeshWarpOverlay({
                   }
                   onPointerMove={handlePointerMove}
                   onPointerUp={handlePointerUp}
+                  onPointerCancel={handlePointerUp}
+                  onLostPointerCapture={handlePointerUp}
                   onKeyDown={(e) =>
                     handleHandleKeyDown({ kind: "mesh", row: node.row, col: node.col }, e)
                   }
                   className={cn(
-                    "pointer-events-auto absolute flex min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 cursor-grab items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-accent active:cursor-grabbing",
+                    "pointer-events-auto absolute flex min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 touch-none cursor-grab items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-accent active:cursor-grabbing",
                     TRANSITION_CLASS,
                   )}
                 >
@@ -496,7 +398,7 @@ export function StudioOnCanvasMeshWarpOverlay({
                   key={key}
                   type="button"
                   disabled={busy}
-                  aria-label={`${label} 핸들 (${Math.round(pt.x)}, ${Math.round(pt.y)})`}
+                  aria-label={bt(`${label} 핸들 (${Math.round(pt.x)}, ${Math.round(pt.y)})`, `${cornerNames[key]} handle (${Math.round(pt.x)}, ${Math.round(pt.y)})`)}
                   data-corner-handle={key}
                   style={{
                     left: `${pt.x * scale}px`,
@@ -505,9 +407,11 @@ export function StudioOnCanvasMeshWarpOverlay({
                   onPointerDown={(e) => handlePointerDown({ kind: "corner", key }, e)}
                   onPointerMove={handlePointerMove}
                   onPointerUp={handlePointerUp}
+                  onPointerCancel={handlePointerUp}
+                  onLostPointerCapture={handlePointerUp}
                   onKeyDown={(e) => handleHandleKeyDown({ kind: "corner", key }, e)}
                   className={cn(
-                    "pointer-events-auto absolute flex min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 cursor-grab items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-accent active:cursor-grabbing",
+                    "pointer-events-auto absolute flex min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 touch-none cursor-grab items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-accent active:cursor-grabbing",
                     TRANSITION_CLASS,
                   )}
                 >
@@ -526,7 +430,142 @@ export function StudioOnCanvasMeshWarpOverlay({
             })
           : null}
       </div>
+        </div>
+      </div>
+      {message}
+      <div className={preview ? "space-y-2" : "pointer-events-auto mx-auto mt-3 flex w-fit flex-wrap items-center gap-2 rounded-2xl border border-line bg-panel/95 p-2 shadow-sm"}>
+        {!preview ? <>
+        <span className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg">
+          {mode === "mesh" ? (
+            <Grid3X3 size={15} className="text-accent" aria-hidden />
+          ) : (
+            <MoveDiagonal2 size={15} className="text-accent" aria-hidden />
+          )}
+          <span>{mode === "mesh" ? bt("캔버스 메쉬 변형", "Mesh warp") : bt("캔버스 원근 변형", "Perspective warp")}</span>
+        </span>
+
+        <span
+          data-testid="warp-target-layer-badge"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-raised px-2.5 text-xs font-medium text-fg-2 tabular-nums"
+        >
+          <Layers size={14} aria-hidden />
+          <span>{safeLayerCount > 1 ? bt(`레이어 ${safeLayerCount}개 동시 변형`, `Warp ${safeLayerCount} layers`) : bt("단일 레이어 변형", "Warp one layer")}</span>
+        </span>
+        </> : null}
+
+        {mode === "mesh" && lattice ? (
+          <div className="grid grid-cols-4 gap-1" role="group" aria-label={bt("메쉬 프리셋 빠른 적용", "Mesh presets")}>
+            {RASTER_MESH_PRESET_IDS.map((presetId) => (
+              <button
+                key={presetId}
+                type="button"
+                disabled={busy}
+                onClick={() => handlePresetClick(presetId)}
+                className={cn(
+                  TOOLBAR_BUTTON_CLASS,
+                  "min-w-0 flex-col gap-1 border-line bg-card px-1 py-1.5 text-fg-2 hover:bg-raised hover:text-fg",
+                )}
+              >
+                <WarpPresetGlyph preset={presetId} />
+                {bt(RASTER_MESH_PRESET_LABELS[presetId], presetNames[presetId])}
+              </button>
+            ))}
+          </div>
+        ) : null}
+
+        {mode === "mesh" && lattice ? (
+          <div
+            className="flex items-center gap-1"
+            role="group"
+            aria-label={t("studio.meshWarp.linkGroup", STUDIO_MESH_LINK_I18N_KO["studio.meshWarp.linkGroup"])}
+            title={t("studio.meshWarp.linkHint", STUDIO_MESH_LINK_I18N_KO["studio.meshWarp.linkHint"])}
+          >
+            {(
+              [
+                ["studio.meshWarp.linkVertical", linkVertical, setLinkVertical],
+                ["studio.meshWarp.linkHorizontal", linkHorizontal, setLinkHorizontal],
+              ] as const
+            ).map(([key, pressed, setPressed]) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={pressed}
+                disabled={busy}
+                onClick={() => setPressed((value) => !value)}
+                className={cn(
+                  TOOLBAR_BUTTON_CLASS, "flex-1",
+                  pressed
+                    ? "border-accent bg-accent text-on-accent"
+                    : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
+                )}
+              >
+                {t(key, STUDIO_MESH_LINK_I18N_KO[key])}
+              </button>
+            ))}
+          </div>
+        ) : null}
+
+        {!preview && mode === "corner-pin" && quadValidation && !quadValidation.valid ? (
+          <span
+            role="status"
+            aria-live="polite"
+            className="inline-flex min-h-11 items-center rounded-lg border border-bad/40 bg-bad/10 px-2.5 text-xs font-semibold text-bad"
+          >
+            {bt("교차 또는 오목 사각형 경고", "Corners overlap or turn inward")}
+          </span>
+        ) : null}
+
+        <div className="flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          disabled={busy}
+          onClick={handleResetClick}
+          className={cn(TOOLBAR_BUTTON_CLASS, "border-line bg-card text-fg-2 hover:bg-raised")}
+        >
+          <RotateCcw size={14} aria-hidden />
+          <span>{bt("초기화", "Reset")}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onCancel}
+          className={cn(TOOLBAR_BUTTON_CLASS, "border-line bg-card text-fg-2 hover:bg-raised")}
+        >
+          <X size={14} aria-hidden />
+          <span>{bt("취소", "Cancel")}</span>
+        </button>
+
+        <button
+          type="button"
+          disabled={!canApply}
+          onClick={onApply}
+          className={cn(
+            TOOLBAR_BUTTON_CLASS,
+            "flex-1 border-accent bg-accent text-on-accent hover:opacity-95",
+          )}
+        >
+          <Check size={14} aria-hidden />
+          <span>{busy ? bt("적용 중…", "Applying…") : bt("변형 적용", "Apply")}</span>
+        </button>
+        </div>
+      </div>
     </div>
+  );
+}
+
+const PRESET_OUTLINES = {
+  arc: "M3 9 Q16 -1 29 9 L29 18 Q16 8 3 18Z",
+  bulge: "M5 5 Q16 0 27 5 Q32 11 27 17 Q16 22 5 17 Q0 11 5 5Z",
+  flag: "M3 5 C14 -4 16 14 29 5 V17 C16 26 14 8 3 17Z",
+  "perspective-arch": "M8 6 Q16 0 24 6 L29 18 Q16 14 3 18Z",
+};
+
+function WarpPresetGlyph({ preset }: { preset: RasterMeshPresetId }) {
+  return (
+    <svg width="32" height="22" viewBox="0 0 32 22" aria-hidden>
+      <path d={PRESET_OUTLINES[preset]} className="fill-accent/15 stroke-accent" strokeLinejoin="round" strokeWidth="1.6" />
+      <circle cx="16" cy={preset === "arc" ? 8 : 10} r="2.4" className="fill-warn stroke-fg" strokeWidth="0.9" />
+    </svg>
   );
 }
 
