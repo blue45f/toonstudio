@@ -2807,6 +2807,7 @@ scripts/lib/studio-verify-shape-readiness.test.tsx
 scripts/lib/studio-worker-error-observer.test.ts
 scripts/minimatch-security-compat.test.mjs
 scripts/multi-env-dynamic-deploy.test.mjs
+scripts/nightly-creator-shard-policy.test.mjs
 scripts/nonstudio-journey-contract.test.mjs
 scripts/pigment-dependency-install-policy.test.mjs
 scripts/plan-creator-bundle-deploy-cli.test.mjs
