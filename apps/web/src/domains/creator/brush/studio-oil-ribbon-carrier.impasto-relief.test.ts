@@ -18,6 +18,9 @@ import {
 import {
   evaluateStudioCalibratedBudget,
   evaluateStudioCalibratedDetection,
+  judgeStudioCalibratedBudget,
+  judgeStudioCalibratedDetection,
+  reduceStudioPerfCalibrationSamples,
   STUDIO_PERF_CALIBRATION_MAX_GROWTH,
   type StudioCalibratedBudgetVerdict,
 } from "./studio-perf-calibration";
@@ -95,6 +98,11 @@ type PlannedDabs = Parameters<typeof planStudioOilRibbonCarrier>[0];
  */
 const LONG_STROKE_PLANS_PER_SAMPLE = 4;
 const SCRIBBLE_PLANS_PER_SAMPLE = 2;
+// Match wall-clock window lengths instead of timing the cheaper reference for only ~1/6 as long.
+// Each reference window runs six times as many identical overlay-off plans. The gate is divided
+// by the same factor below, preserving the original per-plan 9.30x bound and 2x detector.
+const SCRIBBLE_REFERENCE_MULTIPLIER = 6;
+const SCRIBBLE_REFERENCE_PLANS_PER_SAMPLE = SCRIBBLE_PLANS_PER_SAMPLE * SCRIBBLE_REFERENCE_MULTIPLIER;
 
 /**
  * Recorded ratios of overlay-on to overlay-off, measured the way the gate measures them.
@@ -339,10 +347,31 @@ describe("studio oil ribbon carrier — impasto relief overlay (impastoRelief pr
       scribble = evaluateStudioCalibratedBudget({
         label: "self-crossing scribble impasto plan",
         workload: planReliefWorkload(scribbleDabs(), SCRIBBLE_PLANS_PER_SAMPLE),
-        referenceWorkload: planWithoutReliefWorkload(scribbleDabs(), SCRIBBLE_PLANS_PER_SAMPLE),
-        maxRatio: SCRIBBLE_OVERLAY_RATIO * STUDIO_PERF_CALIBRATION_MAX_GROWTH,
+        referenceWorkload: planWithoutReliefWorkload(scribbleDabs(), SCRIBBLE_REFERENCE_PLANS_PER_SAMPLE),
+        maxRatio: (SCRIBBLE_OVERLAY_RATIO * STUDIO_PERF_CALIBRATION_MAX_GROWTH) / SCRIBBLE_REFERENCE_MULTIPLIER,
         samples: 4,
       });
+    });
+
+    it("normalizes matched reference windows without changing per-plan budget or detection", () => {
+      const originalGate = SCRIBBLE_OVERLAY_RATIO * STUDIO_PERF_CALIBRATION_MAX_GROWTH;
+      const matchedGate = originalGate / SCRIBBLE_REFERENCE_MULTIPLIER;
+      const measured = (workMs: number, referenceMs: number) =>
+        reduceStudioPerfCalibrationSamples([{ workMs, referenceMs }]);
+      for (const ratio of [4.136, 4.255, 6.2, 9.29, 9.31, 12.4]) {
+        const short = measured(ratio * 10, 10);
+        const matched = measured(ratio * 10, 10 * SCRIBBLE_REFERENCE_MULTIPLIER);
+        expect(judgeStudioCalibratedBudget("short", [short], originalGate).ok)
+          .toBe(judgeStudioCalibratedBudget("matched", [matched], matchedGate).ok);
+        expect(judgeStudioCalibratedDetection("short", [[short]], 2, originalGate).detected)
+          .toBe(judgeStudioCalibratedDetection("matched", [[matched]], 2, matchedGate).detected);
+      }
+      // Model one additive reference stall using the actual CI window sizes (49ms work,
+      // 8.4ms undisturbed reference, 11.5ms stalled). This is not a measured Linux rerun.
+      const shortStalled = measured(49, 11.5);
+      const matchedStalled = measured(49, 8.4 * SCRIBBLE_REFERENCE_MULTIPLIER + (11.5 - 8.4));
+      expect(judgeStudioCalibratedDetection("short", [[shortStalled]], 2, originalGate).detected).toBe(false);
+      expect(judgeStudioCalibratedDetection("matched", [[matchedStalled]], 2, matchedGate).detected).toBe(true);
     });
 
     it("plans the same body and bristles with the overlay off, so the denominator is honest", () => {
@@ -389,7 +418,7 @@ describe("studio oil ribbon carrier — impasto relief overlay (impastoRelief pr
         [longStroke, planReliefWorkload(longStrokeDabs(), LONG_STROKE_PLANS_PER_SAMPLE),
           planWithoutReliefWorkload(longStrokeDabs(), LONG_STROKE_PLANS_PER_SAMPLE)],
         [scribble, planReliefWorkload(scribbleDabs(), SCRIBBLE_PLANS_PER_SAMPLE),
-          planWithoutReliefWorkload(scribbleDabs(), SCRIBBLE_PLANS_PER_SAMPLE)],
+          planWithoutReliefWorkload(scribbleDabs(), SCRIBBLE_REFERENCE_PLANS_PER_SAMPLE)],
       ] as const) {
         const detection = evaluateStudioCalibratedDetection({
           label: verdict.label,

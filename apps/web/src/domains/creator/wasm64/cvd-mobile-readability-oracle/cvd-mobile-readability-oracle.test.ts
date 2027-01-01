@@ -233,6 +233,37 @@ describe("Wave 83: 색각이상(CVD)·360px 모바일 야외 가독성 오라클
       expect(rMid).toBeGreaterThan(rDim);
     });
 
+    it.each([
+      { label: "투명 검정", pixels: [255, 0, 0, 255, 0, 0, 0, 0], expected: [255, 0, 0, 128] },
+      { label: "숨은 초록색", pixels: [255, 0, 0, 255, 0, 255, 0, 0], expected: [255, 0, 0, 128] },
+      { label: "서로 다른 알파", pixels: [255, 0, 0, 255, 0, 0, 255, 128], expected: [213, 0, 156, 192] },
+      { label: "불투명 색상", pixels: [255, 0, 0, 255, 0, 0, 255, 255], expected: [188, 0, 188, 255] },
+      { label: "완전 투명", pixels: [255, 0, 0, 0, 0, 255, 0, 0], expected: [0, 0, 0, 0] },
+    ])("모바일 프리뷰 축소는 선형 RGB를 알파로 가중한 뒤 straight RGBA로 복원한다 ($label)", ({ pixels, expected }) => {
+      const rgba = new Uint8ClampedArray(240 * 2 * 4);
+      for (let i = 0; i < rgba.length; i += pixels.length) rgba.set(pixels, i);
+      const result = simulateMobileViewingEnvironment(
+        { sourcePanelWidthPx: 240, targetViewportWidthPx: 120, ambientGlareVeil: 0, oledDimFactor: 1 },
+        [], { width: 240, height: 2, rgba },
+      );
+      expect(result.previewBuffer).toMatchObject({ width: 120, height: 1 });
+      expect(result.previewBuffer?.rgba).toEqual(Uint8ClampedArray.from({ length: 120 * 4 }, (_, i) => expected[i % 4]));
+    });
+
+    it("투명 경계의 색각·광학 시뮬레이션은 불투명한 같은 색의 RGB와 일치하고 알파만 다르다", () => {
+      const rgba = new Uint8ClampedArray(240 * 2 * 4);
+      const opaque = new Uint8ClampedArray(rgba.length);
+      for (let i = 0; i < rgba.length; i += 8) {
+        rgba.set([210, 48, 42, 255, 0, 255, 0, 0], i);
+        opaque.set([210, 48, 42, 255, 210, 48, 42, 255], i);
+      }
+      const config = { sourcePanelWidthPx: 240, targetViewportWidthPx: 120, ambientGlareVeil: 0.12, oledDimFactor: 0.65, cvdType: "protanopia" as const };
+      const color = simulateMobileViewingEnvironment(config, [], { width: 240, height: 2, rgba: opaque }).previewBuffer?.rgba;
+      const edge = simulateMobileViewingEnvironment(config, [], { width: 240, height: 2, rgba }).previewBuffer?.rgba;
+      if (!color || !edge) throw new Error("모바일 프리뷰가 누락됐어요.");
+      expect(edge).toEqual(Uint8ClampedArray.from({ length: 120 * 4 }, (_, i) => i % 4 === 3 ? 128 : color[i]));
+    });
+
     it("800px 원고의 360px 축소 배율·서브픽셀 헤어라인 감쇠 및 RGBA 프리뷰 다운샘플링이 정확하다", () => {
       const buf = new Uint8ClampedArray(800 * 40 * 4);
       for (let i = 0; i < buf.length; i += 4) {

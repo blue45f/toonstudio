@@ -55,11 +55,15 @@ export function useStudioDocumentFontLoading({
     if (!unlisted) return;
     let current = true;
     void import("../../workspace/studio-document-fonts")
-      .then(({ registerStudioUploadedFonts }) => registerStudioUploadedFonts(unlisted.split("\n")))
+      .then(({ registerStudioUploadedFonts }) => current && registerStudioUploadedFonts(unlisted.split("\n")))
       .then((added) => {
         if (!current || !added) return;
         advanceStudioFontEpoch();
         stageRef.current?.batchDraw();
+      })
+      .catch((cause: unknown) => {
+        // 원고가 닫혔으면 이미 폐기된 작업이다. 열린 원고는 기기 글꼴을 유지하고 실패를 알린다.
+        if (current) console.warn("업로드 글꼴을 불러오지 못했어요.", cause);
       });
     return () => { current = false; };
   }, [stageRef, unlisted]);
