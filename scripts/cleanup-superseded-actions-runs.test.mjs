@@ -272,10 +272,10 @@ describe("selectSupersededActionsRuns", () => {
   });
 
   it.each(["pending", "queued"])(
-    "cancels a %s run that has remained unscheduled for six hours",
+    "cancels a non-PR %s run that has remained unscheduled for six hours",
     (status) => {
       const selected = selectSupersededActionsRuns(
-        [run({ id: 30, createdAt: "2026-09-17T00:00:00Z", status })],
+        [run({ id: 30, event: "push", pr: null, createdAt: "2026-09-17T00:00:00Z", status })],
         {
           now: Date.parse("2026-09-17T06:00:00Z"),
           pullRequestStates: new Map([[10, "open"]]),
@@ -285,6 +285,46 @@ describe("selectSupersededActionsRuns", () => {
       expect(selected[0]).toMatchObject({ reason: "stale-queued", run: { id: 30 } });
     },
   );
+
+  it.each(["pending", "queued"])("keeps the latest open PR run and explicit rerun even if the original run is old (%s)", (status) => {
+    const createdAt = "2027-01-01T01:23:53Z";
+    const selected = selectSupersededActionsRuns(
+      [
+        run({ id: 40, createdAt, status, pr: 4845 }),
+        run({ id: 41, createdAt, status, pr: 4845, attempt: 2, workflow: 2 }),
+        run({ id: 42, createdAt, status, pr: null, branch: "feature/open" }),
+        run({ id: 43, createdAt, status, pr: 77, attempt: 2, branch: "feature/closed" }),
+        run({ id: 44, createdAt, status, pr: null, attempt: 2, branch: "feature/deleted" }),
+      ],
+      {
+        now: Date.parse("2027-01-01T08:18:33Z"),
+        pullRequestStates: new Map([[4845, "open"], [77, "closed"]]),
+        openPullHeadBranches: new Set(["feature/a", "feature/open"]),
+      },
+    );
+    expect(selected).toEqual([]);
+  });
+
+  it("still cancels superseded runs, closed PRs and unlinked stale heads", () => {
+    const selected = selectSupersededActionsRuns(
+      [
+        run({ id: 45, createdAt: "2027-01-01T01:00:00Z", pr: 4845, attempt: 2 }),
+        run({ id: 46, createdAt: "2027-01-01T01:01:00Z", pr: 4845 }),
+        run({ id: 47, createdAt: "2027-01-01T01:00:00Z", pr: 77, branch: "feature/closed" }),
+        run({ id: 48, createdAt: "2027-01-01T01:00:00Z", pr: null, branch: "feature/deleted" }),
+      ],
+      {
+        now: Date.parse("2027-01-01T08:18:33Z"),
+        pullRequestStates: new Map([[4845, "open"], [77, "closed"]]),
+        openPullHeadBranches: new Set(["feature/a"]),
+      },
+    );
+    expect(selected.map(({ run: item, reason }) => [item.id, reason])).toEqual([
+      [45, "superseded"],
+      [47, "pull-request-closed"],
+      [48, "pull-request-no-longer-open"],
+    ]);
+  });
 
   it("keeps recent queued runs and never age-cancels in-progress work", () => {
     const selected = selectSupersededActionsRuns(
