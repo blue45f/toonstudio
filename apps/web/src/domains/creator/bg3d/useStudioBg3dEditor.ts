@@ -149,7 +149,7 @@ export function useStudioBg3dEditor(props: StudioBackground3DProps) {
     readCamera: ReturnType<typeof captureStudioBg3dOpeningCamera>;
   } | null>(null);
   const stageCamera: StudioStageImportCameraContext = {
-    canFrameFirstActor: () => Boolean(stageDownloadRef.current?.readCamera?.(h)),
+    canFrameEmptyStage: () => Boolean(stageDownloadRef.current?.readCamera?.(h)),
     readHistoryCamera: () => h.historyCommandTimelineRef.current?.readState().document.camera,
     readOpeningCamera: () => h.readOpeningCamera?.(),
     viewportApiRef: h.viewportApiRef,

@@ -207,6 +207,8 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           expect(models).toHaveLength(1);
           const model = models[0];
           if (!model?.attachmentId) throw new Error("휴대폰이 장면에서 사라졌습니다.");
+          // 손을 확대한 뒤 복귀한 구도는 원래 바닥 소품(14cm)이 아니라 인물을 비춰야 한다.
+          expect(saved.snapshot.background.camera.target[1]).toBeGreaterThan(model.transform.position[1] + 0.14);
           expect(saved.snapshot.background.attachments.find(file => file.id === model.attachmentId)).toMatchObject({
             hash: phone.hash, source: "local-library", metricPolicy: "authored-metres",
             rights: { status: "owned", commercialUse: false },
