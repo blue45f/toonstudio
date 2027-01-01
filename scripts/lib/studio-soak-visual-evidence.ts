@@ -49,7 +49,8 @@ export function evaluateStudioSoakVisualCoverage(
     verified: verifiedSlots.size,
     failures,
   });
-  if (!record(report) || report.schemaVersion !== 2
+  // 현재 소크 생산자가 기록하는 보고서 형식과 동일한 버전만 검사한다.
+  if (!record(report) || report.schemaVersion !== 3
     || typeof report.sessionId !== "string" || report.sessionId.trim().length === 0
     || typeof report.requestedMinutes !== "number" || !Number.isFinite(report.requestedMinutes)
     || report.requestedMinutes <= 0) {

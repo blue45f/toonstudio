@@ -2228,6 +2228,7 @@ apps/web/src/domains/creator/wasm64/neural-brush-3dgs-provenance/neural-brush-3d
 apps/web/src/domains/creator/wasm64/ondevice-ai-svt/wasm64-ondevice-ai-svt.test.ts
 apps/web/src/domains/creator/wasm64/onnx-generative-off.test.ts
 apps/web/src/domains/creator/wasm64/parallax-sfx-storyboard-sync/wasm64-parallax-sfx-storyboard-sync.test.ts
+apps/web/src/domains/creator/wasm64/radial-hud-chord-intent-prefetch/wasm64-master-orchestrator.test.ts
 apps/web/src/domains/creator/wasm64/runtime-bridge/studio-inkwash-fluid-wasm-bridge.test.ts
 apps/web/src/domains/creator/wasm64/runtime-bridge/studio-wasm64-drawing-hotpath-accelerators.test.ts
 apps/web/src/domains/creator/wasm64/runtime-bridge/studio-wasm64-drawing-tools-bridge.test.ts
