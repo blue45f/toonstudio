@@ -480,7 +480,10 @@ test("번들 Python 회귀는 foundation에서 고정 wheel을 준비하고 두 
   const named = (name) => {
     const matches = steps.filter((step) => step.startsWith(`      - name: ${name}\n`));
     assert.equal(matches.length, 1, name);
-    assert.match(matches[0], /^ {8}if: matrix\.shard == 'studio-foundation'$/mu);
+    const condition = name === "번들 정규화·렌더 Python 회귀 검증"
+      ? /^ {8}if: matrix\.shard == 'studio-foundation' && matrix\.part == 1$/mu
+      : /^ {8}if: matrix\.shard == 'studio-foundation'$/mu;
+    assert.match(matches[0], condition);
     assert.doesNotMatch(matches[0], /continue-on-error|\|\| true/u);
     return matches[0];
   };
