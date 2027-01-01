@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { useLayoutEffect, useRef, type ComponentProps } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -37,6 +38,29 @@ vi.mock("./spatial-reader-runtime", () => ({ createSpatialReader: () => spatialR
 const sample = vi.hoisted(() => ({ create: vi.fn() }));
 vi.mock("./spatial-sample-book", () => ({ createSampleSpatialBook: sample.create }));
 
+const earlyImageError = vi.hoisted(() => ({ enabled: false, callbacks: [] as Array<(id: string, src: string) => void> }));
+vi.mock("./SpatialReaderViewer", async (importOriginal) => {
+  const original = await importOriginal<typeof import("./SpatialReaderViewer")>();
+  return {
+    ...original,
+    SpatialReaderViewer(props: ComponentProps<typeof original.SpatialReaderViewer>) {
+      const { book, index, onPanelImageError } = props;
+      const recorded = useRef(false);
+      useLayoutEffect(() => {
+        if (recorded.current) return;
+        recorded.current = true;
+        if (onPanelImageError) earlyImageError.callbacks.push(onPanelImageError);
+        if (earlyImageError.enabled) {
+          earlyImageError.enabled = false;
+          const panel = book.panels[index];
+          if (panel) onPanelImageError?.(panel.id, panel.src);
+        }
+      }, [book, index, onPanelImageError]);
+      return <original.SpatialReaderViewer {...props} />;
+    },
+  };
+});
+
 function renderPage() {
   return render(
     <MemoryRouter>
@@ -52,6 +76,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  earlyImageError.enabled = false;
+  earlyImageError.callbacks.length = 0;
   cleanup();
   useI18n.setState({ lang: "ko" });
   vi.clearAllMocks();
@@ -223,6 +249,22 @@ describe("StudioSpatialReaderPage", () => {
     // 정상 감상 상태(1컷)에서는 상시 검색 바나 중복 작품 요약 카드를 렌더링하지 않는다
     expect(screen.queryByTestId("spatial-reader-panel-filter-bar")).toBeNull();
     expect(screen.queryByTestId("spatial-reader-work-summary")).toBeNull();
+  });
+
+  it("작품 첫 커밋에서 발생한 컷 이미지 오류를 잃지 않고 같은 ID 재열기에서 초기화한다", async () => {
+    earlyImageError.enabled = true;
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "샘플 작품으로 체험하기" }));
+    expect(await screen.findByTestId("spatial-reader-broken-image-notice")).toBeTruthy();
+    expect(screen.getByRole("img", { name: "[이미지 로드 실패 대체 표시] 고백 장면" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "샘플 작품으로 체험하기" }));
+    await waitFor(() => expect(screen.queryByTestId("spatial-reader-broken-image-notice")).toBeNull());
+    expect(screen.getByRole("img", { name: "고백 장면" }).getAttribute("src")).toBe(PIXEL);
+    expect(earlyImageError.callbacks).toHaveLength(2);
+    act(() => earlyImageError.callbacks[0]?.("sample-1", PIXEL));
+    expect(screen.queryByTestId("spatial-reader-broken-image-notice")).toBeNull();
+    fireEvent.error(screen.getByRole("img", { name: "고백 장면" }));
+    expect(await screen.findByTestId("spatial-reader-broken-image-notice")).toBeTruthy();
   });
 
   it("깨진 표지·컷 이미지 오류 시 정상 작품으로 오해하지 않도록 대체 표시를 명시하고 원본 작품 데이터를 보존한다", async () => {
