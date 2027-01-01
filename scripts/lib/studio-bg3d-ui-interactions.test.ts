@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { selectWebGl2Engine } from "./studio-bg3d-inapp-editor-probes";
-import { openStudioAllTools, openStudioBg3dFromCurrentTools } from "./studio-bg3d-ui-interactions";
+import { openStudioAllTools, openStudioBg3dFromCurrentTools, selectStudioBg3dTaskTab } from "./studio-bg3d-ui-interactions";
 
 import type { Locator, Page } from "playwright";
 
@@ -38,11 +38,11 @@ function domLocator(read: () => HTMLElement[]): TestLocator {
     first: () => domLocator(() => read().slice(0, 1)),
     or: (other: TestLocator) => domLocator(() => [...new Set([...read(), ...other.read()])]),
     and: (other: TestLocator) => domLocator(() => read().filter(node => other.read().includes(node))),
-    waitFor: async ({ state }: { state: string }) => {
-      const found = read().filter(visible);
-      if (state === "attached" ? !read().length : (state === "visible") !== Boolean(found.length)) {
-        throw new Error(`locator failed ${state}`);
-      }
+    waitFor: async ({ state, timeout }: { state: string; timeout?: number }) => {
+      const matches = () => state === "attached" ? Boolean(read().length) : (state === "visible") === Boolean(read().filter(visible).length);
+      const deadline = Date.now() + Math.min(timeout ?? 0, 100);
+      while (!matches() && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 1));
+      if (!matches()) throw new Error(`locator failed ${state}`);
     },
     click: async () => { expect(visible(single())).toBe(true); single().click(); },
     fill: async (value: string) => { const node = single() as HTMLInputElement; node.value = value; node.dispatchEvent(new Event("input")); },
@@ -189,5 +189,42 @@ describe("in-app WebGL2 recovery and professional inspector state", () => {
     expect(source).toContain('await openReadyWebGpu(page, testInfo, "direct")');
     expect(source).toContain("await stableFrame(page, testInfo,");
     expect(source).toContain("await dragRing(page, testInfo,");
+  });
+});
+
+describe("3D task navigation after lazy inspector mount", () => {
+  it("fails closed if neither inspector nor a real tab becomes available", async () => {
+    document.body.innerHTML = '<section data-testid="studio-bg3d-dialog"></section>';
+    await expect(selectStudioBg3dTaskTab(root().getByTestId("studio-bg3d-dialog"), "view", 15)).rejects.toThrow("locator failed visible");
+  });
+
+  it.each(["streamlined", "legacy"] as const)("waits for the %s inspector before selecting the actual tab", async mode => {
+    document.body.innerHTML = `<section data-testid="studio-bg3d-dialog"></section>`;
+    const dialog = root().getByTestId("studio-bg3d-dialog");
+    const actions: string[] = [];
+    const mountTabs = () => {
+      document.querySelector('[data-testid="studio-bg3d-dialog"]')!.innerHTML = `
+        <button data-testid="unified-stage-return-streamlined-btn">간편</button>
+        <div role="group" aria-label="3D 작업 선택"><button id="compose">구도·작화</button></div>
+        <button id="bg3d-tab-view" aria-selected="false" hidden>보기</button>`;
+      click("compose", () => { actions.push("compose"); hide("bg3d-tab-view", false); });
+      click("bg3d-tab-view", () => {
+        actions.push("view");
+        document.getElementById("bg3d-tab-view")!.setAttribute("aria-selected", "true");
+      });
+    };
+    const pending = selectStudioBg3dTaskTab(dialog, "view", 1_000);
+    // Lazy precision tools arrive after selection has started, not at the click boundary.
+    await new Promise(resolve => setTimeout(resolve, 10));
+    if (mode === "streamlined") {
+      document.querySelector('[data-testid="studio-bg3d-dialog"]')!.innerHTML = `
+        <button id="shot" data-testid="unified-inspector-stage-shot" aria-pressed="false">구도</button>
+        <button id="expand" data-testid="unified-stage-open-full-pro-tabs">세부 도구</button>`;
+      click("shot", () => { actions.push("shot"); document.getElementById("shot")!.setAttribute("aria-pressed", "true"); });
+      click("expand", () => { actions.push("expand"); mountTabs(); });
+    } else mountTabs();
+    await pending;
+    expect(actions).toEqual(mode === "streamlined" ? ["shot", "expand", "compose", "view"] : ["compose", "view"]);
+    expect(document.getElementById("bg3d-tab-view")!.getAttribute("aria-selected")).toBe("true");
   });
 });
