@@ -495,7 +495,7 @@ describe("Fitts-Law Radial Pie-Menu & Chorded Shortcut Optimizer (피츠 법칙 
     ];
 
     let clock = 0;
-    let clockStepMs = MAX_PREFETCH_IDLE_BUDGET_MS;
+    let clockStepMs: number = MAX_PREFETCH_IDLE_BUDGET_MS;
     const orchestrator = new MarkovIntentPrefetchOrchestrator({
       nowMs: () => {
         const value = clock;
