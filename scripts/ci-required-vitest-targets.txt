@@ -2320,6 +2320,7 @@ apps/web/src/domains/creator/workspace/clip-convert.test.ts
 apps/web/src/domains/creator/workspace/clip-interchange.test.ts
 apps/web/src/domains/creator/workspace/clip-selection-roundtrip.test.ts
 apps/web/src/domains/creator/workspace/clip-selection.test.ts
+apps/web/src/domains/creator/workspace/clip-sqlite-reader-real.test.ts
 apps/web/src/domains/creator/workspace/clip-sqlite-reader.test.ts
 apps/web/src/domains/creator/workspace/community-marketplace.test.ts
 apps/web/src/domains/creator/workspace/companion-browser-harness-boundary.test.ts
