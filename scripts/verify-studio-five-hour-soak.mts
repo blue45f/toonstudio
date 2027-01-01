@@ -27,6 +27,7 @@ import { chromium, type Browser, type CDPSession, type Locator, type Page } from
 
 import { STUDIO_ERASER_BRUSH_CATALOG_ITEMS, STUDIO_LISTED_ALL_BRUSH_CATALOG_ITEMS, type StudioBrushCatalogItem } from "../apps/web/src/domains/creator/brush/studio-brush-catalog";
 
+import { ensureStudioFullTools } from "./lib/studio-drawing-readiness";
 import { createStudioSoakCheckpoint } from "./lib/studio-five-hour-soak-checkpoint.mjs";
 import { isExpectedLocalPreviewRuntimeNoise } from "./lib/studio-five-hour-soak-runtime-noise.mjs";
 import { collectStudioInAppRuntimeErrors, installStudioInAppFirstRunState, installStudioInAppGuestBoundary, STUDIO_INAPP_PROFILES, type StudioInAppRuntimeError } from "./lib/studio-inapp-sweep-harness.mjs";
@@ -141,8 +142,8 @@ async function openMobileBrushLibrary(page: Page, timeoutMs = 10_000): Promise<L
 
 async function selectBrush(page: Page, item: StudioBrushCatalogItem): Promise<boolean> {
   const mobileDock = page.locator('[data-studio-mobile-editing-dock="true"]');
-  const mobileDockVisible = await mobileDock.isVisible({ timeout: 250 }).catch(() => false);
-  if (mobileDockVisible) {
+  if (profile !== null) {
+    if (!(await mobileDock.isVisible({ timeout: 250 }).catch(() => false))) return false;
     const library = await openMobileBrushLibrary(page);
     if (!library) return false;
     await library.getByRole("searchbox").fill(item.name);
@@ -183,13 +184,17 @@ async function selectBrush(page: Page, item: StudioBrushCatalogItem): Promise<bo
 
 async function ensurePenReady(page: Page, timeoutMs = 4_000): Promise<boolean> {
   const mobileDock = page.locator('[data-studio-mobile-editing-dock="true"]');
-  if (await mobileDock.isVisible({ timeout: 250 }).catch(() => false)) {
+  if (profile !== null) {
     const deadline = Date.now() + timeoutMs;
     const remaining = () => {
       const value = deadline - Date.now();
       if (value <= 0) throw new Error("모바일 소크의 펜 준비 예산을 초과했습니다.");
       return value;
     };
+    // 집중 캔버스는 모바일 도크를 숨긴다. 실제 전체 도구 진입 후 모바일 도크를 기다린다.
+    // 도크의 초기 가시성으로 PC 준비 경로를 선택하지 않는다.
+    await ensureStudioFullTools(page, remaining());
+    await mobileDock.waitFor({ state: "visible", timeout: remaining() });
     const pen = mobileDock.getByRole("button", { name: /^(?:펜|Pen)$/u });
     if (!(await pen.isVisible().catch(() => false))) return false;
     if (await pen.getAttribute("aria-pressed", { timeout: remaining() }) !== "true") await pen.click({ timeout: remaining() });

@@ -126,7 +126,7 @@ function brushFixture(options: { docked?: boolean; pending?: boolean; selectOthe
   }
   const ensurePenReady = vi.fn(async () => true);
   const select = harnessFunction("selectBrush", {
-    closeBrushSurfaces: closeStudioSoakBrushSurfaces, selectStudioSoakDesktopBrush, ensurePenReady,
+    profile: null, closeBrushSurfaces: closeStudioSoakBrushSurfaces, selectStudioSoakDesktopBrush, ensurePenReady,
   });
   return { ...f, ensurePenReady, select: () => select(f.page, { id: "pen", name: "매끈한 펜" }) };
 }
@@ -334,5 +334,55 @@ describe("폰 하단 독에 늘 보이는 기록 명령", () => {
     document.body.insertAdjacentHTML("beforeend", '<div hidden><button id="edit" aria-controls="studio-mobile-edit-options" aria-expanded="false">편집</button><div id="studio-mobile-edit-options"></div></div>');
     await expect(clickStudioSoakHistoryAction(f.page, "undo")).resolves.toBe(true);
     expect(f.events).toEqual(["undo"]);
+  });
+});
+
+describe("모바일 소크는 집중 화면에서 실제 도크를 먼저 연다", () => {
+  it("숨겨진 모바일 도크를 PC 경로로 오인하지 않고 잔여 예산으로 펜을 활성화한다", async () => {
+    const f = fixture('<button id="full">모든 도구 보기</button><div id="mobile" data-studio-mobile-editing-dock="true" hidden>'
+      + '<button id="pen" aria-pressed="false">펜</button></div>');
+    document.getElementById("full")!.onclick = () => { document.getElementById("mobile")!.hidden = false; };
+    document.getElementById("pen")!.onclick = () => { document.getElementById("pen")!.setAttribute("aria-pressed", "true"); };
+    const ensureStudioFullTools = vi.fn(async (page: Page, timeout: number) => {
+      expect(timeout).toBe(30_000);
+      await page.locator("#full").click({ timeout });
+      await page.waitForTimeout(100);
+      return true;
+    });
+    const ensureStudioSoakDesktopPen = vi.fn(async () => false);
+    const ready = harnessFunction("ensurePenReady", { profile: { id: "instagram-ios-390" }, Date, ensureStudioFullTools, ensureStudioSoakDesktopPen });
+    await expect(ready(f.page, 30_000)).resolves.toBe(true);
+    expect(f.events).toEqual(["full", "pen"]);
+    expect(ensureStudioSoakDesktopPen).not.toHaveBeenCalled();
+    expect(f.now()).toBe(180);
+  });
+
+  it("모바일 전체 도구 전환이 예산을 소진하면 PC 경로로 전환하거나 성공하지 않는다", async () => {
+    const f = fixture('<div data-studio-mobile-editing-dock="true" hidden></div>');
+    const ensureStudioFullTools = vi.fn(async (page: Page, timeout: number) => { await page.waitForTimeout(timeout); return true; });
+    const ensureStudioSoakDesktopPen = vi.fn(async () => true);
+    const ready = harnessFunction("ensurePenReady", { profile: { id: "instagram-ios-390" }, Date, ensureStudioFullTools, ensureStudioSoakDesktopPen });
+    await expect(ready(f.page, 30_000)).rejects.toThrow("모바일 소크의 펜 준비 예산");
+    expect(ensureStudioSoakDesktopPen).not.toHaveBeenCalled();
+  });
+
+  it("모바일 브러시 선택에서 숨겨진 도크는 PC 라이브러리로 전환하지 않는다", async () => {
+    const f = fixture('<div data-studio-mobile-editing-dock="true" hidden></div>');
+    const selectStudioSoakDesktopBrush = vi.fn(async () => true);
+    const ensurePenReady = vi.fn(async () => true);
+    const select = harnessFunction("selectBrush", { profile: { id: "instagram-ios-390" }, selectStudioSoakDesktopBrush, ensurePenReady });
+    await expect(select(f.page, { id: "pen", name: "펜" })).resolves.toBe(false);
+    expect(selectStudioSoakDesktopBrush).not.toHaveBeenCalled();
+    expect(ensurePenReady).not.toHaveBeenCalled();
+  });
+
+  it("PC 프로필은 기존 PC 준비 경로와 예산을 유지한다", async () => {
+    const f = fixture('<div data-studio-mobile-editing-dock="true" hidden></div>');
+    const ensureStudioFullTools = vi.fn();
+    const ensureStudioSoakDesktopPen = vi.fn(async () => true);
+    const ready = harnessFunction("ensurePenReady", { profile: null, Date, ensureStudioFullTools, ensureStudioSoakDesktopPen });
+    await expect(ready(f.page, 30_000)).resolves.toBe(true);
+    expect(ensureStudioSoakDesktopPen).toHaveBeenCalledExactlyOnceWith(f.page, 30_000);
+    expect(ensureStudioFullTools).not.toHaveBeenCalled();
   });
 });
