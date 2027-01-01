@@ -65,6 +65,25 @@ describe("전체 도구에서 여는 레이어 변형", () => {
     expect(commitPages).not.toHaveBeenCalled();
   });
 
+  it("물결의 선택 표시와 제어점이 함께 바뀌고 수동 조절·초기화는 원고를 쓰지 않는다", async () => {
+    const commitPages = vi.fn(() => true);
+    const { container } = await openWarp({
+      projectId: "test", documentTitleKo: "원고", currentPageId: page.id, commitPages, pages: [page],
+    });
+    const wave = await screen.findByRole("button", { name: "깃발 물결" });
+    const apply = screen.getByRole<HTMLButtonElement>("button", { name: "변형 적용" });
+    fireEvent.click(wave);
+    expect(container.querySelectorAll('[data-mesh-handle][data-moved="true"]').length).toBeGreaterThan(0);
+    expect(wave.getAttribute("aria-pressed")).toBe("true");
+    expect(apply.disabled).toBe(false);
+    fireEvent.keyDown(screen.getByRole("button", { name: /메쉬 제어점 2행 2열/ }), { key: "ArrowDown" });
+    expect(wave.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(screen.getByRole("button", { name: "초기화" }));
+    expect(apply.disabled).toBe(true);
+    expect(container.querySelectorAll("[data-mesh-handle]")).toHaveLength(9);
+    expect(commitPages).not.toHaveBeenCalled();
+  });
+
   it("실제 두 레이어를 골라 원본 비교는 쓰지 않고 적용은 한 번만 커밋한다", async () => {
     const second = { ...art, id: "color", name: "밑색" };
     const current = { ...page, elements: [art, second] };

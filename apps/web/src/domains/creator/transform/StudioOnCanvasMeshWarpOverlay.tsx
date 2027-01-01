@@ -82,7 +82,7 @@ const TOOLBAR_BUTTON_CLASS = cn(
 );
 
 function clampViewportScale(scale: number): number {
-  return Number.isFinite(scale) && scale > 0.01 ? scale : 1;
+  return Number.isFinite(scale) && scale > 0 ? scale : 1;
 }
 
 export function StudioOnCanvasMeshWarpOverlay({
@@ -230,10 +230,13 @@ export function StudioOnCanvasMeshWarpOverlay({
     [busy, cornerQuad, lattice, meshLink, onCancel, onLatticeChange, updateCornerPoint],
   );
 
+  const [lastPreset, setLastPreset] = useState<{ id: RasterMeshPresetId; result: RasterMeshLattice } | null>(null);
   const handlePresetClick = useCallback(
     (preset: RasterMeshPresetId) => {
       if (!lattice || !onLatticeChange || busy) return;
-      onLatticeChange(applyRasterMeshPreset(lattice, preset, 0.5));
+      const result = applyRasterMeshPreset(lattice, preset);
+      setLastPreset({ id: preset, result });
+      onLatticeChange(result);
     },
     [busy, lattice, onLatticeChange],
   );
@@ -312,7 +315,7 @@ export function StudioOnCanvasMeshWarpOverlay({
         <svg
           width={Math.max(1, frame.widthPx)}
           height={Math.max(1, frame.heightPx)}
-          className="overflow-visible"
+          className="relative overflow-visible"
           aria-hidden="true"
         >
           {mode === "mesh"
@@ -460,10 +463,12 @@ export function StudioOnCanvasMeshWarpOverlay({
                 key={presetId}
                 type="button"
                 disabled={busy}
+                aria-pressed={lastPreset?.id === presetId && lastPreset.result === lattice}
                 onClick={() => handlePresetClick(presetId)}
                 className={cn(
                   TOOLBAR_BUTTON_CLASS,
                   "min-w-0 flex-col gap-1 border-line bg-card px-1 py-1.5 text-fg-2 hover:bg-raised hover:text-fg",
+                  "aria-pressed:border-accent aria-pressed:bg-accent/10 aria-pressed:text-fg aria-pressed:ring-1 aria-pressed:ring-inset aria-pressed:ring-accent",
                 )}
               >
                 <WarpPresetGlyph preset={presetId} />

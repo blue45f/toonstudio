@@ -196,12 +196,20 @@ export function applyRasterMeshPreset(
   strength = 0.5,
 ): RasterMeshLattice {
   const s = Number.isFinite(strength) ? Math.max(-1, Math.min(1, strength)) : 0.5;
+  if (s === 0) return resetRasterMeshLattice(lattice);
+
+  // 2·3열은 물결의 영점에만 걸린다. 두 굴곡은 4열, 아치와 팽창은 중앙 제어점이 필요하다.
+  const cols = Math.max(lattice.cols, preset === "flag" ? 4 : 3);
+  const rows = preset === "bulge" ? Math.max(lattice.rows, 3) : lattice.rows;
+  const grid = rows === lattice.rows && cols === lattice.cols
+    ? lattice
+    : createRasterMeshLattice(lattice.width, lattice.height, rows, cols);
   const maxX = Math.max(1, lattice.width - 1);
   const maxY = Math.max(1, lattice.height - 1);
   const cx = maxX * 0.5;
   const cy = maxY * 0.5;
 
-  const nodes = lattice.nodes.map((node) => {
+  const nodes = grid.nodes.map((node) => {
     const u = (node.restX - cx) / Math.max(0.5, cx); // -1..1
     const v = (node.restY - cy) / Math.max(0.5, cy); // -1..1
     const ty = node.restY / maxY; // 0(상단)..1(하단)
@@ -237,7 +245,7 @@ export function applyRasterMeshPreset(
     }
   });
 
-  return { ...lattice, nodes };
+  return { ...grid, nodes };
 }
 
 /**

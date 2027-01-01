@@ -57,6 +57,29 @@ describe("studio-raster-mesh-transform", () => {
     expect([...warped.data]).toEqual([...src.data]);
   });
 
+  it.each([2, 3])("%d열에서도 깃발 물결이 원본의 양쪽을 반대 방향으로 이동한다", (columns) => {
+    const source = createPatternImage(110, 80);
+    const grid = createRasterMeshLattice(source.width, source.height, 3, columns);
+    const wave = applyRasterMeshPreset(grid, "flag");
+    const offsets = wave.nodes.map((node) => node.y - node.restY);
+    expect(Math.min(...offsets)).toBeLessThan(-1);
+    expect(Math.max(...offsets)).toBeGreaterThan(1);
+    const pixels = applyRasterMeshTransform(source, wave);
+    expect(pixels.data.some((value, index) => value !== source.data[index])).toBe(true);
+    expect(grid.cols).toBe(columns);
+    expect(applyRasterMeshPreset(grid, "flag", 0)).toEqual(grid);
+  });
+
+  it("최소 격자의 모든 모양이 실제로 바뀌며 충분히 촘촘한 격자는 그대로 쓴다", () => {
+    const small = createRasterMeshLattice(100, 80, 2, 2);
+    const detailed = createRasterMeshLattice(100, 80, 8, 10);
+    for (const id of RASTER_MESH_PRESET_IDS) {
+      const preset = applyRasterMeshPreset(small, id);
+      expect(preset.nodes.some((p) => Math.hypot(p.x - p.restX, p.y - p.restY) > 1)).toBe(true);
+      expect(applyRasterMeshPreset(detailed, id)).toMatchObject({ rows: 8, cols: 10 });
+    }
+  });
+
   it("4종의 메쉬 변형 프리셋(arc, bulge, flag, perspective-arch)과 초기화가 정상 동작한다", () => {
     const base = createRasterMeshLattice(41, 31, 5, 5);
     for (const preset of RASTER_MESH_PRESET_IDS) {

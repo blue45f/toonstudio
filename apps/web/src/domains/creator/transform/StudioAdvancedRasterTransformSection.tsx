@@ -141,14 +141,13 @@ export function StudioAdvancedRasterTransformSection({
     createIdentityCornerPinQuad(safeW, safeH),
   );
 
-  const [meshRows, setMeshRows] = useState<number>(4);
-  const [meshCols, setMeshCols] = useState<number>(4);
   const [presetStrengthPct, setPresetStrengthPct] = useState<number>(50);
   const [selectedRow, setSelectedRow] = useState<number>(1);
   const [selectedCol, setSelectedCol] = useState<number>(1);
   const [lattice, setLattice] = useState<RasterMeshLattice>(() =>
     createRasterMeshLattice(safeW, safeH, 4, 4),
   );
+  const { rows: meshRows, cols: meshCols } = lattice;
   const [busy, setBusy] = useState<boolean>(false);
   const [statusNote, setStatusNote] = useState<{ tone: "success" | "error"; text: string } | null>(null);
   const t = useT();
@@ -198,8 +197,6 @@ export function StudioAdvancedRasterTransformSection({
   const handleResizeMeshGrid = (nextRows: number, nextCols: number) => {
     const r = Math.min(RASTER_MESH_GRID_MAX, Math.max(RASTER_MESH_GRID_MIN, nextRows));
     const c = Math.min(RASTER_MESH_GRID_MAX, Math.max(RASTER_MESH_GRID_MIN, nextCols));
-    setMeshRows(r);
-    setMeshCols(c);
     setSelectedRow((prev) => Math.min(prev, r - 1));
     setSelectedCol((prev) => Math.min(prev, c - 1));
     setLattice(createRasterMeshLattice(safeW, safeH, r, c));

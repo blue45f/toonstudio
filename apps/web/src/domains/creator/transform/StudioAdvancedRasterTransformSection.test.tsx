@@ -84,6 +84,35 @@ describe("StudioAdvancedRasterTransformSection", () => {
     ).toBe(true);
   });
 
+  it("성긴 격자에서 물결을 고르면 실제 적용할 열 수와 제어점 선택지가 함께 바뀐다", () => {
+    const onApplyMeshTransform = vi.fn();
+    const { container } = render(
+      <StudioAdvancedRasterTransformSection imageWidth={110} imageHeight={80} onApplyMeshTransform={onApplyMeshTransform} />,
+    );
+    openAllDisclosures(container);
+    const columns = screen.getByRole<HTMLInputElement>("spinbutton", { name: "메쉬 열 수" });
+    fireEvent.change(columns, { target: { value: "3" } });
+    fireEvent.click(screen.getByRole("button", { name: "깃발 물결" }));
+    expect(columns.value).toBe("4");
+    expect(screen.getByRole<HTMLSelectElement>("combobox", { name: "선택 제어점 열" }).options).toHaveLength(4);
+    fireEvent.click(screen.getByRole("button", { name: "메쉬 변형 적용" }));
+    expect(onApplyMeshTransform).toHaveBeenCalledWith(expect.objectContaining({ cols: 4 }));
+  });
+
+  it("그림 크기가 바뀐 뒤 프리셋을 적용하면 새 그림의 크기로 격자를 만든다", () => {
+    const onApplyMeshTransform = vi.fn();
+    const { container, rerender } = render(
+      <StudioAdvancedRasterTransformSection imageWidth={110} imageHeight={80} onApplyMeshTransform={onApplyMeshTransform} />,
+    );
+    rerender(
+      <StudioAdvancedRasterTransformSection imageWidth={210} imageHeight={160} onApplyMeshTransform={onApplyMeshTransform} />,
+    );
+    openAllDisclosures(container);
+    fireEvent.click(screen.getByRole("button", { name: "깃발 물결" }));
+    fireEvent.click(screen.getByRole("button", { name: "메쉬 변형 적용" }));
+    expect(onApplyMeshTransform).toHaveBeenCalledWith(expect.objectContaining({ width: 210, height: 160, cols: 4 }));
+  });
+
   it("임의의 (행, 열) 격자 제어점을 선택·이동하고 메쉬 변형 픽셀 커밋을 실행한다", async () => {
     const onApplyMeshTransform = vi.fn();
     const onCommitImageSrc = vi.fn();
