@@ -20,6 +20,7 @@ import {
   STUDIO_BRUSH_LISTED_CATALOG_COUNTS,
   STUDIO_ERASER_BRUSH_CATALOG_ITEMS,
   STUDIO_LISTED_ALL_BRUSH_CATALOG_ITEMS,
+  STUDIO_LIBRARY_PAINT_BRUSH_CATALOG_ITEMS,
   STUDIO_PAINT_BRUSH_CATALOG_ITEMS,
   STUDIO_PRO_BRUSH_CATALOG_ITEMS,
   studioBrushCatalogItemById,
@@ -85,6 +86,26 @@ describe(`${CORE_BRUSH_CATALOG_COUNT}-preset brush catalog contract`, () => {
     expect(catalog.map((item) => item.id)).toEqual(filteredCatalog.map((item) => item.id));
     expect(new Set(catalog.map((item) => item.id))).toEqual(new Set(presetIds));
     expect(STUDIO_BRUSH_RUNTIME_CONTRACT.map((contract) => contract.id)).toEqual(presetIds);
+  });
+
+  it.each(["목탄", "charcoal", "ＣＨＡＲＣＯＡＬ"])("전체 검색에서 정확한 브러시 %s를 연관 결과보다 먼저 표시한다", (query) => {
+    const related = filterStudioBrushLibraryItems({
+      category: "all", query, catalogItems: STUDIO_LIBRARY_PAINT_BRUSH_CATALOG_ITEMS,
+    });
+    const results = filterStudioBrushCatalogItems({
+      operation: "paint", category: "beginner", query, includeV6: true,
+    });
+    expect(related.length).toBeGreaterThan(1);
+    expect(results[0]?.id).toBe("charcoal");
+    expect(results.slice(1).map(item => item.id)).toEqual(related.filter(item => item.id !== "charcoal").map(item => item.id));
+  });
+
+  it.each(["favorites", "recent"] as const)("정확한 이름을 검색해도 개인 %s 순서를 보존한다", (category) => {
+    const ids = ["charcoal--compressed-edge", "charcoal"];
+    const results = filterStudioBrushCatalogItems({
+      operation: "paint", category, query: "목탄", includeV6: true, favoriteIds: ids, recentIds: ids,
+    });
+    expect(results.map(item => item.id)).toEqual(ids);
   });
 
   it("keeps replay registration complete and exposes every non-quarantined brush", () => {
