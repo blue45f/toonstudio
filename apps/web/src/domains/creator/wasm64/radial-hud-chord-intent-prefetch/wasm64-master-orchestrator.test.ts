@@ -72,6 +72,7 @@ describe("MarkovIntentPrefetchOrchestrator (1·2차 마르코프 도구 전이 �
     const invoked: string[] = [];
     const orchestrator = new MarkovIntentPrefetchOrchestrator({
       loaders: createMockStageLoaders((_, id) => invoked.push(id), 0.4),
+      nowMs: () => 0,
       laplaceAlpha: 0.5,
       orderStrategy: "second-order",
       threshold: 0.25,
@@ -197,6 +198,7 @@ describe("MarkovIntentPrefetchOrchestrator (1·2차 마르코프 도구 전이 �
     const dispatched: string[] = [];
     const orchestrator = new MarkovIntentPrefetchOrchestrator({
       loaders: createMockStageLoaders((_, id) => dispatched.push(id), 0.4),
+      nowMs: () => 0,
       threshold: 0.2,
       topK: 2,
       laplaceAlpha: 0.5,
@@ -492,7 +494,14 @@ describe("Fitts-Law Radial Pie-Menu & Chorded Shortcut Optimizer (피츠 법칙 
       },
     ];
 
+    let clock = 0;
+    let clockStepMs = MAX_PREFETCH_IDLE_BUDGET_MS;
     const orchestrator = new MarkovIntentPrefetchOrchestrator({
+      nowMs: () => {
+        const value = clock;
+        clock += clockStepMs;
+        return value;
+      },
       loaders,
       decayFactor: 0.6,
       threshold: 0.25,
@@ -507,6 +516,18 @@ describe("Fitts-Law Radial Pie-Menu & Chorded Shortcut Optimizer (피츠 법칙 
       orchestrator.recordTransition("lettering", "publish-qa");
     }
 
+    // 실행기 스케줄링으로 유휴 예산을 소진한 경우는 로더 실패와 구분한다.
+    const deferred = orchestrator.prefetchSpeculativeCapabilities({}, { currentStage: "lettering" });
+    expect(deferred.effectiveBudgetMs).toBe(MAX_PREFETCH_IDLE_BUDGET_MS);
+    expect(deferred.skipReason).toBe("idle-budget-exhausted");
+    expect(deferred.dispatchedCapabilityIds).toHaveLength(0);
+    expect(deferred.deferredCapabilityIds).toEqual(["wasm64-flaky-publish"]);
+    await orchestrator.awaitInFlightPrefetches();
+    expect(failFirstAttempt).toBe(true);
+    expect(orchestrator.getTelemetrySnapshot().failedCapabilityIds).toHaveLength(0);
+
+    // 다음 유휴 구간에서는 실제 실패 및 재시도를 결정적으로 검증한다.
+    clockStepMs = 0;
     const firstTry = orchestrator.prefetchSpeculativeCapabilities({}, { currentStage: "lettering" });
     expect(firstTry.dispatchedCapabilityIds).toEqual(["wasm64-flaky-publish"]);
     await orchestrator.awaitInFlightPrefetches();
