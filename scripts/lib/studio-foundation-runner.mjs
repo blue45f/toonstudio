@@ -108,14 +108,29 @@ export function buildShardVitestCommands(shardName, targets, options = {}) {
     workerIncompatibleFiles = DEFAULT_FORKS_ONLY_NODE_FILES,
     jsdomBatchCount,
     maxWorkers = DEFAULT_SHARD_MAX_WORKERS,
+    foundationPart,
   } = options;
   const excluded = new Set(excludeTargets);
   const runnableFiles = resolveRequiredTargets(targets, { cwd, exists, glob, stat }).filter((file) => !excluded.has(file));
-  const { nodeThreadsFiles, nodeForksFiles, jsdomFiles } = partitionStudioFoundationFiles(runnableFiles, {
+  const buckets = partitionStudioFoundationFiles(runnableFiles, {
     cwd,
     readFile,
     workerIncompatibleFiles,
   });
+  if (foundationPart !== undefined && (shardName !== "studio-foundation" || ![1, 2].includes(foundationPart))) {
+    throw new Error("Invalid studio-foundation parallel part; expected 1 or 2");
+  }
+  // 각 환경의 파일을 별도로 균등 분할해 풀·최대 worker·jsdom 배치 상한을 유지한다.
+  const poolFiles = [buckets.nodeThreadsFiles, buckets.nodeForksFiles, buckets.jsdomFiles];
+  const halves = foundationPart === undefined ? undefined
+    : poolFiles.map((files) => splitIntoBalancedBatches(files, 2));
+  if (halves) assertExactBatchCoverage(runnableFiles, halves.flat());
+  const [nodeThreadsFiles, nodeForksFiles, jsdomFiles] = halves
+    ? halves.map((partitions) => partitions[foundationPart - 1] ?? []) : poolFiles;
+  const selectedFiles = [...nodeThreadsFiles, ...nodeForksFiles, ...jsdomFiles];
+  if (foundationPart !== undefined && selectedFiles.length === 0) {
+    throw new Error(`Empty studio-foundation parallel part ${foundationPart}`);
+  }
   const requestedJsdomBatchCount = jsdomBatchCount
     ?? (shardName === "studio-foundation" ? DEFAULT_JSDOM_BATCH_COUNT : 1);
   const effectiveJsdomBatchCount = Math.max(
@@ -123,7 +138,7 @@ export function buildShardVitestCommands(shardName, targets, options = {}) {
     Math.ceil(jsdomFiles.length / MAX_JSDOM_FILES_PER_BATCH),
   );
   const jsdomBatches = splitIntoBalancedBatches(jsdomFiles, effectiveJsdomBatchCount);
-  assertExactBatchCoverage(runnableFiles, [nodeThreadsFiles, nodeForksFiles, ...jsdomBatches]);
+  assertExactBatchCoverage(halves ? selectedFiles : runnableFiles, [nodeThreadsFiles, nodeForksFiles, ...jsdomBatches]);
   return collectBatchCommands({ shardName, nodeThreadsFiles, nodeForksFiles, jsdomBatches, maxWorkers });
 }
 

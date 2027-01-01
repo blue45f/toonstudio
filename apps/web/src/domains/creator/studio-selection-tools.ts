@@ -567,7 +567,7 @@ export function expandContractSelection(
     if (!sp) continue;
     const frame = readSelectionEdgeFrame(sel.subpaths, i);
     if (frame) {
-      nextSubs.push(...resizeSelectionEdgeFrame(frame, sel.invert ? -amount : amount));
+      nextSubs.push(...resizeSelectionEdgeFrame(frame, sel.invert ? -amount : amount, sel.invert));
       i += 3;
       trailingEdges = frame.imageAligned && i === sel.subpaths.length - 1;
       continue;

@@ -70,7 +70,7 @@ describe("첫 배역과 첫 소품이 공유하는 빈 장면의 구도", () => 
       if (mode === "렌즈 조작") frame.view = { ...defaults.camera, zoom: 1 + 1e-12 };
       const ctx = { stageCamera: {
         viewportApiRef: host.viewportApiRef, pendingInitialCameraRef: host.pendingInitialCameraRef,
-        isFresh: () => true, canFrameFirstActor: () => Boolean(opening?.(changed)),
+        isFresh: () => true, canFrameEmptyStage: () => Boolean(opening?.(changed)),
       } };
       expect(Boolean(captureStudioBg3dOpeningCamera(changed))).toBe(mode === "첫 구도");
       const proposed = { position: [0, 1, 4], target: [0, 1, 0], fovDegrees: 32 } as const;

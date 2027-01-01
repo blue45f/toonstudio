@@ -282,3 +282,84 @@ test("휴대폰 가로에서 창 메뉴의 캔버스만 보기를 열어 그리�
   await expect.poll(canvasPixels).toBe(normalDrawn);
   expect(page.url()).toBe(url);
 });
+
+test("휴대폰에서 2D 백킹 스토어 초기화 뒤 원고와 펜선이 같은 배율로 복귀한다", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({
+    baseURL,
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 3,
+    hasTouch: true,
+    isMobile: true,
+    locale: "ko-KR",
+  });
+  try {
+    const page = await context.newPage();
+    // 정적 미리보기에는 API가 없으므로 기존 모바일 검증과 같은 명시적 게스트 응답을 사용한다.
+    await page.route("**/api/auth/session", async route => {
+      if (route.request().method() !== "GET") { await route.fallback(); return; }
+      await route.fulfill({ json: { authenticated: false, user: null } });
+    });
+    await page.route("**/api/health/ready", async route => {
+      await route.fulfill({ json: { ready: true } });
+    });
+    await page.goto("/studio/canvas", { waitUntil: "domcontentloaded" });
+    await page.getByRole("region", { name: /베타 테스트 중/ })
+      .getByRole("button", { name: "확인", exact: true }).click();
+    await expect(page.locator("[data-studio-canvas-viewport]").first()).toHaveAttribute("data-studio-canvas-input-state", "ready");
+    const stage = page.locator(".konvajs-content").first();
+    await expect(stage).toBeVisible();
+    const box = await stage.boundingBox();
+    if (!box) throw new Error("원고 작업 영역이 없습니다.");
+    await page.mouse.move(box.x + box.width * .3, box.y + box.height * .3);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * .65, box.y + box.height * .65, { steps: 15 });
+    await page.mouse.up();
+
+    const readPaper = () => stage.evaluate(node => {
+      const paper = node.querySelector("canvas");
+      if (!paper) throw new Error("종이 레이어가 없습니다.");
+      const ctx = paper.getContext("2d");
+      if (!ctx) throw new Error("종이 2D 컨텍스트가 없습니다.");
+      const ratio = ctx.getTransform().a;
+      const sample = (x: number, y: number) =>
+        Array.from(ctx.getImageData(Math.floor(paper.width * x), Math.floor(paper.height * y), 1, 1).data);
+      return { ratio, corners: [sample(.1, .1), sample(.9, .1), sample(.1, .9), sample(.9, .9)] };
+    });
+    const expectedPaper = { ratio: 3, corners: Array.from({ length: 4 }, () => [255, 255, 255, 255]) };
+    await expect.poll(readPaper).toEqual(expectedPaper);
+    const readInk = async () => {
+      const png = await stage.screenshot();
+      return page.evaluate(async base64 => {
+        const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(base64), character => character.charCodeAt(0))], { type: "image/png" }));
+        try {
+          const scratch = document.createElement("canvas");
+          scratch.width = bitmap.width;
+          scratch.height = bitmap.height;
+          const ctx = scratch.getContext("2d");
+          if (!ctx) throw new Error("표시 픽셀을 읽을 수 없습니다.");
+          ctx.drawImage(bitmap, 0, 0);
+          // 획 중간을 넉넉히 감싸되, 화면 상단의 안내·도구 영역은 포함하지 않는다.
+          const x = Math.round(bitmap.width * .45), y = Math.round(bitmap.height * .45);
+          const w = Math.round(bitmap.width * .06), h = Math.round(bitmap.height * .06);
+          const pixels = ctx.getImageData(x, y, w, h).data;
+          let dark = 0;
+          for (let i = 0; i < pixels.length; i += 4) {
+            if (pixels[i] < 100 && pixels[i + 1] < 100 && pixels[i + 2] < 100 && pixels[i + 3] === 255) dark += 1;
+          }
+          return dark;
+        } finally { bitmap.close(); }
+      }, png.toString("base64"));
+    };
+    await expect.poll(readInk).toBeGreaterThan(10);
+    // 실제 모바일 OS의 메모리 회수를 강제하지 않고, 동일하게 픽셀과 변환을 초기화하는
+    // width 재할당으로 재현한다. contextrestored 이벤트가 없는 복귀 경로를 검사한다.
+    await stage.evaluate(node => {
+      for (const canvas of node.querySelectorAll("canvas")) canvas.setAttribute("width", String(canvas.width));
+      window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+    });
+    await expect.poll(readPaper).toEqual(expectedPaper);
+    await expect.poll(readInk).toBeGreaterThan(10);
+  } finally {
+    await context.close();
+  }
+});

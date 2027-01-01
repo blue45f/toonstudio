@@ -627,6 +627,7 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-mood-integration-boundary.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-object-clipboard-cache.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-object-clipboard-controller.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-object-clipboard.test.ts
+apps/web/src/domains/creator/bg3d/studio-bg3d-opening-prop.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-opening.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-organization-controller.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-organization-mutation.test.ts
@@ -1024,6 +1025,7 @@ apps/web/src/domains/creator/brush/wet-paper/studio-wet-live.test.ts
 apps/web/src/domains/creator/brush/wet-paper/studio-wet-paper-host.test.ts
 apps/web/src/domains/creator/canvas/StudioAutoActionsPanel.test.tsx
 apps/web/src/domains/creator/canvas/StudioCanvasContextMenu.test.tsx
+apps/web/src/domains/creator/canvas/StudioCanvasInputNotice.test.tsx
 apps/web/src/domains/creator/canvas/StudioCanvasSelectionDecorations.test.tsx
 apps/web/src/domains/creator/canvas/StudioCanvasStatusRail.test.tsx
 apps/web/src/domains/creator/canvas/StudioCanvasStickyBanners.view-workspace.test.tsx
@@ -1041,6 +1043,7 @@ apps/web/src/domains/creator/canvas/StudioSceneToolPopoverBody.crowd-lt.test.tsx
 apps/web/src/domains/creator/canvas/StudioTimelineTrackCopyBar.test.tsx
 apps/web/src/domains/creator/canvas/canvas-surroundings-english.test.tsx
 apps/web/src/domains/creator/canvas/focus-lines-reach.test.tsx
+apps/web/src/domains/creator/canvas/studio-canvas-context-recovery.test.ts
 apps/web/src/domains/creator/canvas/studio-canvas-drop-import.test.ts
 apps/web/src/domains/creator/canvas/studio-canvas-guide-layers-boundary.test.ts
 apps/web/src/domains/creator/canvas/studio-canvas-image-io-boundary.test.ts
@@ -1953,6 +1956,7 @@ apps/web/src/domains/creator/studio-cuttoon-editor/runtime/bg3d-six-pass
 apps/web/src/domains/creator/studio-cuttoon-editor/runtime/history/studio-command-journal-identity.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/runtime/studio-document-source-session.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/runtime/studio-public-raster-remix.test.ts
+apps/web/src/domains/creator/studio-cuttoon-editor/runtime/useStudioDocumentFontLoading.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/runtime/useStudioUnloadGuard.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/story-editor-pending-fill.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-align-selected.test.ts
@@ -2044,6 +2048,7 @@ apps/web/src/domains/creator/studio-shell/StudioStoryDevelopmentPanel.sequence.t
 apps/web/src/domains/creator/studio-shell/StudioStoryDevelopmentPanel.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioThumbRibbonDrop.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioVisualGuidance.test.tsx
+apps/web/src/domains/creator/studio-shell/StudioVisualIdentity.contract.test.ts
 apps/web/src/domains/creator/studio-shell/studio-active-tool-command.test.ts
 apps/web/src/domains/creator/studio-shell/studio-platform-delivery-plan.test.ts
 apps/web/src/domains/creator/studio-shell/studio-shell-default-safe-viewport.test.ts
@@ -2216,6 +2221,7 @@ apps/web/src/domains/creator/wasm64/capability-thermal-orchestrator/wasm64-capab
 apps/web/src/domains/creator/wasm64/centennial-deterministic-c2pa-archive/centennial-deterministic-c2pa-archive.test.ts
 apps/web/src/domains/creator/wasm64/core-runtime/studio-browser-npu-accelerator.test.ts
 apps/web/src/domains/creator/wasm64/core-runtime/studio-wasm64-worker-coordinator.test.ts
+apps/web/src/domains/creator/wasm64/cvd-mobile-readability-oracle/cvd-mobile-readability-oracle.test.ts
 apps/web/src/domains/creator/wasm64/dependency-auditor/dependency-wasm64-audit.test.tsx
 apps/web/src/domains/creator/wasm64/drawing-runtime/wasm64-drawing-engine.test.tsx
 apps/web/src/domains/creator/wasm64/episode-deadline-cpm-assistant-load-balancer/episode-deadline-cpm-and-assistant-load-balancer.test.ts
@@ -2228,6 +2234,7 @@ apps/web/src/domains/creator/wasm64/neural-brush-3dgs-provenance/neural-brush-3d
 apps/web/src/domains/creator/wasm64/ondevice-ai-svt/wasm64-ondevice-ai-svt.test.ts
 apps/web/src/domains/creator/wasm64/onnx-generative-off.test.ts
 apps/web/src/domains/creator/wasm64/parallax-sfx-storyboard-sync/wasm64-parallax-sfx-storyboard-sync.test.ts
+apps/web/src/domains/creator/wasm64/radial-hud-chord-intent-prefetch/wasm64-master-orchestrator.test.ts
 apps/web/src/domains/creator/wasm64/runtime-bridge/studio-inkwash-fluid-wasm-bridge.test.ts
 apps/web/src/domains/creator/wasm64/runtime-bridge/studio-wasm64-drawing-hotpath-accelerators.test.ts
 apps/web/src/domains/creator/wasm64/runtime-bridge/studio-wasm64-drawing-tools-bridge.test.ts
@@ -2318,6 +2325,7 @@ apps/web/src/domains/creator/workspace/clip-convert.test.ts
 apps/web/src/domains/creator/workspace/clip-interchange.test.ts
 apps/web/src/domains/creator/workspace/clip-selection-roundtrip.test.ts
 apps/web/src/domains/creator/workspace/clip-selection.test.ts
+apps/web/src/domains/creator/workspace/clip-sqlite-reader-real.test.ts
 apps/web/src/domains/creator/workspace/clip-sqlite-reader.test.ts
 apps/web/src/domains/creator/workspace/community-marketplace.test.ts
 apps/web/src/domains/creator/workspace/companion-browser-harness-boundary.test.ts
@@ -2808,6 +2816,7 @@ scripts/lib/studio-verify-shape-readiness.test.tsx
 scripts/lib/studio-worker-error-observer.test.ts
 scripts/minimatch-security-compat.test.mjs
 scripts/multi-env-dynamic-deploy.test.mjs
+scripts/nightly-creator-shard-policy.test.mjs
 scripts/nonstudio-journey-contract.test.mjs
 scripts/pigment-dependency-install-policy.test.mjs
 scripts/plan-creator-bundle-deploy-cli.test.mjs

@@ -25,23 +25,31 @@ export async function openStudioBg3dProfessionalMode(dialog: Locator, timeoutMs 
 export async function selectStudioBg3dTaskTab(dialog: Locator, tabId: string, timeoutMs = 15_000): Promise<void> {
   const groupName = TASK_GROUPS[tabId];
   if (!Object.hasOwn(TASK_GROUPS, tabId) || !groupName) throw new Error(`알 수 없는 3D 작업 탭: ${tabId}`);
-  // 처음 연 정밀 편집에서는 간편 속성만 보인다. 필요한 작업을 고르고 전체 속성으로 전환한다.
+  const deadline = Date.now() + timeoutMs;
+  const remaining = () => {
+    const ms = deadline - Date.now();
+    if (ms <= 0) throw new Error(`3D 작업 탭 ${tabId} 준비 기한을 초과했습니다.`);
+    return ms;
+  };
+  // 정밀 모드 표시와 지연 로딩된 속성 패널의 마운트는 별개다. 로딩 중에는
+  // 간편·전체 속성 모두 없으므로 실제 조작 대상이 나타날 때까지 기존 기한 내에서 기다린다.
   const expand = dialog.getByTestId("unified-stage-open-full-pro-tabs").filter({ visible: true });
+  const group = dialog.getByRole("group", { name: /^(3D 작업 선택|Choose a 3D task)$/u });
+  const tab = dialog.locator(`#bg3d-tab-${tabId}`).filter({ visible: true });
+  await expand.or(group.filter({ visible: true })).or(tab).first().waitFor({ state: "visible", timeout: remaining() });
   if (await expand.count()) {
     const stage = tabId === "view" ? "shot" : tabId === "lt" ? "ink" : tabId === "shapes" ? "pose" : "build";
     const task = dialog.getByTestId(`unified-inspector-stage-${stage}`);
-    if (await task.getAttribute("aria-pressed", { timeout: timeoutMs }) !== "true") await task.click({ timeout: timeoutMs });
-    await expand.click({ timeout: timeoutMs });
-    await dialog.getByTestId("unified-stage-return-streamlined-btn").waitFor({ state: "visible", timeout: timeoutMs });
+    if (await task.getAttribute("aria-pressed", { timeout: remaining() }) !== "true") await task.click({ timeout: remaining() });
+    await expand.click({ timeout: remaining() });
+    await dialog.getByTestId("unified-stage-return-streamlined-btn").waitFor({ state: "visible", timeout: remaining() });
   }
-  const tab = dialog.locator(`#bg3d-tab-${tabId}`).filter({ visible: true });
   if (await tab.count() === 0) {
-    const group = dialog.getByRole("group", { name: /^(3D 작업 선택|Choose a 3D task)$/u });
-    await (await visibleStudioControl(group.getByRole("button", { name: groupName }), `3D 작업 그룹 ${tabId}`, timeoutMs)).click();
+    await (await visibleStudioControl(group.getByRole("button", { name: groupName }), `3D 작업 그룹 ${tabId}`, remaining())).click({ timeout: remaining() });
   }
-  const control = await visibleStudioControl(tab, `3D 작업 탭 ${tabId}`, timeoutMs);
-  if (await control.getAttribute("aria-selected") !== "true") await control.click();
-  await dialog.locator(`#bg3d-tab-${tabId}[aria-selected="true"]`).waitFor({ state: "visible", timeout: timeoutMs });
+  const control = await visibleStudioControl(tab, `3D 작업 탭 ${tabId}`, remaining());
+  if (await control.getAttribute("aria-selected", { timeout: remaining() }) !== "true") await control.click({ timeout: remaining() });
+  await dialog.locator(`#bg3d-tab-${tabId}[aria-selected="true"]`).waitFor({ state: "visible", timeout: remaining() });
 }
 
 export async function openStudioBg3dEnginePanel(dialog: Locator, timeoutMs = 15_000): Promise<void> {

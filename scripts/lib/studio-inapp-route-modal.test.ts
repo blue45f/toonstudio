@@ -4,7 +4,7 @@ import { closeStudioInAppRouteModal, isStudioInAppEditorRoute, STUDIO_INAPP_EDIT
 
 import type { Page } from "playwright";
 
-function fixture(options: { count?: number; remainsOpen?: boolean; absent?: boolean } = {}) {
+function fixture(options: { count?: number; remainsOpen?: boolean; absent?: boolean; brushes?: boolean; wrongSurface?: boolean } = {}) {
   let visible = !options.absent;
   const actions: string[] = [];
   const close = {
@@ -16,18 +16,19 @@ function fixture(options: { count?: number; remainsOpen?: boolean; absent?: bool
   const dialog = {
     filter: () => dialog,
     count: async () => options.count ?? 1,
-    getAttribute: async (attribute: string) => attribute === "aria-modal" ? "true" : null,
+    getAttribute: async (attribute: string) => attribute === "aria-modal" && !options.brushes ? "true"
+      : attribute === "data-studio-brush-library" && options.brushes && !options.wrongSurface ? "true" : null,
     waitFor: async ({ state }: { state: string }) => {
       actions.push(state);
       if ((state === "visible") !== visible) throw new Error(`대화상자가 ${state} 상태가 아님`);
     },
     getByRole: (role: string, query: unknown) => {
-      expect([role, query]).toEqual(["button", { name: "닫기", exact: true }]);
+      expect([role, query]).toEqual(["button", { name: options.brushes ? "브러시 전체 라이브러리 닫기" : "닫기", exact: true }]);
       return close;
     },
   };
   const getByRole = vi.fn((role: string, query: unknown) => {
-    expect([role, query]).toEqual(["dialog", { name: "스토리보드 컨트롤 룸", exact: true }]);
+    expect([role, query]).toEqual(["dialog", { name: options.brushes ? "브러시 전체 라이브러리" : "스토리보드 컨트롤 룸", exact: true }]);
     return dialog;
   });
   return { page: { getByRole } as unknown as Page, actions, close, getByRole };
@@ -40,6 +41,18 @@ describe("인앱 만화 모달의 정상 닫기와 편집기 복귀 준비", () 
     expect(f.actions).toEqual(["visible", "close", "hidden"]);
     expect(f.close.click).toHaveBeenCalledTimes(1);
   });
+  it("브러시 라우트가 연 모바일 카탈로그의 실제 닫기와 사라짐을 검증한다", async () => {
+    const f = fixture({ brushes: true });
+    expect(await closeStudioInAppRouteModal(f.page, "brushes")).toBe("브러시 전체 라이브러리");
+    expect(f.actions).toEqual(["visible", "close", "hidden"]);
+    expect(f.close.click).toHaveBeenCalledTimes(1);
+  });
+  it.each([{ absent: true }, { count: 2 }, { remainsOpen: true }, { wrongSurface: true }])(
+    "브러시 %j 상태는 조용히 닫거나 성공 처리하지 않는다", async options => {
+      const f = fixture({ ...options, brushes: true });
+      await expect(closeStudioInAppRouteModal(f.page, "brushes", 100)).rejects.toThrow();
+    },
+  );
   it("다른 라우트의 예상하지 않은 대화상자는 자동으로 닫지 않는다", async () => {
     const f = fixture();
     expect(await closeStudioInAppRouteModal(f.page, "editor")).toBeNull();

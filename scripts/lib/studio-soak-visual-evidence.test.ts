@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
@@ -17,12 +18,21 @@ function fixture(requestedMinutes = 300) {
   screenshotEvidence.push({ phase: "final", scheduledAtMs: requestedMinutes * minute,
     sessionAtMs: requestedMinutes * minute + 1, file: "final.png", sha256: digest("final.png") });
   return {
-    report: { schemaVersion: 2, sessionId: "visual-test-session", requestedMinutes, screenshotEvidence },
+    report: { schemaVersion: 3, sessionId: "visual-test-session", requestedMinutes, screenshotEvidence },
     files: screenshotEvidence.map(({ file, sha256 }) => ({ file, sha256 })),
   };
 }
 
 describe("소크 시각 증거의 전체 체크포인트와 원본 지문", () => {
+  it("현재 5시간 소크 생산자의 보고서 버전을 그대로 검증한다", () => {
+    const source = readFileSync(new URL("../verify-studio-five-hour-soak.mts", import.meta.url), "utf8");
+    const { report, files } = fixture();
+    expect(source).toMatch(new RegExp(`const report = \\{\\s*schemaVersion: ${report.schemaVersion},`, "u"));
+    expect(evaluateStudioSoakVisualCoverage(report, files)).toMatchObject({
+      ok: true, expected: 30, recorded: 30, observed: 30, verified: 30,
+    });
+  });
+
   it("300분은 초기 힙 표본을 이미지로 요구하지 않고 periodic 29장과 최종 1장을 대조한다", () => {
     const { report, files } = fixture();
     expect(evaluateStudioSoakVisualCoverage(report, files)).toMatchObject({
@@ -45,6 +55,8 @@ describe("소크 시각 증거의 전체 체크포인트와 원본 지문", () =
 
   it.each([
     { name: "보고서 없음", patch: null },
+    { name: "이전 보고서 형식", patch: { schemaVersion: 2 } },
+    { name: "알 수 없는 보고서 형식", patch: { schemaVersion: 4 } },
     { name: "세션 없음", patch: { sessionId: "" } },
     { name: "무한 요청 시간", patch: { requestedMinutes: Infinity } },
     { name: "0분", patch: { requestedMinutes: 0 } },
