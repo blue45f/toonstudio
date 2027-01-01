@@ -256,6 +256,14 @@ export function marketNavigation(page: Page): Locator {
 }
 
 export async function openMarket(page: Page, route: string) {
+  // A market document always mounts its footer, but DeferredFooter may wait
+  // until scroll or the 6.5s fallback. Drain the outgoing document before a
+  // test-driven hard navigation, not just the requests already in flight.
+  if (/^\/market(?:\/|$)/u.test(new URL(page.url()).pathname)) {
+    const deadline = Date.now() + 20_000;
+    await page.locator('footer[data-site-chrome="footer"]').waitFor({ state: "attached", timeout: 20_000 });
+    await waitForMarketSettled(page, Math.max(1, deadline - Date.now()));
+  }
   await page.goto(route, { waitUntil: "domcontentloaded" });
   const ready = new URL(page.url()).pathname === "/market/browse"
     ? page.locator(".market-browse-results > li").first()
