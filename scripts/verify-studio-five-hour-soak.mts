@@ -46,6 +46,7 @@ import { createStudioFirstContactTraceTransport } from "./lib/studio-soak-first-
 import { exerciseBoundedHistoryChurn, readStudioHistoryDepth, readStudioHistoryDiagnostics, readStudioVisibleCommitError } from "./lib/studio-soak-history-ui";
 import { evaluateStudioSoakLatencyRegression, STUDIO_SOAK_LATENCY_REGRESSION_POLICY, type StudioSoakLatencyRegressionStroke } from "./lib/studio-soak-latency-regression";
 import { readStudioSoakLayerCount, withStudioSoakLayerNavigator } from "./lib/studio-soak-layer-count";
+import { ensureStudioSoakMobilePen } from "./lib/studio-soak-mobile-pen";
 import { captureStudioSoakPersistenceCheckpoint, readStudioSoakLiveDocument, StudioSoakPersistenceMismatchError, verifyStudioSoakPersistenceRecovery } from "./lib/studio-soak-persistence";
 import { armStudioSoakPointerLatency, drainStudioSoakPointerLatency, shouldRunStudioSoakCycle, studioSoakPointerLatencyIssues, type StudioSoakPointerLatency } from "./lib/studio-soak-pointer-latency";
 import { assertStudioSoakPointerRoute, prepareStudioSoakPointerRoute, snoozeStudioSoakLatencyRestNudge } from "./lib/studio-soak-pointer-route";
@@ -140,8 +141,8 @@ async function openMobileBrushLibrary(page: Page, timeoutMs = 10_000): Promise<L
 
 async function selectBrush(page: Page, item: StudioBrushCatalogItem): Promise<boolean> {
   const mobileDock = page.locator('[data-studio-mobile-editing-dock="true"]');
-  const mobileDockVisible = await mobileDock.isVisible({ timeout: 250 }).catch(() => false);
-  if (mobileDockVisible) {
+  if (profile !== null) {
+    if (!(await mobileDock.isVisible({ timeout: 250 }).catch(() => false))) return false;
     const library = await openMobileBrushLibrary(page);
     if (!library) return false;
     await library.getByRole("searchbox").fill(item.name);
@@ -181,21 +182,7 @@ async function selectBrush(page: Page, item: StudioBrushCatalogItem): Promise<bo
 }
 
 async function ensurePenReady(page: Page, timeoutMs = 4_000): Promise<boolean> {
-  const mobileDock = page.locator('[data-studio-mobile-editing-dock="true"]');
-  if (await mobileDock.isVisible({ timeout: 250 }).catch(() => false)) {
-    const deadline = Date.now() + timeoutMs;
-    const remaining = () => {
-      const value = deadline - Date.now();
-      if (value <= 0) throw new Error("모바일 소크의 펜 준비 예산을 초과했습니다.");
-      return value;
-    };
-    const pen = mobileDock.getByRole("button", { name: /^(?:펜|Pen)$/u });
-    if (!(await pen.isVisible().catch(() => false))) return false;
-    if (await pen.getAttribute("aria-pressed", { timeout: remaining() }) !== "true") await pen.click({ timeout: remaining() });
-    await page.waitForTimeout(Math.min(80, remaining()));
-    return await pen.getAttribute("aria-pressed", { timeout: remaining() }) === "true" && Date.now() < deadline;
-  }
-
+  if (profile !== null) return ensureStudioSoakMobilePen(page, timeoutMs);
   return ensureStudioSoakDesktopPen(page, timeoutMs);
 }
 

@@ -61,20 +61,21 @@ test("타입 작업 예산 8조합은 native 30분·Rust 15분·coverage 25분 �
   assert.equal(count, 8);
 });
 
-test("static 작업 예산 40조합은 비 main 수동 editing만 120분이며 나머지는 25분이다", () => {
+test("static 작업 예산 48조합은 비 main 수동 editing만 120분이며 나머지는 25분이다", () => {
   const shards = [...job("static").matchAll(/^ {10}- ([a-z][a-z0-9-]*)$/gmu)].map((match) => match[1]);
   assert.deepEqual(shards, ["product", "studio-foundation", "studio-editing", "studio-3d", "studio-character"]);
+  assert.match(job("static"), /^ {8}part: \[1\]\n {8}include:\n {10}- shard: studio-foundation\n {12}part: 2$/mu);
   let count = 0;
   for (const event of ["workflow_dispatch", "pull_request", "push", "merge_group"]) {
     for (const ref of ["refs/heads/main", "refs/heads/codex/test"]) {
-      for (const shard of shards) {
+      for (const shard of [...shards, "studio-foundation"]) {
         const expected = event === "workflow_dispatch" && ref !== "refs/heads/main" && shard === "studio-editing" ? 120 : 25;
         assert.equal(timeoutMinutes("static", event, ref, shard), expected, `${event}/${ref}/${shard}`);
         count += 1;
       }
     }
   }
-  assert.equal(count, 40);
+  assert.equal(count, 48);
 });
 
 test("접근성 작업 예산 8조합은 무료 표준 러너에서 전체 검사를 위한 35분 상한을 유지한다", () => {

@@ -26,6 +26,25 @@ describe("ToonStudio visual identity contract", () => {
     expect(content).toContain("STUDIO_START_GATEWAY_HREF");
   });
 
+  it("unifies idle tool surfaces without changing selection, disabled controls or canvas geometry", () => {
+    const css = source(
+      "apps/web/src/domains/creator/studio-shell/studio-visual-identity-shell.css",
+    );
+    const polish = css.slice(css.indexOf("/* A single surface language"));
+    expect(polish).toContain("@media not (forced-colors: active)");
+    expect(polish).toContain(':root:not([data-design-theme="contrast"])');
+    expect(polish).toContain('[data-studio-canvas-focus-bar="true"] [role="toolbar"]');
+    expect(polish).toContain(".studio-drawing-clarity-tools > [data-studio-rail-tool-id]");
+    expect(polish).toContain('[data-studio-mobile-editing-dock="true"] [data-studio-mobile-primary-actions]');
+    const idleRules = [...polish.matchAll(/([^{}]+)\{([^{}]*background: var\(--studio-idle-tool-(?:surface|hover)\)[^{}]*)\}/gu)];
+    expect(idleRules).toHaveLength(5);
+    for (const [, selector] of idleRules) {
+      expect(selector).toContain(':not(:disabled, [aria-disabled="true"], [aria-pressed="true"], [aria-expanded="true"], [data-pressed="true"], :active)');
+    }
+    // Only cosmetic background/shadow properties; never move an interactive hit area or canvas.
+    expect(polish).not.toMatch(/(?:^|[;{]\s*)(?:width|height|min-width|min-height|padding|margin|position|inset|display|transform|pointer-events|outline)\s*:/mu);
+  });
+
   it("preserves focus, responsive, accessibility, and editor-shell rules", () => {
     const css = source(
       "apps/web/src/domains/creator/studio-shell/studio-visual-identity.css",

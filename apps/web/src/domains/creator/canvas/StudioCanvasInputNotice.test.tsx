@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { useI18n } from "@/shared/lib/i18n";
 
 import { studioCanvasInputBusy, studioCanvasInputStatus } from "./studio-canvas-input-status";
 import { StudioCanvasInputNotice } from "./StudioCanvasInputNotice";
@@ -10,7 +11,7 @@ const ready = {
   collaborationDocumentUnavailable: false, initialRecoveryBlocked: false, autosaveCheckFailed: false,
   hasAutosave: false, collaborationDocumentLocked: false, collaborationOperationSyncPending: false, reviewLocked: false, follower: false,
 };
-afterEach(cleanup);
+afterEach(() => { cleanup(); useI18n.getState().setLang("ko"); });
 
 describe("원고 입력 안내", () => {
   it("복구 확인의 시작·완료 사이에만 대기 사유를 표시한다", () => {
@@ -21,6 +22,27 @@ describe("원고 입력 안내", () => {
     view.rerender(<StudioCanvasInputNotice id="notice" status={studioCanvasInputStatus(ready)} />);
     expect(screen.queryByRole("status")).toBeNull();
     expect(studioCanvasInputBusy(studioCanvasInputStatus(ready))).toBe(false);
+  });
+
+  it("저장소 확인 실패에는 일반 브라우저로 다시 여는 방법과 데이터 보존을 안내한다", () => {
+    const state = studioCanvasInputStatus({ ...ready, initialRecoveryBlocked: true, autosaveCheckFailed: true });
+    expect(state).toBe("recovery-error");
+    render(<StudioCanvasInputNotice id="notice" status={state} />);
+    const notice = screen.getByRole("status");
+    expect(notice.textContent).toContain("시크릿 모드나 앱 내 브라우저");
+    expect(notice.textContent).toContain("기존 원고를 저장했던 일반 창");
+    expect(notice.textContent).toContain("사이트 데이터는 지우지 마세요");
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("영어 안내도 저장소 제한 가능성과 원고 보존 방법을 설명한다", () => {
+    useI18n.getState().setLang("en");
+    render(<StudioCanvasInputNotice id="notice" status="recovery-error" />);
+    const notice = screen.getByRole("status");
+    expect(notice.textContent).toContain("Private or in-app browsers may restrict storage");
+    expect(notice.textContent).toContain("regular browser window where you saved the manuscript");
+    expect(notice.textContent).toContain("do not clear site data");
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("편집자의 동기화 대기는 재연결을 안내하고 입력을 허용하면 안내를 닫는다", () => {
