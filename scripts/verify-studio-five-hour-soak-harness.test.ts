@@ -400,6 +400,9 @@ describe("별도 장시간 검사는 원래 세션 증거를 보존한다", () =
     expect(source).toContain("sessionStartedAt, latencyRegression: assessLatencyRegression()");
     expect(source).toContain("STUDIO_SOAK_LATENCY_REGRESSION_POLICY.minimumStrokes");
     const probe = source.slice(source.indexOf("async function collectLatencyProbe"), source.indexOf("try {\n  if (CHECK_LATENCY_REGRESSION"));
+    expect(probe).toContain("await snoozeStudioSoakLatencyRestNudge(page)");
+    expect(probe.indexOf("await snoozeStudioSoakLatencyRestNudge(page)")).toBeLessThan(probe.indexOf("await recordEvidenceStroke(page"));
+    expect(source.split("await snoozeStudioSoakLatencyRestNudge(page)").length - 1).toBe(1);
     expect(probe).toContain("await readStudioSoakLiveDocument(page)");
     expect(probe).toContain("await restoreBoundedDocument(page)");
     expect(probe).toContain("await recordEvidenceStroke(page, report.cycles, 1)");
