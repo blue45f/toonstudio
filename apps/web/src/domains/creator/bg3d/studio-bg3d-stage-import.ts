@@ -94,7 +94,7 @@ export interface StudioStageImportCameraContext {
   readonly viewportApiRef: { readonly current: Pick<BgViewportApi, "readFramingState" | "applyView"> | null };
   readonly pendingInitialCameraRef: StudioBg3dPendingCameraTarget;
   readonly isFresh: () => boolean;
-  readonly canFrameFirstActor?: () => boolean;
+  readonly canFrameEmptyStage?: () => boolean;
   readonly canDressIncomingCast?: (scene: ImportScene) => boolean;
   readonly readHistoryCamera?: () => StudioBg3dCameraSettings | undefined;
   readonly readOpeningCamera?: () => StudioBg3dCameraSettings | undefined;
@@ -108,7 +108,11 @@ type ImportCommitContext = Pick<StudioBg3dModelImportActionsContext,
 /** 파일을 읽는 동안 구도를 조작했어도 모델 자체는 가져온다. 직접 지정한 카메라는 별도 경로다. */
 export function stageOpeningView(ctx: Pick<ImportCommitContext, "stageCamera">,
   placements: StudioBg3dImportPlacements, camera: StudioStageInitialCamera | undefined) {
-  return camera && placements[0]?.frameFirstActor && ctx.stageCamera?.canFrameFirstActor?.() === false ? undefined : camera;
+  const placement = placements[0];
+  // 원화 입체 소품의 자동 확대는 빈 장면에만 적용한다. 연결 인물의 기존 구도와 명시적 카메라는 건드리지 않는다.
+  const requiresEmptyStage = placement?.frameFirstActor
+    || (placement?.source === "studio-generated" && placement.classification === "prop");
+  return camera && requiresEmptyStage && ctx.stageCamera?.canFrameEmptyStage?.() === false ? undefined : camera;
 }
 
 const CARD_ASPECT = 960 / 612;

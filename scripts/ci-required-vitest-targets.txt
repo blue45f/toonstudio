@@ -627,6 +627,7 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-mood-integration-boundary.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-object-clipboard-cache.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-object-clipboard-controller.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-object-clipboard.test.ts
+apps/web/src/domains/creator/bg3d/studio-bg3d-opening-prop.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-opening.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-organization-controller.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-organization-mutation.test.ts
@@ -1953,6 +1954,7 @@ apps/web/src/domains/creator/studio-cuttoon-editor/runtime/bg3d-six-pass
 apps/web/src/domains/creator/studio-cuttoon-editor/runtime/history/studio-command-journal-identity.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/runtime/studio-document-source-session.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/runtime/studio-public-raster-remix.test.ts
+apps/web/src/domains/creator/studio-cuttoon-editor/runtime/useStudioDocumentFontLoading.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/runtime/useStudioUnloadGuard.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/story-editor-pending-fill.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-align-selected.test.ts
