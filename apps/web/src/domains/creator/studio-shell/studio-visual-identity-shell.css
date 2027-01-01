@@ -632,3 +632,46 @@ body:has([data-studio-mobile-thumb-arc-expanded="true"]) [data-studio-gesture-gu
 body:has([data-studio-selection-more][aria-expanded="true"]) :is([data-studio-mobile-thumb-arc], [data-studio-canvas-focus-return-mobile]) {
   visibility: hidden;
 }
+
+/* A single surface language for focus, desktop rail and mobile editing dock.
+ * Idle tools gain a quiet face, while the existing selected/disabled/pressed
+ * states, touch geometry and keyboard rings are untouched. */
+@media not (forced-colors: active) {
+  :root:not([data-design-theme="contrast"]) :is(#studio-app-shell, [data-studio-canvas-focus-bar="true"]) {
+    --studio-idle-tool-surface: color-mix(in oklch, var(--color-panel) 93%, var(--color-fg) 7%);
+    --studio-idle-tool-hover: color-mix(in oklch, var(--color-panel) 86%, var(--color-fg) 14%);
+  }
+
+  :root:not([data-design-theme="contrast"]) [data-studio-canvas-focus-bar="true"] [role="toolbar"]
+    > button:not(:disabled, [aria-disabled="true"], [aria-pressed="true"], [aria-expanded="true"], [data-pressed="true"], :active) {
+    background: var(--studio-idle-tool-surface);
+  }
+
+  :root:not([data-design-theme="contrast"]) #studio-app-shell .studio-drawing-clarity-rail
+    .studio-drawing-clarity-tools > [data-studio-rail-tool-id]:not(:disabled, [aria-disabled="true"], [aria-pressed="true"], [aria-expanded="true"], [data-pressed="true"], :active) {
+    background: var(--studio-idle-tool-surface) !important;
+  }
+
+  :root:not([data-design-theme="contrast"]) #studio-app-shell[data-studio-drawing-clarity-mobile="true"]
+    [data-studio-mobile-editing-dock="true"] [data-studio-mobile-primary-actions]
+    :is(button, summary):not(:disabled, [aria-disabled="true"], [aria-pressed="true"], [aria-expanded="true"], [data-pressed="true"], :active) {
+    background: var(--studio-idle-tool-surface);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    :root:not([data-design-theme="contrast"]) [data-studio-canvas-focus-bar="true"] [role="toolbar"]
+      > button:hover:not(:disabled, [aria-disabled="true"], [aria-pressed="true"], [aria-expanded="true"], [data-pressed="true"], :active) {
+      background: var(--studio-idle-tool-hover);
+    }
+    :root:not([data-design-theme="contrast"]) #studio-app-shell .studio-drawing-clarity-rail
+      .studio-drawing-clarity-tools > [data-studio-rail-tool-id]:hover:not(:disabled, [aria-disabled="true"], [aria-pressed="true"], [aria-expanded="true"], [data-pressed="true"], :active) {
+      background: var(--studio-idle-tool-hover) !important;
+    }
+  }
+
+  /* Keep the artwork above the chrome and the visible surface opaque. */
+  :root:not([data-design-theme="contrast"]) #studio-app-shell .studio-drawing-clarity-header,
+  :root:not([data-design-theme="contrast"]) [data-studio-canvas-focus-bar="true"] {
+    box-shadow: inset 0 -1px 0 var(--color-line-strong);
+  }
+}
