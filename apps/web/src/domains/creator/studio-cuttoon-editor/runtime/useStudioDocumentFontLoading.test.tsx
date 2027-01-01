@@ -13,6 +13,13 @@ import {
 import { useStudioCanvasFontFamily } from "../../workspace/studio-font-epoch";
 import { useStudioDocumentFontLoading } from "./useStudioDocumentFontLoading";
 
+const uploaded = vi.hoisted(() => ({
+  register: vi.fn<(families: readonly string[]) => Promise<boolean>>(),
+}));
+vi.mock("../../workspace/studio-document-fonts", () => ({
+  registerStudioUploadedFonts: uploaded.register,
+}));
+
 function deferred() {
   let resolve!: () => void;
   const promise = new Promise<void>((done) => { resolve = done; });
@@ -24,14 +31,17 @@ let ready: ReturnType<typeof deferred>;
 let fonts: EventTarget & { ready: Promise<void> };
 
 beforeEach(() => {
+  uploaded.register.mockReset().mockResolvedValue(false);
   ready = deferred();
   fonts = Object.assign(new EventTarget(), { ready: ready.promise });
   Object.defineProperty(document, "fonts", { configurable: true, value: fonts });
 
 });
 
-afterEach(() => {
+afterEach(async () => {
   cleanup();
+  // 격리된 테스트 환경이 종료되기 전에 지연 모듈과 후속 콜백까지 마친다.
+  await vi.dynamicImportSettled();
   document.getElementById(STUDIO_DOCUMENT_FONTS_LINK_ID)?.remove();
   vi.restoreAllMocks();
   if (originalFonts) Object.defineProperty(document, "fonts", originalFonts);
@@ -169,12 +179,62 @@ describe("useStudioDocumentFontLoading", () => {
     expect(options.stageRef.current.batchDraw).toHaveBeenCalledTimes(1);
   });
 
-  it("observes non-preset font loads immediately, without waiting for document font preparation", () => {
+  it("observes non-preset font loads immediately, without waiting for document font preparation", async () => {
     const options = fixture([{ type: "text", font: "Uploaded custom font" }]);
     renderHook(() => useStudioDocumentFontLoading(options));
     act(() => { fonts.dispatchEvent(new Event("loadingdone")); });
     expect(options.stageRef.current.batchDraw).toHaveBeenCalledTimes(1);
     expect(stylesheet()).toBeNull();
+    await act(() => vi.dynamicImportSettled());
+    expect(uploaded.register).toHaveBeenCalledWith(["Uploaded custom font"]);
+    expect(options.stageRef.current.batchDraw).toHaveBeenCalledTimes(1);
+  });
+
+  it("업로드한 글꼴 등록이 완료되면 현재 캔버스를 다시 칠한다", async () => {
+    uploaded.register.mockResolvedValue(true);
+    const options = fixture([{ type: "text", font: "Uploaded custom font" }]);
+    renderHook(() => useStudioDocumentFontLoading(options));
+    expect(options.stageRef.current.batchDraw).not.toHaveBeenCalled();
+    await act(() => vi.dynamicImportSettled());
+    expect(uploaded.register).toHaveBeenCalledExactlyOnceWith(["Uploaded custom font"]);
+    expect(options.stageRef.current.batchDraw).toHaveBeenCalledTimes(1);
+  });
+
+  it("글꼴 모듈이 도착하기 전에 닫힌 원고는 보관함을 열지 않는다", async () => {
+    const options = fixture([{ type: "text", font: "Uploaded custom font" }]);
+    const { unmount } = renderHook(() => useStudioDocumentFontLoading(options));
+    unmount();
+    await act(() => vi.dynamicImportSettled());
+    expect(uploaded.register).not.toHaveBeenCalled();
+    expect(options.stageRef.current.batchDraw).not.toHaveBeenCalled();
+  });
+
+  it("진행 중인 업로드 글꼴 등록이 닫힌 원고에 다시 칠하지 않는다", async () => {
+    const registration = deferred();
+    uploaded.register.mockImplementation(async () => {
+      await registration.promise;
+      return true;
+    });
+    const options = fixture([{ type: "text", font: "Uploaded custom font" }]);
+    const { unmount } = renderHook(() => useStudioDocumentFontLoading(options));
+    await act(() => vi.dynamicImportSettled());
+    expect(uploaded.register).toHaveBeenCalledTimes(1);
+    unmount();
+    await act(async () => { registration.resolve(); await registration.promise; });
+    expect(options.stageRef.current.batchDraw).not.toHaveBeenCalled();
+  });
+
+  it("업로드 글꼴을 불러오지 못해도 현재 캔버스를 유지하고 실패를 알린다", async () => {
+    const failure = new Error("font registration failed");
+    uploaded.register.mockRejectedValue(failure);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const options = fixture([{ type: "text", font: "Uploaded custom font" }]);
+    renderHook(() => useStudioDocumentFontLoading(options));
+    await act(() => vi.dynamicImportSettled());
+    expect(warn).toHaveBeenCalledWith("업로드 글꼴을 불러오지 못했어요.", failure);
+    expect(options.stageRef.current.batchDraw).not.toHaveBeenCalled();
+    act(() => { fonts.dispatchEvent(new Event("loadingdone")); });
+    expect(options.stageRef.current.batchDraw).toHaveBeenCalledTimes(1);
   });
 
   it("ignores ready callbacks for a document that no longer uses preset fonts", async () => {
