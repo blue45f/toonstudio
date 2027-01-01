@@ -57,9 +57,9 @@ export function readSelectionEdgeFrame(paths: readonly SelectionSubpath[], start
   };
 }
 
-/** 이미지에서 분리된 띠는 안쪽과 바깥쪽 모두 같은 거리로 오프셋한다. */
-export function resizeSelectionEdgeFrame(frame: EdgeFrame, delta: number): SelectionPolygonSubpath[] {
-  if (frame.imageAligned) {
+/** 이미지에서 분리된 띠와 반전 해제한 경계의 축소는 양쪽을 같은 거리로 오프셋한다. */
+export function resizeSelectionEdgeFrame(frame: EdgeFrame, delta: number, inverted: boolean): SelectionPolygonSubpath[] {
+  if (frame.imageAligned && (inverted || delta >= 0)) {
     const inset = Math.min(0.45, frame.inset + delta / frame.scale);
     return inset > 1e-6 ? selectionEdgeStrips(inset, frame.map) : [];
   }
