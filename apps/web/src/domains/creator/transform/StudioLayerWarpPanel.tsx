@@ -1,9 +1,10 @@
-import { Columns2, Grid3X3, Image as ImageIcon, Layers, MoveDiagonal2 } from "lucide-react";
+import { ChevronDown, Eye, Image as ImageIcon, Layers } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { ActionIcon } from "@/shared/components/icons/ActionIcon";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
+import { isBakeableStudioImageSource } from "../render/studio-raster-filter-image-bake";
 import type { StudioLiveCanvasBridgeValue } from "../studio-cuttoon-editor/studio-live-canvas-bridge-context";
 import type { ImageEl } from "../studio-element-model";
 import { isPageReviewLocked } from "../studio-page-review";
@@ -54,6 +55,39 @@ export function StudioLayerWarpPanel(props: StudioLayerWarpPanelProps) {
 
 type ConnectedProps = StudioLayerWarpPanelProps & { canvas: StudioLiveCanvasBridgeValue; images: readonly ImageEl[] };
 
+function LayerThumbnail({ src }: { src: string }) {
+  const [unavailable, setUnavailable] = useState<string | null>(null);
+  return (
+    <span aria-hidden className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-md border border-line bg-card">
+      {src !== unavailable && isBakeableStudioImageSource(src) ? (
+        <img src={src} alt="" width={32} height={32} loading="lazy" decoding="async" draggable={false}
+          className="size-full bg-white object-contain [background-image:repeating-conic-gradient(#d7d7d7_0_25%,transparent_0_50%)] [background-size:8px_8px]" onError={() => setUnavailable(src)} />
+      ) : <ActionIcon icon={ImageIcon} size={20} />}
+    </span>
+  );
+}
+
+function WarpModeIcon({ mode }: { mode: WarpShape["mode"] }) {
+  return (
+    <svg width={22} height={22} viewBox="0 0 24 24" fill="none" strokeWidth={1.8}
+      strokeLinejoin="round" strokeLinecap="round" aria-hidden="true" focusable="false">
+      {mode === "mesh" ? (
+        <>
+          <path d="M3 6Q12 1 21 6V21Q12 16 3 21Z" className="fill-cool/15 stroke-cool" />
+          <path d="M3 13.5Q12 8.5 21 13.5M12 3.5Q17 11 12 18.5" className="stroke-cool" />
+          <circle cx={14.5} cy={11.2} r={3} className="fill-accent stroke-card" strokeWidth={1.2} />
+        </>
+      ) : (
+        <>
+          <path d="M4 3L20 8V16L4 21Z" className="fill-warn/15 stroke-accent" />
+          <path d="M4 12H20M14 6.2V17.8" className="stroke-accent" strokeWidth={1.35} />
+          <path d="M2 1H6V5H2ZM2 19H6V23H2ZM18 6H22V10H18ZM18 14H22V18H18Z" className="fill-cool" />
+        </>
+      )}
+    </svg>
+  );
+}
+
 function WarpSelection({ images, ...props }: ConnectedProps) {
   const bt = useBilingual("StudioLayerWarpPanel");
   const [ids, setIds] = useState(() => {
@@ -61,36 +95,50 @@ function WarpSelection({ images, ...props }: ConnectedProps) {
     return new Set(selected.length || images.length !== 1 ? selected : images.map((el) => el.id));
   });
   const layers = useMemo(() => images.filter((el) => ids.has(el.id)), [ids, images]);
-  const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(layers.length === 0);
+  const allSelected = layers.length === images.length;
   const title = (el: ImageEl, index: number) => el.name?.trim() || bt(`그림 ${index + 1}`, `Image ${index + 1}`);
   const label = layers.length === 1 && layers[0]
     ? title(layers[0], images.indexOf(layers[0]))
     : bt(`레이어 ${layers.length}개 선택`, `${layers.length} layers selected`);
   return (
     <section className="mx-auto max-w-xl space-y-3 text-sm text-fg [word-break:keep-all]" data-studio-layer-warp="">
-      {images.length === 1 && layers.length ? (
+      {images.length === 1 && images[0] && layers.length ? (
         <p className="flex items-center gap-2 font-medium [overflow-wrap:anywhere]">
-          <ActionIcon icon={Layers} size={22} /> {label}
+          <LayerThumbnail src={images[0].src} /> {label}
         </p>
       ) : (
-        <details open={pickerOpen || layers.length === 0}
-          onToggle={(event) => setPickerOpen(event.currentTarget.open)} className="rounded-xl border border-line bg-panel">
-          <summary className="min-h-11 cursor-pointer px-3 py-3 font-medium [overflow-wrap:anywhere]">
-            {layers.length ? label : bt("변형할 그림 선택", "Choose layers to warp")}
+        <details open={pickerOpen}
+          onToggle={(event) => setPickerOpen(event.currentTarget.open)} className="group/picker relative rounded-xl border border-line bg-panel">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl px-3 py-1.5 font-medium hover:bg-raised group-open/picker:mr-28 focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+            {!pickerOpen && layers.length ? layers.slice(0, 2).map((el) => <LayerThumbnail key={el.id} src={el.src} />)
+              : <ActionIcon icon={Layers} size={22} />}
+            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+              {layers.length ? label : bt("변형할 그림 선택", "Choose layers to warp")}
+            </span>
+            <ChevronDown aria-hidden className="shrink-0 text-fg-2 transition-transform group-open/picker:rotate-180 motion-reduce:transition-none" size={18} />
           </summary>
-          <div role="group" aria-label={bt("그림 레이어", "Image layers")} className="max-h-44 overflow-y-auto border-t border-line">
-            {images.map((el, index) => (
-              <label key={el.id} className="flex min-h-11 cursor-pointer items-center gap-2 px-3 py-1.5 hover:bg-raised">
-                <input type="checkbox" checked={ids.has(el.id)} className="size-4 shrink-0 accent-accent"
-                  onChange={() => setIds((previous) => {
-                    const next = new Set(previous);
-                    if (next.has(el.id)) next.delete(el.id);
-                    else next.add(el.id);
-                    return next;
-                  })} />
-                <span className="min-w-0 [overflow-wrap:anywhere]">{title(el, index)}</span>
-              </label>
-            ))}
+          <div role="group" aria-label={bt("그림 레이어", "Image layers")} className="border-t border-line">
+            <button type="button" className={cn(button, "absolute right-1 top-0 w-24 text-accent")}
+              onClick={() => setIds(new Set(allSelected ? [] : images.map((el) => el.id)))}>
+              {allSelected ? bt("선택 해제", "Deselect all") : bt("모두 선택", "Select all")}
+            </button>
+            <div className="max-h-48 overflow-y-auto overscroll-contain rounded-b-xl">
+              {images.map((el, index) => (
+                <label key={el.id} className={cn("flex min-h-11 cursor-pointer items-center gap-2 px-3 py-1.5 hover:bg-raised has-focus-visible:ring-2 has-focus-visible:ring-inset has-focus-visible:ring-accent",
+                  ids.has(el.id) && "bg-accent/5 font-medium")}>
+                  <input type="checkbox" checked={ids.has(el.id)} className="size-4 shrink-0 accent-accent"
+                    onChange={() => setIds((previous) => {
+                      const next = new Set(previous);
+                      if (next.has(el.id)) next.delete(el.id);
+                      else next.add(el.id);
+                      return next;
+                    })} />
+                  {pickerOpen && <LayerThumbnail src={el.src} />}
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{title(el, index)}</span>
+                </label>
+              ))}
+            </div>
           </div>
         </details>
       )}
@@ -231,15 +279,15 @@ function WarpEditor({ canvas, images, onClose, onActivity, onCancel }: Connected
           {(["mesh", "corner-pin"] as const).map((option) => (
             <button key={option} type="button" disabled={busy} aria-pressed={mode === option}
               onClick={() => { setOriginal(false); setMode(option); setNotice(""); }}
-              className={cn(button, mode === option && "bg-card shadow-sm ring-1 ring-line")}>
-              <ActionIcon icon={option === "mesh" ? Grid3X3 : MoveDiagonal2} glyph="transform" size={20} />
+              className={cn(button, mode === option && "bg-card shadow-sm ring-1 ring-accent/60")}>
+              <WarpModeIcon mode={option} />
               {option === "mesh" ? bt("격자", "Mesh") : bt("원근", "Perspective")}
             </button>
           ))}
         </div>
         <button type="button" disabled={busy || !ready} aria-pressed={original} onClick={() => setOriginal(!original)}
           className={cn(button, original && "bg-accent/10 text-accent")}>
-          <Columns2 size={16} aria-hidden />{original ? bt("변형 보기", "Preview") : bt("원본 보기", "Original")}
+          <ActionIcon icon={Eye} size={20} />{original ? bt("변형 보기", "Preview") : bt("원본 보기", "Original")}
         </button>
       </div>
       {!preview ? <p role="status">{bt("그림을 불러오는 중…", "Loading artwork…")}</p>
