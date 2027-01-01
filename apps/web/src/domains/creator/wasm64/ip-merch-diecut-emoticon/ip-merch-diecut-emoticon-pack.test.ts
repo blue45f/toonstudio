@@ -317,6 +317,47 @@ describe("Wave 85 — 플로터용 레이어드 SVG 출력 및 Rights BOM 상업
     expect(rendered.svg).not.toContain("NaN");
   });
 
+  it("화이트 언더베이스 SVG는 내부 홀, 중첩 섬 및 분리 영역을 보존한다", () => {
+    const w = 64; const h = 64;
+    const mask = new Uint8Array(w * h);
+    for (let y = 0; y < h; y += 1) {
+      for (let x = 0; x < w; x += 1) {
+        const ring = x >= 4 && x <= 42 && y >= 4 && y <= 42
+          && !(x >= 12 && x <= 34 && y >= 12 && y <= 34);
+        const island = x >= 20 && x <= 26 && y >= 20 && y <= 26;
+        const separate = x >= 50 && x <= 59 && y >= 50 && y <= 59;
+        mask[y * w + x] = Number(ring || island || separate);
+      }
+    }
+    const whiteUnderbase = generateWhiteUnderbasePlate(mask, w, h, { chokePx: 0, whiteInkDensityPercent: 75 });
+    expect(whiteUnderbase.contours).toHaveLength(4);
+    const rendered = renderMerchProductionSvg({
+      title: "nested contours", productType: "acrylic-keyring-charm",
+      artworkWidthPx: w, artworkHeightPx: h, bleedMm: 0, whiteUnderbase,
+    });
+    const plate = rendered.svg.match(/<g id="Spot_White_Underbase"[^>]*>(.*?)<\/g>/)?.[1];
+    expect(plate).toBeDefined();
+    // Independent point classification of the serialized SVG path subloops.
+    const pathElements = [...(plate ?? "").matchAll(/<path\b[^>]*>/g)];
+    expect(pathElements).toHaveLength(1);
+    const markup = pathElements[0]?.[0] ?? "";
+    expect(markup).toContain('fill-rule="evenodd"');
+    expect(markup).toContain('stroke="none"');
+    expect(rendered.svg).toContain('data-density-percent="75"');
+    const d = markup.match(/\bd="([^"]+)"/)?.[1] ?? "";
+    const loops = d.split("Z").filter((part) => part.trim()).map((part) =>
+      [...part.matchAll(/[ML] (-?[\d.]+) (-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])] as const),
+    );
+    expect(loops).toHaveLength(4);
+    for (const [x, y] of [[8, 8], [16, 16], [23, 23], [55, 55], [47, 47]] as const) {
+      const crossings = loops.reduce((count, loop) => count + loop.reduce((n, [ax, ay], i) => {
+        const [bx, by] = loop[(i + 1) % loop.length]!;
+        return n + Number((ay > y) !== (by > y) && x < (bx - ax) * (y - ay) / (by - ay) + ax);
+      }, 0), 0);
+      expect(crossings % 2).toBe(whiteUnderbase.underbaseMask[y * w + x]);
+    }
+  });
+
   it("아크릴 스탠드 SVG는 하단 28×4mm 끼움 탭을 CutContour 레이어에 포함한다", () => {
     const mask = createCharacterWithEarsMask(128, 128);
     const dieCutContour = generateStickerDieCutContour(mask, 128, 128, { dpi: 300, offsetMm: 3.5 });
