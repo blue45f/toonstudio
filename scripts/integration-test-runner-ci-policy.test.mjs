@@ -295,6 +295,11 @@ describe("database integration runner CI policy", () => {
     const workflow = readYaml(".github/workflows/ci.yml");
     const job = workflow.jobs.static;
     expect(job.strategy.matrix.shard).toEqual(shards);
+    // 기본 5개 shard는 그대로이며 foundation만 두 번째 파트를 추가한다.
+    expect(job.strategy.matrix.part).toEqual([1]);
+    expect(job.strategy.matrix.include).toEqual([{ shard: "studio-foundation", part: 2 }]);
+    expect(job.steps.find(step => step.name === "Run semantic regression shard").env.CORE_FOUNDATION_PART)
+      .toBe("${{ matrix.shard == 'studio-foundation' && matrix.part || '' }}");
     expect(job.strategy.matrix.shard).toContain(shard);
     expect(job.strategy["fail-fast"]).toBe(false);
     expect(runCommands(job)).toContain('node scripts/ci-core-regression-shards.mjs "${{ matrix.shard }}"');

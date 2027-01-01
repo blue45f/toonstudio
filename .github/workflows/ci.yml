@@ -617,7 +617,7 @@ jobs:
             ${{ runner.temp }}/core-api-rust-target
           key: core-api-rust-v1-1.97-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('crates/Cargo.lock', 'crates/Cargo.toml', 'crates/toonstudio-core-api/Cargo.lock') }}
   static:
-    name: Core regression shard / ${{ matrix.shard }}
+    name: Core regression shard / ${{ matrix.shard }}${{ matrix.part == 2 && ' (2/2)' || '' }}
     if: github.event_name != 'workflow_dispatch' || inputs.pigment_diagnostics != true || github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     # 같은 전체 타입 검사에 기존 의미 회귀와 변경 파일 검사 시간을 더해 수동 editing에 120분을 둔다.
@@ -972,6 +972,10 @@ jobs:
           - studio-editing
           - studio-3d
           - studio-character
+        part: [1]
+        include:
+          - shard: studio-foundation
+            part: 2
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -1201,7 +1205,7 @@ jobs:
         run: >-
           python -m pip install --only-binary=:all: --require-hashes -r scripts/requirements-creator-bundle-verification.txt
       - name: 번들 정규화·렌더 Python 회귀 검증
-        if: matrix.shard == 'studio-foundation'
+        if: matrix.shard == 'studio-foundation' && matrix.part == 1
         run: |
           set -euo pipefail
           python -m unittest discover -s scripts/tests -p 'test_creator_bundle*.py' -v
@@ -1209,6 +1213,8 @@ jobs:
       - name: 회귀 검증용 고정 엔진 WASM 준비
         run: node scripts/materialize-studio-wasm.mjs
       - name: Run semantic regression shard
+        env:
+          CORE_FOUNDATION_PART: ${{ matrix.shard == 'studio-foundation' && matrix.part || '' }}
         run: node scripts/ci-core-regression-shards.mjs "${{ matrix.shard }}"
       - name: 수동 후보의 전체 하네스 검증
         if: github.event_name == 'workflow_dispatch' && matrix.shard == 'studio-editing'
