@@ -14,10 +14,10 @@ import type { Locator, Page } from "playwright";
 
 const source = readFileSync(resolve(__dirname, "../verify-studio-five-hour-soak.mts"), "utf8");
 const ast = ts.createSourceFile("soak.mts", source, ts.ScriptTarget.ESNext, true);
-function harnessFunction(name: string, globals: Record<string, unknown>) {
-  const node = ast.statements.find((statement) => ts.isFunctionDeclaration(statement) && statement.name?.text === name);
+function harnessFunction(name: string, globals: Record<string, unknown>, parsed = ast) {
+  const node = parsed.statements.find((statement) => ts.isFunctionDeclaration(statement) && statement.name?.text === name);
   if (!node) throw new Error("실제 소크 함수 없음: " + name);
-  const compiled = ts.transpileModule(node.getText(ast), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+  const compiled = ts.transpileModule(node.getText(parsed).replace(/^export /, ""), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
   return runInNewContext(compiled + "\n" + name, globals) as (...args: unknown[]) => Promise<unknown>;
 }
 
@@ -338,6 +338,9 @@ describe("폰 하단 독에 늘 보이는 기록 명령", () => {
 });
 
 describe("모바일 소크는 집중 화면에서 실제 도크를 먼저 연다", () => {
+  const mobileAst = ts.createSourceFile("mobile.ts", readFileSync(resolve(__dirname, "studio-soak-mobile-pen.ts"), "utf8"), ts.ScriptTarget.ESNext, true);
+  const mobilePen = (ensureStudioFullTools: unknown) => harnessFunction("ensureStudioSoakMobilePen", { Date, ensureStudioFullTools }, mobileAst);
+
   it("숨겨진 모바일 도크를 PC 경로로 오인하지 않고 잔여 예산으로 펜을 활성화한다", async () => {
     const f = fixture('<button id="full">모든 도구 보기</button><div id="mobile" data-studio-mobile-editing-dock="true" hidden>'
       + '<button id="pen" aria-pressed="false">펜</button></div>');
@@ -350,7 +353,7 @@ describe("모바일 소크는 집중 화면에서 실제 도크를 먼저 연다
       return true;
     });
     const ensureStudioSoakDesktopPen = vi.fn(async () => false);
-    const ready = harnessFunction("ensurePenReady", { profile: { id: "instagram-ios-390" }, Date, ensureStudioFullTools, ensureStudioSoakDesktopPen });
+    const ready = harnessFunction("ensurePenReady", { profile: { id: "instagram-ios-390" }, Date, ensureStudioSoakMobilePen: mobilePen(ensureStudioFullTools), ensureStudioSoakDesktopPen });
     await expect(ready(f.page, 30_000)).resolves.toBe(true);
     expect(f.events).toEqual(["full", "pen"]);
     expect(ensureStudioSoakDesktopPen).not.toHaveBeenCalled();
@@ -361,7 +364,7 @@ describe("모바일 소크는 집중 화면에서 실제 도크를 먼저 연다
     const f = fixture('<div data-studio-mobile-editing-dock="true" hidden></div>');
     const ensureStudioFullTools = vi.fn(async (page: Page, timeout: number) => { await page.waitForTimeout(timeout); return true; });
     const ensureStudioSoakDesktopPen = vi.fn(async () => true);
-    const ready = harnessFunction("ensurePenReady", { profile: { id: "instagram-ios-390" }, Date, ensureStudioFullTools, ensureStudioSoakDesktopPen });
+    const ready = harnessFunction("ensurePenReady", { profile: { id: "instagram-ios-390" }, Date, ensureStudioSoakMobilePen: mobilePen(ensureStudioFullTools), ensureStudioSoakDesktopPen });
     await expect(ready(f.page, 30_000)).rejects.toThrow("모바일 소크의 펜 준비 예산");
     expect(ensureStudioSoakDesktopPen).not.toHaveBeenCalled();
   });
@@ -380,7 +383,7 @@ describe("모바일 소크는 집중 화면에서 실제 도크를 먼저 연다
     const f = fixture('<div data-studio-mobile-editing-dock="true" hidden></div>');
     const ensureStudioFullTools = vi.fn();
     const ensureStudioSoakDesktopPen = vi.fn(async () => true);
-    const ready = harnessFunction("ensurePenReady", { profile: null, Date, ensureStudioFullTools, ensureStudioSoakDesktopPen });
+    const ready = harnessFunction("ensurePenReady", { profile: null, Date, ensureStudioSoakMobilePen: mobilePen(ensureStudioFullTools), ensureStudioSoakDesktopPen });
     await expect(ready(f.page, 30_000)).resolves.toBe(true);
     expect(ensureStudioSoakDesktopPen).toHaveBeenCalledExactlyOnceWith(f.page, 30_000);
     expect(ensureStudioFullTools).not.toHaveBeenCalled();
