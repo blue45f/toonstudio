@@ -58,10 +58,10 @@ type ConnectedProps = StudioLayerWarpPanelProps & { canvas: StudioLiveCanvasBrid
 function LayerThumbnail({ src }: { src: string }) {
   const [unavailable, setUnavailable] = useState<string | null>(null);
   return (
-    <span aria-hidden className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-md border border-line bg-card">
+    <span aria-hidden className="relative grid size-8 shrink-0 place-items-center overflow-hidden rounded-md border border-line bg-card">
       {src !== unavailable && isBakeableStudioImageSource(src) ? (
         <img src={src} alt="" width={32} height={32} loading="lazy" decoding="async" draggable={false}
-          className="size-full bg-white object-contain [background-image:repeating-conic-gradient(#d7d7d7_0_25%,transparent_0_50%)] [background-size:8px_8px]" onError={() => setUnavailable(src)} />
+          className="absolute inset-0 size-full bg-white object-contain [background-image:repeating-conic-gradient(#d7d7d7_0_25%,transparent_0_50%)] [background-size:8px_8px]" onError={() => setUnavailable(src)} />
       ) : <ActionIcon icon={ImageIcon} size={20} />}
     </span>
   );
@@ -153,6 +153,9 @@ function WarpSelection({ images, ...props }: ConnectedProps) {
 
 type Preview = ({ source: ImageData } | { error: string }) & { images: readonly ImageEl[] };
 
+const MAX_PREVIEW_HEIGHT = 284;
+const HANDLE_SIZE = 44;
+
 function WarpEditor({ canvas, images, onClose, onActivity, onCancel }: ConnectedProps) {
   const bt = useBilingual("StudioLayerWarpPanel");
   const bounds = useMemo(() => warpBounds(images), [images]);
@@ -170,6 +173,7 @@ function WarpEditor({ canvas, images, onClose, onActivity, onCancel }: Connected
   const [notice, setNotice] = useState("");
   const [paintFailed, setPaintFailed] = useState(false);
   const [width, setWidth] = useState(300);
+  const [availableHeight, setAvailableHeight] = useState(MAX_PREVIEW_HEIGHT);
   const drawing = useRef<HTMLCanvasElement>(null);
   const container = useRef<HTMLDivElement>(null);
   const active = useRef<AbortController | null>(null);
@@ -183,12 +187,27 @@ function WarpEditor({ canvas, images, onClose, onActivity, onCancel }: Connected
   useLayoutEffect(() => () => active.current?.abort(), []);
   useLayoutEffect(() => {
     const node = container.current;
-    if (!node) return;
-    const measure = () => { if (node.clientWidth) setWidth(node.clientWidth); };
+    const panel = node?.closest<HTMLElement>("[data-studio-layer-warp]");
+    if (!node || !panel) return;
+    let viewport = panel.parentElement;
+    while (viewport && !/^(auto|scroll)$/u.test(getComputedStyle(viewport).overflowY)) {
+      viewport = viewport.parentElement;
+    }
+    const measure = () => {
+      if (node.clientWidth) setWidth(node.clientWidth);
+      // 그림 바깥의 여백과 도구 높이만 뺀다. 변형된 픽셀의 돌출부나 스크롤 위치는 배율에 반영하지 않는다.
+      const frameHeight = drawing.current?.parentElement?.offsetHeight;
+      if (!frameHeight || !viewport?.clientHeight) return;
+      const style = getComputedStyle(viewport);
+      const padding = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+      const controls = panel.offsetHeight - frameHeight;
+      setAvailableHeight(Math.floor(viewport.clientHeight - padding - controls));
+    };
     measure();
     if (!globalThis.ResizeObserver) return;
     const observer = new ResizeObserver(measure);
-    observer.observe(node);
+    observer.observe(panel);
+    if (viewport) observer.observe(viewport);
     return () => observer.disconnect();
   }, []);
 
@@ -261,7 +280,11 @@ function WarpEditor({ canvas, images, onClose, onActivity, onCancel }: Connected
     }
   }
 
-  const scale = Math.min(Math.max(1, width - 80) / (grid.width - 1), 284 / (grid.height - 1));
+  // 좁은 화면에서는 제어점이 겹치도록 그림을 계속 줄이지 않고 패널 스크롤을 허용한다.
+  const columns = mode === "mesh" ? lattice.cols : 2;
+  const handleHeight = HANDLE_SIZE * (columns - 1) * (grid.height - 1) / (grid.width - 1);
+  const height = Math.min(MAX_PREVIEW_HEIGHT, Math.max(4 * HANDLE_SIZE, handleHeight, availableHeight));
+  const scale = Math.min(Math.max(1, width - 80) / (grid.width - 1), height / (grid.height - 1));
   const displayW = (grid.width - 1) * scale;
   const displayH = (grid.height - 1) * scale;
   const frame = { leftPx: (width - displayW) / 2 - 1, topPx: 44, widthPx: displayW, heightPx: displayH, zoomScale: scale };
