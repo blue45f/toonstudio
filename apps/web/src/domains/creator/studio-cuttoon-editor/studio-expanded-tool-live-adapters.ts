@@ -18,8 +18,6 @@ import { STUDIO_PLANNING_UPDATED_EVENT, readStudioProjectPlanning, writeStudioPr
 import { canReplaceScopedStudioProjectRecord, isScopedStudioProjectRecord, isStudioProjectRecordMemoryOnly, markStudioProjectRecordMemoryOnly } from "../planning/studio-local-project-record-guard";
 import type { StoryLivingSpecState } from "../planning/studio-story-living-spec-types";
 import type { WebtoonViewAreaAspectRatio } from "../reader-preview/StudioWebtoonViewAreaOverlay";
-import type { CornerPinQuad } from "../transform/studio-corner-pin-transform";
-import type { RasterMeshLattice } from "../transform/studio-raster-mesh-transform";
 import type { ConsistencyAssetSlot } from "./StudioConsistencyAssetStrip";
 import type { SelectionContextPromptItem, SelectionRefinementToolId } from "./StudioSelectionContextPromptBar";
 import type { StudioEcosystemLoaderId } from "./studio-ecosystem-lazy-registry";
@@ -28,9 +26,7 @@ import {
   createSampleBlendIfConfig,
   createSampleCharacterInlineState,
   createSampleConsistencySlots,
-  createSampleCornerQuad,
   createSampleDialoguePages,
-  createSampleMeshLattice,
   createSampleSelectionPromptItems,
   createSampleStoryLivingSpecState,
 } from "./studio-expanded-tool-ui-samples";
@@ -71,11 +67,6 @@ export interface UnderpaintingLiveWorkspaceState {
   readonly lastOutputMode: UnderpaintingColorJob["outputMode"] | null;
   readonly outputLayers: readonly UnderpaintingOutputLayerRecord[]; readonly lastRunAt: string | null;
 }
-export interface MeshWarpLiveWorkspaceState {
-  readonly mode: "mesh" | "corner-pin"; readonly targetLayerCount: number;
-  readonly lattice: RasterMeshLattice; readonly cornerQuad: CornerPinQuad;
-  readonly appliedCount: number; readonly lastAppliedAt: string | null;
-}
 export interface WebtoonViewAreaLiveState {
   readonly scrollTop: number; readonly visible: boolean; readonly aspectRatio: WebtoonViewAreaAspectRatio; readonly maskOpacity: number;
 }
@@ -96,7 +87,6 @@ export interface StudioExpandedLiveWorkspaceState {
   readonly lastPromptSubmission: { readonly mode: "create" | "edit" | "composite"; readonly prompt: string; readonly targetIds: readonly string[]; readonly at: string } | null;
   readonly canvasZoneDrag: CanvasZoneDragState; readonly consistencySlots: readonly ConsistencyAssetSlot[];
   readonly characterInline: CharacterInlineQuickState; readonly underpainting: UnderpaintingLiveWorkspaceState;
-  readonly meshWarp: MeshWarpLiveWorkspaceState;
   readonly adjustmentLayers: { readonly layers: readonly StudioAdjustmentLayerSpec[]; readonly selectedLayerId: string | null };
   readonly blendIf: StudioBlendIfConfig; readonly webtoonViewArea: WebtoonViewAreaLiveState;
   readonly dialoguePages: readonly DialoguePageLike[];
@@ -161,7 +151,6 @@ export function createInitialExpandedLiveWorkspace(projectId: string, now = "202
       outputLayers: [{ id: "layer-lineart-multiply-lock", role: "lineart", labelKo: "원본 선화 (Multiply 잠금)", blendMode: "multiply", locked: true, clipping: false, opacityPct: 100 }],
       lastRunAt: null,
     },
-    meshWarp: { mode: "mesh", targetLayerCount: 2, lattice: createSampleMeshLattice(240, 160, 3, 3), cornerQuad: createSampleCornerQuad(240, 160), appliedCount: 0, lastAppliedAt: null },
     adjustmentLayers: { layers: createSampleAdjustmentLayers(), selectedLayerId: "adj-sample-curves" },
     blendIf: createSampleBlendIfConfig(),
     webtoonViewArea: { scrollTop: 60, visible: true, aspectRatio: "9:19.5", maskOpacity: 0.56 },
@@ -182,7 +171,6 @@ export function readExpandedLiveWorkspace(projectId: string, storage: StorageLik
       ...fallback, ...parsed,
       canvasZoneDrag: { ...fallback.canvasZoneDrag, ...(parsed.canvasZoneDrag ?? {}), zoneItemIds: { ...fallback.canvasZoneDrag.zoneItemIds, ...(parsed.canvasZoneDrag?.zoneItemIds ?? {}) } },
       underpainting: { ...fallback.underpainting, ...(parsed.underpainting ?? {}), lineartBlendMode: "multiply", lineartLocked: true },
-      meshWarp: { ...fallback.meshWarp, ...(parsed.meshWarp ?? {}) },
       adjustmentLayers: { ...fallback.adjustmentLayers, ...(parsed.adjustmentLayers ?? {}) },
       webtoonViewArea: { ...fallback.webtoonViewArea, ...(parsed.webtoonViewArea ?? {}) },
       engineCommits: { ...(parsed.engineCommits ?? {}) },

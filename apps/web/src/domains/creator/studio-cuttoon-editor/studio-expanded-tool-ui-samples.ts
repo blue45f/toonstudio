@@ -18,8 +18,6 @@ import type { DialoguePageLike } from "../lettering/studio-dialogue-batch";
 import type { StoryLivingSpecState } from "../planning/studio-story-living-spec-types";
 import type { ShadingLightBallState } from "../shading/StudioShadingLightBallOverlay";
 import type { FrameEl } from "../studio-element-model";
-import type { CornerPinQuad } from "../transform/studio-corner-pin-transform";
-import type { RasterMeshLattice } from "../transform/studio-raster-mesh-transform";
 import type {
   SurfaceBoundStroke,
   SurfaceBoundStrokeToolConfig,
@@ -284,27 +282,6 @@ export function createSampleStoryLivingSpecState(): StoryLivingSpecState {
     },
     workLog: [],
     sequence: 1,
-  };
-}
-
-export function createSampleMeshLattice(width = 240, height = 160, rows = 3, cols = 3): RasterMeshLattice {
-  const nodes: { row: number; col: number; restX: number; restY: number; x: number; y: number }[] = [];
-  for (let r = 0; r < rows; r += 1) {
-    for (let c = 0; c < cols; c += 1) {
-      const x = Math.round((c / (cols - 1)) * width);
-      const y = Math.round((r / (rows - 1)) * height);
-      nodes.push({ row: r, col: c, restX: x, restY: y, x, y });
-    }
-  }
-  return { width, height, rows, cols, nodes };
-}
-
-export function createSampleCornerQuad(width = 240, height = 160): CornerPinQuad {
-  return {
-    topLeft: { x: 0, y: 0 },
-    topRight: { x: width, y: 0 },
-    bottomRight: { x: width, y: height },
-    bottomLeft: { x: 0, y: height },
   };
 }
 

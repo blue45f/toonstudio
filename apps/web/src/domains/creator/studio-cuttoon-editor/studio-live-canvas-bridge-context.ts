@@ -27,6 +27,12 @@ export interface StudioLiveCanvasBridgeValue {
   readonly setCurrentPageId?: (pageId: string) => void;
   /** 모양을 다듬은 말풍선을 보고 있는 자리에 넣고 대사를 바로 쓰게 한다. 넣지 못했으면 false다. */
   readonly addShapedBubble?: (balloon: StudioShapedBalloon) => boolean;
+  /** 현재 원고에서만 유효한 레이어 선택과 쓰기 권한. */
+  readonly warp?: {
+    readonly selectedIds: readonly string[];
+    readonly readOnly: boolean;
+    readonly scope: string;
+  };
   readonly knife?: StudioExpandedKnifeTarget | undefined;
   /** 현재 페이지의 타임라인만 열고 프레임이나 이력은 만들지 않는다. */
   readonly openAnimationTimeline?: () => void;

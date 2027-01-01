@@ -32,7 +32,7 @@ import "../shading/studio-shading-depth-i18n";
 import type { StudioShadingLightBallOverlayProps } from "../shading/StudioShadingLightBallOverlay";
 import type { Studio3dRadialPieMenuProps } from "../scene-3d/viewport-ui/Studio3dRadialPieMenu";
 import type { StudioUnified3dStageShellProps } from "../scene-3d/viewport-ui/StudioUnified3dStageShell";
-import type { StudioOnCanvasMeshWarpOverlayProps } from "../transform/StudioOnCanvasMeshWarpOverlay";
+import type { StudioLayerWarpPanelProps } from "../transform/StudioLayerWarpPanel";
 import type { StudioHandPoseTrianglePadProps } from "../vrm/StudioHandPoseTrianglePad";
 import type { StudioSurfaceBoundStrokeControlsProps } from "../vrm/StudioSurfaceBoundStrokeControls";
 import type { El } from "../studio-element-model";
@@ -67,12 +67,10 @@ import {
   createSampleAnimCamera,
   createSampleBodyAndHairState,
   createSampleCharacterInlineState,
-  createSampleCornerQuad,
   createSampleHandFingerLocks,
   createSampleHeadMixerState,
   createSampleLightBallState,
   createSampleLightTableState,
-  createSampleMeshLattice,
   createSampleSelectionPromptItems,
   createSampleSurfaceStrokeConfig,
   createSampleSurfaceStrokes,
@@ -544,30 +542,9 @@ export function StudioExpandedToolUiStage({
         </button>
       );
     case "mesh-warp-overlay":
-      return (
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button type="button" onClick={() => commitWorkspace("mesh-warp-overlay", "메쉬 격자 변형 모드로 전환했어요.", (prev) => ({ ...prev, meshWarp: { ...prev.meshWarp, mode: "mesh" } }))} className={cn(CHIP_BTN, workspace.meshWarp.mode === "mesh" ? CHIP_ACTIVE : CHIP_IDLE)}>
-              메쉬 격자 변형
-            </button>
-            <button type="button" onClick={() => commitWorkspace("mesh-warp-overlay", "4점 원근 변형 모드로 전환했어요.", (prev) => ({ ...prev, meshWarp: { ...prev.meshWarp, mode: "corner-pin" } }))} className={cn(CHIP_BTN, workspace.meshWarp.mode === "corner-pin" ? CHIP_ACTIVE : CHIP_IDLE)}>
-              4점 원근 변형
-            </button>
-            <span className="ml-auto rounded border border-line bg-card px-2 py-1 text-xs tabular-nums text-fg-2">확정 {workspace.meshWarp.appliedCount}회</span>
-          </div>
-          <div className="relative h-[320px] w-full overflow-hidden rounded-xl border border-line bg-panel">
-            {renderModuleComponent<StudioOnCanvasMeshWarpOverlayProps>(loadedModule, primaryExportName, {
-              mode: workspace.meshWarp.mode, frame: { leftPx: 20, topPx: 120, widthPx: 240, heightPx: 160, zoomScale: 1 },
-              targetLayerCount: workspace.meshWarp.targetLayerCount, lattice: workspace.meshWarp.lattice, cornerQuad: workspace.meshWarp.cornerQuad, className: "!absolute",
-              onLatticeChange: (lattice) => commitWorkspace("mesh-warp-overlay", "메쉬 변형 격자 좌표를 저장했어요.", (prev) => ({ ...prev, meshWarp: { ...prev.meshWarp, lattice } })),
-              onCornerQuadChange: (cornerQuad) => commitWorkspace("mesh-warp-overlay", "4점 원근 모서리 좌표를 저장했어요.", (prev) => ({ ...prev, meshWarp: { ...prev.meshWarp, cornerQuad } })),
-              onReset: () => commitWorkspace("mesh-warp-overlay", "다중 레이어 변형 격자를 초기화했어요.", (prev) => ({ ...prev, meshWarp: { ...prev.meshWarp, lattice: createSampleMeshLattice(240, 160, 3, 3), cornerQuad: createSampleCornerQuad(240, 160) } })),
-              onApply: () => commitWorkspace("mesh-warp-overlay", `${workspace.meshWarp.targetLayerCount}개 레이어 변형 패치를 실스토어에 확정했어요.`, (prev, now) => ({ ...prev, meshWarp: { ...prev.meshWarp, appliedCount: prev.meshWarp.appliedCount + 1, lastAppliedAt: now } }), { mode: workspace.meshWarp.mode, targetLayerCount: workspace.meshWarp.targetLayerCount }),
-              onCancel: onBack,
-            })}
-          </div>
-        </div>
-      );
+      return renderModuleComponent<StudioLayerWarpPanelProps>(loadedModule, primaryExportName, {
+        canvas: liveCanvas, onCancel: onBack, onActivity, onClose: onCloseDrawer,
+      }, liveCanvas?.warp?.scope);
     case "adjustment-layer-inspector":
       return renderModuleComponent<StudioAdjustmentLayerInspectorProps>(loadedModule, primaryExportName, {
         layers: workspace.adjustmentLayers.layers, selectedLayerId: workspace.adjustmentLayers.selectedLayerId,
