@@ -26,6 +26,7 @@ export interface StudioCrdtTransitionPublisher {
     nextPages: readonly PageState[],
     registerNewDraws?: boolean,
     offlineRealtimeStrokeIds?: readonly string[],
+    reportRejection?: import("../../project/studio-scene-mutation-rejection").StudioSceneMutationRejectionReporter,
   ) => boolean;
   readonly publishHistoryTransition: (
     previousPages: readonly PageState[],
@@ -42,6 +43,7 @@ export function createStudioCrdtTransitionPublisher(
     nextPages: readonly PageState[],
     registerNewDraws = true,
     offlineRealtimeStrokeIds: readonly string[] = [],
+    reportRejection?: import("../../project/studio-scene-mutation-rejection").StudioSceneMutationRejectionReporter,
   ): boolean => {
     if (input.mutationOwner && !admitStudioMappedPagesCommit({ owner: input.mutationOwner, previous: previousPages,
       next: nextPages, reportError: input.reportError })) return false;
@@ -57,6 +59,7 @@ export function createStudioCrdtTransitionPublisher(
       nextPages,
       input.reportNotice,
       input.reportError,
+      reportRejection,
     );
     const mirrorOfflinePendingStroke = stagedOffline === true
       && canMirrorStudioOfflinePendingStrokeTransition(

@@ -1291,6 +1291,7 @@ apps/web/src/domains/creator/export/studio-svg-panel-clip.test.ts
 apps/web/src/domains/creator/fill/StudioUnderpaintingColorizePanel.test.tsx
 apps/web/src/domains/creator/fill/fill-layer-cover.test.ts
 apps/web/src/domains/creator/fill/fill-panel-english.test.tsx
+apps/web/src/domains/creator/fill/studio-fill-before-commit.test.ts
 apps/web/src/domains/creator/filter/adjustment-layer-blend.test.ts
 apps/web/src/domains/creator/filter/studio-advanced-optical-filters.test.ts
 apps/web/src/domains/creator/filter/studio-filter-catalog.test.ts
@@ -1692,6 +1693,7 @@ apps/web/src/domains/creator/project-graph/studio-project-graph-client.test.ts
 apps/web/src/domains/creator/project/archive/studio-project-archive-inline-budget.test.ts
 apps/web/src/domains/creator/project/document-workspace.test.ts
 apps/web/src/domains/creator/project/page-autosave-runtime.test.ts
+apps/web/src/domains/creator/project/page-filter-composite-boundary.test.ts
 apps/web/src/domains/creator/project/page-lazy-ui-recovery.test.ts
 apps/web/src/domains/creator/project/page-orchestration-intent-lock.test.ts
 apps/web/src/domains/creator/project/page-tool-transition-boundary.test.ts
@@ -1966,6 +1968,7 @@ apps/web/src/domains/creator/studio-cuttoon-editor/studio-cuttoon-stage-pointers
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-cuttoon-stage-pointers-lift-tail.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-cuttoon-stage-pointers-move-retouch.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-cuttoon-stage-pointers-publish.test.ts
+apps/web/src/domains/creator/studio-cuttoon-editor/studio-deferred-stroke-commit.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-drawing-jewel-ux.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-drawing-unslop-overlap-regression.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-expanded-tool-engine-samples.test.ts

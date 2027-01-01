@@ -77,6 +77,19 @@ describe("오프라인 변경에서 불변 참조와 실제 참조 편집 구분
     expect(planStudioOfflineSceneTransition([page([a, b, asset])], [page([structuredClone(b), structuredClone(a), structuredClone(asset)])]).unsupported).toEqual([]);
   });
 
+  it("reports a typed rejection for a changed reference, not an unchanged reference", async () => {
+    const storage = new MemoryStorage();
+    const branch = await StudioOfflineBranchRuntime.create(runtimeOptions(storage));
+    const previous = [page(original())];
+    const changed = [page(original().map((element) => element.id === "cafe-existing" ? { ...image(), opacity: 0.5 } : element))];
+    const rejected = branch.stageSceneTransition(previous, changed);
+    expect(rejected.staged).toBe(false);
+    expect(rejected.unsupported).toContain(referenceError);
+    expect(rejected.rejectionCodes).toEqual(["offline-reference-requires-online"]);
+    expect(branch.stageSceneTransition(previous, structuredClone(previous)).rejectionCodes).toBeUndefined();
+    await branch.close();
+  });
+
   it("새로운 소재 참조 추가는 계속 거절한다", () => {
     expect(planStudioOfflineSceneTransition([page([text("a")])], [page([text("a"), image()])]).unsupported).toContain(referenceError);
   });

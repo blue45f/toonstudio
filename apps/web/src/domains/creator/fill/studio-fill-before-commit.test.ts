@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { settleStudioFillBeforeCommits } from "./studio-fill-before-commit";
 
@@ -88,4 +88,22 @@ describe("적용하지 않은 채우기가 있을 때 들어온 편집", () => {
     commits.commit([{ id: "bubble" }], undefined, "p2");
     expect(shown()).toEqual(["color,line", "bubble"]);
   });
+});
+
+it("forwards the typed rejection in the fourth slot without changing legacy argument arity", () => {
+  type Reporter = import("../project/studio-scene-mutation-rejection").StudioSceneMutationRejectionReporter;
+  type Patch = { readonly groups?: readonly { readonly id: string }[] };
+  const direct = vi.fn((_: Element[], _patch?: Patch, _pageId?: string, report?: Reporter) => {
+    report?.("offline-reference-requires-online");
+    return false;
+  });
+  const wrapped = settleStudioFillBeforeCommits({
+    commit: direct, commitCoalesced: () => undefined, commitPages: (_: Page[]) => false,
+  }, { pending: () => false, settle: () => undefined, pages: (): Page[] => [], pageId: "p1" });
+  const next = [{ id: "source" }], report = vi.fn<Reporter>();
+  expect(wrapped.commit(next)).toBe(false);
+  expect(direct).toHaveBeenLastCalledWith(next, undefined, undefined);
+  expect(wrapped.commit(next, undefined, "p2", report)).toBe(false);
+  expect(direct).toHaveBeenLastCalledWith(next, undefined, "p2", report);
+  expect(report).toHaveBeenCalledExactlyOnceWith("offline-reference-requires-online");
 });

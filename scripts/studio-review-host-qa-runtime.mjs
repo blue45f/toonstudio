@@ -1,9 +1,11 @@
 import { spawn } from "node:child_process";
 import { access } from "node:fs/promises";
+import { constants } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
+  createIsolatedMarketApiEnvironment,
   requireUnusedApiTarget,
   startIsolatedMarketApi,
   stopDetachedProcessTree,
@@ -36,12 +38,80 @@ export function studioReviewHostWebLaunch(environment, options = {}) {
   return { web, mode, outDir, args };
 }
 
-/** Own both processes, reject occupied ports, and restrict writes to a local test DB.
+/** Native realtime is owned by Rust; Nest still serves this QA's HTTP API. */
+export function studioReviewNativeRealtimeLaunch(environment, target, web, options = {}) {
+  if (!options.nativeRealtime) return null;
+  const native = validateIsolatedMarketApiTarget({
+    rawApiUrl: "http://127.0.0.1:4356/",
+    rawDatabaseUrl: target.databaseUrl,
+    environment,
+  });
+  if ([target.apiPort, Number(web.port), Number(options.localReviewStorage?.endpoint
+    ? new URL(options.localReviewStorage.endpoint).port : 0)].includes(native.apiPort)) {
+    throw new Error("Studio QA native realtime requires a separate loopback port.");
+  }
+  const nest = createIsolatedMarketApiEnvironment(target, environment);
+  return {
+    native,
+    binary: resolve(ROOT, "crates/target/debug/toonstudio-core-api-server"),
+    env: {
+      PATH: environment.PATH,
+      NODE_ENV: "test",
+      CORE_API_HOST: native.apiHost,
+      PORT: String(native.apiPort),
+      CORE_API_RUNTIME_MODE: "mixed",
+      RUST_PG17_DOMAINS: "studio-live",
+      RUST_NATIVE_REALTIME: "true",
+      LEGACY_API_UPSTREAM_URL: target.apiOrigin,
+      AUTH_SESSION_SECRET: nest.AUTH_SESSION_SECRET,
+      DATABASE_URL: native.databaseUrl,
+      API_CORS_ALLOWED_ORIGINS: web.origin,
+      STUDIO_LIVE_CLUSTER_ADAPTER: "memory",
+      STUDIO_LIVE_VOICE_ENABLED: "false",
+    },
+  };
+}
+
+async function startNativeRealtime(launch) {
+  if (!launch) return;
+  await access(launch.binary, constants.X_OK);
+  await requireUnusedApiTarget(launch.native);
+  const child = spawn(launch.binary, [], {
+    cwd: ROOT, detached: process.platform !== "win32", env: launch.env, stdio: "inherit",
+  });
+  let launchError;
+  child.once("error", (error) => { launchError = error; });
+  try {
+    const deadline = Date.now() + 30_000;
+    while (Date.now() < deadline) {
+      if (launchError) throw launchError;
+      if (child.exitCode !== null || child.signalCode !== null) {
+        throw new Error("The owned Studio QA native realtime process stopped before startup.");
+      }
+      try {
+        // A real native endpoint must reject a non-upgraded request with 426.
+        const receipts = await Promise.all(["/studio-live", "/studio-live-collab"].map(async (path) => {
+          const response = await fetch(launch.native.apiOrigin + path, { signal: AbortSignal.timeout(1_000) });
+          const body = await response.json();
+          return response.status === 426 && body.message === "WebSocket upgrade is required for native studio-live realtime transport";
+        }));
+        if (receipts.every(Boolean)) return child;
+      } catch { /* The owned process may still be binding its port. */ }
+      await new Promise((done) => setTimeout(done, 100));
+    }
+    throw new Error("The owned Studio QA native realtime endpoint did not become ready.");
+  } catch (error) {
+    await stopDetachedProcessTree(child);
+    throw error;
+  }
+}
+
+/** Own the QA processes, reject occupied ports, and restrict writes to a local test DB.
  * The shared isolated-API environment excludes local .env files and paid services.
  * @param {NodeJS.ProcessEnv} environment
  * @param {(context: {origin: URL, databaseTarget: import("./isolated-market-api.mjs").IsolatedMarketApiTarget}) => Promise<unknown>} verify
  * @param {{localReviewStorage?: import("./studio-review-local-storage-config.mjs").StudioReviewLocalStorageOptions,
- *   webMode?: "development" | "preview", webOutDir?: string, apiEntry?: "source" | "compiled"}} options
+ *   webMode?: "development" | "preview", webOutDir?: string, apiEntry?: "source" | "compiled", nativeRealtime?: boolean}} options
  */
 export async function withStudioReviewHostQaRuntime(environment, verify, options = {}) {
   const { web, mode, outDir, args } = studioReviewHostWebLaunch(environment, options);
@@ -61,11 +131,13 @@ export async function withStudioReviewHostQaRuntime(environment, verify, options
   if (options.localReviewStorage && Number(new URL(options.localReviewStorage.endpoint).port) === Number(web.port)) {
     throw new Error("Studio QA storage and web must have distinct loopback ports.");
   }
+  const nativeLaunch = studioReviewNativeRealtimeLaunch(environment, target, web, options);
   const api = await startIsolatedMarketApi(target, {
     environment, localReviewStorage: options.localReviewStorage, entry: options.apiEntry,
   });
-  let webProcess;
+  let webProcess, nativeProcess;
   try {
+    nativeProcess = await startNativeRealtime(nativeLaunch);
     webProcess = spawn("pnpm", args, {
       cwd: ROOT,
       detached: process.platform !== "win32",
@@ -75,8 +147,8 @@ export async function withStudioReviewHostQaRuntime(environment, verify, options
         TMPDIR: environment.TMPDIR,
         NODE_ENV: "test",
         NEST_API_URL: target.apiOrigin,
-        // Authoring a shared source must receive the actual Nest CRDT save acknowledgement.
-        // The existing same-origin Vite WS proxy targets only the owned loopback API above.
+        // HTTP remains on Nest; native WS goes to the owned PG-backed Rust process.
+        ...(nativeLaunch ? { STUDIO_QA_NATIVE_REALTIME_URL: nativeLaunch.native.apiOrigin } : {}),
         // preview는 빌드에 기록한 명시적 realtime origin을 사용한다.
         ...(mode === "development" ? { VITE_STUDIO_LIVE_DEV_PROXY_ENABLED: "true" } : {}),
       },
@@ -98,6 +170,9 @@ export async function withStudioReviewHostQaRuntime(environment, verify, options
     return await verify({ origin: web, databaseTarget: target });
   } finally {
     try { if (webProcess) await stopDetachedProcessTree(webProcess); }
-    finally { await stopDetachedProcessTree(api); }
+    finally {
+      try { if (nativeProcess) await stopDetachedProcessTree(nativeProcess); }
+      finally { await stopDetachedProcessTree(api); }
+    }
   }
 }

@@ -199,7 +199,7 @@ export type StudioCuttoonEditorViewSessionCore = {
   commentPlacementActive: boolean;
   commentsOpen: boolean;
   commentsPanelMounted: boolean;
-  commit: (nextElements: import("../studio-element-model").El[], extraPatch?: Partial<Omit<import("../project/page-state").PageState, "id" | "elements">> | undefined, targetPageId?: string | undefined) => boolean;
+  commit: (nextElements: import("../studio-element-model").El[], extraPatch?: Partial<Omit<import("../project/page-state").PageState, "id" | "elements">> | undefined, targetPageId?: string | undefined, reportRejection?: import("../project/studio-scene-mutation-rejection").StudioSceneMutationRejectionReporter) => boolean;
   commitPixelSelectionState: (update: import("../studio-selection-tools").PixelSelection | null | ((current: import("../studio-selection-tools").PixelSelection | null) => import("../studio-selection-tools").PixelSelection | null), operation: import("../workspace/pixel-selection-session-history").PixelSelectionHistoryOperation, coalesceKey?: string) => boolean;
   commitQuickMask: () => void;
   commitSavedBrushProjection: (update: import("react").SetStateAction<import("../brush/studio-brush-library").StudioSavedBrush[]>) => void;
@@ -492,7 +492,7 @@ export type StudioCuttoonEditorViewSessionCore = {
   paperGrainKind: "canvas" | "hot-press" | "cold-press" | "rough" | "bristol" | "washi" | "kraft" | "charcoal" | "newsprint" | "pastel-board" | "cotton-rag" | "watercolor-block" | "linen-canvas" | "marker-pad" | "manga-paper" | "toned-tan" | "toned-gray" | "sanded-pastel" | "rice-paper" | "mulberry" | "vellum";
   paperVectorRefinementBusy: boolean;
   paperVectorRefinementUnavailableReason: string | null;
-  patchEl: (id: string, patch: Partial<import("../studio-element-model").El>) => boolean;
+  patchEl: (id: string, patch: Partial<import("../studio-element-model").El>, reportRejection?: import("../project/studio-scene-mutation-rejection").StudioSceneMutationRejectionReporter) => boolean;
   pathBooleanBusy: boolean;
   pendingBrushDelete: import("../project/page-editor-ui-contracts").PendingBrushDelete | null;
   pendingBrushDeletes: import("../project/page-editor-ui-contracts").PendingBrushDelete[];

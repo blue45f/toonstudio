@@ -55,7 +55,10 @@ export interface StudioOfflinePreparedMutation {
 export interface StudioOfflineSceneTransitionPlan {
   readonly mutations: readonly StudioOfflinePreparedMutation[];
   readonly unsupported: readonly string[];
+  readonly rejectionCodes?: readonly import("../../project/studio-scene-mutation-rejection").StudioSceneMutationRejectionCode[];
 }
+
+class OfflineReferenceRequiresOnlineError extends Error {}
 
 function canonicalElementInput(pageId: string, element: El): {
   targetType: "stroke" | "scene-element";
@@ -66,7 +69,7 @@ function canonicalElementInput(pageId: string, element: El): {
   }
   const value = studioElementToCrdtSceneElement(pageId, element);
   if (value.payload.type === "reference") {
-    throw new Error("소재 참조 요소는 서버 정본 연결 후 수정해 주세요.");
+    throw new OfflineReferenceRequiresOnlineError("소재 참조 요소는 서버 정본 연결 후 수정해 주세요.");
   }
   return { targetType: "scene-element", value };
 }
@@ -193,6 +196,7 @@ function planElementMutations(
   next: PageState,
   blockedIds: ReadonlySet<string>,
   unsupported: string[],
+  rejections: Set<import("../../project/studio-scene-mutation-rejection").StudioSceneMutationRejectionCode>,
 ): StudioOfflinePreparedMutation[] {
   const mutations: StudioOfflinePreparedMutation[] = [];
   const previousById = new Map(previous.elements.map((element) => [element.id, element]));
@@ -241,6 +245,7 @@ function planElementMutations(
       // 건드리지 않은 글자나 획은 보낼 것이 없으므로, 보낼 수 없는 것이 원고에 있어도 다른 요소의 편집은 받는다. 손상된 참조는 그대로 알린다.
       const isReference = element.type !== "draw" && !isStudioCrdtPayloadSceneElementType(element.type);
       if (!isReference && unchangedOrderIds.has(element.id) && isSameStudioCrdtJson(previousById.get(element.id), element)) continue;
+      if (cause instanceof OfflineReferenceRequiresOnlineError) rejections.add("offline-reference-requires-online");
       unsupported.push(refusal(element.id, cause, "오프라인 제안으로 변환하지 못했어요."));
     }
   }
@@ -257,6 +262,7 @@ function planElementMutations(
       ));
       workingElements = workingElements.filter((candidate) => candidate.id !== element.id);
     } catch (cause) {
+      if (cause instanceof OfflineReferenceRequiresOnlineError) rejections.add("offline-reference-requires-online");
       unsupported.push(refusal(element.id, cause, "오프라인 삭제 제안을 만들지 못했어요."));
     }
   }
@@ -338,6 +344,7 @@ export function planStudioOfflineSceneTransition(
 ): StudioOfflineSceneTransitionPlan {
   const previousById = new Map(previousPages.map((page) => [page.id, page]));
   const unsupported: string[] = [];
+  const rejections = new Set<import("../../project/studio-scene-mutation-rejection").StudioSceneMutationRejectionCode>();
   const mutations: StudioOfflinePreparedMutation[] = [];
   const movedIds = crossPageElementIds(previousPages, nextPages);
   let pageSettingsChanged = false;
@@ -384,7 +391,7 @@ export function planStudioOfflineSceneTransition(
     // 나머지 페이지 설정도 오프라인 변경으로 저장할 수 없다. 말없이 받으면 공유본의 옛 값으로 되돌아가거나, 이 화면에만 남고 보내지지 않는다.
     const { bg, bgGrad, canvasH, canvasW, layerComps } = previous;
     if (!hasSameStudioCrdtPageMetadata(previous, { ...page, bg, bgGrad, canvasH, canvasW, layerComps }, isSameStudioCrdtJson)) pageSettingsChanged = true;
-    mutations.push(...planElementMutations(previous, page, movedIds, unsupported));
+    mutations.push(...planElementMutations(previous, page, movedIds, unsupported, rejections));
     mutations.push(...planGroupMutations(previous, page, unsupported));
   }
   for (const page of previousPages) {
@@ -397,7 +404,7 @@ export function planStudioOfflineSceneTransition(
       "서버에 연결되지 않은 동안에는 페이지 설정(이름, 메모, 색보정, 자, 안내선 등)을 바꿀 수 없어요. 연결되면 다시 바꿔 주세요.",
       "Page settings (name, notes, color adjustment, rulers, guides and so on) can't be changed without a server connection. Try again once you're connected."));
   }
-  return { mutations, unsupported };
+  return { mutations, unsupported, ...(rejections.size > 0 ? { rejectionCodes: [...rejections] } : {}) };
 }
 
 function clonePages(pages: readonly PageState[]): PageState[] {

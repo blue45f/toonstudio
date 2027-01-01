@@ -42,6 +42,11 @@ import { createLocalApiProxyConfig } from "./config/vite-local-api-proxy";
 const reactCompilerRuntimeCommonJsModule = nodeRequire.resolve("react/compiler-runtime");
 
 const apiTarget = process.env.NEST_API_URL ?? "http://127.0.0.1:4001";
+const qaNativeRealtimeTarget = process.env.STUDIO_QA_NATIVE_REALTIME_URL;
+if (qaNativeRealtimeTarget !== undefined && (process.env.NODE_ENV !== "test"
+  || qaNativeRealtimeTarget !== "http://127.0.0.1:4356")) {
+  throw new Error("Native realtime QA proxy requires the isolated test origin.");
+}
 // 첫 화면의 스크립트·스타일과 대역폭을 다투는 청크. 번역은 ko/en 폴백으로 불러온다.
 const ENTRY_PRELOAD_EXCLUSIONS = [
   "studio-konva-runtime",
@@ -644,10 +649,10 @@ export default defineConfig(({ command, mode, isPreview }) => ({
     watch: process.env.TOONSTUDIO_VITE_DISABLE_WATCH === "1" ? null : {
       ignored: ["**/.qa/**"],
     },
-    proxy: createLocalApiProxyConfig(apiTarget),
+    proxy: createLocalApiProxyConfig(apiTarget, qaNativeRealtimeTarget),
   },
   preview: {
     port: 4173,
-    proxy: createLocalApiProxyConfig(apiTarget),
+    proxy: createLocalApiProxyConfig(apiTarget, qaNativeRealtimeTarget),
   },
 }));

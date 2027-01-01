@@ -221,7 +221,7 @@ export interface StudioDeferredStrokeCommitEngine {
   readonly commit: (
     nextElements: El[],
     extraPatch?: Partial<Omit<PageState, "id" | "elements">>,
-    targetPageId?: string
+    targetPageId?: string, reportRejection?: import("../project/studio-scene-mutation-rejection").StudioSceneMutationRejectionReporter
   ) => boolean;
   readonly commitCoalesced: (nextElements: El[], key: string, patch?: Partial<Pick<PageState, "canvasH">>) => void;
   readonly commitPages: (
@@ -342,7 +342,7 @@ export function createStudioDeferredStrokeCommitEngine(
     nextElements: El[],
     extraPatch?: Partial<Omit<PageState, "id" | "elements">>,
     // 지연 커밋 배치가 큐잉 시점의 페이지로 정확히 동기화되도록, 활성 페이지가 아닌 대상도 허용.
-    targetPageId?: string
+    targetPageId?: string, reportRejection?: import("../project/studio-scene-mutation-rejection").StudioSceneMutationRejectionReporter
   ): boolean {
     if (!editorMountedRef.current) return false;
     const heightError = extraPatch?.canvasH === undefined ? null : studioPageCanvasHeightAdmissionError(extraPatch.canvasH);
@@ -522,7 +522,7 @@ export function createStudioDeferredStrokeCommitEngine(
     const { sliderKey, sameDrag } = planStudioSliderHistoryEdit({ control: coalesceKeyRef, pages: commitBasePages, atTip: currentHistoryIndex > 0 && currentHistoryIndex === currentHistory.length - 1, pageId: commitPageId, previous: commitBaseElements, next: resolved, enabled: !extraPatch && !targetPageId });
     coalesceKeyRef.current = null;
     const localNextPages = commitBasePages.map((p) => p.id === commitPageId ? { ...p, ...finalExtraPatch, elements: resolved } : p);
-    if (!admitStudioScopedPagesCommit({ owner: collaborationAccessRef, reportError: setError, lockMessage: collaborationLockMessage, previous: commitBasePages, next: localNextPages }) || !publishStudioCrdtSceneTransition(commitBasePages, localNextPages)) return false;
+    if (!admitStudioScopedPagesCommit({ owner: collaborationAccessRef, reportError: setError, lockMessage: collaborationLockMessage, previous: commitBasePages, next: localNextPages }) || !(reportRejection ? publishStudioCrdtSceneTransition(commitBasePages, localNextPages, undefined, undefined, reportRejection) : publishStudioCrdtSceneTransition(commitBasePages, localNextPages))) return false;
     const nextPages = mergeStudioCrdtFrontier(localNextPages);
     const appended = appendStudioPagesHistorySnapshot(currentHistory, sameDrag ? currentHistoryIndex - 1 : currentHistoryIndex, nextPages);
     onHistoryBranch();

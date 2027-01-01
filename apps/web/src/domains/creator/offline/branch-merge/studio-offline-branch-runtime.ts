@@ -51,6 +51,7 @@ export interface StudioOfflineBranchStageResult {
   readonly staged: boolean;
   readonly operations: number;
   readonly unsupported: readonly string[];
+  readonly rejectionCodes?: import("./studio-offline-branch-scene-bridge").StudioOfflineSceneTransitionPlan["rejectionCodes"];
 }
 
 export interface OpenStudioOfflineBranchRuntimeOptions {
@@ -97,12 +98,12 @@ function operationOrder(
 function stageResult(
   staged: boolean,
   operations: number,
-  unsupported: readonly string[] = [],
+  unsupported: readonly string[] = [], rejectionCodes?: StudioOfflineBranchStageResult["rejectionCodes"],
 ): StudioOfflineBranchStageResult {
   return Object.freeze({
     staged,
     operations,
-    unsupported: Object.freeze([...unsupported]),
+    unsupported: Object.freeze([...unsupported]), ...(rejectionCodes?.length ? { rejectionCodes: Object.freeze([...rejectionCodes]) } : {}),
   });
 }
 
@@ -437,7 +438,7 @@ export class StudioOfflineBranchRuntime {
     const plan = planStudioOfflineSceneTransition(previousPages, nextPages);
     if (plan.unsupported.length > 0) {
       this.onError(plan.unsupported.join("\n"));
-      return stageResult(false, plan.mutations.length, plan.unsupported);
+      return stageResult(false, plan.mutations.length, plan.unsupported, plan.rejectionCodes);
     }
     if (plan.mutations.length === 0) return stageResult(false, 0);
     if (

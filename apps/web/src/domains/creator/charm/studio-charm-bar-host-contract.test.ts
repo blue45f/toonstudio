@@ -191,6 +191,13 @@ describe("참 바 호스트 계약: 삽입 한 번 = 되돌리기 한 단계", (
       expect(analysis.unreviewed).toEqual(["patchEl"]);
     });
 
+    it("exclusive conditional writes count the worst branch and still count condition and sequential writes", () => {
+      expect(analyzeMutated(mutate("addSticker", "true ? commit([]) : commit([]);"), "addSticker").writes).toBe(2);
+      expect(analyzeMutated(mutate("addSticker", "commit([]) ? (commit([]), commit([])) : commit([]);"), "addSticker").writes).toBe(4);
+      expect(analyzeMutated(mutate("addSticker", "true ? commit([]) : patchEl(\"x\", {});"), "addSticker").unreviewed).toEqual(["commit", "patchEl"]);
+      expect(analyzeMutated(mutate("addSticker", "for (;;) { true ? commit([]) : commit([]); }"), "addSticker").writes).toBe(Number.POSITIVE_INFINITY);
+    });
+
     it("addBubble 이 addText() 를 더 부르면 쓰기 2번이다", () => {
       const analysis = analyzeMutated(mutate("addBubble", "addText();"), "addBubble");
       expect(analysis.writes).toBe(2);
@@ -424,10 +431,24 @@ describe("참 바 호스트 계약: 편집 잠금 값", () => {
       );
       const negatedCallName = (expression: ts.Expression): string | null => {
         if (!ts.isPrefixUnaryExpression(expression)
-          || expression.operator !== ts.SyntaxKind.ExclamationToken
-          || !ts.isCallExpression(expression.operand)
-          || !ts.isIdentifier(expression.operand.expression)) return null;
-        return expression.operand.expression.text;
+          || expression.operator !== ts.SyntaxKind.ExclamationToken) return null;
+        let operand: ts.Expression = expression.operand;
+        while (ts.isParenthesizedExpression(operand)) operand = operand.expression;
+        const callee = (call: ts.Expression) => ts.isCallExpression(call) && ts.isIdentifier(call.expression)
+          ? call.expression.text : null;
+        if (ts.isConditionalExpression(operand)) {
+          // Both branches must perform the same real publication; only the optional reporter differs.
+          if (operand.condition.getText(file) !== "reportRejection"
+            || !ts.isCallExpression(operand.whenTrue) || !ts.isCallExpression(operand.whenFalse)
+            || callee(operand.whenTrue) !== "publishStudioCrdtSceneTransition"
+            || callee(operand.whenFalse) !== "publishStudioCrdtSceneTransition") return null;
+          const args = (call: ts.CallExpression) => call.arguments.map((arg) => arg.getText(file));
+          expect(args(operand.whenTrue)).toEqual(["commitBasePages", "localNextPages", "undefined", "undefined", "reportRejection"]);
+          expect(args(operand.whenFalse)).toEqual(["commitBasePages", "localNextPages"]);
+          return "publishStudioCrdtSceneTransition";
+        }
+        const direct = callee(operand);
+        return name === "commit" && direct === "publishStudioCrdtSceneTransition" ? null : direct;
       };
       const collaboration = guardIndex("masterEditMode&&collaborationAccessRef.current.locked");
       const master = guardIndex("masterEditMode");
