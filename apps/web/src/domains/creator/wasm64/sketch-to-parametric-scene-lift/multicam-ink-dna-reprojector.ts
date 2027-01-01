@@ -226,7 +226,9 @@ export function applyCameraRigDelta(
 ): CalibratedCameraState {
   const yawDeg = baseCamera.yawDeg + (delta.deltaYawDeg ?? 0);
   const pitchDeg = clamp(baseCamera.pitchDeg + (delta.deltaPitchDeg ?? 0), -72, 72);
-  const rollDeg = clamp(baseCamera.rollDeg + (delta.deltaRollDeg ?? 0), -45, 45);
+  const rollDelta = delta.deltaRollDeg ?? 0;
+  // 보정 카메라의 롤은 조작하지 않으면 유지하고, 명시적 조작에만 기존 제한을 적용한다.
+  const rollDeg = rollDelta === 0 ? baseCamera.rollDeg : clamp(baseCamera.rollDeg + rollDelta, -45, 45);
   const basis = buildCameraBasis(yawDeg, pitchDeg, rollDeg);
 
   const focalLengthMm = clamp(delta.focalLengthMm ?? baseCamera.focalLengthMm, 14, 180);
