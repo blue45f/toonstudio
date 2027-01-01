@@ -230,7 +230,7 @@ describe("검수된 캐릭터 GLB 직접 가져오기", () => {
     let view = source.camera, locked = false, restored = false;
     Object.assign(h.context, { stageCamera: {
       viewportApiRef: { current: { applyView, readFramingState: () => ({ view, viewportAspect: 16 / 9 }) } },
-      pendingInitialCameraRef: { current: null }, isFresh: () => !locked, canFrameFirstActor: () => !restored,
+      pendingInitialCameraRef: { current: null }, isFresh: () => !locked, canFrameEmptyStage: () => !restored,
     } });
     const item = { format: "glb", primaryPath: primary.name, primary };
     runtime.plan.mockReturnValueOnce(planOf(item));

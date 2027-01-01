@@ -137,6 +137,10 @@ export function StudioCuttoonEditorView(s: StudioCuttoonEditorViewSession) {
   const frame = !s.masterEditMode && s.selected?.type === "frame"
     && (s.marqueeIds.length === 0 || (s.marqueeIds.length === 1 && s.marqueeIds[0] === s.selected.id))
     ? s.selected : null;
+  const warpReadOnly = s.masterEditMode || s.pageEditLocked || activeSurfaceReviewLocked || timelapseCapturing
+    || collaborationDocumentLocked || s.collaborationDocumentUnavailable || s.sourceHydrationPending || s.workHydrationFailed;
+  const warpScope = JSON.stringify([s.currentWorkspaceOwnerScope, projectId, s.studioRevisionProjectGenerationRef.current, currentPageId]);
+  const { marqueeIds, selectedId } = s;
   const liveCanvasBridge = useMemo<StudioLiveCanvasBridgeValue>(() => ({
     projectId,
     documentTitleKo,
@@ -151,6 +155,11 @@ export function StudioCuttoonEditorView(s: StudioCuttoonEditorViewSession) {
     },
     addShapedBubble,
     openAnimationTimeline: () => { setTimelinePlaying(false); setTimelineOpen(true); },
+    warp: {
+      selectedIds: marqueeIds.length ? marqueeIds : selectedId ? [selectedId] : [],
+      readOnly: warpReadOnly,
+      scope: warpScope,
+    },
     knife: frame ? {
       frame, panelGutter, panelSplitRatio, elements, groups,
       readOnly: activeSurfaceReviewLocked || timelapseCapturing,
@@ -160,6 +169,7 @@ export function StudioCuttoonEditorView(s: StudioCuttoonEditorViewSession) {
       },
     } : undefined,
   }), [projectId, documentTitleKo, imports, pages, pagesHistoryRef, pagesHiRef, applyAdvancedFillPreview, currentPageId, commitPages, setCurrentPageId, addShapedBubble,
+    warpReadOnly, warpScope, marqueeIds, selectedId,
     frame, panelGutter, panelSplitRatio, elements, groups, activeSurfaceReviewLocked, timelapseCapturing, splitCut, setTimelinePlaying, setTimelineOpen]);
   const exportedStage = useMemo(() => ({ compose: composeWorkAssetPreviewPage, theme: webtoonTheme }), [composeWorkAssetPreviewPage, webtoonTheme]);
   return (
