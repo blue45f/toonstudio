@@ -79,6 +79,7 @@ export function StudioSpatialReaderPage() {
   const [runtimeReady, setRuntimeReady] = useState(false);
   const [xr, setXr] = useState<XrSupport>({ vr: null, ar: null });
   const [captionUrl, setCaptionUrl] = useState("");
+  const [openedBookVersion, setOpenedBookVersion] = useState(0);
   const [brokenPanelIds, setBrokenPanelIds] = useState<string[]>([]);
   const [panelFilter, setPanelFilter] = useState("");
   const [panelFilterOpen, setPanelFilterOpen] = useState(false);
@@ -99,6 +100,7 @@ export function StudioSpatialReaderPage() {
     "current-panel": null,
   });
   const loadGeneration = useRef(0);
+  const committedOpenVersion = useRef(0);
   const bookRef = useRef<SpatialBook | null>(book);
   const panel = book?.panels[index];
   const openedBookId = book?.id ?? null;
@@ -108,7 +110,6 @@ export function StudioSpatialReaderPage() {
   }, [book]);
 
   useEffect(() => {
-    setBrokenPanelIds([]);
     setPanelFilter("");
     setPanelFilterOpen(false);
     const heading = viewerHeading.current;
@@ -116,7 +117,7 @@ export function StudioSpatialReaderPage() {
     const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     heading.scrollIntoView?.({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
     heading.focus({ preventScroll: true });
-  }, [openedBookId]);
+  }, [openedBookId, openedBookVersion]);
 
   useEffect(() => {
     if (!book?.audio) {
@@ -292,6 +293,11 @@ export function StudioSpatialReaderPage() {
     try {
       const result = await load();
       if (!result || version !== loadGeneration.current) return;
+      // 첫 이미지 오류가 커밋 직후 발생해도 원본 검증과 오류 기록을 잃지 않는다.
+      committedOpenVersion.current = version;
+      bookRef.current = result.book;
+      setOpenedBookVersion(version);
+      setBrokenPanelIds([]);
       setBook(result.book);
       setIndex(result.index);
       setStatus(result.message);
@@ -607,6 +613,7 @@ export function StudioSpatialReaderPage() {
             className="[&_#spatial-reader-book-title]:whitespace-normal [&_#spatial-reader-book-title]:break-words [&_#spatial-reader-book-title]:[overflow-wrap:anywhere] [&_#spatial-reader-book-title]:text-clip"
           >
             <SpatialReaderViewer
+              key={openedBookVersion}
               book={viewerBook}
               index={index}
               view={view}
@@ -619,6 +626,7 @@ export function StudioSpatialReaderPage() {
               captionUrl={captionUrl}
               onPanelImageError={(panelId, src) => {
                 // 원본 컷의 오류만 기록한다. 같은 이미지 주소를 공유하는 다른 컷이나 대체 이미지는 바꾸지 않는다.
+                if (committedOpenVersion.current !== openedBookVersion) return;
                 if (!bookRef.current?.panels.some((item) => item.id === panelId && item.src === src)) return;
                 setBrokenPanelIds((prev) => prev.includes(panelId) ? prev : [...prev, panelId]);
               }}
