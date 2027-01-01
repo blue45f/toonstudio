@@ -564,7 +564,15 @@ export function verifyCrdtConvergenceLaws(sourceOps: readonly TileStrokeOp[]): C
     "lead-artist": opsToTest, "lineart-assist": revDup, "color-assist": rotated, "lettering-assist": [...revDup, ...rotated],
   };
   const peerHashes = {} as Record<PeerId, string>;
-  for (const pid of peerIds) peerHashes[pid] = mergeRemoteOps(createCrdtPeerState(pid), deliveries[pid]).peer.stateHash;
+  for (const pid of peerIds) {
+    let peer = createCrdtPeerState(pid);
+    const delivery = deliveries[pid];
+    // Keep the same duplicated/reordered stream while respecting the normal batch boundary.
+    for (let start = 0; start < Math.max(1, delivery.length); start += CRDT_SYNC_LIMITS.maxBatchOps) {
+      peer = mergeRemoteOps(peer, delivery.slice(start, start + CRDT_SYNC_LIMITS.maxBatchOps)).peer;
+    }
+    peerHashes[pid] = peer.stateHash;
+  }
   const canonicalHash = peerHashes["lead-artist"];
   const outOfOrderAndDuplicatePassed =
     peerIds.every((pid) => peerHashes[pid] === canonicalHash) && assocLeft.stateHash === canonicalHash && idem1.stateHash === canonicalHash;
