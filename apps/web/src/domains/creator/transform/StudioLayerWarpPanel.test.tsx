@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { useI18n } from "@/shared/lib/i18n";
 import type { ImageEl } from "../studio-element-model";
 import { StudioLayerWarpPanel } from "./StudioLayerWarpPanel";
 
@@ -26,7 +27,10 @@ function showPanel(elements: ImageEl[], selectedIds: string[] = []) {
   return { ...view, commitPages };
 }
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  useI18n.setState({ lang: "ko" });
+});
 
 describe("변형할 그림 선택", () => {
   it("이름 없는 레이어도 실제 그림으로 구별하고 접었을 때 선택한 그림을 표시한다", async () => {
@@ -76,6 +80,15 @@ describe("변형할 그림 선택", () => {
     expect(screen.getAllByRole("checkbox", { checked: false })).toHaveLength(2);
     expect(screen.queryByRole("button", { name: "변형 적용" })).toBeNull();
     expect(commitPages).not.toHaveBeenCalled();
+  });
+
+  it("영어로도 네 모서리 조절과 원근 아치 효과의 이름이 겹치지 않는다", async () => {
+    useI18n.setState({ lang: "en" });
+    const { container } = showPanel([ink]);
+    await screen.findByRole("button", { name: "Mesh" });
+    expect(screen.getAllByRole("button", { name: "Perspective" })).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Corner pin" }));
+    expect(container.querySelectorAll("[data-corner-handle]")).toHaveLength(4);
   });
 
   it("격자와 원근은 모양이 다르고 선택 상태가 실제 제어점과 일치한다", async () => {

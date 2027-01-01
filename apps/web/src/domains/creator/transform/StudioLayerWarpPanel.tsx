@@ -281,7 +281,7 @@ function WarpEditor({ canvas, images, onClose, onActivity, onCancel }: Connected
               onClick={() => { setOriginal(false); setMode(option); setNotice(""); }}
               className={cn(button, mode === option && "bg-card shadow-sm ring-1 ring-accent/60")}>
               <WarpModeIcon mode={option} />
-              {option === "mesh" ? bt("격자", "Mesh") : bt("원근", "Perspective")}
+              {option === "mesh" ? bt("격자", "Mesh") : bt("원근", "Corner pin")}
             </button>
           ))}
         </div>
