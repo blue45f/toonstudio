@@ -2045,6 +2045,7 @@ apps/web/src/domains/creator/studio-shell/StudioStoryDevelopmentPanel.sequence.t
 apps/web/src/domains/creator/studio-shell/StudioStoryDevelopmentPanel.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioThumbRibbonDrop.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioVisualGuidance.test.tsx
+apps/web/src/domains/creator/studio-shell/StudioVisualIdentity.contract.test.ts
 apps/web/src/domains/creator/studio-shell/studio-active-tool-command.test.ts
 apps/web/src/domains/creator/studio-shell/studio-platform-delivery-plan.test.ts
 apps/web/src/domains/creator/studio-shell/studio-shell-default-safe-viewport.test.ts
@@ -2227,6 +2228,7 @@ apps/web/src/domains/creator/wasm64/neural-brush-3dgs-provenance/neural-brush-3d
 apps/web/src/domains/creator/wasm64/ondevice-ai-svt/wasm64-ondevice-ai-svt.test.ts
 apps/web/src/domains/creator/wasm64/onnx-generative-off.test.ts
 apps/web/src/domains/creator/wasm64/parallax-sfx-storyboard-sync/wasm64-parallax-sfx-storyboard-sync.test.ts
+apps/web/src/domains/creator/wasm64/radial-hud-chord-intent-prefetch/wasm64-master-orchestrator.test.ts
 apps/web/src/domains/creator/wasm64/runtime-bridge/studio-inkwash-fluid-wasm-bridge.test.ts
 apps/web/src/domains/creator/wasm64/runtime-bridge/studio-wasm64-drawing-hotpath-accelerators.test.ts
 apps/web/src/domains/creator/wasm64/runtime-bridge/studio-wasm64-drawing-tools-bridge.test.ts
@@ -2807,6 +2809,7 @@ scripts/lib/studio-verify-shape-readiness.test.tsx
 scripts/lib/studio-worker-error-observer.test.ts
 scripts/minimatch-security-compat.test.mjs
 scripts/multi-env-dynamic-deploy.test.mjs
+scripts/nightly-creator-shard-policy.test.mjs
 scripts/nonstudio-journey-contract.test.mjs
 scripts/pigment-dependency-install-policy.test.mjs
 scripts/plan-creator-bundle-deploy-cli.test.mjs

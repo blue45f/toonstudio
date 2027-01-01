@@ -64,6 +64,9 @@ export function selectSupersededActionsRuns(
   ) {
     for (const run of active) {
       if (!WAITING_STATUSES.has(run.status) || selected.has(Number(run.id))) continue;
+      // PR 실행의 created_at은 전체 실행 최초 시각이지, 현재 대기 중인 작업이나
+      // 재실행의 시작 시각이 아니다. 최신 PR 검사는 아래 PR 상태 및 위 중복 기준으로만 정리한다.
+      if (run.event === "pull_request") continue;
       const createdAtMs = Date.parse(run.created_at);
       if (Number.isFinite(createdAtMs) && nowMs - createdAtMs >= staleQueuedAfterMs) {
         selected.set(Number(run.id), { run, reason: "stale-queued" });

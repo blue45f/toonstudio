@@ -317,7 +317,7 @@ export function StudioBg3dSceneAssistantWorkspace({
     onOpenProfessional(tab);
   };
   const shotIntents = !placementActive && !actorDetail.restore && !h.frozenCut
-    ? <StudioStageShotIntents key={scope} {...cameraControls} dialoguePair={dialoguePair} onReveal={revealStage} /> : null;
+    ? <StudioStageShotIntents key={`shot-intents:${scope}`} {...cameraControls} dialoguePair={dialoguePair} onReveal={revealStage} /> : null;
   let stepContent: ReactNode;
   const canSpawnStageCatalog = typeof h.importMarketplaceModelFiles === "function" || typeof h.addComposite === "function";
   const spawnCast = async (label: string, insert: () => Promise<boolean>, autoFrame = true, errorMessage?: string) => {
@@ -405,7 +405,7 @@ export function StudioBg3dSceneAssistantWorkspace({
         dialogueControls={<>
           {shotIntents}
           {h.updateCameraLens && !placementActive && !actorDetail.restore && !h.frozenCut && (
-            <StudioStageArtworkCamera key={scope} h={h} busy={cameraControls.busy}
+            <StudioStageArtworkCamera key={`artwork-camera:${scope}`} h={h} busy={cameraControls.busy}
               onApplied={() => { cameraControls.onApplied(); revealStage(); }} />
           )}
           <StudioStageDialogueShots {...cameraControls} dialoguePair={dialoguePair} />

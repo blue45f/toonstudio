@@ -97,6 +97,29 @@ describe("상황별 동작과 구도", () => {
     expect(screen.getByRole("button", { name: "대화 3컷 저장" })).toBeTruthy();
   });
 
+  it("구도 단계에서 상황 추천과 원고 카메라를 각각 유지하고 다른 원고에서 함께 초기화한다", () => {
+    const { h } = fixture(true);
+    const initial = { ...h, sharedStageSessionScopeKey: "page-a", cutDocumentKey: "document-a" };
+    const error = vi.spyOn(console, "error");
+    const workspace = (host: Host) => <StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={vi.fn()} />;
+    const { rerender } = render(workspace(initial));
+    fireEvent.click(within(screen.getByRole("navigation", { name: "장면 제작 단계" })).getByRole("button", { name: "3. 구도 잡기" }));
+
+    const intents = screen.getByTestId("stage-shot-intents");
+    const artwork = screen.getByTestId("stage-artwork-camera");
+    open();
+    rerender(workspace({ ...initial }));
+    expect(screen.getByTestId("stage-shot-intents")).toBe(intents);
+    expect(screen.getByTestId("stage-artwork-camera")).toBe(artwork);
+    expect(button("상황별 동작과 구도").getAttribute("aria-expanded")).toBe("true");
+
+    rerender(workspace({ ...initial, sharedStageSessionScopeKey: "page-b", cutDocumentKey: "document-b" }));
+    expect(screen.getByTestId("stage-shot-intents")).not.toBe(intents);
+    expect(screen.getByTestId("stage-artwork-camera")).not.toBe(artwork);
+    expect(button("상황별 동작과 구도").getAttribute("aria-expanded")).toBe("false");
+    expect(error.mock.calls.filter(([message]) => String(message).includes("Encountered two children with the same key"))).toEqual([]);
+  });
+
   it("추천을 고르기만 하면 원고가 바뀌지 않고 구도만 적용하면 원점에서 먼 실제 배우를 담는다", () => {
     const { h, lead, pose, lens } = fixture();
     const { onApplied, onIntentChange } = mount({ ...h, modelLibrary: [{ id: lead.modelId, name: "기본 인물", canUse: true,
