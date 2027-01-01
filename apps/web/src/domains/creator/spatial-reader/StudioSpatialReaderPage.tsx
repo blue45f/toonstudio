@@ -106,8 +106,8 @@ export function StudioSpatialReaderPage() {
   const openedBookId = book?.id ?? null;
 
   useEffect(() => {
-    bookRef.current = book;
-  }, [book]);
+    if (committedOpenVersion.current === openedBookVersion) bookRef.current = book;
+  }, [book, openedBookVersion]);
 
   useEffect(() => {
     setPanelFilter("");
