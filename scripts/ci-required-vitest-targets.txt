@@ -1954,6 +1954,7 @@ apps/web/src/domains/creator/studio-cuttoon-editor/runtime/bg3d-six-pass
 apps/web/src/domains/creator/studio-cuttoon-editor/runtime/history/studio-command-journal-identity.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/runtime/studio-document-source-session.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/runtime/studio-public-raster-remix.test.ts
+apps/web/src/domains/creator/studio-cuttoon-editor/runtime/useStudioDocumentFontLoading.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/runtime/useStudioUnloadGuard.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/story-editor-pending-fill.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-align-selected.test.ts
