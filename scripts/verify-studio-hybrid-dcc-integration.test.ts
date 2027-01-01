@@ -7,6 +7,7 @@ import { STUDIO_HYBRID_DCC_GLB_EXPORT_WORKER_MAX_RESPONSE_BYTES } from "../apps/
 import {
   STUDIO_HYBRID_DCC_INTEGRATION_REPORT_SCHEMA_VERSION,
   countStudioHybridDccFreshOpfsFiles,
+  measureStudioHybridDccFraming,
   normalizeStudioHybridDccHeadlessGpuDiagnostics,
   type StudioHybridDccIntegrationResult,
   validateStudioHybridDccIntegrationResult,
@@ -189,6 +190,77 @@ function successfulResult(): StudioHybridDccIntegrationResult {
     evidenceDirectory: "/tmp/toonstudio-studio-hybrid-dcc-integration",
   };
 }
+
+describe("3D 편집기로 넘긴 모델의 실측 구도", () => {
+  function scene(left?: number, tone = 192) {
+    const width = 128, height = 96;
+    const data = new Uint8Array(width * height * 4);
+    const paint = (x: number, y: number, value: number) => {
+      data.set([value, value, value, 255], (y * width + x) * 4);
+    };
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        // 실제 편집기처럼 밝은 바닥 위에 모델보다 큰 고정 버튼과 얇은 테두리를 남긴다.
+        const tool = x >= 94 && x < 124 && y >= 4 && y < 34;
+        paint(x, y, tool || y === 0 ? 90 : 210);
+      }
+    }
+    if (left !== undefined) {
+      for (let y = 32; y < 56; y++) {
+        for (let x = left; x < left + 20; x++) paint(x, y, y < 38 ? tone + 6 : tone);
+      }
+    }
+    return { width, height, data };
+  }
+
+  it.each([192, 94])("명도 %i인 모델의 두 면을 합치고 도구와 떨어진 변화는 제외한다", tone => {
+    const initial = scene(54, tone);
+    const restored = scene(54, tone + 1);
+    const hidden = scene();
+    hidden.data.fill(0, 128 * 4 * 90, 128 * 4 * 91);
+    const result = measureStudioHybridDccFraming(initial, hidden, restored);
+    expect(result).toMatchObject({
+      subjectPixelCount: 480,
+      bounds: { left: 54, top: 32, right: 73, bottom: 55 },
+      fullyInsideViewport: true,
+    });
+    expect(result.minimumEdgeMarginRatio).toBeCloseTo(32 / 96);
+    expect(result.subjectPixelRatio).toBeCloseTo(480 / (128 * 96));
+  });
+
+  it("정지한 화면, 다시 나타나지 않은 모델, 가장자리가 잘린 모델은 승인하지 않는다", () => {
+    const base = successfulResult();
+    if (!base.bg3d) throw new Error("3D 전달 검사에 필요한 원본이 없습니다.");
+    const empty = scene(), shown = scene(54), clipped = scene(0);
+    const unchanged = measureStudioHybridDccFraming(shown, shown, shown);
+    const missing = measureStudioHybridDccFraming(shown, empty, empty);
+    const cropped = measureStudioHybridDccFraming(clipped, empty, clipped);
+    expect(unchanged.subjectPixelCount).toBe(0);
+    expect(missing.subjectPixelCount).toBe(0);
+    expect(cropped.minimumEdgeMarginRatio).toBe(0);
+    for (const renderedFraming of [unchanged, missing, cropped]) {
+      expect(renderedFraming.fullyInsideViewport).toBe(false);
+      expect(validateStudioHybridDccIntegrationResult({ ...base, bg3d: { ...base.bg3d, renderedFraming } }))
+        .toContain("BG3D did not visibly frame the asset or DCC reopen changed stable identity/TRS");
+    }
+  });
+
+  it("채색된 선택 표시와 작은 밝기 변화는 모델 영역으로 세지 않는다", () => {
+    const visible = scene();
+    const background = scene();
+    for (let i = 0; i < visible.data.length; i += 4) {
+      if (i < visible.data.length / 2) visible.data.set([64, 152, 240], i);
+      else visible.data[i] = visible.data[i]! - 2;
+    }
+    expect(measureStudioHybridDccFraming(visible, background, visible).subjectPixelCount).toBe(0);
+  });
+
+  it("캔버스 크기와 픽셀 배열이 맞지 않으면 비교를 중단한다", () => {
+    const shot = scene(54);
+    expect(() => measureStudioHybridDccFraming(shot, { ...shot, height: 95 }, shot)).toThrow("화면 크기");
+    expect(() => measureStudioHybridDccFraming(shot, shot, { ...shot, data: shot.data.slice(1) })).toThrow("픽셀");
+  });
+});
 
 describe("Studio Hybrid DCC production-preview integration evidence", () => {
   it("establishes an authoritative guest session before entering the user-scoped recovery gate", () => {

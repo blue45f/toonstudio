@@ -26,6 +26,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { decodePng } from "image-js";
 import {
   chromium,
   type Browser,
@@ -1132,108 +1133,100 @@ async function visibleOrBlock(locator: Locator, boundary: string, message: strin
     .catch(() => false)) block(boundary, message);
 }
 
-async function readNeutralBg3dSubjectFraming(
-  page: Page,
-  canvas: Locator,
-): Promise<StudioHybridDccRenderedFramingEvidence> {
-  const screenshot = await canvas.screenshot({ animations: "disabled" });
-  const base64 = screenshot.toString("base64");
-  return page.evaluate(async ({ encoded }) => {
-    const response = await fetch(`data:image/png;base64,${encoded}`);
-    const bitmap = await createImageBitmap(await response.blob());
-    const surface = new OffscreenCanvas(bitmap.width, bitmap.height);
-    const context = surface.getContext("2d", { willReadFrequently: true });
-    if (!context) throw new Error("Could not inspect the BG3D viewport screenshot");
-    context.drawImage(bitmap, 0, 0);
-    bitmap.close();
-    const pixels = context.getImageData(0, 0, surface.width, surface.height).data;
-    const totalPixels = surface.width * surface.height;
-    const candidateMask = new Uint8Array(totalPixels);
-    // The verifier inserts the bundled neutral unit cube into a bright blank scene. Sampling the
-    // canvas itself makes a clipped/inside-camera regression observable. The canvas screenshot can
-    // also contain a one-pixel neutral focus/border ring, so retain only the largest connected
-    // neutral component instead of allowing disconnected chrome to expand the subject bounds.
-    for (let y = 0; y < surface.height; y += 1) {
-      for (let x = 0; x < surface.width; x += 1) {
-        const pixelIndex = y * surface.width + x;
-        const offset = pixelIndex * 4;
-        const red = pixels[offset]! / 255;
-        const green = pixels[offset + 1]! / 255;
-        const blue = pixels[offset + 2]! / 255;
-        const alpha = pixels[offset + 3]! / 255;
-        const luminance = red * 0.2126 + green * 0.7152 + blue * 0.0722;
-        const channelSpread = Math.max(red, green, blue) - Math.min(red, green, blue);
-        if (alpha < 0.98 || luminance < 0.18 || luminance > 0.62 || channelSpread > 0.08) continue;
-        candidateMask[pixelIndex] = 1;
-      }
-    }
+type ViewportFrame = { width: number; height: number; data: ArrayLike<number> };
 
-    const visited = new Uint8Array(totalPixels);
-    const componentQueue = new Int32Array(totalPixels);
-    let subjectPixelCount = 0;
-    let left = surface.width;
-    let top = surface.height;
-    let right = -1;
-    let bottom = -1;
-    for (let seed = 0; seed < totalPixels; seed += 1) {
-      if (candidateMask[seed] === 0 || visited[seed] !== 0) continue;
-      let head = 0;
-      let tail = 1;
-      let componentCount = 0;
-      let componentLeft = surface.width;
-      let componentTop = surface.height;
-      let componentRight = -1;
-      let componentBottom = -1;
-      componentQueue[0] = seed;
-      visited[seed] = 1;
-      while (head < tail) {
-        const current = componentQueue[head]!;
-        head += 1;
-        const x = current % surface.width;
-        const y = Math.floor(current / surface.width);
-        componentCount += 1;
-        componentLeft = Math.min(componentLeft, x);
-        componentTop = Math.min(componentTop, y);
-        componentRight = Math.max(componentRight, x);
-        componentBottom = Math.max(componentBottom, y);
-        const neighbors = [
-          x > 0 ? current - 1 : -1,
-          x + 1 < surface.width ? current + 1 : -1,
-          y > 0 ? current - surface.width : -1,
-          y + 1 < surface.height ? current + surface.width : -1,
-        ];
-        for (const neighbor of neighbors) {
-          if (neighbor < 0 || candidateMask[neighbor] === 0 || visited[neighbor] !== 0) continue;
-          visited[neighbor] = 1;
-          componentQueue[tail] = neighbor;
-          tail += 1;
-        }
-      }
-      if (componentCount <= subjectPixelCount) continue;
-      subjectPixelCount = componentCount;
-      left = componentLeft;
-      top = componentTop;
-      right = componentRight;
-      bottom = componentBottom;
+async function readNeutralBg3dSubjectFraming(
+  dialog: Locator, canvas: Locator, identity: Locator, assetId: string,
+): Promise<StudioHybridDccRenderedFramingEvidence> {
+  const snapshot = async () => {
+    // 표시 버튼이 바뀐 뒤 실제 WebGL 프레임이 합성될 때까지 기다린다.
+    await canvas.evaluate(() => new Promise<void>(resolve => {
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+    }));
+    const image = decodePng(await canvas.screenshot({ animations: "disabled" }));
+    return image.convertColor("RGBA").getRawImage();
+  };
+  const hide = dialog.getByRole("button", { name: `${assetId} 숨기기`, exact: true });
+  const show = dialog.getByRole("button", { name: `${assetId} 보이기`, exact: true });
+  const before = await snapshot();
+  await identity.hover();
+  await hide.click();
+  let background: ViewportFrame;
+  try {
+    await show.waitFor({ state: "visible" });
+    background = await snapshot();
+  } finally {
+    await show.click();
+  }
+  await hide.waitFor({ state: "visible" });
+  return measureStudioHybridDccFraming(before, background, await snapshot());
+}
+
+/** 배경과 도구는 그대로 두고, 모델을 숨겼다가 다시 표시했을 때 복원되는 무채색 면만 잰다. */
+export function measureStudioHybridDccFraming(
+  before: ViewportFrame, background: ViewportFrame, restored: ViewportFrame,
+): StudioHybridDccRenderedFramingEvidence {
+  const { width, height, data } = before;
+  const totalPixels = width * height;
+  if ([before, background, restored].some(frame => frame.width !== width || frame.height !== height || frame.data.length !== totalPixels * 4)) {
+    throw new Error("3D 화면 크기가 바뀌었거나 픽셀이 누락됐습니다. 화면 크기를 고정하고 구도 검사를 다시 실행하세요.");
+  }
+  // 8비트 채널에서 밝은 윗면과 바닥 차이는 약 11이다. 재표시 오차는 그보다 작게 제한한다.
+  const minChange = 8, maxDrift = 3;
+  const candidateMask = new Uint8Array(totalPixels);
+  for (let i = 0; i < totalPixels; i++) {
+    const p = i * 4;
+    const red = data[p]!, green = data[p + 1]!, blue = data[p + 2]!;
+    if (data[p + 3]! < 250 || restored.data[p + 3]! < 250 || Math.max(red, green, blue) - Math.min(red, green, blue) > 20) continue;
+    let change = 0, drift = 0;
+    for (let k = p; k < p + 3; k++) {
+      change = Math.max(change, Math.abs(data[k]! - background.data[k]!));
+      drift = Math.max(drift, Math.abs(data[k]! - restored.data[k]!));
     }
-    const hasSubject = subjectPixelCount > 0 && right >= left && bottom >= top;
-    const horizontalMargin = hasSubject
-      ? Math.min(left, surface.width - 1 - right) / surface.width
-      : 0;
-    const verticalMargin = hasSubject
-      ? Math.min(top, surface.height - 1 - bottom) / surface.height
-      : 0;
-    const minimumEdgeMarginRatio = Math.min(horizontalMargin, verticalMargin);
-    return {
-      width: surface.width,
-      height: surface.height,
-      subjectPixelCount,
-      subjectPixelRatio: totalPixels > 0 ? subjectPixelCount / totalPixels : 0,
-      bounds: { left, top, right, bottom },
-      minimumEdgeMarginRatio,
-      fullyInsideViewport: hasSubject && minimumEdgeMarginRatio >= 0.02,
+    if (change >= minChange && drift <= maxDrift) candidateMask[i] = 1;
+  }
+  // 가장 큰 연결 영역만 남겨 떨어진 포커스 테두리나 버튼이 구도를 늘리지 않도록 한다.
+  const componentQueue = new Int32Array(totalPixels);
+  let subjectPixelCount = 0;
+  let left = width, top = height, right = -1, bottom = -1;
+  for (let seed = 0; seed < totalPixels; seed++) {
+    if (!candidateMask[seed]) continue;
+    let head = 0, componentCount = 0;
+    let x0 = width, y0 = height, x1 = -1, y1 = -1;
+    const enqueue = (pixel: number) => {
+      if (!candidateMask[pixel]) return;
+      candidateMask[pixel] = 0;
+      componentQueue[componentCount++] = pixel;
     };
-  }, { encoded: base64 });
+    enqueue(seed);
+    while (head < componentCount) {
+      const current = componentQueue[head++]!;
+      const x = current % width, y = Math.floor(current / width);
+      x0 = Math.min(x0, x);
+      y0 = Math.min(y0, y);
+      x1 = Math.max(x1, x);
+      y1 = Math.max(y1, y);
+      if (x > 0) enqueue(current - 1);
+      if (x + 1 < width) enqueue(current + 1);
+      if (y > 0) enqueue(current - width);
+      if (y + 1 < height) enqueue(current + width);
+    }
+    if (componentCount <= subjectPixelCount) continue;
+    subjectPixelCount = componentCount;
+    left = x0;
+    top = y0;
+    right = x1;
+    bottom = y1;
+  }
+  const minimumEdgeMarginRatio = subjectPixelCount === 0 ? 0
+    : Math.min(left / width, (width - 1 - right) / width, top / height, (height - 1 - bottom) / height);
+  return {
+    width, height, subjectPixelCount,
+    subjectPixelRatio: totalPixels > 0 ? subjectPixelCount / totalPixels : 0,
+    bounds: { left, top, right, bottom },
+    minimumEdgeMarginRatio,
+    fullyInsideViewport: minimumEdgeMarginRatio >= 0.02,
+  };
 }
 
 async function openHybridDcc(page: Page): Promise<Locator> {
@@ -1753,7 +1746,7 @@ async function runVerticalSlice(
     );
   }
   await page.waitForTimeout(500);
-  const renderedFraming = await readNeutralBg3dSubjectFraming(page, bg3dCanvas);
+  const renderedFraming = await readNeutralBg3dSubjectFraming(bg3dDialog, bg3dCanvas, bg3dIdentity, assetId);
   await page.screenshot({ path: screenshotBg3d, animations: "disabled" });
   const closeBg3d = bg3dDialog.getByRole("button", { name: "닫기", exact: true });
   await closeBg3d.click();
