@@ -1041,6 +1041,7 @@ apps/web/src/domains/creator/canvas/StudioSceneToolPopoverBody.crowd-lt.test.tsx
 apps/web/src/domains/creator/canvas/StudioTimelineTrackCopyBar.test.tsx
 apps/web/src/domains/creator/canvas/canvas-surroundings-english.test.tsx
 apps/web/src/domains/creator/canvas/focus-lines-reach.test.tsx
+apps/web/src/domains/creator/canvas/studio-canvas-context-recovery.test.ts
 apps/web/src/domains/creator/canvas/studio-canvas-drop-import.test.ts
 apps/web/src/domains/creator/canvas/studio-canvas-guide-layers-boundary.test.ts
 apps/web/src/domains/creator/canvas/studio-canvas-image-io-boundary.test.ts
