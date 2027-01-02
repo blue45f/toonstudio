@@ -81,7 +81,7 @@ const EXACT_DESCRIPTIONS = Object.freeze({
   "lint:quick": "변경된 파일 대상 빠른 ESLint 실행",
   "lint:quick:fix": "변경된 파일 대상 ESLint 자동 수정 실행",
   "lint:quick:staged": "Git 스테이징 파일 대상 ESLint 실행",
-  "lint:strict": "저장소 전체 엄격 ESLint 실행(--max-warnings=1 예산)",
+  "lint:strict": "저장소 전체 엄격 ESLint 실행(--max-warnings=0 예산)",
   "lint:ci": "CI 표준 엄격 ESLint 실행(lint:strict 위임)",
   "lint:security": "엄격 린트 + 시크릿 스캔 + 보안 취약점 통합 감사",
   typecheck: "워크스페이스 링크 + 웹 샤드 + Core API 전체 TypeScript 타입체크",

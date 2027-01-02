@@ -7,7 +7,7 @@ import packageJson from "../package.json" with { type: "json" };
 const BUDGET_PATTERN = /--max-warnings=(\d+)/u;
 
 describe("strict lint 경고 예산", () => {
-  it("package.json의 max-warnings가 래칛 원장 값과 같다", () => {
+  it("package.json의 max-warnings가 래칫 원장 값과 같다", () => {
     const matched = BUDGET_PATTERN.exec(packageJson.scripts["lint:strict"]);
     assert(matched, "lint:strict must pin --max-warnings");
     assert.equal(
@@ -17,7 +17,10 @@ describe("strict lint 경고 예산", () => {
     );
   });
 
-  it("경고 예산은 0보다 커서 경고를 사실상 끄지 않는다", () => {
-    assert.ok(ratchet.lintStrictMaxWarnings > 0, "경고 예산을 0으로 낮춰 경고 게이트를 끄지 않는다");
+  it("경고 예산은 0 이상의 정수여서 경고 게이트를 끄지 않는다", () => {
+    assert.ok(
+      Number.isInteger(ratchet.lintStrictMaxWarnings) && ratchet.lintStrictMaxWarnings >= 0,
+      "경고 예산은 0 이상의 정수여야 한다(음수 지정으로 경고 게이트를 끄지 않는다)",
+    );
   });
 });

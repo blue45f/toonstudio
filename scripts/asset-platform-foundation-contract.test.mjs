@@ -123,12 +123,59 @@ describe("asset platform code contracts", () => {
   });
 
   it("exports every Drizzle schema from the API database boundary", () => {
-    const index = read("apps/api/src/platform/database/index.ts");
-    expect(index).toContain('export * from "./creator-asset-platform.schema";');
-    expect(index).toContain('export * from "./creator-asset-processing.schema";');
-    expect(index).toContain(
-      'export * from "./creator-asset-rights-evidence.schema";',
+    const parse = (path) => ts.createSourceFile(path, read(path), ts.ScriptTarget.Latest).statements;
+    const indexStatements = parse("apps/api/src/platform/database/index.ts");
+    const wildcardReexports = indexStatements.filter(
+      (node) => ts.isExportDeclaration(node) && !node.isTypeOnly && !node.exportClause,
     );
+    expect(wildcardReexports).toEqual([]);
+
+    const reexportsBySpecifier = new Map();
+    for (const node of indexStatements) {
+      if (
+        !ts.isExportDeclaration(node)
+        || node.isTypeOnly
+        || !node.exportClause
+        || !ts.isNamedExports(node.exportClause)
+        || !node.moduleSpecifier
+        || !ts.isStringLiteral(node.moduleSpecifier)
+      ) {
+        continue;
+      }
+      const specifier = node.moduleSpecifier.text;
+      const names = reexportsBySpecifier.get(specifier) ?? [];
+      for (const item of node.exportClause.elements) {
+        if (item.isTypeOnly) continue;
+        expect(item.propertyName).toBeUndefined();
+        names.push(item.name.text);
+      }
+      reexportsBySpecifier.set(specifier, names);
+    }
+
+    const extractExportedValues = (filePath) =>
+      parse(filePath).flatMap((node) => {
+        if (!ts.canHaveModifiers(node) || !ts.getModifiers(node)?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)) {
+          return [];
+        }
+        if (ts.isVariableStatement(node)) {
+          return node.declarationList.declarations.map((item) => {
+            if (!ts.isIdentifier(item.name)) throw new Error(`스키마 변수 이름을 확인해 주세요: ${filePath}`);
+            return item.name.text;
+          });
+        }
+        return [];
+      });
+
+    for (const [specifier, filePath] of [
+      ["./creator-asset-platform.schema", drizzlePath],
+      ["./creator-asset-processing.schema", processingPath],
+      ["./creator-asset-rights-evidence.schema", rightsPath],
+    ]) {
+      const expected = extractExportedValues(filePath).sort();
+      const actual = [...(reexportsBySpecifier.get(specifier) ?? [])].sort();
+      expect(expected.length, specifier).toBeGreaterThan(0);
+      expect(actual, specifier).toEqual(expected);
+    }
   });
 
   it("keeps SQL, Drizzle and shared contracts on the same durable concepts", () => {

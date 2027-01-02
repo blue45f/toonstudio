@@ -35,7 +35,17 @@ import {
   renderDynamicSpriteVfxLayerSvg,
 } from "./studio-virtual-space-dynamic-sprite-svg-parts";
 
-export * from "./studio-virtual-space-dynamic-sprite-catalog";
+export {
+  DYNAMIC_CREATOR_SPRITE_CAST, DYNAMIC_SPRITE_ACTIONS, DYNAMIC_SPRITE_EXPRESSIONS, DYNAMIC_SPRITE_VFX_PRESETS,
+  PRACTICAL_COLLAB_ZONES, STUDIO_CREATOR_SPECIALIST_EXTRA_CAST, STUDIO_DIVERSITY_SPRITE_EXTRA_CAST, STUDIO_EXTENDED_SPRITE_ACTIONS,
+  STUDIO_FULL_SPRITE_CAST, STUDIO_WEBTOON_ARCHETYPE_EXTRA_CAST, STUDIO_WEBTOON_MASTER_SPRITE_CAST, getDynamicCreatorPersonaSpec,
+} from "./studio-virtual-space-dynamic-sprite-catalog";
+export type {
+  DynamicCreatorPersonaSpriteSpec, DynamicSpriteActionId, DynamicSpriteActionSpec, DynamicSpriteCompanionKind, DynamicSpriteDirection, DynamicSpriteExpressionId, DynamicSpriteExpressionSpec,
+  DynamicSpriteExtendedActionId, DynamicSpriteFrameKinematics, DynamicSpriteHairSilhouette, DynamicSpriteOutfitSilhouette, DynamicSpritePropKind, DynamicSpriteVfxId,
+  DynamicSpriteVfxSpec, PracticalCanvasPinNote, PracticalCollabZoneId, PracticalCollabZoneSpec, PracticalCollaboratorLiveUnit, PracticalSpriteWorkspaceState,
+  PracticalTaskStatus, StudioCreatorSpecialistPersonaId, StudioDiversityExtraPersonaId, StudioFullSpritePersonaId, StudioMasterSpritePersonaId, StudioWebtoonArchetypePersonaId,
+} from "./studio-virtual-space-dynamic-sprite-catalog";
 
 const WELLNESS_DANCE_ACTION_SET: ReadonlySet<DynamicSpriteExtendedActionId> = new Set([
   "neck-shoulder-stretch",
