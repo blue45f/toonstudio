@@ -185,6 +185,47 @@ function alignUnitDirection(
   };
 }
 
+/**
+ * 중심선은 시드의 진행 범위에서 법선 방향으로만 이동한다. 따라서 일부만 겹친 획이나
+ * 연쇄적으로 이어진 획을 시드 하나에 넣으면 바깥 구간이 사라진다. 기존 보정 커널의
+ * 지원 범위 안에서 시드로 표현 가능한 획만 합치고 나머지는 독립 시드로 보존한다.
+ */
+function partitionClustersBySeedCoverage(
+  units: readonly SubStrokeUnit[],
+  clusterDistancePx: number,
+  resampleSpacingPx: number,
+): SubStrokeUnit[][] {
+  const groups: SubStrokeUnit[][] = [];
+  // 기존 중심선 보정 커널의 진행 방향 샘플 지원 한계를 그대로 사용한다.
+  const alongBand = Math.max(resampleSpacingPx * 2.4, 5.5);
+  let remaining = [...units];
+  while (remaining.length > 0) {
+    const seed = remaining.reduce((longest, unit) => unit.totalLengthPx > longest.totalLengthPx ? unit : longest);
+    const start = seed.points[0]!;
+    const end = seed.points[seed.points.length - 1]!;
+    const covered: SubStrokeUnit[] = [];
+    const uncovered: SubStrokeUnit[] = [];
+    for (const unit of remaining) {
+      const canRepresent = unit === seed || unit.points.every((point) => {
+        const { dist } = nearestDistanceAndTangentToPolyline(point, seed.points);
+        if (dist > clusterDistancePx) return false;
+        // 최단점이 시드 끝점인 경우 접선 방향의 범위를 넘어선 부분은 법선 보정으로 복구할 수 없다.
+        const startDist = Math.hypot(point.x - start.x, point.y - start.y);
+        const endDist = Math.hypot(point.x - end.x, point.y - end.y);
+        if (startDist <= dist + 1e-6 &&
+            (start.x - point.x) * start.tangentX + (start.y - point.y) * start.tangentY > alongBand) return false;
+        if (endDist <= dist + 1e-6 &&
+            (point.x - end.x) * end.tangentX + (point.y - end.y) * end.tangentY > alongBand) return false;
+        return true;
+      });
+      (canRepresent ? covered : uncovered).push(unit);
+    }
+    groups.push(covered);
+    remaining = uncovered;
+  }
+  return groups;
+}
+
 function buildClusterCenterline(
   units: readonly SubStrokeUnit[],
   clusterDistancePx: number,
@@ -506,7 +547,9 @@ export function consolidateRoughSketchStrokes(
     }
 
     const drafts: BuiltSpineDraft[] = [];
-    groups.forEach((groupUnits) => {
+    const coveredGroups = [...groups.values()].flatMap((groupUnits) =>
+      partitionClustersBySeedCoverage(groupUnits, clusterDistancePx, resampleSpacingPx));
+    coveredGroups.forEach((groupUnits) => {
       const built = buildClusterCenterline(
         groupUnits,
         clusterDistancePx,
