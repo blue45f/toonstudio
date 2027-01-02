@@ -1,8 +1,11 @@
 import { Module } from "@nestjs/common";
 
-import { NewsletterRelayController } from "./newsletter-relay.controller";
+import {
+  NewsletterRelayController,
+  NewsletterSubscriptionController,
+} from "./newsletter-relay.controller";
 
 @Module({
-  controllers: [NewsletterRelayController],
+  controllers: [NewsletterRelayController, NewsletterSubscriptionController],
 })
 export class NewsletterModule {}
