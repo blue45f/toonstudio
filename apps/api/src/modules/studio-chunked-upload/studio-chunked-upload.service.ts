@@ -96,7 +96,12 @@ function chunkReference(
 }
 
 @Injectable()
+const MAX_CONCURRENT_ASSEMBLIES = 2;
+
 export class StudioChunkedUploadService {
+  private readonly completingSessions = new Set<string>();
+  private activeAssemblies = 0;
+
   constructor(
     @Inject(STUDIO_CHUNKED_UPLOAD_STORE)
     private readonly store: StudioChunkedUploadStore,
@@ -351,6 +356,28 @@ export class StudioChunkedUploadService {
     ownerUserId: string,
     sessionId: string,
   ): Promise<StudioChunkedUploadCompleteResponse> {
+    if (this.completingSessions.has(sessionId)) {
+      throw new ConflictException("이미 완료를 처리 중인 업로드 세션이에요.");
+    }
+    if (this.activeAssemblies >= MAX_CONCURRENT_ASSEMBLIES) {
+      throw new ServiceUnavailableException(
+        "지금 파일 조립이 몰려 있어요. 잠시 뒤 다시 시도하세요.",
+      );
+    }
+    this.completingSessions.add(sessionId);
+    this.activeAssemblies += 1;
+    try {
+      return await this.completeSessionInner(ownerUserId, sessionId);
+    } finally {
+      this.completingSessions.delete(sessionId);
+      this.activeAssemblies -= 1;
+    }
+  }
+
+  private async completeSessionInner(
+    ownerUserId: string,
+    sessionId: string,
+  ): Promise<StudioChunkedUploadCompleteResponse> {
     const session = await this.refreshExpiry(
       await this.loadOwnedSession(ownerUserId, sessionId),
     );
@@ -379,7 +406,9 @@ export class StudioChunkedUploadService {
     }
     const storage = this.requireStorage();
     const finalHash = createHash("sha256");
-    const buffers: Buffer[] = [];
+    // 전체 복사본을 두 벌 만들지 않도록 최종 버퍼에 바로 채운다.
+    const assembled = Buffer.alloc(session.totalBytes);
+    let assembledOffset = 0;
     for (const chunk of chunks) {
       const reference = chunkReference(chunk, session.contentType);
       let bytes: Buffer;
@@ -436,9 +465,9 @@ export class StudioChunkedUploadService {
         });
       }
       finalHash.update(bytes);
-      buffers.push(bytes);
+      bytes.copy(assembled, assembledOffset);
+      assembledOffset += bytes.byteLength;
     }
-    const assembled = Buffer.concat(buffers);
     if (assembled.byteLength !== session.totalBytes) {
       throw new ServiceUnavailableException(
         "조립한 파일 크기가 세션 기록과 달라요. 처음부터 다시 올려주세요.",

@@ -111,6 +111,7 @@ export class HttpSearchProvider implements SearchProvider {
   private readonly sleep: (ms: number) => Promise<void>;
   /** 요청 시작 간격을 벌리기 위한 직렬 큐. */
   private queue: Promise<void> = Promise.resolve();
+  private queuedCount = 0;
   private lastStartMs = 0;
 
   constructor(config: HttpSearchProviderConfig) {
@@ -168,6 +169,14 @@ export class HttpSearchProvider implements SearchProvider {
 
   /** 속도 제한을 지키기 위해 이전 요청 시작 후 최소 간격을 기다린다. */
   private async throttle(): Promise<void> {
+    if (this.queuedCount >= 20) {
+      throw new SearchProviderError(
+        this.errorCodes.rateLimited,
+        429,
+        "검색 요청이 몰려 있어요. 잠시 후 다시 시도하세요.",
+      );
+    }
+    this.queuedCount += 1;
     const run = this.queue.then(async () => {
       const elapsed = this.now() - this.lastStartMs;
       if (elapsed < MIN_SEARCH_REQUEST_INTERVAL_MS) {
@@ -177,7 +186,11 @@ export class HttpSearchProvider implements SearchProvider {
     });
     // 큐가 실패로 끊기지 않게 흡수한다. 호출부는 run의 결과를 기다린다.
     this.queue = run.catch(() => {});
-    await run;
+    try {
+      await run;
+    } finally {
+      this.queuedCount -= 1;
+    }
   }
 
   private async postJson(path: string, payload: JsonRecord): Promise<unknown> {
