@@ -416,4 +416,90 @@ describe("Studio priority i18n loader", () => {
     expect(resolveTranslation("ko", "studio.bundle.shared")).toBe("공유됨");
     expect(resolveTranslation("ko-KR", "studio.bundle.shared")).toBe("공유됨");
   });
+
+  it.each([false, true])("shares fallback namespace requests and isolates subscriber abort=%s", async (abort) => {
+    const controller = new AbortController();
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    const baseUrl = `/priority-fallback-dedup-${abort}/`;
+    const fetchMock = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+      if (String(input) === `${baseUrl}i18n/studio/ko.json`) return new Response("missing", { status: 404 });
+      await gate;
+      if (init?.signal?.aborted) throw new DOMException("aborted", "AbortError");
+      return dictionaryResponse(namespaceFromUrl(input));
+    });
+    const options = { locale: "ko", baseUrl, fetchImpl: fetchMock as typeof fetch, preferBundle: true };
+    const route = preloadStudioI18nCore(options);
+    const mounted = preloadStudioI18nCore({ ...options, locale: "ko-KR", signal: controller.signal });
+    try {
+      await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+      if (abort) {
+        controller.abort();
+        // Subscriber settles while the shared transport is still pending.
+        expect((await mounted).failedNamespaces).toEqual(STUDIO_I18N_CORE_NAMESPACES);
+      }
+    } finally {
+      release();
+    }
+    expect((await route).failedNamespaces).toEqual([]);
+    expect((await mounted).failedNamespaces).toEqual(abort ? STUDIO_I18N_CORE_NAMESPACES : []);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(resolveTranslation("ko", "studio.mainMenu.ready")).toBe("mainMenu ready");
+  });
+
+  it("does not publish aborted namespace results, but a later boot can apply the valid dictionary", async () => {
+    const controller = new AbortController();
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    const key = "studio.priority.fallback.aborted.cached";
+    const baseUrl = "/priority-fallback-all-abort/";
+    const fetchMock = vi.fn(async (input: string | URL | Request) => {
+      if (String(input) === `${baseUrl}i18n/studio/ko.json`) return new Response("missing", { status: 404 });
+      await gate;
+      return new Response(JSON.stringify({ [key]: "verified fallback" }));
+    });
+    const options = { locale: "ko-KR", baseUrl, fetchImpl: fetchMock as typeof fetch, preferBundle: true };
+    let settled = false;
+    const first = preloadStudioI18nCore({ ...options, signal: controller.signal }).then((report) => {
+      settled = true;
+      return report;
+    });
+    try {
+      await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+      controller.abort();
+      await vi.waitFor(() => expect(settled).toBe(true));
+      expect((await first).failedNamespaces).toEqual(STUDIO_I18N_CORE_NAMESPACES);
+      expect(resolveTranslation("ko-KR", key)).not.toBe("verified fallback");
+    } finally {
+      release();
+    }
+    // The next caller joins remaining shared work or reuses validated dictionaries.
+    const retry = await preloadStudioI18nCore(options);
+    expect(retry.failedNamespaces).toEqual([]);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(resolveTranslation("ko-KR", key)).toBe("verified fallback");
+  });
+
+  it("retries only malformed or failed fallback namespaces instead of caching readiness", async () => {
+    const baseUrl = "/priority-fallback-invalid-retry/";
+    const key = "studio.priority.fallback.valid.retry";
+    const attempts = new Map<string, number>();
+    const fetchMock = vi.fn(async (input: string | URL | Request) => {
+      if (String(input) === `${baseUrl}i18n/studio/fr.json`) return new Response("missing", { status: 404 });
+      const namespace = namespaceFromUrl(input);
+      const count = (attempts.get(namespace) ?? 0) + 1;
+      attempts.set(namespace, count);
+      if (count === 1) return namespace === "mainMenu" ? new Response("malformed") : new Response("error", { status: 503 });
+      return new Response(JSON.stringify({ [key]: "retry verified" }));
+    });
+    const options = { locale: "fr", baseUrl, fetchImpl: fetchMock as typeof fetch, preferBundle: true };
+    expect((await preloadStudioI18nCore(options)).failedNamespaces).toEqual(STUDIO_I18N_CORE_NAMESPACES);
+    expect(resolveTranslation("fr", key)).not.toBe("retry verified");
+    expect((await preloadStudioI18nCore(options)).failedNamespaces).toEqual([]);
+    expect(resolveTranslation("fr", key)).toBe("retry verified");
+    expect((await preloadStudioI18nCore({ ...options, signal: AbortSignal.abort() })).failedNamespaces)
+      .toEqual(STUDIO_I18N_CORE_NAMESPACES);
+    expect(fetchMock).toHaveBeenCalledTimes(5);
+  });
+
 });

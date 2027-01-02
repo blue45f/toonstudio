@@ -74,7 +74,6 @@ export interface StudioI18nLoadReport {
 
 type NamespaceLoadResult =
   | { readonly status: "loaded"; readonly dictionary: StudioI18nDictionary }
-  | { readonly status: "cached" }
   | { readonly status: "failed" };
 
 interface IdleScheduler {
@@ -86,7 +85,7 @@ interface IdleScheduler {
 }
 
 const pendingNamespaceLoads = new Map<string, Promise<NamespaceLoadResult>>();
-const resolvedNamespaceLoads = new Set<string>();
+const resolvedNamespaceDictionaries = new Map<string, StudioI18nDictionary>();
 const pendingBundleLoads = new Map<string, Promise<StudioI18nDictionary | null>>();
 const resolvedBundleDictionaries = new Map<string, StudioI18nDictionary>();
 const unavailableBundleLocales = new Set<string>();
@@ -96,24 +95,23 @@ function resolveBoundFetch(fetchImpl: typeof fetch | undefined): typeof fetch | 
   return typeof globalThis.fetch === "function" ? globalThis.fetch.bind(globalThis) : undefined;
 }
 
-function waitForBundleWithAbort(
-  job: Promise<StudioI18nDictionary | null>,
+function waitForSharedLoad<T>(
+  job: Promise<T>,
   signal: AbortSignal | undefined,
-): Promise<StudioI18nDictionary | null> {
+  failed: T,
+): Promise<T> {
   if (!signal) return job;
-  if (signal.aborted) return Promise.resolve(null);
+  if (signal.aborted) return Promise.resolve(failed);
   return new Promise((resolve) => {
-    const onAbort = () => resolve(null);
+    const finish = (result: T) => {
+      signal.removeEventListener("abort", onAbort);
+      resolve(result);
+    };
+    const onAbort = () => finish(failed);
     signal.addEventListener("abort", onAbort, { once: true });
     void job.then(
-      (result) => {
-        signal.removeEventListener("abort", onAbort);
-        resolve(result);
-      },
-      () => {
-        signal.removeEventListener("abort", onAbort);
-        resolve(null);
-      },
+      finish,
+      () => finish(failed),
     );
   });
 }
@@ -152,15 +150,6 @@ function bundleLoadKey(
   baseUrl: string | undefined,
 ): string {
   return `${baseUrl ?? import.meta.env.BASE_URL}|${assetLocale}`;
-}
-
-function markAllNamespacesResolved(
-  assetLocale: string,
-  baseUrl: string | undefined,
-): void {
-  for (const namespace of STUDIO_I18N_NAMESPACES) {
-    resolvedNamespaceLoads.add(namespaceLoadKey(assetLocale, namespace, baseUrl));
-  }
 }
 
 function applyLoadedStudioI18nEntries(
@@ -217,7 +206,6 @@ async function fetchStudioBundle(
         if (!dictionary) return null;
 
         resolvedBundleDictionaries.set(key, dictionary);
-        markAllNamespacesResolved(assetLocale, options.baseUrl);
         return dictionary;
       } catch {
         return null;
@@ -231,7 +219,7 @@ async function fetchStudioBundle(
     });
   }
 
-  return waitForBundleWithAbort(job, options.signal);
+  return waitForSharedLoad(job, options.signal, null);
 }
 
 async function fetchStudioNamespace(
@@ -240,48 +228,47 @@ async function fetchStudioNamespace(
   options: StudioI18nPriorityLoaderOptions,
 ): Promise<NamespaceLoadResult> {
   const key = namespaceLoadKey(assetLocale, namespace, options.baseUrl);
-  if (resolvedNamespaceLoads.has(key)) return { status: "cached" };
+  if (options.signal?.aborted) return { status: "failed" };
+  const cached = resolvedNamespaceDictionaries.get(key)
+    ?? resolvedBundleDictionaries.get(bundleLoadKey(assetLocale, options.baseUrl));
+  if (cached) return { status: "loaded", dictionary: cached };
 
   const fetchImpl = resolveBoundFetch(options.fetchImpl);
-  if (typeof fetchImpl !== "function" || options.signal?.aborted) {
-    return { status: "failed" };
+  if (typeof fetchImpl !== "function") return { status: "failed" };
+
+  let job = pendingNamespaceLoads.get(key);
+  if (!job) {
+    // As with the bundle, the transport belongs to the shared job, not a boot
+    // subscriber. Cancellation stops only that subscriber's wait/application.
+    job = (async (): Promise<NamespaceLoadResult> => {
+      try {
+        const response = await fetchImpl(
+          studioI18nAssetUrl(assetLocale, options.baseUrl, namespace),
+          {
+            cache: "force-cache",
+            credentials: "same-origin",
+          },
+        );
+        if (!response.ok) return { status: "failed" };
+
+        const dictionary = parseStudioI18nDictionary(await response.text());
+        if (!dictionary) return { status: "failed" };
+
+        // A valid dictionary can finish after every subscriber aborts. Retain
+        // the dictionary, not a readiness bit, so the next live boot applies it.
+        resolvedNamespaceDictionaries.set(key, dictionary);
+        return { status: "loaded", dictionary };
+      } catch {
+        return { status: "failed" };
+      }
+    })();
+    pendingNamespaceLoads.set(key, job);
+    void job.finally(() => {
+      if (pendingNamespaceLoads.get(key) === job) pendingNamespaceLoads.delete(key);
+    });
   }
 
-  const execute = async (): Promise<NamespaceLoadResult> => {
-    try {
-      const response = await fetchImpl(
-        studioI18nAssetUrl(assetLocale, options.baseUrl, namespace),
-        {
-          cache: "force-cache",
-          credentials: "same-origin",
-          signal: options.signal,
-        },
-      );
-      if (!response.ok) return { status: "failed" };
-
-      const dictionary = parseStudioI18nDictionary(await response.text());
-      if (!dictionary) return { status: "failed" };
-
-      resolvedNamespaceLoads.add(key);
-      return { status: "loaded", dictionary };
-    } catch {
-      return { status: "failed" };
-    }
-  };
-
-  // Abortable requests belong to one boot run and must not be shared with a later run.
-  if (options.signal) return execute();
-
-  const pending = pendingNamespaceLoads.get(key);
-  if (pending) return pending;
-
-  const job = execute();
-  pendingNamespaceLoads.set(key, job);
-  try {
-    return await job;
-  } finally {
-    pendingNamespaceLoads.delete(key);
-  }
+  return waitForSharedLoad(job, options.signal, { status: "failed" });
 }
 
 export async function loadStudioI18nNamespaces(
@@ -291,11 +278,19 @@ export async function loadStudioI18nNamespaces(
   const requestedLocale = options.locale ?? getLang();
   const assetLocale = resolveStudioAssetLocale(requestedLocale);
 
+  const uniqueNamespaces = [...new Set(namespaces)];
+  const cancelledReport = (): StudioI18nLoadReport => Object.freeze({
+    requestedLocale,
+    assetLocale,
+    loadedNamespaces: Object.freeze([]),
+    failedNamespaces: Object.freeze(uniqueNamespaces),
+  });
+  if (options.signal?.aborted) return cancelledReport();
+
   // This happens before the first await. Route fallbacks that mount while the core
   // request is pending therefore cannot start the legacy sequential catalog loader.
   registerManagedStudioI18nLocale(requestedLocale, assetLocale);
 
-  const uniqueNamespaces = [...new Set(namespaces)];
   const tryBundleFirst = options.preferBundle ?? (options.fetchImpl === undefined);
   const bundleKey = bundleLoadKey(assetLocale, options.baseUrl);
   if (uniqueNamespaces.length > 0 && tryBundleFirst) {
@@ -311,6 +306,7 @@ export async function loadStudioI18nNamespaces(
     }
     if (!unavailableBundleLocales.has(bundleKey)) {
       const bundle = await fetchStudioBundle(assetLocale, options);
+      if (options.signal?.aborted) return cancelledReport();
       if (bundle) {
         applyLoadedStudioI18nEntries(requestedLocale, assetLocale, bundle);
         return Object.freeze({
@@ -318,14 +314,6 @@ export async function loadStudioI18nNamespaces(
           assetLocale,
           loadedNamespaces: Object.freeze(uniqueNamespaces),
           failedNamespaces: Object.freeze([]),
-        });
-      }
-      if (options.signal?.aborted) {
-        return Object.freeze({
-          requestedLocale,
-          assetLocale,
-          loadedNamespaces: Object.freeze([]),
-          failedNamespaces: Object.freeze(uniqueNamespaces),
         });
       }
     }
@@ -337,6 +325,8 @@ export async function loadStudioI18nNamespaces(
       result: await fetchStudioNamespace(assetLocale, namespace, options),
     })),
   );
+
+  if (options.signal?.aborted) return cancelledReport();
 
   const merged: Record<string, string> = {};
   const loadedNamespaces: StudioI18nNamespace[] = [];

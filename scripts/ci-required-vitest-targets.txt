@@ -1607,6 +1607,7 @@ apps/web/src/domains/creator/live/studio-scoped-write-wire.test.ts
 apps/web/src/domains/creator/live/studio-ui-preferences-sqlite.test.ts
 apps/web/src/domains/creator/localization-model-sync/__tests__/localization-sync.test.tsx
 apps/web/src/domains/creator/localization-model-sync/__tests__/offline-sync-storage-boundary.test.tsx
+apps/web/src/domains/creator/localization/studio-i18n-priority-loader.test.ts
 apps/web/src/domains/creator/lt-convert/studio-photo-lt-background.test.ts
 apps/web/src/domains/creator/manual/StudioManualPage.test.tsx
 apps/web/src/domains/creator/manual/manual-article-scenes.test.ts
