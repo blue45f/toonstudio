@@ -166,7 +166,6 @@ export function buildStoryworldMergePatch(
 export function buildOrgWorldviewCharacterDrafts(
   report: ReverseWorldviewReport,
 ): readonly OrgWorldviewCharacterDraft[] {
-  const defaultFaction = report.factions[0]?.name ?? "";
   return report.characters.map((character) => {
     const voice = report.voiceFingerprints.find((item) => item.characterId === character.id);
     const registerText = voice && voice.dominantRegister !== "neutral"
@@ -176,7 +175,7 @@ export function buildOrgWorldviewCharacterDrafts(
     return {
       name: character.name,
       roleTitle: character.dialogueLineCount >= 3 ? "주요 등장인물(역분석)" : "등장인물 초안(역분석)",
-      faction: defaultFaction,
+      faction: "",
       description: [
         `${EVIDENCE_BASIS_LABELS[character.basis]} · 언급 ${character.mentionCount}회 · 대사 ${character.dialogueLineCount}줄`,
         registerText,

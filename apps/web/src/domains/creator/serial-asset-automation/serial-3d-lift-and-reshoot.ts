@@ -30,6 +30,9 @@ import type {
 /** glTF 2.0 바이너리(GLB) 매직 헤더('glTF', 리틀 엔디안). */
 export const GLTF_BINARY_MAGIC = 0x46546c67;
 
+/** CPU 소프트웨어 재촬영 프레임 한 변 최대 해상도(px). */
+export const MAX_RESHOOT_FRAME_DIMENSION = 2048;
+
 const DEFAULT_FRAME_SIZE = 160;
 const DEFAULT_LIFT_RESOLUTION = 64;
 const ALLOWED_RIGHTS_STATUSES = new Set<StudioLift3dLibraryRights>(["owned", "public-domain", "unknown"]);
@@ -80,6 +83,7 @@ export type RegisterSerial3dBundleResult =
       readonly record: Bg3dVerifiedStoredRecord;
       readonly cameraHandoff: Serial3dCameraHandoffResult | null;
       readonly rights: StudioLift3dRightsDeclaration;
+      readonly warning?: string;
     }
   | { readonly ok: false; readonly detail: string };
 
@@ -181,6 +185,17 @@ function extractLineartEdges(
   return { coveredPixels, inkPixelCount };
 }
 
+function assertValidFrameDimension(value: number, label: string): number {
+  if (!Number.isFinite(value) || value <= 0) {
+    throw new Error(`재촬영 프레임 ${label} 크기는 1px 이상의 유한한 숫자여야 해요.`);
+  }
+  const rounded = Math.max(16, Math.round(value));
+  if (rounded > MAX_RESHOOT_FRAME_DIMENSION) {
+    throw new Error(`재촬영 프레임 ${label} 크기는 최대 ${MAX_RESHOOT_FRAME_DIMENSION}px까지만 지원해요.`);
+  }
+  return rounded;
+}
+
 /** 단일 카메라 구도에서 소프트웨어 Z-버퍼로 3단 셀 음영과 실루엣/크리스 선화를 래스터화한다. */
 export function renderSerial3dReshootFrame(
   buffers: StudioLift3dRenderBuffers,
@@ -194,8 +209,8 @@ export function renderSerial3dReshootFrame(
     readonly backgroundRgba?: readonly [number, number, number, number];
   },
 ): Serial3dReshootFrame {
-  const width = Math.max(16, Math.round(options.width));
-  const height = Math.max(16, Math.round(options.height));
+  const width = assertValidFrameDimension(options.width, "너비");
+  const height = assertValidFrameDimension(options.height, "높이");
   const pixelCount = width * height;
   const depthBuf = new Float32Array(pixelCount).fill(Number.POSITIVE_INFINITY);
   const normBuf = new Float32Array(pixelCount * 3);
@@ -315,6 +330,21 @@ export function convertSerialCutAssetTo3dAndReshoot(
   source: SerialCutRgbaInput,
   options: ConvertSerialCutAssetTo3dOptions,
 ): ConvertSerialCutAssetTo3dResult {
+  const frameWidth = options.frameWidth ?? DEFAULT_FRAME_SIZE;
+  const frameHeight = options.frameHeight ?? DEFAULT_FRAME_SIZE;
+  try {
+    assertValidFrameDimension(frameWidth, "너비");
+    assertValidFrameDimension(frameHeight, "높이");
+  } catch (error) {
+    return {
+      ok: false,
+      code: "invalid-frame-size",
+      detail: error instanceof Error && error.message.length > 0
+        ? error.message
+        : `재촬영 프레임 크기는 1~${MAX_RESHOOT_FRAME_DIMENSION}px 범위여야 해요.`,
+    };
+  }
+
   const subject: StudioLift3dSubject = options.subject ?? "character";
   const preset = STUDIO_LIFT3D_PRESETS[subject];
   const liftResolution = options.liftResolution ?? Math.min(DEFAULT_LIFT_RESOLUTION, preset.resolution);
@@ -332,8 +362,6 @@ export function convertSerialCutAssetTo3dAndReshoot(
     return { ok: false, code: "invalid-glb-header", detail: "생성된 GLB 바이트 헤더가 glTF 2.0 규격과 일치하지 않아요." };
   }
 
-  const frameWidth = options.frameWidth ?? DEFAULT_FRAME_SIZE;
-  const frameHeight = options.frameHeight ?? DEFAULT_FRAME_SIZE;
   const frames = Object.freeze(
     (options.angles ?? SERIAL_3D_RESHOOT_PRESETS).map((angle) =>
       renderSerial3dReshootFrame(buffers, lift.geometry.bounds, angle, {
@@ -345,9 +373,22 @@ export function convertSerialCutAssetTo3dAndReshoot(
       }),
     ),
   );
-  const cameraHandoff = options.storage && options.perspectiveEstimate
-    ? stageBg3dCameraHandoff(options.storage, { labelKo: options.name, estimate: options.perspectiveEstimate, projectId: options.projectId })
-    : null;
+  const warnings = exported.warnings.map((warning) => warning.message);
+  let cameraHandoff: Serial3dCameraHandoffResult | null = null;
+  if (options.storage && options.perspectiveEstimate) {
+    try {
+      cameraHandoff = stageBg3dCameraHandoff(options.storage, {
+        labelKo: options.name,
+        estimate: options.perspectiveEstimate,
+        projectId: options.projectId,
+      });
+    } catch (error) {
+      const reason = error instanceof Error && error.message.length > 0
+        ? error.message
+        : "저장소 접근 실패";
+      warnings.push(`카메라 투시 핸드오프를 저장하지 못했어요: ${reason}`);
+    }
+  }
 
   const bundle: Serial3dAssetBundle = Object.freeze({
     name: options.name,
@@ -368,7 +409,7 @@ export function convertSerialCutAssetTo3dAndReshoot(
     }),
     frames,
     cameraHandoff,
-    warnings: Object.freeze(exported.warnings.map((warning) => warning.message)),
+    warnings: Object.freeze(warnings),
   });
   BUNDLE_GLB_FILES.set(bundle, glb);
   return { ok: true, bundle };
@@ -414,12 +455,19 @@ export async function registerSerial3dBundleInBg3dLibrary(
   if (!saved.ok) return saved;
 
   let cameraHandoff: Serial3dCameraHandoffResult | null = bundle.cameraHandoff;
+  let warning: string | undefined;
   if (options.storage && options.perspectiveEstimate) {
     try {
       cameraHandoff = stageBg3dCameraHandoff(options.storage, { labelKo: bundle.name, estimate: options.perspectiveEstimate, projectId: options.projectId });
     } catch (error) {
-      return { ok: false, detail: error instanceof Error && error.message.length > 0 ? error.message : "카메라 투시 핸드오프를 저장하지 못했어요." };
+      cameraHandoff = null;
+      const reason = error instanceof Error && error.message.length > 0
+        ? error.message
+        : "저장소 접근 실패";
+      warning = `3D 모델은 라이브러리에 저장했지만 카메라 투시 핸드오프를 예약하지 못했어요: ${reason}`;
     }
   }
-  return { ok: true, record: saved.record, cameraHandoff, rights: normalizedRights };
+  return warning
+    ? { ok: true, record: saved.record, cameraHandoff, rights: normalizedRights, warning }
+    : { ok: true, record: saved.record, cameraHandoff, rights: normalizedRights };
 }

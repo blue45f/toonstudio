@@ -4,6 +4,8 @@ import type { StudioLift3dLibraryRights } from "../lift3d/studio-lift3d-library-
 import { analyzeReverseWorldview } from "../storyworld/reverse-analysis/reverse-style-dna-extractor";
 import type { SerialCutRgbaInput } from "./serial-asset-automation-types";
 import {
+  MAX_SERIAL_CUT_DIMENSION,
+  MAX_SERIAL_CUT_PIXELS,
   buildCutDirectingDnaHint,
   extractSerialCutAssetPack,
 } from "./serial-cut-reverse-extractor";
@@ -188,6 +190,22 @@ describe("연재 컷 역분석 · 스타일 DNA 추출기", () => {
     expect(() =>
       extractSerialCutAssetPack({ width: 0, height: 10, data: new Uint8ClampedArray(0) }),
     ).toThrow(/1px 이상/u);
+
+    expect(() =>
+      extractSerialCutAssetPack({
+        width: MAX_SERIAL_CUT_DIMENSION + 1,
+        height: 1,
+        data: new Uint8ClampedArray(4),
+      }),
+    ).toThrow(/최대 4096px/u);
+
+    expect(() =>
+      extractSerialCutAssetPack({
+        width: 3000,
+        height: 2000,
+        data: new Uint8ClampedArray(4),
+      }),
+    ).toThrow(new RegExp(MAX_SERIAL_CUT_PIXELS.toLocaleString("ko-KR"), "u"));
 
     const transparent = extractSerialCutAssetPack(createCanvas(24, 24, [0, 0, 0, 0]));
     expect(transparent.styleDna.opaqueSampleCount).toBe(0);

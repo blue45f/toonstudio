@@ -69,13 +69,37 @@ export interface SyncReverseWorldviewToOrgInput {
   readonly publishSharedLibrary?: boolean;
 }
 
+export interface ReverseOrgSyncPartialProgress {
+  readonly createdWorldview: boolean;
+  readonly updatedWorldview: boolean;
+  readonly addedCharacters: number;
+  readonly updatedCharacters: number;
+  readonly skippedOverflowCharacters: number;
+  readonly workLinked: boolean;
+  readonly lastRevision: number;
+}
+
 export class ReverseOrgSyncPartialError extends Error {
   readonly worldviewId: string;
+  readonly partial: ReverseOrgSyncPartialProgress;
 
-  constructor(worldviewId: string, message: string, options?: { cause?: unknown }) {
+  constructor(
+    worldviewId: string,
+    message: string,
+    options?: { cause?: unknown; partial?: ReverseOrgSyncPartialProgress },
+  ) {
     super(message, options);
     this.name = "ReverseOrgSyncPartialError";
     this.worldviewId = worldviewId;
+    this.partial = options?.partial ?? {
+      createdWorldview: true,
+      updatedWorldview: false,
+      addedCharacters: 0,
+      updatedCharacters: 0,
+      skippedOverflowCharacters: 0,
+      workLinked: false,
+      lastRevision: 0,
+    };
   }
 }
 
@@ -173,7 +197,8 @@ export async function syncReverseWorldviewToOrganization(
   }
 
   let detail: Awaited<ReturnType<ReverseOrgServerSyncDeps["getOrgWorldview"]>>;
-  let revision: number;
+  let revision = 0;
+  let updatedWorldview = false;
   let addedCharacters = 0;
   let updatedCharacters = 0;
   let skippedOverflowCharacters = 0;
@@ -195,6 +220,7 @@ export async function syncReverseWorldviewToOrganization(
         summary,
       });
       revision = updated.revision;
+      updatedWorldview = true;
     }
 
     // 기존 캐릭터를 소문자 정규 이름으로 색인해 중복 생성 방지
@@ -227,7 +253,7 @@ export async function syncReverseWorldviewToOrganization(
           characterId: existing.id,
           name,
           roleTitle,
-          faction,
+          faction: faction || existing.faction,
           description,
         });
         revision = result.revision;
@@ -284,11 +310,28 @@ export async function syncReverseWorldviewToOrganization(
       }
     }
   } catch (caught) {
-    if (createdWorldview) {
+    const hasPartialMutation =
+      createdWorldview
+      || updatedWorldview
+      || addedCharacters > 0
+      || updatedCharacters > 0
+      || workLinked;
+    if (hasPartialMutation) {
       throw new ReverseOrgSyncPartialError(
         worldviewId,
         caught instanceof Error ? caught.message : "세계관 동기화 중 일부 단계가 실패했어요.",
-        { cause: caught },
+        {
+          cause: caught,
+          partial: {
+            createdWorldview,
+            updatedWorldview,
+            addedCharacters,
+            updatedCharacters,
+            skippedOverflowCharacters,
+            workLinked,
+            lastRevision: revision,
+          },
+        },
       );
     }
     throw caught;
