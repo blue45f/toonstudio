@@ -452,17 +452,31 @@ test("모바일 터치 획을 누르고 움직이는 동안 종이 배경과 펜
             if (i === 3 || i === 8) verify(await measure());
           }
           // touchEnd 이전의 실제 합성 픽셀을 확인해야 순간적인 검은 화면을 놓치지 않는다.
+          let activeFailure: unknown = null;
           await expect.poll(async () => {
             const active = await measure();
-            verify(active);
+            try {
+              verify(active);
+            } catch (error) {
+              activeFailure = error;
+              return before.ink + 11;
+            }
             return active.ink;
           }).toBeGreaterThan(before.ink + 10);
+          if (activeFailure) throw activeFailure;
         } finally { await touch("touchEnd"); }
+        let settledFailure: unknown = null;
         await expect.poll(async () => {
           const settled = await measure();
-          verify(settled);
+          try {
+            verify(settled);
+          } catch (error) {
+            settledFailure = error;
+            return before.ink + 11;
+          }
           return settled.ink;
         }).toBeGreaterThan(before.ink + 10);
+        if (settledFailure) throw settledFailure;
       }
     } finally { await cdp.detach(); }
   } finally { await context.close(); }
