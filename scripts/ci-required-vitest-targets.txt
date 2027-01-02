@@ -2777,6 +2777,7 @@ scripts/bootstrap-empty-production-database.test.mjs
 scripts/browser-core-entry-isolation.test.ts
 scripts/build-static-catalog-sitemap.test.ts
 scripts/check-product-tour-remotion-chunks.test.mjs
+scripts/check-security-regressions.test.mjs
 scripts/check-studio-eager-graph.test.mjs
 scripts/ci-core-regression-shards.test.mjs
 scripts/cloud-deploy-onpod.test.mjs
