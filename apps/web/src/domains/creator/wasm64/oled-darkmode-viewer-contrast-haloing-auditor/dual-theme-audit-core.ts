@@ -27,6 +27,7 @@ import {
   ALL_VIEWER_THEME_IDS,
   compositeSrgbOverBackground,
   evaluateColorPairContrast,
+  normalizeSrgbaColor,
   VIEWER_THEME_PROFILES,
   type SrgbColor,
   type SrgbaColor,
@@ -39,13 +40,17 @@ import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 function getEffectiveForegroundSrgba(element: AuditedVisualElement): SrgbaColor {
   if (!element.existingGlaze) return element.foreground;
-  const glaze = element.existingGlaze.color;
-  const blended = compositeSrgbOverBackground(glaze, element.foreground);
+  const foreground = normalizeSrgbaColor(element.foreground);
+  const glaze = normalizeSrgbaColor(element.existingGlaze.color);
+  const under = foreground.a * (1 - glaze.a);
+  const a = glaze.a + under;
+  if (a === 0) return { r: 0, g: 0, b: 0, a: 0 };
+  // 기존 sRGB source-over 공간에서 두 투명 레이어의 premultiplied 색을 직선 알파로 복원한다.
   return {
-    r: blended.r,
-    g: blended.g,
-    b: blended.b,
-    a: Math.max(element.foreground.a, glaze.a),
+    r: (glaze.r * glaze.a + foreground.r * under) / a,
+    g: (glaze.g * glaze.a + foreground.g * under) / a,
+    b: (glaze.b * glaze.a + foreground.b * under) / a,
+    a,
   };
 }
 

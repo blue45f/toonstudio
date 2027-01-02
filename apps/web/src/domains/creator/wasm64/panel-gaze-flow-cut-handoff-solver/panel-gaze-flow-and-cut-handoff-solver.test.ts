@@ -715,3 +715,30 @@ describe("Wave 137 — 순수 OKLCH SVG, XSS 이스케이프, 한국어 브리�
     expect(a3.manifestSha256).not.toBe(a1.manifestSha256);
   });
 });
+
+describe("말풍선 배치의 원본 인덱스 및 정규화 ID 대응", () => {
+  it.each([["same", "same"], ["", ""]] as const)("중복·누락 ID 각각의 조정 기록과 실제 좌표가 일치한다 (%s/%s)", (first, second) => {
+    const panel = makePanel("fixture", [makeBalloon(first, .68, .76, 1, .24, .12), makeBalloon(second, .08, .1, 2, .24, .12)]);
+    const original = JSON.stringify(panel);
+    const result = optimizeBalloonPositionsForGazeFlow({ episodeId: "identity", readingDirection: "vertical-webtoon-ltr", panels: [panel] });
+    const output = result.optimizedEpisode.panels[0]!.elements;
+    expect(output[0]!.elementId).not.toBe(output[1]!.elementId);
+    expect(rectsOverlapWithGap(output[0]!, output[1]!, 0)).toBe(false);
+    expect(result.remainingReversals).toBe(0);
+    expect(normalizeGazePanel(result.optimizedEpisode.panels[0]!, 0).elements.map(el => el.elementId)).toEqual(output.map(el => el.elementId));
+    for (const adjustment of result.adjustments) {
+      const element = output.find(el => el.elementId === adjustment.elementId);
+      expect(element).toMatchObject(adjustment.afterBox);
+    }
+    expect(JSON.stringify(panel)).toBe(original);
+  });
+  it("잠긴 동일 ID 요소의 위치는 변경하지 않고 이동 요소 소유권을 구분한다", () => {
+    const locked = makeBalloon("shared", .08, .75, 2, .24, .12, { locked: true });
+    const movable = makeBalloon("shared", .68, .76, 1, .24, .12);
+    const result = optimizeBalloonPositionsForGazeFlow({ episodeId: "locked", readingDirection: "vertical-webtoon-ltr", panels: [makePanel("fixture", [locked, movable])] }, { optimizeAllPanels: true });
+    const output = result.optimizedEpisode.panels[0]!.elements;
+    expect(output[0]).toMatchObject({ x: locked.x, y: locked.y, width: locked.width, height: locked.height, locked: true });
+    expect(output[0]!.elementId).not.toBe(output[1]!.elementId);
+    for (const adjustment of result.adjustments) expect(output.find(el => el.elementId === adjustment.elementId)).toMatchObject(adjustment.afterBox);
+  });
+});

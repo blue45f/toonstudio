@@ -102,8 +102,9 @@ export function runEpisodePreflightDag(
     const gate = topology.definitionsById[gateId];
     if (!gate) continue;
 
+    const customEvaluator = options?.gateEvaluators?.[gateId];
     const ownArtifactSliceHash = sha256CanonicalPreflightPayload(
-      resolveOwnArtifactSlicePayload(gate, snapshot, releaseScope, strictZeroWarnings),
+      resolveOwnArtifactSlicePayload(gate, snapshot, releaseScope, strictZeroWarnings, Boolean(customEvaluator)),
     );
 
     const sortedParents = [...gate.dependsOn].sort();
@@ -217,7 +218,6 @@ export function runEpisodePreflightDag(
     }
 
     const signal = snapshot.gateSignals?.[gateId];
-    const customEvaluator = options?.gateEvaluators?.[gateId];
 
     let evaluation: PreflightGateEvaluationOutput;
     if (customEvaluator) {

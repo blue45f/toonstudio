@@ -2295,6 +2295,7 @@ apps/web/src/domains/creator/wasm64/cvd-mobile-readability-oracle/cvd-mobile-rea
 apps/web/src/domains/creator/wasm64/dependency-auditor/dependency-wasm64-audit.test.tsx
 apps/web/src/domains/creator/wasm64/drawing-runtime/wasm64-drawing-engine.test.tsx
 apps/web/src/domains/creator/wasm64/episode-deadline-cpm-assistant-load-balancer/episode-deadline-cpm-and-assistant-load-balancer.test.ts
+apps/web/src/domains/creator/wasm64/episode-end-to-end-preflight-dag-orchestrator/episode-end-to-end-preflight-dag-orchestrator.test.ts
 apps/web/src/domains/creator/wasm64/federated-style-delta/federated-studio-style-delta.test.ts
 apps/web/src/domains/creator/wasm64/hdr-ribbon-spline-opfs-merkle/wasm64-capability.test.ts
 apps/web/src/domains/creator/wasm64/ip-merch-diecut-emoticon/ip-merch-diecut-emoticon-pack.test.ts
@@ -2309,9 +2310,12 @@ apps/web/src/domains/creator/wasm64/native-gpu-npu-bridge/native-gpu-npu-bridge.
 apps/web/src/domains/creator/wasm64/native-gpu-npu-bridge/onnx-provider-session-options.test.ts
 apps/web/src/domains/creator/wasm64/neural-brush-3dgs-provenance/neural-brush-3dgs-provenance.test.ts
 apps/web/src/domains/creator/wasm64/neural-distill-adaptive-merkle-sync/neural-distill-adaptive-merkle-sync.test.ts
+apps/web/src/domains/creator/wasm64/oled-darkmode-viewer-contrast-haloing-auditor/oled-darkmode-viewer-contrast-and-haloing-auditor.test.ts
 apps/web/src/domains/creator/wasm64/ondevice-ai-svt/wasm64-ondevice-ai-svt.test.ts
 apps/web/src/domains/creator/wasm64/onnx-generative-off.test.ts
+apps/web/src/domains/creator/wasm64/panel-gaze-flow-cut-handoff-solver/panel-gaze-flow-and-cut-handoff-solver.test.ts
 apps/web/src/domains/creator/wasm64/parallax-sfx-storyboard-sync/wasm64-parallax-sfx-storyboard-sync.test.ts
+apps/web/src/domains/creator/wasm64/procedural-cityscape-night-window-neon-harmony/procedural-cityscape-night-window-and-neon-harmony.test.ts
 apps/web/src/domains/creator/wasm64/radial-hud-chord-intent-prefetch/wasm64-master-orchestrator.test.ts
 apps/web/src/domains/creator/wasm64/runtime-bridge/studio-inkwash-fluid-wasm-bridge.test.ts
 apps/web/src/domains/creator/wasm64/runtime-bridge/studio-wasm64-drawing-hotpath-accelerators.test.ts

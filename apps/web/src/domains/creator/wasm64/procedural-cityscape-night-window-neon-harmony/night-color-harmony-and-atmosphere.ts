@@ -470,6 +470,10 @@ export function harmonizeCityscapeNightPalette(
   const needsNeonTrim = beforeAudit.accentRatio > 0.18;
   const needsHueSnap = beforeAudit.distinctNeonHueCount >= 5;
   const needsDepthFix = !beforeAudit.isDepthChromaMonotonic || !beforeAudit.isDepthLightnessAttenuated;
+  if (beforeAudit.passed && !needsNeonTrim && !needsHueSnap && !needsDepthFix) {
+    return { scene, beforeAudit, afterAudit: beforeAudit, adjustmentsKo: ["현재 야경 배색과 원근 대기 감쇠가 이미 60-30-10 조화 기준을 충족해요."] };
+  }
+
 
   const neonScaleFactor = needsNeonTrim
     ? clampFinite(Math.sqrt(0.115 / Math.max(beforeAudit.accentRatio, 0.12)), 0.42, 0.85, 0.68)
