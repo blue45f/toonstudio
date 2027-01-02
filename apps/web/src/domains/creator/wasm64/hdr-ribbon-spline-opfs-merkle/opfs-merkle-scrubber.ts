@@ -259,9 +259,14 @@ export interface OpfsScrubTickReport {
   readonly serverCostKrw: 0;
 }
 
+export interface OpfsFullVolumeScrubReport extends OpfsScrubTickReport {
+  readonly fullVolumeScanComplete: boolean;
+  readonly unscannedTileCount: number;
+}
+
 export interface OpfsIdleMerkleScrubber {
   runIdleTick(budgetOverrideMs?: number): OpfsScrubTickReport;
-  runFullVolumeScrub(maxTicks?: number): OpfsScrubTickReport;
+  runFullVolumeScrub(maxTicks?: number): OpfsFullVolumeScrubReport;
   getCursorIndex(): number;
   getCompletedPasses(): number;
 }
@@ -479,7 +484,7 @@ export function createOpfsIdleMerkleScrubber(
   let completedFullPasses = 0;
   let ewmaTileCostMs = 0.05;
 
-  const runIdleTick = (budgetOverrideMs?: number): OpfsScrubTickReport => {
+  const scanIdleTick = (budgetOverrideMs?: number, maxTiles = Infinity): OpfsScrubTickReport => {
     const budgetMs = clamp(budgetOverrideMs ?? defaultBudget, 0.1, HARD_MAX_IDLE_TICK_BUDGET_MS);
     const descriptors = port.listTileDescriptors();
     const totalTiles = descriptors.length;
@@ -511,7 +516,7 @@ export function createOpfsIdleMerkleScrubber(
     let yieldedForIdleBudget = false;
     let allRootsVerified = true;
 
-    while (scannedTileCount < totalTiles) {
+    while (scannedTileCount < Math.min(totalTiles, maxTiles)) {
       if (scannedTileCount > 0 && clockNow() - startMs + ewmaTileCostMs > budgetMs) {
         yieldedForIdleBudget = true;
         break;
@@ -592,7 +597,9 @@ export function createOpfsIdleMerkleScrubber(
     };
   };
 
-  const runFullVolumeScrub = (maxTicks = 1024): OpfsScrubTickReport => {
+  const runIdleTick = (budgetOverrideMs?: number): OpfsScrubTickReport => scanIdleTick(budgetOverrideMs);
+
+  const runFullVolumeScrub = (maxTicks = 1024): OpfsFullVolumeScrubReport => {
     const totalTiles = port.listTileDescriptors().length;
     const allIncidents: OpfsScrubIncident[] = [];
     let totalScanned = 0;
@@ -603,7 +610,7 @@ export function createOpfsIdleMerkleScrubber(
     let allVerified = true;
 
     for (let tick = 0; tick < maxTicks && totalScanned < Math.max(1, totalTiles); tick += 1) {
-      const report = runIdleTick(defaultBudget);
+      const report = scanIdleTick(defaultBudget, Math.max(0, totalTiles - totalScanned));
       totalScanned += report.scannedTileCount;
       totalCorrupted += report.corruptedTileCount;
       totalHealed += report.healedTileCount;
@@ -616,19 +623,24 @@ export function createOpfsIdleMerkleScrubber(
       if (totalTiles === 0) break;
     }
 
+    const unscannedTileCount = Math.max(0, totalTiles - totalScanned);
+    const fullVolumeScanComplete = unscannedTileCount === 0;
     return {
       scannedTileCount: totalScanned,
+      fullVolumeScanComplete,
+      unscannedTileCount,
       corruptedTileCount: totalCorrupted,
       healedTileCount: totalHealed,
       unrecoverableTileCount: totalUnrecoverable,
       incidents: allIncidents,
       elapsedMs: totalElapsedMs,
       budgetMs: defaultBudget,
-      yieldedForIdleBudget: false,
+      yieldedForIdleBudget: !fullVolumeScanComplete,
       nextCursorIndex: cursorIndex,
       completedFullPasses,
-      merkleRootVerified: allVerified,
-      dataSurvivalRate: totalScanned > 0 ? (totalScanned - totalUnrecoverable) / totalScanned : 1,
+      merkleRootVerified: fullVolumeScanComplete && allVerified,
+      // For an incomplete volume scan this is a conservative lower bound, not a survival claim for unscanned tiles.
+      dataSurvivalRate: totalTiles > 0 ? (totalScanned - totalUnrecoverable) / totalTiles : 1,
       serverCostKrw: 0,
     };
   };
