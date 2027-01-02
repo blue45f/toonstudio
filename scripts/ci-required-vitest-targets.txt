@@ -114,6 +114,7 @@ apps/api/src/modules/learning/learning.rate-limit.test.ts
 apps/api/src/modules/me/me-character-chat-profile.controller.test.ts
 apps/api/src/modules/membership-wallet/marketplace-credit-checkout.test.ts
 apps/api/src/modules/membership-wallet/marketplace-credit-payment.test.ts
+apps/api/src/modules/membership-wallet/membership-wallet-daily-limit.test.ts
 apps/api/src/modules/membership-wallet/membership-wallet-service-helpers.test.ts
 apps/api/src/modules/membership-wallet/membership-wallet.controller.claim.test.ts
 apps/api/src/modules/membership-wallet/membership-wallet.service.test.ts
@@ -1766,6 +1767,7 @@ apps/web/src/domains/creator/promo/promo-zip.test.ts
 apps/web/src/domains/creator/publishing/StudioPublishingCommandCenter.persistence.test.tsx
 apps/web/src/domains/creator/publishing/StudioPublishingHandoffPersistence.test.tsx
 apps/web/src/domains/creator/publishing/delivery-archive/StudioEpisodeDeliveryPackPanel.test.tsx
+apps/web/src/domains/creator/publishing/publishing-command-center-account-safety.test.ts
 apps/web/src/domains/creator/publishing/quick-publish/CreatorCommunityPublicationReleases.test.tsx
 apps/web/src/domains/creator/publishing/submission-archive/StudioSubmissionPackagePanel.test.tsx
 apps/web/src/domains/creator/publishing/submission-archive/submission-image-probe.test.ts
