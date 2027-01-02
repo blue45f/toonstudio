@@ -441,3 +441,38 @@ export async function fetchDivisionRoyaltyLedger(
   );
   return parseDivisionRoyaltyLedger(body);
 }
+
+export interface DivisionPartitionInput {
+  readonly projectId: string;
+  readonly stageCode: DivisionStageCode;
+  readonly totalCuts: number;
+  readonly cutsPerSlice: number;
+  readonly assigneeUserIds: readonly string[];
+  readonly preset: "solo-plus-bg" | "duo-line-color" | "studio-9-role";
+  readonly dueAt: string | null;
+}
+
+/**
+ * 회차 컷을 공정 슬라이스로 분할한다. 기존 슬라이스 교체(replaceExisting)는
+ * 승인·합본 외 행을 지우므로 이 경로에서는 보내지 않는다. 겹침은 서버가
+ * 409로 막고, 권한이 없으면 403을 그대로 오류로 알린다.
+ */
+export async function partitionDivisionServerSlices(
+  episodeId: string,
+  input: DivisionPartitionInput,
+): Promise<readonly DivisionServerSlice[]> {
+  const body = await api.post<unknown>(
+    `/production/episodes/${encodeURIComponent(episodeId)}/slices/partition`,
+    {
+      projectId: input.projectId,
+      stageCode: input.stageCode,
+      totalCuts: input.totalCuts,
+      cutsPerSlice: input.cutsPerSlice,
+      assigneeUserIds: [...input.assigneeUserIds],
+      preset: input.preset,
+      ...(input.dueAt ? { dueAt: input.dueAt } : {}),
+      replaceExisting: false,
+    },
+  );
+  return parseDivisionServerSlices(body);
+}

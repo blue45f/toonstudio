@@ -587,6 +587,13 @@ export function StudioDivisionOsHub({ aggregate }: StudioDivisionOsHubProps) {
       <DivisionServerSlicesPanel
         projectId={aggregate.projectId}
         episodeId={primaryEpisodeId}
+        assigneeOptions={aggregate.parties
+          .filter((party) => party.accountUserId && party.status === "active")
+          .map((party) => ({ userId: party.accountUserId as string, name: party.publicDisplayName }))}
+        preset={presetId}
+        suggestedTotalCuts={
+          aggregate.cutPlans.filter((plan) => plan.episodeId === primaryEpisodeId).length || undefined
+        }
       />
 
       <DivisionServerInsightsPanel

@@ -6,14 +6,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DivisionServerSlicesPanel } from "./DivisionServerSlicesPanel";
 import type { DivisionServerSlice } from "./division-server-api";
 
-const { fetchDivisionServerSlices, transitionDivisionServerSlice, koOnly } = vi.hoisted(() => ({
-  fetchDivisionServerSlices: vi.fn(),
-  transitionDivisionServerSlice: vi.fn(),
-  koOnly: (ko: string) => ko,
-}));
+const { fetchDivisionServerSlices, partitionDivisionServerSlices, transitionDivisionServerSlice, koOnly } =
+  vi.hoisted(() => ({
+    fetchDivisionServerSlices: vi.fn(),
+    partitionDivisionServerSlices: vi.fn(),
+    transitionDivisionServerSlice: vi.fn(),
+    koOnly: (ko: string) => ko,
+  }));
 
 vi.mock("./division-server-api", () => ({
   fetchDivisionServerSlices,
+  partitionDivisionServerSlices,
   transitionDivisionServerSlice,
 }));
 
@@ -54,7 +57,7 @@ describe("DivisionServerSlicesPanel", () => {
     render(<DivisionServerSlicesPanel projectId="project-1" episodeId="episode-1" />);
 
     await waitFor(() => {
-      expect(screen.getByText("선화")).not.toBeNull();
+      expect(screen.getAllByText("선화").length).toBeGreaterThan(0);
     });
     expect(fetchDivisionServerSlices).toHaveBeenCalledWith("project-1", "episode-1");
     fireEvent.click(screen.getByRole("button", { name: "선화 1–20컷 작업 시작" }));
@@ -62,6 +65,41 @@ describe("DivisionServerSlicesPanel", () => {
     await waitFor(() => {
       expect(transitionDivisionServerSlice).toHaveBeenCalledWith("slice-1", "in_progress");
       expect(screen.getByRole("button", { name: "선화 1–20컷 검수 제출" })).not.toBeNull();
+    });
+  });
+
+  it("담당자를 골라 서버에 분할한다", async () => {
+    fetchDivisionServerSlices.mockResolvedValue([]);
+    partitionDivisionServerSlices.mockResolvedValue([SLICE]);
+    render(
+      <DivisionServerSlicesPanel
+        projectId="project-1"
+        episodeId="episode-1"
+        assigneeOptions={[{ userId: "user-1", name: "박서윤" }]}
+        suggestedTotalCuts={80}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(/아직 서버에 분할된 슬라이스가 없어요/u)).not.toBeNull();
+    });
+    const submit = screen.getByRole("button", { name: "서버에 분할하기" }) as HTMLButtonElement;
+    expect(submit.disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "박서윤" }));
+    expect(submit.disabled).toBe(false);
+    fireEvent.click(submit);
+
+    await waitFor(() => {
+      expect(partitionDivisionServerSlices).toHaveBeenCalledWith("episode-1", {
+        projectId: "project-1",
+        stageCode: "line",
+        totalCuts: 80,
+        cutsPerSlice: 20,
+        assigneeUserIds: ["user-1"],
+        preset: "studio-9-role",
+        dueAt: null,
+      });
+      expect(screen.getAllByText("선화").length).toBeGreaterThan(0);
     });
   });
 
