@@ -40,6 +40,7 @@ export interface Studio3dGenerationJobRequestSummary {
   readonly symmetry?: boolean;
   readonly pose?: string;
   readonly transport: "server" | "byok";
+  readonly organizationId?: string;
 }
 
 export interface Studio3dGenerationArtifactRevision {

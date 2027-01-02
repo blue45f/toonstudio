@@ -239,6 +239,19 @@ describe("Studio3dGenerationService Meshy integration", () => {
     }
   });
 
+  it("조직 식별자를 검증하고 요청 요약에 보존한다", () => {
+    expect(validateStudio3dGenerationCreateInput({
+      mode: "text-to-3d",
+      prompt: "wooden bench",
+      organizationId: " org-1 ",
+    }).organizationId).toBe("org-1");
+    expect(() => validateStudio3dGenerationCreateInput({
+      mode: "text-to-3d",
+      prompt: "wooden bench",
+      organizationId: " ",
+    })).toThrow(BadRequestException);
+  });
+
   it("supports operator-funded server transport with MESHY_API_KEY and remote cancellation", async () => {
     delete process.env.DATABASE_URL;
     delete process.env.HYPER3D_API_KEY;

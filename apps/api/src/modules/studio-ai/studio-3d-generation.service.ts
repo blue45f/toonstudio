@@ -351,6 +351,7 @@ export class Studio3dGenerationService {
         ...(typeof options.symmetry === "boolean" ? { symmetry: options.symmetry } : {}),
         ...(options.pose ? { pose: String(options.pose) } : {}),
         transport,
+        ...(input.organizationId ? { organizationId: input.organizationId } : {}),
       }),
     });
   }
@@ -397,6 +398,7 @@ export class Studio3dGenerationService {
         mode: validatedInput.mode,
         providerApiKey,
         operatorFunded: operatorAiFundingEnabled(),
+        organizationId: validatedInput.organizationId,
       }, this.paidOperationsStore ?? undefined);
     } catch (error) {
       try {

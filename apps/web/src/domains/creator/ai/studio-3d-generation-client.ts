@@ -29,6 +29,7 @@ export interface Studio3dGenerationJob {
     readonly tier: string;
     readonly seed?: number;
     readonly transport: "server" | "byok";
+    readonly organizationId?: string;
   };
   readonly artifactRevision?: Studio3dGenerationArtifactRevision;
 }
@@ -46,6 +47,7 @@ export interface Studio3dGenerationCreateInput {
   readonly transport?: "server" | "byok";
   readonly options?: Readonly<Record<string, string | number | boolean | readonly number[]>>;
   readonly estimatedCredits?: number;
+  readonly organizationId?: string;
 }
 export interface Studio3dGenerationStatus {
   readonly configured: boolean;

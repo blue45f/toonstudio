@@ -20,6 +20,8 @@
  *    (2026-12-16 기획 결정 4, refundStudio3dTerminalJob). 예약 멱등키는
  *    잡 원장의 idempotencyKeyHash에서 다시 만들 수 있어 별도 영속화가
  *    필요 없다. 사용자가 직접 취소한 잡은 환불하지 않는다.
+ *  - 조직을 지정하면 이미 지급된 조직 풀에서만 차감하고 개인 지갑으로
+ *    대체하지 않는다. 풀에는 구매 소스가 없어 실결제 게이트와 분리한다.
  *  - 예약 실패(잔액·일 한도)는 제공자 호출 전에 차단한다 (studio-ai와 동일).
  *
  * 지갑이 주입되지 않은 경우(null — 기존 단위 테스트 구성 등) 차감은
@@ -46,6 +48,7 @@ export interface Studio3dCreditWallet {
     units?: number;
     idempotencyKey: string;
     metadata?: Record<string, unknown>;
+    organizationId?: string;
   }): Promise<{ id: string; status: string }>;
   captureCreditReservation(reservationId: string): Promise<unknown>;
   releaseCreditReservation(reservationId: string): Promise<unknown>;
@@ -96,6 +99,7 @@ export async function beginStudio3dCreditCharge(
     mode: string;
     providerApiKey?: string;
     operatorFunded: boolean;
+    organizationId?: string;
   },
   paidOperations?: PaidOperationsSettingStore,
 ): Promise<Studio3dCreditCharge> {
@@ -113,7 +117,10 @@ export async function beginStudio3dCreditCharge(
   // 스토어 미주입·미설정 시 false이므로 기본 OFF에서 예약하지 않는다.
   // 호출부(Studio3dGenerationService.create)는 이 오류를 받아 잡을
   // 실패로 전이하고 제공자를 호출하지 않는다.
-  if (!(await resolvePaidOperationsEnabled(paidOperations))) {
+  if (
+    !input.organizationId
+    && !(await resolvePaidOperationsEnabled(paidOperations))
+  ) {
     throw new Studio3dCreditError(
       PAID_OPERATIONS_DISABLED,
       403,
@@ -129,7 +136,13 @@ export async function beginStudio3dCreditCharge(
     metadata: {
       mode: input.mode,
       studio3dRequestId: input.requestId,
+      ...(input.organizationId
+        ? { organizationId: input.organizationId }
+        : {}),
     },
+    ...(input.organizationId
+      ? { organizationId: input.organizationId }
+      : {}),
   });
   return {
     charged: true,
@@ -158,6 +171,7 @@ export interface Studio3dCreditRefunder {
     idempotencyKey: string;
     reason: string;
     metadata?: Record<string, unknown>;
+    organizationId?: string;
   }): Promise<{ status: string; refunded: boolean; amount: number }>;
 }
 
@@ -167,6 +181,7 @@ export interface Studio3dTerminalJob {
   readonly idempotencyKeyHash: string;
   readonly state: string;
   readonly terminalReason?: string;
+  readonly request?: { readonly organizationId?: string };
 }
 
 /**
@@ -198,6 +213,9 @@ export async function refundStudio3dTerminalJob(
     userId: job.userId,
     idempotencyKey: studio3dCreditIdempotencyKey(requestId),
     reason: "3D 생성 실패 자동 환불",
+    ...(job.request?.organizationId
+      ? { organizationId: job.request.organizationId }
+      : {}),
     metadata: {
       studio3dJobId: job.id,
       studio3dTerminalState: job.state,
