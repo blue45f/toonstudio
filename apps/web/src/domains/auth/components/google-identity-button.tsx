@@ -111,6 +111,7 @@ function initializeGoogleIdentity(clientId: string): void {
 type GoogleIdentityButtonProps = {
   clientId: string;
   onSuccess: () => void;
+  ageConfirmed?: boolean;
   submitCredential?: (
     credential: string,
     options: { signal: AbortSignal },
@@ -130,10 +131,13 @@ type GoogleIdentityState =
 export function GoogleIdentityButton({
   clientId,
   onSuccess,
+  ageConfirmed = false,
   submitCredential,
   onRedirectFallback,
 }: GoogleIdentityButtonProps) {
   const holderRef = useRef<HTMLDivElement | null>(null);
+  const ageConfirmedRef = useRef(ageConfirmed);
+  ageConfirmedRef.current = ageConfirmed;
   const redirectStartedRef = useRef(false);
   const credentialInFlightRef = useRef(false);
   const fallbackDescriptionId = useId();
@@ -170,6 +174,7 @@ export function GoogleIdentityButton({
           ? await submitCredential(credential, { signal: requestController.signal })
           : await signInWithGoogleIdToken(credential, {
               signal: requestController.signal,
+              ageConfirmed: ageConfirmedRef.current,
             });
         if (!active) return;
         if (result.ok) {

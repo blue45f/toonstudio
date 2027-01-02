@@ -243,7 +243,7 @@ describe("AuthController Google GIS/code-flow boundary", () => {
       "apple-code",
       state,
       undefined,
-      { appleUser },
+      { appleUser, ageConfirmed: false },
     );
     expect(res.redirect).toHaveBeenCalledWith(
       "https://www.toonstudio.cloud/auth/callback#session=1",
@@ -392,6 +392,7 @@ describe("AuthController Google GIS/code-flow boundary", () => {
       "valid-authorization-code",
       state,
       verifier,
+      { ageConfirmed: false },
     );
     expect(res.redirect).toHaveBeenCalledWith(
       "https://www.toonstudio.cloud/auth/callback#session=1",
@@ -643,6 +644,7 @@ describe("AuthController Google GIS/code-flow boundary", () => {
       "valid-authorization-code",
       state,
       undefined,
+      { ageConfirmed: false },
     );
     expect(res.clearCookie).toHaveBeenCalledWith(
       oauthStateCookieName("google"),

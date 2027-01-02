@@ -88,6 +88,14 @@ export class OAuthAccountLinkRequiredError extends Error {
   }
 }
 
+/** 신규 OAuth 계정인데 만 14세 자기확인이 없을 때. 기존 계정 로그인은 막지 않는다. */
+export class OAuthAgeConfirmationRequiredError extends Error {
+  constructor() {
+    super("age confirmation required for a new account");
+    this.name = "OAuthAgeConfirmationRequiredError";
+  }
+}
+
 export class OAuthIdentityAlreadyLinkedError extends Error {
   constructor(readonly provider: OAuthProviderId) {
     super("this provider identity is linked to another account");
@@ -426,11 +434,12 @@ export type OAuthStatePurpose = "login" | "link";
 export interface OAuthStateContext {
   readonly purpose: OAuthStatePurpose;
   readonly userId: string | null;
+  readonly ageConfirmed: boolean;
 }
 
 export function issueState(
   id: OAuthProviderId,
-  options: { purpose?: OAuthStatePurpose; userId?: string } = {},
+  options: { purpose?: OAuthStatePurpose; userId?: string; ageConfirmed?: boolean } = {},
 ): string {
   const purpose = options.purpose ?? "login";
   const userId = options.userId?.trim() || null;
@@ -443,6 +452,7 @@ export function issueState(
     t: Date.now(),
     m: purpose,
     ...(userId ? { u: userId } : {}),
+    ...(options.ageConfirmed ? { a: 1 } : {}),
   });
   return `${Buffer.from(payload).toString("base64url")}.${sign(payload)}`;
 }
@@ -480,6 +490,7 @@ export function readOAuthStateContext(
   let issuedAt: unknown;
   let purpose: unknown = "login";
   let userId: unknown = null;
+  let ageConfirmed = false;
   try {
     const parsed = JSON.parse(payload) as Record<string, unknown>;
     provider = parsed.p;
@@ -487,6 +498,7 @@ export function readOAuthStateContext(
     issuedAt = parsed.t;
     purpose = parsed.m ?? "login";
     userId = parsed.u ?? null;
+    ageConfirmed = parsed.a === 1;
   } catch {
     const legacy = payload.split(".");
     [provider, nonce, issuedAt] = legacy;
@@ -504,9 +516,9 @@ export function readOAuthStateContext(
     if (typeof userId !== "string" || !userId || userId.length > 128 || /\s/u.test(userId)) {
       return null;
     }
-    return { purpose, userId };
+    return { purpose, userId, ageConfirmed };
   }
-  return { purpose: "login", userId: null };
+  return { purpose: "login", userId: null, ageConfirmed };
 }
 
 export function verifyState(
@@ -966,6 +978,7 @@ function avatarFor(seed: string): string {
 async function upsertOAuthUser(
   id: OAuthProviderId,
   profile: NormalizedProfile,
+  options: { ageConfirmed?: boolean } = {},
 ): Promise<OAuthUser> {
   await ensureOAuthTables();
   const trustedEmail = profile.emailVerified === true ? profile.email : null;
@@ -1011,6 +1024,10 @@ async function upsertOAuthUser(
       }
     }
 
+    // 신규 계정 생성은 만 14세 자기확인이 있을 때만. 기존 연결 계정은 위에서 반환됐다.
+    if (!options.ageConfirmed) {
+      throw new OAuthAgeConfirmationRequiredError();
+    }
     const candidateUserId = randomUUID();
     const [insertedUser] = await transaction
       .insert(users)
@@ -1022,6 +1039,8 @@ async function upsertOAuthUser(
         image: profile.image ?? null,
         avatar: avatarFor(email),
         role: "user",
+        ageConfirmedAt: new Date(),
+        agePolicyVersion: "age-14-beta-draft-1",
       })
       .onConflictDoNothing({ target: users.email })
       .returning({ id: users.id });
@@ -1202,7 +1221,7 @@ export async function handleOAuthCallback(
   code: string,
   state: string,
   pkceVerifier?: string,
-  options: { linkToUserId?: string; appleUser?: unknown } = {},
+  options: { linkToUserId?: string; appleUser?: unknown; ageConfirmed?: boolean } = {},
 ): Promise<OAuthUser> {
   const tokens = await exchangeCode(id, code, state, pkceVerifier);
   let profile: NormalizedProfile;
@@ -1220,7 +1239,7 @@ export async function handleOAuthCallback(
   // 로그인 전용 OAuth 토큰은 저장하지 않는다. 제공자 신원을 확인한 뒤 자체 HttpOnly 세션을 사용한다.
   return options.linkToUserId
     ? linkOAuthUser(id, profile, options.linkToUserId)
-    : upsertOAuthUser(id, profile);
+    : upsertOAuthUser(id, profile, { ageConfirmed: options.ageConfirmed });
 }
 
 // ── Google Identity Services(GIS): ID 토큰 검증 ──
@@ -1279,13 +1298,13 @@ export async function verifyGoogleIdToken(idToken: string): Promise<NormalizedPr
 // GIS 로그인/연결 처리: ID 토큰 검증 후 제공자 subject만 사용한다.
 export async function handleGoogleIdToken(
   idToken: string,
-  options: { linkToUserId?: string } = {},
+  options: { linkToUserId?: string; ageConfirmed?: boolean } = {},
 ): Promise<OAuthUser> {
   const profile = await verifyGoogleIdToken(idToken);
   // ID 토큰은 로그인 순간의 검증 증명일 뿐 장기 자격 증명이 아니다. 검증 후 원문을 저장하지 않는다.
   return options.linkToUserId
     ? linkOAuthUser("google", profile, options.linkToUserId)
-    : upsertOAuthUser("google", profile);
+    : upsertOAuthUser("google", profile, { ageConfirmed: options.ageConfirmed });
 }
 
 // 데모 폴백: 실제 제공자 연동 없이 명확히 [데모] 표시된 사용자 생성/재사용.
@@ -1297,7 +1316,7 @@ export async function createDemoUser(id: OAuthProviderId): Promise<OAuthUser> {
       email: c.demoEmail,
       name: c.demoName,
       image: null,
-    });
+    }, { ageConfirmed: true });
   } catch {
     // DB(Neon) 불가(쿼터/장애) 시에도 데모 체험은 가능해야 한다 — 영속화 없이 합성 데모 사용자 반환.
     // 합성 id도 서명된 HttpOnly 세션 쿠키로 검증되므로 DB 행 없이 데모 체험이 동작한다.

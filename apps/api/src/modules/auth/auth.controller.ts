@@ -97,6 +97,7 @@ import {
   listAuthProviders,
   OAuthAccountBlockedError,
   OAuthAccountLinkRequiredError,
+  OAuthAgeConfirmationRequiredError,
   OAuthIdentityAlreadyLinkedError,
   OAuthProviderAlreadyLinkedError,
   providerMode,
@@ -301,7 +302,11 @@ export class AuthController {
 
   // 실제 OAuth 시작 — 인가 URL로 리다이렉트(설정된 제공자만).
   @Get("oauth/:provider/start")
-  oauthStart(@Param("provider") provider: string, @Res() res: Response) {
+  oauthStart(
+    @Param("provider") provider: string,
+    @Res() res: Response,
+    @Query("ageConfirmed") ageConfirmed?: unknown,
+  ) {
     if (!isOAuthProvider(provider))
       throw new BadRequestException({ error: "지원하지 않는 제공자예요." });
     if (providerMode(provider) === "demo") {
@@ -315,7 +320,7 @@ export class AuthController {
         error: "이 로그인 제공자의 리다이렉트 로그인이 설정되지 않았어요.",
       });
     }
-    const state = issueState(provider);
+    const state = issueState(provider, { ageConfirmed: ageConfirmed === "1" });
     const pkceVerifier = provider === "github" ? issuePkceVerifier() : undefined;
     const url = buildAuthorizeUrl(provider, state, {
       ...(pkceVerifier
@@ -517,13 +522,14 @@ export class AuthController {
               code,
               state,
               browserPkceVerifier ?? undefined,
-              { appleUser },
+              { appleUser, ageConfirmed: stateContext.ageConfirmed },
             )
           : await handleOAuthCallback(
               provider,
               code,
               state,
               browserPkceVerifier ?? undefined,
+              { ageConfirmed: stateContext.ageConfirmed },
             );
       const token = signSession(
         user.id,
@@ -537,6 +543,9 @@ export class AuthController {
         ? res.redirect(`${web}/auth/callback#linked=${provider}`)
         : res.redirect(`${web}/auth/callback#session=1`);
     } catch (caught: unknown) {
+      if (caught instanceof OAuthAgeConfirmationRequiredError) {
+        return res.redirect(`${web}/auth/callback#error=age_confirmation_required`);
+      }
       if (caught instanceof OAuthAccountLinkRequiredError) {
         return res.redirect(`${web}/auth/callback#error=account_link_required`);
       }
@@ -596,7 +605,7 @@ export class AuthController {
     await this.enforceRateLimit("oauth-google-idtoken", req);
     let user;
     try {
-      user = await handleGoogleIdToken(body.idToken);
+      user = await handleGoogleIdToken(body.idToken, { ageConfirmed: body.ageConfirmed === true });
     } catch (err: unknown) {
       if (err instanceof HttpException) throw err;
       if (err instanceof GoogleAuthConfigurationError) {
@@ -608,6 +617,9 @@ export class AuthController {
         throw new UnauthorizedException({
           error: "Google 로그인 정보가 만료되었거나 올바르지 않아요. 다시 시도해 주세요.",
         });
+      }
+      if (err instanceof OAuthAgeConfirmationRequiredError) {
+        throw new BadRequestException(ageConfirmationRequiredBody());
       }
       if (err instanceof OAuthAccountBlockedError) {
         throw new ForbiddenException({ error: err.publicMessage });

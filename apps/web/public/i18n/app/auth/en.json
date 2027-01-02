@@ -9,6 +9,7 @@
   "auth.callback.error.badState": "Invalid state parameter.",
   "auth.callback.error.noCode": "Missing authorization code.",
   "auth.callback.error.oauthFailed": "OAuth exchange failed.",
+  "auth.callback.error.ageConfirmationRequired": "Age confirmation is required. Check the confirmation box on the sign-in screen and try again.",
   "auth.callback.error.unsupported": "Unsupported sign-in provider.",
   "auth.callback.error.accessDenied": "Sign-in was cancelled.",
   "auth.callback.error.generic": "Sign-in failed. Go back to the sign-in page and try again.",
