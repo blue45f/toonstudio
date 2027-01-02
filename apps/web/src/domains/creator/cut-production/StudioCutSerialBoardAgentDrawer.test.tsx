@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { SHARED_WORLDVIEW_KIND } from "./serial-production-agent-and-qa-engine";
+import { SHARED_WORLDVIEW_KIND, SERIAL_PRODUCTION_BOARD_NAMESPACE, SERIAL_PRODUCTION_BOARD_KEY } from "./serial-production-agent-and-qa-engine";
 import { StudioCutProductionDialog } from "./StudioCutProductionDialog";
 import type { StudioCutProductionModel } from "./useStudioCutProductionPipeline";
 
@@ -79,6 +79,33 @@ afterEach(() => {
 });
 
 describe("StudioCutSerialBoardAgentDrawer", () => {
+  it("실제 작업 훅에서 소설만 남긴 쇼폼은 기존 검수 단계에 차단을 표시하고 수동 완료를 거부한다", async () => {
+    const boardKey = `${SERIAL_PRODUCTION_BOARD_NAMESPACE}:${SERIAL_PRODUCTION_BOARD_KEY}`;
+    kvDb.rows.set(boardKey, JSON.stringify({ schemaMarker: 1, episodes: [
+      { id: "previous", episodeNumber: 1, titleKo: "기존 회차", trackId: "enterprise-shortform",
+        stage: "qa-ready", cutCount: 4, qaScore: 90, updatedAtIso: "2027-01-02T00:00:00Z" },
+      { id: "manual", episodeNumber: 2, titleKo: "수동 회차", trackId: "enterprise-shortform",
+        stage: "lettering", cutCount: 0, qaScore: 0, qaStatus: "blocked", updatedAtIso: "2027-01-02T00:00:00Z" },
+    ] }));
+    render(<StudioCutProductionDialog model={makeModel()} initialTab="script" onClose={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText(/대본 · 글콘티 입력/u), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("tab", { name: "연재 역자산화 · 3D 재촬영" }));
+    fireEvent.click(screen.getByText(/6\. 연재 회차 관리/u));
+    await waitFor(() => expect(screen.getByText(/자동 검수 미확인/u)).toBeTruthy());
+    fireEvent.change(screen.getByLabelText("제작 공정 트랙 선택"), { target: { value: "enterprise-shortform" } });
+    fireEvent.change(screen.getByLabelText("회차 번호"), { target: { value: "1" } });
+    fireEvent.click(screen.getByRole("button", { name: "자율 제작 에이전트 일괄 실행 (₩0)" }));
+    await waitFor(() => {
+      const rows = JSON.parse(kvDb.rows.get(boardKey) ?? "{}").episodes;
+      expect(rows.find((row: { id: string }) => row.id === "previous")).toMatchObject({ stage: "qa-ready", qaStatus: "blocked", qaScore: 0, cutCount: 0 });
+    });
+    expect(screen.getByText(/분석된 컷이 없어요/u)).toBeTruthy();
+    expect(screen.getByRole("list", { name: "저장된 연재 회차 목록" }).textContent).not.toContain("검수 완료");
+    fireEvent.click(screen.getByRole("button", { name: "2화 수동 회차 다음 단계" }));
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("자동 검수를 먼저 통과"));
+    expect(JSON.parse(kvDb.rows.get(boardKey) ?? "{}").episodes.find((row: { id: string }) => row.id === "manual").stage).toBe("lettering");
+  });
+
   it("7번 탭 6번 서랍에서 자율 에이전트·stale 감지·회차 보드·납품 시트·세계관 공유를 검증한다", async () => {
     const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
     const origCreate = URL.createObjectURL;

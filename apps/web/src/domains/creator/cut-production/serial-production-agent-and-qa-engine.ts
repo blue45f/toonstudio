@@ -41,7 +41,7 @@ export const SERIAL_EPISODE_STAGE_LABELS: Readonly<Record<SerialEpisodeStage, st
   lineart: "선화",
   coloring: "채색",
   lettering: "식자·로컬화",
-  "qa-ready": "검수 완료",
+  "qa-ready": "검수 단계",
 });
 
 export const SERIAL_PRODUCTION_BOARD_NAMESPACE = "studio-serial-production-board";
@@ -54,6 +54,8 @@ const UTF8_ENCODER = new TextEncoder();
 
 export type SerialProductionBoardDb = Pick<StudioAtomicKeyValueDatabase, "kvGet" | "kvCompareAndSet">;
 
+export type SerialQaStatus = "ready" | "blocked" | "unverified";
+
 export interface SerialProductionEpisodeRecord {
   readonly id: string;
   readonly episodeNumber: number;
@@ -65,6 +67,7 @@ export interface SerialProductionEpisodeRecord {
   readonly assignedRoleKo: string;
   readonly linkedAssetCount: number;
   readonly qaScore: number;
+  readonly qaStatus: SerialQaStatus;
   readonly notesKo: string;
   readonly updatedAtIso: string;
 }
@@ -81,6 +84,7 @@ export interface UpsertSerialEpisodeInput {
   readonly assignedRoleKo?: string;
   readonly linkedAssetCount?: number;
   readonly qaScore?: number;
+  readonly qaStatus?: SerialQaStatus;
   readonly notesKo?: string;
 }
 
@@ -209,6 +213,12 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+function normalizeQaStatus(status: unknown, track: ProductionTrackId, score: number, cuts: number): SerialQaStatus {
+  if (status === "blocked") return "blocked";
+  if (status !== "ready") return "unverified";
+  return score >= 70 && (track === "webnovel-qa" || cuts > 0) ? "ready" : "blocked";
+}
+
 function sanitizeEpisodeRecord(raw: unknown): SerialProductionEpisodeRecord | null {
   if (!isPlainRecord(raw)) return null;
   const id = sanitizeText(raw.id, 120);
@@ -217,6 +227,8 @@ function sanitizeEpisodeRecord(raw: unknown): SerialProductionEpisodeRecord | nu
   const trackId = typeof raw.trackId === "string" && TRACK_SET.has(raw.trackId) ? (raw.trackId as ProductionTrackId) : null;
   const stage = typeof raw.stage === "string" && STAGE_SET.has(raw.stage) ? (raw.stage as SerialEpisodeStage) : null;
   if (!id || !titleKo || !updatedAtIso || !trackId || !stage) return null;
+  const cutCount = clampInt(raw.cutCount, 0, 500, 0);
+  const qaScore = clampInt(raw.qaScore, 0, 100, 0);
   return {
     id,
     episodeNumber: clampInt(raw.episodeNumber, 1, 9999, 1),
@@ -224,10 +236,11 @@ function sanitizeEpisodeRecord(raw: unknown): SerialProductionEpisodeRecord | nu
     trackId,
     stage,
     dueDateIso: normalizeDueDate(raw.dueDateIso),
-    cutCount: clampInt(raw.cutCount, 0, 500, 0),
+    cutCount,
     assignedRoleKo: sanitizeText(raw.assignedRoleKo, 40, "담당 미지정"),
     linkedAssetCount: clampInt(raw.linkedAssetCount, 0, 500, 0),
-    qaScore: clampInt(raw.qaScore, 0, 100, 0),
+    qaScore,
+    qaStatus: normalizeQaStatus(raw.qaStatus, trackId, qaScore, cutCount),
     notesKo: sanitizeText(raw.notesKo, 240, "", false),
     updatedAtIso,
   };
@@ -334,6 +347,14 @@ export async function upsertSerialProductionEpisode(
     const nextStage: SerialEpisodeStage = input.preserveExistingStage && existing
       ? existing.stage
       : requestedStage ?? existing?.stage ?? "script";
+    const cutCount = clampInt(input.cutCount, 0, 500, existing?.cutCount ?? 0);
+    const qaScore = clampInt(input.qaScore, 0, 100, existing?.qaScore ?? 0);
+    // Old or explicitly edited rows have no current verification unless the
+    // caller supplies the current report. Keep workflow history separate.
+    const qaStatus = normalizeQaStatus(input.qaStatus, trackId, qaScore, cutCount);
+    if (nextStage === "qa-ready" && existing?.stage !== "qa-ready" && qaStatus !== "ready") {
+      throw new Error("현재 자동 검수를 먼저 통과해야 검수 단계로 이동할 수 있어요.");
+    }
     const record: SerialProductionEpisodeRecord = {
       id: existing?.id ?? (normalizedInputId || createEpisodeId()),
       episodeNumber,
@@ -343,12 +364,13 @@ export async function upsertSerialProductionEpisode(
       dueDateIso: input.dueDateIso !== undefined && (input.dueDateIso.trim() !== "" || !existing)
         ? normalizeDueDate(input.dueDateIso)
         : existing?.dueDateIso ?? "",
-      cutCount: clampInt(input.cutCount, 0, 500, existing?.cutCount ?? 0),
+      cutCount,
       assignedRoleKo: input.assignedRoleKo !== undefined
         ? sanitizeText(input.assignedRoleKo, 40, "담당 미지정")
         : existing?.assignedRoleKo ?? "담당 미지정",
       linkedAssetCount: clampInt(input.linkedAssetCount, 0, 500, existing?.linkedAssetCount ?? 0),
-      qaScore: clampInt(input.qaScore, 0, 100, existing?.qaScore ?? 0),
+      qaScore,
+      qaStatus,
       notesKo: input.notesKo !== undefined ? sanitizeText(input.notesKo, 240, "", false) : existing?.notesKo ?? "",
       updatedAtIso: nowIso,
     };
@@ -370,6 +392,9 @@ export async function advanceSerialEpisodeStage(
       const idx = SERIAL_EPISODE_STAGES.indexOf(item.stage);
       const nextStage = SERIAL_EPISODE_STAGES[Math.min(SERIAL_EPISODE_STAGES.length - 1, idx + 1)]!;
       if (nextStage === item.stage) return item;
+      if (nextStage === "qa-ready" && item.qaStatus !== "ready") {
+        throw new Error("현재 자동 검수를 먼저 통과해야 검수 단계로 이동할 수 있어요.");
+      }
       changed = true;
       return { ...item, stage: nextStage, updatedAtIso: nowIso };
     });
@@ -410,7 +435,7 @@ export function auditManuscriptAndProductionPack(input: {
   if (!rawScript && !novelBody && input.cuts.length === 0) {
     findings.push({ code: "empty-manuscript", severity: "blocker", messageKo: "대본이나 소설 본문이 비어 있어 검수와 납품 시트를 만들 수 없어요." });
   } else if (input.trackId !== "webnovel-qa" && input.cuts.length === 0) {
-    findings.push({ code: "no-parsed-cuts", severity: "warn", messageKo: "분석된 컷이 없어요. `[컷 1]` 형식이나 대본을 입력해 주세요." });
+    findings.push({ code: "no-parsed-cuts", severity: "blocker", messageKo: "분석된 컷이 없어요. `[컷 1]` 형식이나 대본을 입력해 주세요." });
   }
   if (input.trackId === "enterprise-shortform" && input.cuts.length > 0 && (input.cuts.length < 4 || input.cuts.length > 8)) {
     findings.push({ code: "shortform-cut-range", severity: "warn", messageKo: `기업 쇼폼 권장 분량은 4~8컷이에요(현재 ${input.cuts.length}컷). 훅과 CTA 호흡을 조정해 주세요.` });
@@ -471,7 +496,7 @@ export function auditManuscriptAndProductionPack(input: {
     blockerCount,
     warningCount,
     findings,
-    summaryKo: `${PRODUCTION_TRACK_LABELS[input.trackId]} 검수 ${score}점 · 차단 ${blockerCount}건 · 주의 ${warningCount}건 · ${readyForDelivery ? "납품 준비 완료" : "보완 필요"}`,
+    summaryKo: `${PRODUCTION_TRACK_LABELS[input.trackId]} 검수 ${score}점 · 차단 ${blockerCount}건 · 주의 ${warningCount}건 · ${readyForDelivery ? "자동 제작안 검수 통과" : "보완 필요"}`,
   };
 }
 
@@ -529,7 +554,8 @@ export function buildEnterpriseTrackDeliverablePack(input: {
 
   const lines = [
     `# ${titleKo} — ${trackLabelKo} 납품 시트`,
-    `- 검수 점수: ${input.qaReport.score}점 (${input.qaReport.readyForDelivery ? "납품 준비 완료" : "보완 필요"})`,
+    "- 자동 원고·제작안 검수 결과입니다. 실제 작화·납품 완료를 뜻하지 않아요.",
+    `- 검수 점수: ${input.qaReport.score}점 (${input.qaReport.readyForDelivery ? "자동 제작안 검수 통과" : "보완 필요"})`,
     `- 총 컷 수: ${cuts.length}컷 · 예상 길이: ${elapsed}초 · 연결 에셋: ${input.linkedAssetCount}건`,
     "",
   ];
@@ -561,6 +587,8 @@ export function buildEnterpriseTrackDeliverablePack(input: {
       linkedAssetCount: input.linkedAssetCount,
       qaScore: input.qaReport.score,
       readyForDelivery: input.qaReport.readyForDelivery,
+      verificationScope: "automated-manuscript-plan",
+      productionCompletionVerified: false,
       cast,
       locations,
       dialogueRatioPct,
@@ -630,13 +658,14 @@ export function runAutonomousProductionAgent(input: {
     episodeNumber: clampInt(input.episodeNumber, 1, 9999, 1),
     titleKo: sanitizeText(input.titleKo, 100, `${input.episodeNumber}화`),
     trackId: input.trackId,
-    stage: qaReport.readyForDelivery ? "qa-ready" : "storyboard",
+    stage: input.cuts.length > 0 ? "storyboard" : "script",
     preserveExistingStage: true,
     dueDateIso: input.dueDateIso ?? "",
     cutCount: input.cuts.length,
     assignedRoleKo: input.assignedRoleKo ?? "총괄 PD",
     linkedAssetCount: input.assetDrawerCount,
     qaScore: qaReport.score,
+    qaStatus: qaReport.readyForDelivery ? "ready" : "blocked",
     notesKo: qaReport.summaryKo,
   };
   return {
