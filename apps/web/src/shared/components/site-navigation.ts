@@ -131,6 +131,7 @@ export const SITE_NAVIGATION_ITEMS = {
   studio: primaryItem("studio", "studio-home", Palette, true, "creation", "primary"),
   studioAssets: primaryItem("studio-assets", "studio-assets", Layers, false, "creation", "contextual", "public", "Project Assets"),
   publish: primaryItem("publish", "studio-publish", PackageCheck, false, "creation"),
+  review: item("review", "/studio/review", MessageSquareQuote, "검수와 수정", "Review & corrections", "원고에 표시한 컷과 수정 의견을 한곳에서 확인", "Review marked panels and correction notes in one place", false, "creation", "contextual", "signed-in"),
   publishFile: primaryItem("publish-file", "publish-center", FileJson2, true, "creation", "directory", "signed-in"),
   learn: item("learn", "/learn", BookOpen, "배우기", "Learn", "처음 시작부터 전문 제작과 문제 해결까지", "From first steps to professional workflows and troubleshooting", false, "reference", "primary"),
   technology: item("technology", "/about/technology", Cpu, "제작 기술", "Engineering", "제작 과정과 아키텍처, 오픈소스, 적용 가이드", "Build process, architecture, open source and implementation guides"),
@@ -196,7 +197,7 @@ export const SITE_NAVIGATION_GROUPS: readonly SiteNavigationGroup[] = [
     label: { ko: "연재 · 출고 · 팀", en: "Publish & Team" },
     description: { ko: "회차 마감, 검수, 내보내기와 팀 협업", en: "Manage deadlines, review, export and team collaboration" },
     journey: "publish",
-    items: [I.production, I.publish, I.publishFile, I.growthLab, I.workspaceTeam],
+    items: [I.production, I.review, I.publish, I.publishFile, I.growthLab, I.workspaceTeam],
   },
   {
     id: "grow",

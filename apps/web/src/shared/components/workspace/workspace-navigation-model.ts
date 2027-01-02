@@ -21,7 +21,7 @@ const PROJECT_CONTEXT_PATHS = new Set([
   "/", "/home", "/team", "/hub",
   "/studio/comic", "/studio/easy-comic", "/studio/motion-webtoon",
   "/studio/bg3d", "/studio/poser", "/studio/character", "/studio/assets",
-  "/studio/publish", "/studio/storyworld", "/studio/mcp", "/production",
+  "/studio/publish", "/studio/review", "/studio/storyworld", "/studio/mcp", "/production",
   "/market", "/research", "/learn",
   "/studio/assets/characters/new", "/studio/assets/brushes/new",
 ]);

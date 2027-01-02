@@ -368,6 +368,7 @@ export function RankingBoard({
           <Segmented
             size="sm"
             value={type}
+            ariaLabel={bt("작품 유형", "Work type")}
             onChange={setType}
             items={[
               { value: "all", label: bt("전체", "All") },
@@ -414,6 +415,7 @@ export function RankingBoard({
           <Segmented
             size="sm"
             value={status}
+            ariaLabel={bt("연재 상태", "Status")}
             onChange={(v) => setStatus(v as SerialStatus | "all")}
             items={[
               { value: "all", label: bt("전체 상태", "Any status") },
@@ -425,6 +427,7 @@ export function RankingBoard({
           <Segmented
             size="sm"
             value={pricing}
+            ariaLabel={bt("가격", "Pricing")}
             onChange={(v) => setPricing(v as Pricing | "all")}
             items={[
               { value: "all", label: bt("전체 가격", "Any price") },

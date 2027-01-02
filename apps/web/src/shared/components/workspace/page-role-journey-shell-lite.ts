@@ -56,7 +56,7 @@ export const CREATOR_JOURNEY_STAGES: readonly CreatorJourneyStage[] = Object.fre
     badgeKo: "3D·소재·리서치", badgeEn: "3D, Assets & Research",
     shortLabelKo: "3D·소재·리서치", shortLabelEn: "3D & Assets",
     subtitleKo: "3D 무대·소재 마켓·리서치", subtitleEn: "3D stage, assets & research",
-    primaryHref: "/studio/bg3d", accentTone: "three-d",
+    primaryHref: "/studio/assets", accentTone: "three-d",
   },
   {
     stageNumber: 3, stepCode: "03", stageId: "draw", circleBadge: "③",
@@ -69,8 +69,8 @@ export const CREATOR_JOURNEY_STAGES: readonly CreatorJourneyStage[] = Object.fre
     stageNumber: 4, stepCode: "04", stageId: "collaborate", circleBadge: "④",
     badgeKo: "검수·연재 협업", badgeEn: "Review & Collab",
     shortLabelKo: "검수·연재 협업", shortLabelEn: "Review & Collab",
-    subtitleKo: "연재 관리·검수·팀·커뮤니티", subtitleEn: "Series, review, team & community",
-    primaryHref: "/production", accentTone: "collab",
+    subtitleKo: "검수·팀·연재 관리·커뮤니티", subtitleEn: "Review, team, series & community",
+    primaryHref: "/studio/review", accentTone: "collab",
   },
   {
     stageNumber: 5, stepCode: "05", stageId: "discover-market", circleBadge: "⑤",

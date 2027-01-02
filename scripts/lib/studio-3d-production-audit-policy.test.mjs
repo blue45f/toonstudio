@@ -56,6 +56,34 @@ test("닫힌 details의 양수 이미지 사각형과 실제 summary 그림을 �
   assert.equal(opened[3].broken, true);
 });
 
+test("페이지 스크롤 뒤의 요청된 eager·lazy 미완료 그림과 깨진 그림을 보존한다", () => {
+  const details = { tagName: "DETAILS", open: false, children: [], parentElement: null };
+  const img = (alt, top, complete, naturalWidth, loading, parentElement = null) => ({
+    tagName: "IMG", parentElement, complete, naturalWidth, naturalHeight: naturalWidth,
+    loading, currentSrc: `/fixture/${alt}.webp`, src: `/fixture/${alt}.webp`, alt,
+    getBoundingClientRect: () => ({ width: 128, height: 128, top, left: 0, bottom: top + 128, right: 128 }),
+  });
+  const document = { images: [
+    img("previous-pending", -2_500, false, 0, "lazy"),
+    img("previous-broken", -2_500, true, 0, "lazy"),
+    img("closed-lazy", -2_300, false, 0, "lazy", details),
+    img("offscreen-eager", 2_500, false, 0, "eager"),
+    img("far-lazy", 7_000, false, 0, "lazy"),
+  ] };
+  const samples = JSON.parse(JSON.stringify(runInNewContext(
+    `(${sampleStudio3dAuditImages.toString()})({deviceScaleFactor: 1})`,
+    { document, window: { innerWidth: 375, innerHeight: 812 },
+      getComputedStyle: () => ({ visibility: "visible", display: "block", opacity: "1" }) },
+  ))).map(classifyStudio3dImage);
+  assert.deepEqual(samples.map(item => item.inViewport), [false, false, false, false, false]);
+  assert.deepEqual(samples.map(item => item.incomplete), [true, false, false, true, true]);
+  assert.deepEqual(samples.map(item => item.broken), [false, true, false, false, false]);
+  assert.deepEqual(samples.map(item => item.relevant), [true, true, false, true, true]);
+  assert.deepEqual(studio3dProductionAuditFailures(summarizeStudio3dProductionAudit([{
+    images: samples, webgl: { available: true }, canvases: [{ relevant: true, potentiallyBlurry: false }],
+  }])), ["1 broken visible image(s)", "3 incomplete visible image(s)"]);
+});
+
 test("긴 도구 모음에서 이미 스크롤을 지나간 깨진 이미지와 미완료 이미지를 차단한다", () => {
   const details = { tagName: "DETAILS", open: true, parentElement: null };
   const nav = { tagName: "NAV", parentElement: details, contains: image => image.parentElement === nav };

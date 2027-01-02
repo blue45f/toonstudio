@@ -92,6 +92,7 @@ apps/api/src/modules/creator/studio-writer-room-capture.repository.test.ts
 apps/api/src/modules/creator/user-facing-error.test.ts
 apps/api/src/modules/customer-support
 apps/api/src/modules/education-lti/education-lti.service.test.ts
+apps/api/src/modules/education-lti/education-lti.state.test.ts
 apps/api/src/modules/education/education-conversation.contract.test.ts
 apps/api/src/modules/education/education-conversation.integration.test.ts
 apps/api/src/modules/education/education-conversation.service.test.ts
@@ -159,6 +160,7 @@ apps/api/src/modules/studio-project-graph/studio-review-preview-producer.service
 apps/api/src/modules/studio-project-graph/studio-review-preview.test.ts
 apps/api/src/modules/studio-project-graph/studio-session-evidence-projection.test.ts
 apps/api/src/modules/studio-project-graph/studio-session-evidence.service.test.ts
+apps/api/src/modules/studio-team-trash/studio-team-trash.service.test.ts
 apps/api/src/modules/studio-virtual-space-access/studio-virtual-space-access.repository.test.ts
 apps/api/src/modules/studio-virtual-space-decoration/studio-virtual-space-decoration.schema.test.ts
 apps/api/src/modules/submission-review
@@ -278,6 +280,7 @@ apps/web/src/domains/creator/StudioKonvaImageNode.test.tsx
 apps/web/src/domains/creator/StudioMobileEditingDock.test.tsx
 apps/web/src/domains/creator/StudioSelectionToolsPanel.test.tsx
 apps/web/src/domains/creator/StudioSelectionWorkbenchPanel.test.tsx
+apps/web/src/domains/creator/StudioStockImagePanel.test.tsx
 apps/web/src/domains/creator/StudioWorkspaceMenu.test.tsx
 apps/web/src/domains/creator/a11y/use-studio-window-keyboard-focus.test.tsx
 apps/web/src/domains/creator/ai-training-consent/creator-ai-training-contrast.test.ts

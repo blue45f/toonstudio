@@ -2,7 +2,7 @@
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MotionConfig } from "motion/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Segmented, UnderlineTabs, type SegItem } from "./segmented";
 
@@ -11,7 +11,8 @@ const choices: SegItem<Choice>[] = [
   { value: "want", label: "관심" }, { value: "reading", label: "보는 중" },
   { value: "paused", label: "보류" }, { value: "done", label: "완독" }, { value: "dropped", label: "하차" },
 ];
-const tab = (name: string) => screen.getByRole("tab", { name });
+let currentVariant: "segmented" | "underline" = "segmented";
+const tab = (name: string) => screen.getByRole(currentVariant === "segmented" ? "radio" : "tab", { name });
 
 function Tabs({ variant, value = "want", onChange }: {
   variant: "segmented" | "underline";
@@ -26,6 +27,7 @@ function Tabs({ variant, value = "want", onChange }: {
 afterEach(cleanup);
 
 describe.each(["segmented", "underline"] as const)("%s의 부모 선택 반영이 늦을 때 키보드 이동", (variant) => {
+  beforeEach(() => { currentVariant = variant; });
   it("부모 value가 아직 관심이어도 연속 오른쪽 키는 실제 초점에서 보류까지 이동한다", () => {
     const change = vi.fn<(value: Choice) => void>();
     render(<Tabs variant={variant} onChange={change} />);
@@ -36,7 +38,7 @@ describe.each(["segmented", "underline"] as const)("%s의 부모 선택 반영�
     expect(change.mock.calls.map(([value]) => value)).toEqual(["reading", "paused"]);
     expect(document.activeElement).toBe(tab("보류"));
     // 선택의 진실원천은 부모다. 키 처리가 aria-selected를 임의로 바꾸지 않는다.
-    expect(tab("관심").getAttribute("aria-selected")).toBe("true");
+    expect(tab("관심").getAttribute(variant === "segmented" ? "aria-checked" : "aria-selected")).toBe("true");
   });
 
   it("왼쪽 키는 첫 항목에서 끝으로 순환한 뒤 실제 초점에서 계속 이동한다", () => {
@@ -79,7 +81,7 @@ describe.each(["segmented", "underline"] as const)("%s의 부모 선택 반영�
   it("전부 비활성이면 선택 콜백을 실행하지 않는다", () => {
     const change = vi.fn<(value: Choice) => void>();
     render(<Tabs variant={variant} onChange={change} />);
-    for (const node of screen.getAllByRole("tab")) node.setAttribute("aria-disabled", "true");
+    for (const node of screen.getAllByRole(variant === "segmented" ? "radio" : "tab")) node.setAttribute("aria-disabled", "true");
     fireEvent.keyDown(tab("관심"), { key: "Home" });
     expect(change).not.toHaveBeenCalled();
   });
@@ -88,7 +90,7 @@ describe.each(["segmented", "underline"] as const)("%s의 부모 선택 반영�
     const change = vi.fn<(value: Choice) => void>();
     const view = render(<Tabs variant={variant} onChange={change} />);
     view.rerender(<Tabs variant={variant} value="paused" onChange={change} />);
-    expect(tab("보류").getAttribute("aria-selected")).toBe("true");
+    expect(tab("보류").getAttribute(variant === "segmented" ? "aria-checked" : "aria-selected")).toBe("true");
     expect(tab("보류").getAttribute("tabindex")).toBe("0");
     expect(tab("관심").getAttribute("tabindex")).toBe("-1");
     expect(document.activeElement).not.toBe(tab("보류"));

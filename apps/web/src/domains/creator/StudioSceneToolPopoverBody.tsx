@@ -271,7 +271,9 @@ export function StudioSceneToolPopoverBody({
           <div className="relative mb-2">
             <Search className="absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-fg-3" />
             <input
-              type="text"
+              type="search"
+              aria-label="톤 검색"
+              enterKeyHint="search"
               placeholder="톤 검색 (망점·선·교차선...)"
               value={toneSearchQuery}
               onChange={(event) => setToneSearchQuery(event.target.value)}

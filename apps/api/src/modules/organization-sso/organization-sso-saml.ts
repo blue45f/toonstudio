@@ -173,6 +173,9 @@ class SamlRequestCache implements CacheProvider {
         this.entries.set(key, { value, expiresAtMs });
         return true;
       }
+      // 공유 저장소가 설정된 운영에서 원격 오류(null) 시 로컬로 폴백하면
+      // 인스턴스 간 assertion 재전송이 가능해진다. 거부 쪽으로 닫는다.
+      return false;
     }
     const existing = this.entries.get(key);
     if (existing && existing.expiresAtMs > now) return false;

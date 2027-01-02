@@ -574,10 +574,12 @@ function stringList(value: unknown): string[] {
   return value.filter((item): item is string => typeof item === "string");
 }
 
+const MAX_RECOMMEND_INPUT_ENTRIES = 2_000;
+
 function recordNumbers(value: unknown): RatingMap {
   if (!value || typeof value !== "object") return {};
   return Object.fromEntries(
-    Object.entries(value as Record<string, unknown>)
+    Object.entries(value as Record<string, unknown>).slice(0, MAX_RECOMMEND_INPUT_ENTRIES)
       .map(([key, raw]) => [key, Number(raw)] as const)
       .filter(([, raw]) => Number.isFinite(raw))
   );
@@ -587,7 +589,7 @@ function recordReads(value: unknown): ReadStateMap {
   if (!value || typeof value !== "object") return {};
   const allowed = new Set<ReadState>(["want", "reading", "paused", "hiatus", "done", "dropped"]);
   return Object.fromEntries(
-    Object.entries(value as Record<string, unknown>).filter((entry): entry is [string, ReadState] =>
+    Object.entries(value as Record<string, unknown>).slice(0, MAX_RECOMMEND_INPUT_ENTRIES).filter((entry): entry is [string, ReadState] =>
       allowed.has(entry[1] as ReadState)
     )
   );

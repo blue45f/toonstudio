@@ -53,7 +53,11 @@ describe("StudioStockImagePanel mount-time render contract", () => {
     expect(html).toContain("설정에서 Unsplash Access Key를 등록하세요.");
     expect(html).toContain("연동 설정 열기");
     expect(html).toContain('aria-label="연동 설정 열기"');
-    expect(html).toMatch(/<input type="text" placeholder="예: 도시 야경, 카페, 바다" disabled="" /);
+    const searchInput = html.match(/<input\b[^>]*>/)?.[0];
+    expect(searchInput).toContain('type="search"');
+    expect(searchInput).toContain('aria-label="스톡 이미지 검색"');
+    expect(searchInput).toContain('placeholder="예: 도시 야경, 카페, 바다"');
+    expect(searchInput).toContain('disabled=""');
     expect(html).toContain("Access Key를 먼저 등록하세요.");
     // Access Key 입력 UI(과거의 <details>/input[type=password])는 더 이상 없다.
     expect(html).not.toContain("<details");
@@ -71,7 +75,11 @@ describe("StudioStockImagePanel mount-time render contract", () => {
 
     expect(html).not.toContain("설정에서 Unsplash Access Key를 등록하세요.");
     expect(html).toContain('aria-label="연동 설정 열기"'); // 설정 진입점은 등록 후에도 항상 보여야 한다.
-    expect(html).toMatch(/<input type="text" placeholder="예: 도시 야경, 카페, 바다" class="/);
+    const searchInput = html.match(/<input\b[^>]*>/)?.[0];
+    expect(searchInput).toContain('type="search"');
+    expect(searchInput).toContain('aria-label="스톡 이미지 검색"');
+    expect(searchInput).toContain('placeholder="예: 도시 야경, 카페, 바다"');
+    expect(searchInput).not.toContain('disabled=');
     expect(html).toContain("검색어를 입력해 무료 사진을 찾아보세요.");
     expect(html).not.toContain("<details");
     expect(html).not.toContain('type="password"');

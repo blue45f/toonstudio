@@ -219,7 +219,22 @@ export function normalizeTrafficPath(value: unknown): string {
   ) {
     return "/create/:id";
   }
-  return normalized || "/";
+  // 허용 패턴 밖 경로도 식별자처럼 보이는 세그먼트(긴 토큰·UUID·숫자 ID)는
+  // 원문으로 저장하지 않는다. 읽을 수 있는 슬러그는 집계 가치를 위해 남긴다.
+  const masked = normalized
+    .split("/")
+    .map((segment) => (isIdentifierLikeSegment(segment) ? ":id" : segment))
+    .join("/");
+  return masked || "/";
+}
+
+function isIdentifierLikeSegment(segment: string): boolean {
+  if (!segment) return false;
+  if (/^\d+$/u.test(segment)) return true;
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu.test(segment)) return true;
+  if (segment.length >= 24 && /^[A-Za-z0-9_-]+$/u.test(segment)) return true;
+  return segment.length >= 16 && /[0-9]/u.test(segment) && /[A-Za-z]/u.test(segment)
+    && !segment.includes("-");
 }
 
 export function isExcludedTrafficPath(path: string): boolean {
