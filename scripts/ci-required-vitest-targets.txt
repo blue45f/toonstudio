@@ -1248,6 +1248,7 @@ apps/web/src/domains/creator/cut-production/StudioCutProductionDirectorTab.test.
 apps/web/src/domains/creator/cut-production/StudioCutProductionMannequinEditorTab.test.tsx
 apps/web/src/domains/creator/cut-production/StudioCutProductionScriptStyleTab.test.tsx
 apps/web/src/domains/creator/cut-production/StudioCutProductionWorldviewTab.test.tsx
+apps/web/src/domains/creator/cut-production/StudioCutSerialBoardAgentDrawer.test.tsx
 apps/web/src/domains/creator/cut-production/cut-3d-relight-bridge.test.ts
 apps/web/src/domains/creator/cut-production/cut-3d-to-2d-flattener.test.ts
 apps/web/src/domains/creator/cut-production/cut-character-aging-engine.test.ts
@@ -1282,6 +1283,7 @@ apps/web/src/domains/creator/cut-production/cut-smart-slice-cloak-and-timelapse-
 apps/web/src/domains/creator/cut-production/cut-turnaround-wardrobe-engine.test.ts
 apps/web/src/domains/creator/cut-production/cut-voice-lipsync-timeline-engine.test.ts
 apps/web/src/domains/creator/cut-production/serial-asset-drawer-store.test.ts
+apps/web/src/domains/creator/cut-production/serial-production-agent-and-qa-engine.test.ts
 apps/web/src/domains/creator/cut-production/serial-worldview-wiki-engine.test.ts
 apps/web/src/domains/creator/cut-production/useStudioCutNovelAndMotionBookActions.test.tsx
 apps/web/src/domains/creator/cuttoon-edit/studio-dialogue-shape-insertion.test.ts

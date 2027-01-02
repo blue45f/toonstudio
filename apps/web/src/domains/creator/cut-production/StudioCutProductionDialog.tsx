@@ -18,6 +18,7 @@ import { useStudioCutDirectorActions } from "./useStudioCutDirectorActions";
 import { useStudioCutGlobalProActions } from "./useStudioCutGlobalProActions";
 import { useStudioCutNovelAndMotionBookActions } from "./useStudioCutNovelAndMotionBookActions";
 import { useStudioCutProductionPipeline, type CutExecutionEngine, type StudioCutProductionModel } from "./useStudioCutProductionPipeline";
+import { useStudioCutSerialBoardAndAgentActions } from "./useStudioCutSerialBoardAndAgentActions";
 import { useStudioCutWorldviewActions } from "./useStudioCutWorldviewActions";
 
 import type { StudioCutProductionTabId } from "./studio-cut-production-open";
@@ -47,6 +48,7 @@ export function StudioCutProductionDialog({
   const character = useStudioCutCharacterActions(model, pipe);
   const worldview = useStudioCutWorldviewActions(model, pipe);
   const storyFlow = useStudioCutNovelAndMotionBookActions(pipe, studio, worldview);
+  const serialAgent = useStudioCutSerialBoardAndAgentActions(pipe, studio, worldview, storyFlow, director);
   useStudioModalSheet({ activeKey: titleId, dialogRef, rootRef, onDismiss: onClose });
 
   const cfLabel = pipe.cascade?.cloudflareRemaining != null
@@ -141,7 +143,7 @@ export function StudioCutProductionDialog({
           {pipe.statusMessage ? <p role="status" className="rounded-lg border border-line bg-card px-3 py-2 text-xs text-fg-2">{pipe.statusMessage}</p> : null}
 
           {pipe.activeTab === "serial3d" ? (
-            <StudioCutProductionSerial3dTab pipe={pipe} director={director} />
+            <StudioCutProductionSerial3dTab pipe={pipe} director={director} serialAgent={serialAgent} />
           ) : pipe.activeTab === "script" ? (
             <StudioCutProductionScriptStyleTab pipe={pipe} studio={studio} globalPro={globalPro} storyFlow={storyFlow} />
           ) : pipe.activeTab === "mannequin" ? (
