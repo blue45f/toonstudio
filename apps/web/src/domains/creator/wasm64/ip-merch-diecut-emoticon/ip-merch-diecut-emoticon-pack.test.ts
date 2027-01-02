@@ -477,6 +477,54 @@ describe("Wave 85 — 플로터용 레이어드 SVG 출력 및 Rights BOM 상업
     expect(manifest.blockingIssuesKo.some((m) => m.includes("300 DPI"))).toBe(true);
   });
 
+  it.each([{}, { emoticonLoop: null }])("이모티콘 상품의 필수 루프가 없으면 출고를 차단한다 (%j)", (loopInput) => {
+    const manifest = buildIpMerchReleasePackManifest({
+      ipTitle: "별빛 아카데미", characterName: "아린", skuCode: "SKU-EMO-MISSING",
+      productType: "messenger-emoticon-pack", rightsBomAssets: createVerifiedBom(), ...loopInput,
+    });
+    expect(manifest.rightsBomAudit.passed).toBe(true);
+    expect(manifest.exportStatus).toBe("blocked-preflight");
+    expect(manifest.commercialExportAllowed).toBe(false);
+    expect(manifest.productionArtifactLocked).toBe(true);
+    expect(manifest.preflightChecks).toContainEqual(expect.objectContaining({
+      id: "emoticon-loop-c1-and-spec", severity: "blocker", passed: false,
+    }));
+    expect(manifest.deliverables.emoticonPlatform).toBeNull();
+    expect(manifest.deliverables.emoticonFrameCount).toBeNull();
+  });
+
+  it("필수 루프와 권리 검증이 모두 누락되면 권리 차단 상태를 우선 유지한다", () => {
+    const manifest = buildIpMerchReleasePackManifest({
+      ipTitle: "별빛 아카데미", characterName: "아린", skuCode: "SKU-EMO-MISSING",
+      productType: "messenger-emoticon-pack", rightsBomAssets: [],
+    });
+    expect(manifest.exportStatus).toBe("blocked-rights-bom");
+    expect(manifest.productionArtifactLocked).toBe(true);
+    expect(manifest.preflightChecks.filter((check) => !check.passed).map((check) => check.id))
+      .toEqual(["rights-bom-commercial-clear", "emoticon-loop-c1-and-spec"]);
+  });
+
+  it("실제 플랫폼 규격 미달 루프도 출고를 차단한다", () => {
+    const emoticonLoop = synthesizeSeamlessEmoticonLoop({
+      platform: "discord", preset: "bow-thanks", frameCount: 24, fps: 12,
+    });
+    expect(emoticonLoop.platformCompliance.passed).toBe(false);
+    const manifest = buildIpMerchReleasePackManifest({
+      ipTitle: "별빛 아카데미", characterName: "아린", skuCode: "SKU-EMO-INVALID",
+      productType: "messenger-emoticon-pack", rightsBomAssets: createVerifiedBom(), emoticonLoop,
+    });
+    expect(manifest.exportStatus).toBe("blocked-preflight");
+    expect(manifest.productionArtifactLocked).toBe(true);
+  });
+
+  it("인쇄 전용 상품에는 이모티콘 루프 검사를 강제하지 않는다", () => {
+    const manifest = buildIpMerchReleasePackManifest({
+      ipTitle: "별빛 아카데미", characterName: "아린", skuCode: "SKU-PRINT-ONLY",
+      productType: "diecut-vinyl-sticker", rightsBomAssets: createVerifiedBom(),
+    });
+    expect(manifest.preflightChecks.some((check) => check.category === "emoticon-loop")).toBe(false);
+  });
+
   it("이모티콘 팩 단독 출고 시 인쇄 DPI 제약 없이 24fps 루프·Rights BOM 통과만으로 출고 승인된다", () => {
     const emoticonLoop = synthesizeSeamlessEmoticonLoop({ platform: "discord", preset: "bow-thanks", frameCount: 24, fps: 24 });
     const manifest = buildIpMerchReleasePackManifest({
