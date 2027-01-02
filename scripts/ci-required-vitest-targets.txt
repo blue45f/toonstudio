@@ -276,6 +276,7 @@ apps/web/src/domains/creator/StudioKonvaImageNode.test.tsx
 apps/web/src/domains/creator/StudioMobileEditingDock.test.tsx
 apps/web/src/domains/creator/StudioSelectionToolsPanel.test.tsx
 apps/web/src/domains/creator/StudioSelectionWorkbenchPanel.test.tsx
+apps/web/src/domains/creator/StudioStockImagePanel.test.tsx
 apps/web/src/domains/creator/StudioWorkspaceMenu.test.tsx
 apps/web/src/domains/creator/a11y/use-studio-window-keyboard-focus.test.tsx
 apps/web/src/domains/creator/ai-training-consent/creator-ai-training-contrast.test.ts
