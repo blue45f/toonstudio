@@ -205,4 +205,20 @@ describe("cut-production-psd-and-canvas-plan", () => {
     const decodedBasePixels = decodedCharPixels?.children?.find((l) => l.name === "밑색")?.imageData;
     expect(decodedBasePixels?.data.some((value, idx) => idx % 4 === 3 && value > 0)).toBe(true);
   });
+
+  it("PSD 내보내기는 캔버스와 해상도가 다른 레이어·보조 버퍼를 RangeError로 차단한다", () => {
+    const sketch = generateLocalCutSketchDraft({ width: 16, height: 16, pose: "standing-front" });
+    expect(() => exportCutProductionToLayeredPsd({
+      width: 32,
+      height: 32,
+      layers: [sketch.layer],
+    })).toThrow(RangeError);
+
+    expect(() => exportCutProductionToLayeredPsd({
+      width: 16,
+      height: 16,
+      layers: [sketch.layer],
+      backgroundRgba: makeSolid(8, 8, 255, 255, 255, 255),
+    })).toThrow(RangeError);
+  });
 });

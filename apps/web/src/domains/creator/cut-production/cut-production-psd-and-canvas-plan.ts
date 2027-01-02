@@ -297,6 +297,8 @@ export interface CutLayeredPsdExportResult {
 function toPsdRasterLayer(
   name: string,
   rgba: CutRgbaBuffer,
+  canvasWidth: number,
+  canvasHeight: number,
   options: {
     readonly blendMode: CutBlendMode;
     readonly opacity: number;
@@ -305,6 +307,9 @@ function toPsdRasterLayer(
   },
 ): Layer {
   assertCutRgbaBuffer(rgba);
+  if (rgba.width !== canvasWidth || rgba.height !== canvasHeight) {
+    throw new RangeError(`PSD 레이어(${name}) 해상도(${rgba.width}×${rgba.height})가 캔버스(${canvasWidth}×${canvasHeight})와 맞지 않아요.`);
+  }
   return {
     name,
     left: 0,
@@ -337,14 +342,14 @@ export function exportCutProductionToLayeredPsd(
   let layerCount = 0;
   if (input.backgroundRgba) {
     buckets.get(CUT_PSD_FOLDERS.backgroundCrowd)!.push(
-      toPsdRasterLayer("배경", input.backgroundRgba, { blendMode: "normal", opacity: 1, clipping: false, hidden: false }),
+      toPsdRasterLayer("배경", input.backgroundRgba, input.width, input.height, { blendMode: "normal", opacity: 1, clipping: false, hidden: false }),
     );
     layerCount += 1;
   }
   for (const layer of input.layers) {
     const target = buckets.get(layer.folder) ?? buckets.get(CUT_PSD_FOLDERS.characterColor)!;
     target.push(
-      toPsdRasterLayer(layer.name, layer.rgba, {
+      toPsdRasterLayer(layer.name, layer.rgba, input.width, input.height, {
         blendMode: layer.blendMode,
         opacity: layer.opacity,
         clipping: layer.clipBelow,
@@ -355,13 +360,13 @@ export function exportCutProductionToLayeredPsd(
   }
   if (input.dialogueRgba) {
     buckets.get(CUT_PSD_FOLDERS.bubblesDialogue)!.push(
-      toPsdRasterLayer("말풍선·대사", input.dialogueRgba, { blendMode: "normal", opacity: 1, clipping: false, hidden: false }),
+      toPsdRasterLayer("말풍선·대사", input.dialogueRgba, input.width, input.height, { blendMode: "normal", opacity: 1, clipping: false, hidden: false }),
     );
     layerCount += 1;
   }
   if (input.foregroundFxRgba) {
     buckets.get(CUT_PSD_FOLDERS.foregroundFx)!.push(
-      toPsdRasterLayer("전경 효과", input.foregroundFxRgba, { blendMode: "screen", opacity: 0.9, clipping: false, hidden: false }),
+      toPsdRasterLayer("전경 효과", input.foregroundFxRgba, input.width, input.height, { blendMode: "screen", opacity: 0.9, clipping: false, hidden: false }),
     );
     layerCount += 1;
   }

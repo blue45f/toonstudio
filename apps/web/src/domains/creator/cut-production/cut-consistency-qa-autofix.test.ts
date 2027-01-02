@@ -96,5 +96,43 @@ describe("cut-consistency-qa-autofix", () => {
     );
     expect(failRes.ok).toBe(false);
     if (!failRes.ok) expect(failRes.message).toContain("로그인");
+
+    const thrownRes = await requestAiVisionCutCritique(
+      { audit, pose: "standing-front", mood: "neutral-day" },
+      { completeText: vi.fn(async () => { throw new Error("연결 시간 초과"); }) },
+    );
+    expect(thrownRes).toEqual({
+      ok: false,
+      code: "network_error",
+      message: "연결 시간 초과",
+    });
+  });
+
+  it("손상 버퍼를 RangeError로 차단하고 NaN 입력에서 유한한 점수를 반환한다", () => {
+    const base = makeSolidLayer("base", "base-color", [62, 93, 130, 255]);
+    const line = makeSolidLayer("line", "lineart", [30, 28, 36, 255]);
+    const badBase = {
+      ...base,
+      rgba: { width: 8, height: 8, data: new Uint8ClampedArray(4) },
+    };
+    expect(() => auditCutConsistencyLocal({
+      lockedDna: null,
+      baseColorLayer: badBase,
+      lineartLayer: line,
+      currentLineWidth: 2,
+      currentMood: "neutral-day",
+    })).toThrow(RangeError);
+
+    const nanAudit = auditCutConsistencyLocal({
+      lockedDna: null,
+      baseColorLayer: base,
+      lineartLayer: line,
+      currentLineWidth: Number.NaN,
+      currentMood: "neutral-day",
+    });
+    expect(Number.isFinite(nanAudit.score)).toBe(true);
+    expect(Number.isFinite(nanAudit.lineScore)).toBe(true);
+    expect(Number.isFinite(nanAudit.contrastScore)).toBe(true);
+    expect(Number.isFinite(nanAudit.recommendedLineWidth)).toBe(true);
   });
 });

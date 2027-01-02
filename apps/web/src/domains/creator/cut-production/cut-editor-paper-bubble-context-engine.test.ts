@@ -170,4 +170,26 @@ describe("cut-editor-paper-bubble-context-engine", () => {
     expect(harmonized.rgba.data[0]!).toBeGreaterThan(harmonized.rgba.data[2]!);
     expect(harmonized.rgba.data[3]).toBe(255);
   });
+
+  it("syncCanvasBubbleEditsBackToScript는 행 버킷 추이적 정렬로 입력 순서와 무관하게 같은 대본을 만든다", () => {
+    const frames: FrameEl[] = [
+      { id: "f-a", type: "frame", x: 100, y: 0, width: 100, height: 100 },
+      { id: "f-b", type: "frame", x: 0, y: 8, width: 100, height: 100 },
+      { id: "f-c", type: "frame", x: 200, y: 4, width: 100, height: 100 },
+    ];
+    const bubbles = [
+      makeBubble("b-1", "대사 하나", 210, 12, 80, 40),
+      makeBubble("b-2", "대사 둘", 110, 2, 80, 40),
+      makeBubble("b-3", "대사 셋", 10, 9, 80, 40),
+    ];
+    const script = "[컷 1]\n가: 옛1\n\n[컷 2]\n나: 옛2\n\n[컷 3]\n다: 옛3";
+    const orderA = syncCanvasBubbleEditsBackToScript(script, [frames[0]!, frames[1]!, frames[2]!], [bubbles[0]!, bubbles[1]!, bubbles[2]!]);
+    const orderB = syncCanvasBubbleEditsBackToScript(script, [frames[2]!, frames[0]!, frames[1]!], [bubbles[2]!, bubbles[0]!, bubbles[1]!]);
+    const orderC = syncCanvasBubbleEditsBackToScript(script, [frames[1]!, frames[2]!, frames[0]!], [bubbles[1]!, bubbles[2]!, bubbles[0]!]);
+    expect(orderA).toBe(orderB);
+    expect(orderB).toBe(orderC);
+    expect(orderA).toContain("가: 대사 셋");
+    expect(orderA).toContain("나: 대사 둘");
+    expect(orderA).toContain("다: 대사 하나");
+  });
 });
