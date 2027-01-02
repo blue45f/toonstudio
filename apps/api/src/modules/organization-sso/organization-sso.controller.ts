@@ -5,6 +5,7 @@ import {
 import { ZodValidationPipe } from "../../platform/http/zod-validation.pipe";
 import { LocalAuthRateLimiter } from "../auth/auth-rate-limit";
 import { resolveRequestClientIp } from "../auth/auth-client-ip";
+import { requireRecentAuthentication } from "../auth/step-up";
 import { signSession } from "../../server/session";
 import { normalizeSessionVersion } from "../../server/user-lifecycle";
 import { webAppBaseUrl } from "../../server/oauth";
@@ -82,8 +83,10 @@ export class OrganizationSsoController {
   createProvider(
     @Param(new ZodValidationPipe(OrganizationSsoOrganizationParamsDto)) params: OrganizationSsoOrganizationParamsDto,
     @Body(new ZodValidationPipe(CreateOrganizationSsoProviderDto)) body: CreateOrganizationSsoProviderDto,
-    @Headers("x-user-id") userId?: string,
+    @Headers("x-user-id") userId: string | undefined,
+    @Req() request: Request,
   ) {
+    requireRecentAuthentication(request);
     return this.repository.createProvider(actor(userId), params.organizationId, body);
   }
 
@@ -101,8 +104,10 @@ export class OrganizationSsoController {
   updateProvider(
     @Param(new ZodValidationPipe(OrganizationSsoParamsDto)) params: OrganizationSsoParamsDto,
     @Body(new ZodValidationPipe(UpdateOrganizationSsoProviderDto)) body: UpdateOrganizationSsoProviderDto,
-    @Headers("x-user-id") userId?: string,
+    @Headers("x-user-id") userId: string | undefined,
+    @Req() request: Request,
   ) {
+    requireRecentAuthentication(request);
     return this.repository.updateProvider(actor(userId), params.organizationId, params.providerId, body);
   }
 
@@ -110,8 +115,10 @@ export class OrganizationSsoController {
   @Header("Cache-Control", "private, no-store")
   deleteProvider(
     @Param(new ZodValidationPipe(OrganizationSsoParamsDto)) params: OrganizationSsoParamsDto,
-    @Headers("x-user-id") userId?: string,
+    @Headers("x-user-id") userId: string | undefined,
+    @Req() request: Request,
   ) {
+    requireRecentAuthentication(request);
     return this.repository.deleteProvider(actor(userId), params.organizationId, params.providerId);
   }
 
@@ -145,8 +152,10 @@ export class OrganizationSsoController {
   revokeMember(
     @Param(new ZodValidationPipe(OrganizationSsoOrganizationParamsDto)) params: OrganizationSsoOrganizationParamsDto,
     @Body(new ZodValidationPipe(RevokeOrganizationSsoMemberDto)) body: RevokeOrganizationSsoMemberDto,
-    @Headers("x-user-id") userId?: string,
+    @Headers("x-user-id") userId: string | undefined,
+    @Req() request: Request,
   ) {
+    requireRecentAuthentication(request);
     return this.repository.revokeMemberSsoLinks(actor(userId), params.organizationId, body.userId);
   }
 

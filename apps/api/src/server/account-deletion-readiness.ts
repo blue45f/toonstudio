@@ -82,7 +82,7 @@ export function evaluateAccountDeletionReadiness(
   return { ready: blockers.length === 0, blockers, warnings };
 }
 
-type Query = <T>(text: string, params: readonly unknown[]) => Promise<{ rows: T[] }>;
+type Query = <T extends Record<string, unknown>>(text: string, params: readonly unknown[]) => Promise<{ rows: T[] }>;
 
 async function countIfTableExists(
   query: Query,
@@ -102,7 +102,10 @@ async function countIfTableExists(
 
 export async function loadAccountDeletionReadiness(
   userId: string,
-  query: Query = (text, params) => dbPool.query(text, [...params]),
+  query: Query = async <T extends Record<string, unknown>>(
+    text: string,
+    params: readonly unknown[],
+  ) => dbPool.query<T>(text, [...params]),
 ): Promise<AccountDeletionReadiness> {
   const [
     ownedOrganizationsWithMembers,

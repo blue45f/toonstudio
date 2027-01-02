@@ -1140,6 +1140,7 @@ export class AuthController {
     if (!isOAuthProvider(provider)) {
       throw new BadRequestException({ error: "지원하지 않는 제공자예요." });
     }
+    requireRecentAuthentication(request);
     await this.enforceRateLimit("account-unlink", request, userId);
     const result = await db.transaction(async (transaction) => {
       const [user] = await transaction

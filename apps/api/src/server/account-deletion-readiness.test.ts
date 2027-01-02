@@ -45,7 +45,7 @@ describe("evaluateAccountDeletionReadiness", () => {
 
 describe("loadAccountDeletionReadiness", () => {
   it("없는 테이블은 0으로 보고 탈퇴를 막지 않는다", async () => {
-    const query = async <T>(text: string): Promise<{ rows: T[] }> => {
+    const query = async <T extends Record<string, unknown>>(text: string): Promise<{ rows: T[] }> => {
       if (text.includes("to_regclass")) {
         return { rows: [{ present: false }] as T[] };
       }
