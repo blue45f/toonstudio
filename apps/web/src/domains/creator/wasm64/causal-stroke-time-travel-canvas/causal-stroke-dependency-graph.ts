@@ -428,7 +428,31 @@ function defaultBoneLocalReproject(context: HistoricalEditContext): ReadonlyMap<
   for (const childId of context.downstreamOrder) {
     const node = next.get(childId);
     if (!node) continue;
-    if (node.kind === "speech-balloon-tail") {
+    if (node.kind === "rough-skeleton-bone") {
+      // 본도 연결된 부모 본의 동일한 로컬 좌표계로 재투영한다.
+      // 자식 본과 그 아래의 앵커는 위상 순서로 앞서 갱신된 본을 참조한다.
+      const parents = node.parentIds.flatMap((parentId) => {
+        const before = context.beforeNodes.get(parentId);
+        const after = next.get(parentId);
+        return before?.kind === "rough-skeleton-bone" && after?.kind === "rough-skeleton-bone" &&
+          Math.hypot(before.payload.p1.x - before.payload.p0.x, before.payload.p1.y - before.payload.p0.y) >= EPS_LENGTH &&
+          Math.hypot(after.payload.p1.x - after.payload.p0.x, after.payload.p1.y - after.payload.p0.y) >= EPS_LENGTH
+          ? [{ before, after }] : [];
+      });
+      const changedParent = parents.some(({ before, after }) =>
+        before.payload.p0.x !== after.payload.p0.x || before.payload.p0.y !== after.payload.p0.y ||
+        before.payload.p1.x !== after.payload.p1.x || before.payload.p1.y !== after.payload.p1.y,
+      );
+      if (!changedParent) continue;
+      const { p0, p1, controlHandles } = node.payload;
+      const points = [p0, p1, ...(controlHandles ?? [])];
+      const parentBones = parents.map(({ before }) => before);
+      const mapped = remap(points, points.map((point) => bindPointToParentBones(point, parentBones)));
+      next.set(childId, sealUpdatedCausalNode({
+        ...node, updatedAtMs: context.timestampMs,
+        payload: { ...node.payload, p0: mapped[0]!, p1: mapped[1]!, ...(controlHandles ? { controlHandles: mapped.slice(2) } : {}) },
+      }));
+    } else if (node.kind === "speech-balloon-tail") {
       const b0 = context.beforeNodes.get(node.payload.speakerBoneId);
       const b1 = next.get(node.payload.speakerBoneId);
       if (b0?.kind === "rough-skeleton-bone" && b1?.kind === "rough-skeleton-bone") {
