@@ -1,26 +1,23 @@
 #![forbid(unsafe_code)]
 //! O(1) 첫 세그먼트 네이티브 라우트 디스패치 테이블 및 혼합 모드 판정기.
 
+mod admin_segment;
+mod creator_segment;
+mod studio_segments;
+
 use super::native_dispatch::{
     collapsed_lower_path, dispatch_auth_domain, has_sensitive_auth_headers, matches_domain,
     resolve_live_auth_ctx,
 };
-use super::native_dispatch_subdomains::{
-    dispatch_admin, dispatch_creator, dispatch_production, dispatch_studio, dispatch_studio_ai,
-    handle_catalog,
-};
+use super::native_dispatch_subdomains::{dispatch_production, dispatch_studio_ai, handle_catalog};
 use super::{
-    admin_boards, admin_console, admin_production_changes, admin_workspace, auth, auth_scope,
-    business_inquiry, catalog_kmas_book, collab_hiring, commerce, community,
-    community_participation, corporate_b2b, creator_analytics, creator_ecosystem,
-    creator_intelligence, creator_marketplace, creator_resources, creator_support,
-    customer_support, education, feedback, fortune, health, incidents, integration_platform,
-    ip_governance, learning, legal, me, membership_operations, membership_wallet, messaging,
-    oauth_unlink_webhooks, operation_policy, personal_cloud, promotion, research, settlement,
-    space_access, space_booking, space_decoration, studio_bg3d_bundle, studio_ecosystem,
-    studio_music, studio_project_graph, studio_project_graph_captures, studio_project_persistence,
-    studio_projects, studio_raster_asset, studio_realtime_ticket, studio_team_trash,
-    studio_uploads, studio_work_asset, supporter_payment, team_billing, traffic_og, CoreState,
+    auth, auth_scope, business_inquiry, catalog_kmas_book, collab_hiring, commerce, community,
+    community_participation, corporate_b2b, creator_ecosystem, creator_intelligence,
+    creator_marketplace, creator_resources, creator_support, customer_support, education, feedback,
+    fortune, health, integration_platform, ip_governance, learning, legal, me,
+    membership_operations, membership_wallet, messaging, oauth_unlink_webhooks, operation_policy,
+    personal_cloud, promotion, research, settlement, space_access, studio_music, studio_projects,
+    studio_realtime_ticket, supporter_payment, team_billing, traffic_og, CoreState,
 };
 pub(super) use super::native_dispatch_mixed::{
     matches_org_corporate_b2b_for_config, will_definitely_handle_natively_in_mixed_mode,
@@ -161,28 +158,13 @@ pub(super) fn route_native_request(
             }
             Ok(None)
         }
-        Some("studio-ecosystem") => {
-            if !rust_db_auth
-                && !state.config.is_pg17_domain_enabled("studio-ecosystem")
-                && !has_sensitive_auth_headers(req)
-            {
-                if let Some(res) = studio_ecosystem::handle_public_stateless_catalog(req) {
-                    return Ok(Some(res));
-                }
-            }
-            if (rust_db_auth || state.config.is_pg17_domain_enabled("studio-ecosystem"))
-                && studio_ecosystem::matches_path(path)
-            {
-                return studio_ecosystem::handle(
-                    state,
-                    &state.studio_ecosystem,
-                    &state.studio_ecosystem_runtime,
-                    req,
-                    ctx,
-                );
-            }
-            Ok(None)
-        }
+        Some("studio-ecosystem") => studio_segments::dispatch_studio_ecosystem_segment(
+            req,
+            ctx,
+            state,
+            rust_db_auth,
+            path,
+        ),
         Some(
             "titles" | "config" | "search" | "home" | "explore" | "tags" | "authors" | "random"
             | "calendar" | "insights" | "ranking" | "recommend" | "go" | "cover",
@@ -221,76 +203,12 @@ pub(super) fn route_native_request(
         }
         Some("studio-ai") => dispatch_studio_ai(req, ctx, state, rust_db_auth, path),
         Some("studio") => {
-            if !rust_db_auth
-                && state.config.is_pg17_domain_enabled("studio-project-persistence")
-                && studio_project_persistence::matches_path(path)
-            {
-                return studio_project_persistence::handle(
-                    state,
-                    &state.studio_project_persistence,
-                    req,
-                    ctx,
-                );
-            }
-            if !rust_db_auth
-                && state.config.is_pg17_domain_enabled("studio-virtual-space-access")
-                && space_access::matches(path)
-            {
-                return space_access::handle_with_state(req, ctx, state);
-            }
-            if !rust_db_auth
-                && state.config.is_pg17_domain_enabled("studio-virtual-space-booking")
-                && space_booking::matches(path)
-            {
-                return space_booking::handle_with_state(req, ctx, state);
-            }
-            if !rust_db_auth
-                && state.config.is_pg17_domain_enabled("studio-virtual-space-decoration")
-                && space_decoration::matches(path)
-            {
-                return space_decoration::handle_with_state(req, ctx, state);
-            }
-            dispatch_studio(req, ctx, state, rust_db_auth, path)
+            studio_segments::dispatch_studio_segment(req, ctx, state, rust_db_auth, path)
         }
         Some("studio-project-graph")
             if rust_db_auth || state.config.is_pg17_domain_enabled("studio-project-graph") =>
         {
-            if studio_project_graph_captures::matches_path(path) {
-                if let Some(res) = studio_project_graph_captures::handle(
-                    state,
-                    &state.studio_project_graph_captures,
-                    req,
-                    ctx,
-                    peer,
-                )? {
-                    return Ok(Some(res));
-                }
-            }
-            if studio_project_graph::matches_path(path) {
-                if let Some(res) =
-                    studio_project_graph::handle(state, &state.studio_project_graph, req, ctx, peer)?
-                {
-                    return Ok(Some(res));
-                }
-            }
-            if state.config.is_pg17_domain_enabled("studio-project-graph") {
-                if let Some(res) = studio_project_graph::handle_pg17_core(state, req, ctx)? {
-                    return Ok(Some(res));
-                }
-                let mut err = ApiError::new(
-                    503,
-                    serde_json::json!({
-                        "statusCode": 503,
-                        "error": "Service Unavailable",
-                        "code": "STUDIO_PROJECT_GRAPH_PG17_UNAVAILABLE",
-                        "message": "이 프로젝트 그래프 경로는 PG17 저장소로 아직 전환되지 않았어요.",
-                    }),
-                );
-                err.headers
-                    .push(("Cache-Control".into(), "private, no-store, max-age=0".into()));
-                return Err(err);
-            }
-            studio_projects::handle(req, ctx, db)
+            studio_segments::dispatch_studio_project_graph_segment(req, ctx, peer, state, path)
         }
         Some("studio-project-library")
             if rust_db_auth || state.config.is_pg17_domain_enabled("studio-project-library") =>
@@ -307,87 +225,8 @@ pub(super) fn route_native_request(
             }
             Ok(None)
         }
-        Some("creator") if rust_db_auth => dispatch_creator(req, ctx, peer, state, path),
-        Some("creator")
-            if state.config.is_pg17_domain_enabled("creator-marketplace")
-                && second_api_segment(path) == Some("marketplace")
-                && creator_marketplace::matches_path(path) =>
-        {
-            creator_marketplace::handle(
-                state,
-                &state.creator_marketplace,
-                &state.creator_marketplace_attachments,
-                req,
-                ctx,
-            )
-        }
-        Some("creator")
-            if state.config.is_pg17_domain_enabled("studio-chunked-upload")
-                && second_api_segment(path) == Some("uploads") =>
-        {
-            studio_uploads::handle_with_state(req, ctx, state)
-        }
-        Some("creator")
-            if state.config.is_pg17_domain_enabled("studio-team-trash")
-                && studio_team_trash::matches_path(path) =>
-        {
-            studio_team_trash::handle_with_state(req, ctx, state)
-        }
-        Some("creator")
-            if creator_analytics::should_intercept_pg17(state)
-                && creator_analytics::matches_path(path) =>
-        {
-            creator_analytics::handle_with_state(req, ctx, state)
-        }
-        Some("creator")
-            if state.config.is_pg17_domain_enabled("studio-project-graph")
-                && studio_project_graph_captures::matches_path(path) =>
-        {
-            studio_project_graph_captures::handle(
-                state,
-                &state.studio_project_graph_captures,
-                req,
-                ctx,
-                peer,
-            )
-        }
-        Some("creator") if state.config.is_pg17_domain_enabled("creator") => {
-            if super::studio_remote_reference_image::matches_path(path) {
-                if let Some(res) = super::studio_remote_reference_image::handle(
-                    req, ctx, &state.remote_reference_runtime,
-                )? { return Ok(Some(res)); }
-            }
-            if super::studio_writer_room_capture::matches_path(path) {
-                if let Some(res) = super::studio_writer_room_capture::handle(state, req, ctx)? {
-                    return Ok(Some(res));
-                }
-            }
-            if studio_bg3d_bundle::matches_path(path) {
-                if let Some(res) = studio_bg3d_bundle::handle(state, req, ctx)? {
-                    return Ok(Some(res));
-                }
-            }
-            if studio_work_asset::matches_path(path) {
-                if let Some(res) = studio_work_asset::handle(state, req, ctx)? {
-                    return Ok(Some(res));
-                }
-            }
-            if studio_raster_asset::matches_path(path) {
-                if let Some(res) = studio_raster_asset::handle(state, req, ctx)? {
-                    return Ok(Some(res));
-                }
-            }
-            if super::creator_studio_ext::matches_path(path) {
-                if let Some(res) = super::creator_studio_ext::handle(
-                    state,
-                    &state.creator_studio_ext,
-                    req,
-                    ctx,
-                )? {
-                    return Ok(Some(res));
-                }
-            }
-            super::creator_studio::handle_with_state(req, ctx, state)
+        Some("creator") => {
+            creator_segment::dispatch_creator_segment(req, ctx, peer, state, rust_db_auth, path)
         }
         Some("creator-marketplace")
             if rust_db_auth || state.config.is_pg17_domain_enabled("creator-marketplace") =>
@@ -487,173 +326,15 @@ pub(super) fn route_native_request(
             }
             Ok(None)
         }
-        Some("admin") if rust_db_auth => dispatch_admin(req, ctx, peer, client_ip, state, path),
-        Some("admin")
-            if second_api_segment(path) == Some("production")
-                && state.config.is_pg17_domain_enabled("operation-policy")
-                && operation_policy::matches_path(path) =>
-        {
-            operation_policy::handle_with_state(req, ctx, state)
-        }
-        Some("admin")
-            if second_api_segment(path) == Some("business-inquiries")
-                && state.config.is_pg17_domain_enabled("business-inquiry") =>
-        {
-            let client_ip_str = client_ip.map(|ip| ip.to_string());
-            business_inquiry::handle_with_state(
-                req,
-                ctx,
-                state,
-                client_ip_str.as_deref().unwrap_or("unknown"),
-            )
-        }
-        Some("admin")
-            if second_api_segment(path) == Some("creator-support")
-                && state.config.is_pg17_domain_enabled("creator-support")
-                && creator_support::matches_path(path) =>
-        {
-            creator_support::handle_with_state(req, ctx, state)
-        }
-        Some("admin")
-            if second_api_segment(path) == Some("support")
-                && state.config.is_pg17_domain_enabled("customer-support")
-                && customer_support::matches_path(path) =>
-        {
-            customer_support::handle(state, &state.customer_support, req, ctx, peer)
-        }
-        Some("admin")
-            if second_api_segment(path) == Some("community-participation")
-                && state.config.is_pg17_domain_enabled("community-participation")
-                && community_participation::matches_path(path) =>
-        {
-            community_participation::handle_with_state_and_peer(req, ctx, state, peer)
-        }
-        Some("admin")
-            if matches!(
-                second_api_segment(path),
-                Some("incident-status" | "incidents" | "incident-monitor")
-            ) && state.config.is_pg17_domain_enabled("incident-alerts")
-                && incidents::matches_path(path) =>
-        {
-            incidents::handle_with_state(req, ctx, state)
-        }
-        Some("admin")
-            if second_api_segment(path) == Some("quality")
-                && state.config.is_pg17_domain_enabled("admin-nestjs-quality")
-                && admin_boards::matches_quality_path(path) =>
-        {
-            admin_boards::handle_quality_with_state(req, ctx, state)
-        }
-        Some("admin")
-            if second_api_segment(path) == Some("final-submission")
-                && state.config.is_pg17_domain_enabled("submission-review")
-                && admin_boards::matches_final_submission_path(path) =>
-        {
-            admin_boards::handle_final_submission_with_state(req, ctx, state)
-        }
-        Some("admin")
-            if second_api_segment(path) == Some("production-changes")
-                && state.config.is_pg17_domain_enabled("admin-production-changes")
-                && admin_production_changes::matches_path(path) =>
-        {
-            admin_production_changes::handle(state, &state.production_changes, req, ctx)
-        }
-        Some("admin")
-            if second_api_segment(path) == Some("trash")
-                && path == studio_team_trash::PURGE
-                && state.config.is_pg17_domain_enabled("studio-team-trash") =>
-        {
-            studio_team_trash::handle_with_state(req, ctx, state)
-        }
-        Some("admin")
-            if second_api_segment(path) == Some("business-plan")
-                && state.config.is_pg17_domain_enabled("business-plan")
-                && admin_boards::matches_business_plan_path(path) =>
-        {
-            admin_boards::handle_business_plan_with_state(req, ctx, state)
-        }
-        Some("admin")
-            if second_api_segment(path) == Some("workspaces")
-                && state.config.is_pg17_domain_enabled("admin-workspace")
-                && admin_workspace::matches_path(path) =>
-        {
-            admin_workspace::handle(state, &state.admin_workspace, req, ctx)
-        }
-        Some("admin")
-            if second_api_segment(path) == Some("corporate-quotations")
-                && state.config.is_pg17_domain_enabled("corporate-quotation")
-                && corporate_b2b::matches_path(path) =>
-        {
-            corporate_b2b::handle(state, &state.corporate_b2b, req, ctx)
-        }
-        Some("admin")
-            if second_api_segment(path) == Some("corporate-billing")
-                && state.config.is_pg17_domain_enabled("corporate-billing")
-                && corporate_b2b::matches_path(path) =>
-        {
-            corporate_b2b::handle(state, &state.corporate_b2b, req, ctx)
-        }
-        Some("admin")
-            if second_api_segment(path) == Some("membership")
-                && state.config.is_pg17_domain_enabled("membership-operations")
-                && membership_operations::matches_path(path) =>
-        {
-            membership_operations::handle(state, &state.membership_operations, req, ctx)
-        }
-        Some("admin")
-            if second_api_segment(path) == Some("marketplace")
-                && state.config.is_pg17_domain_enabled("marketplace-settlement")
-                && matches_domain(path, "/api/admin/marketplace/settlements") =>
-        {
-            settlement::handle(req, ctx, state).map(Some)
-        }
-        Some("admin")
-            if second_api_segment(path) == Some("supporter-payments")
-                && state.config.is_pg17_domain_enabled("supporter-payment")
-                && matches_domain(path, "/api/admin/supporter-payments") =>
-        {
-            supporter_payment::handle(req, ctx, state, peer).map(Some)
-        }
-        Some("admin")
-            if second_api_segment(path) == Some("creator-ecosystem")
-                && state.config.is_pg17_domain_enabled("creator-ecosystem")
-                && matches_domain(path, "/api/admin/creator-ecosystem") =>
-        {
-            creator_ecosystem::handle(req, ctx, state, peer)
-        }
-        Some("admin")
-            if second_api_segment(path) == Some("chunked-uploads")
-                && state.config.is_pg17_domain_enabled("studio-chunked-upload")
-                && studio_uploads::is_admin_purge_path(&req.path) =>
-        {
-            studio_uploads::handle_admin_purge(req, ctx, state)
-        }
-        Some("admin")
-            if second_api_segment(path) == Some("education")
-                && state.config.is_pg17_domain_enabled("education")
-                && education::matches_path(path) =>
-        {
-            education::handle(state, &state.education, req, ctx)
-        }
-        Some("admin")
-            if second_api_segment(path) == Some("commerce")
-                && state.config.is_pg17_domain_enabled("commerce")
-                && matches_domain(path, "/api/admin/commerce") =>
-        {
-            commerce::handle_with_core(state, req, ctx)
-        }
-        Some("admin")
-            if second_api_segment(path) == Some("membership")
-                && state.config.is_pg17_domain_enabled("membership-wallet")
-                && membership_wallet::matches_path(path) =>
-        {
-            membership_wallet::handle(state, &state.membership_wallet, req, ctx)
-        }
-        Some("admin")
-            if state.config.is_pg17_domain_enabled("admin") && admin_console::matches_path(path) =>
-        {
-            admin_console::handle(state, &state.admin_console, req, ctx)
-        }
+        Some("admin") => admin_segment::dispatch_admin_segment(
+            req,
+            ctx,
+            peer,
+            client_ip,
+            state,
+            rust_db_auth,
+            path,
+        ),
         Some("team-subscriptions")
             if rust_db_auth || state.config.is_pg17_domain_enabled("team-subscription-billing") =>
         {
