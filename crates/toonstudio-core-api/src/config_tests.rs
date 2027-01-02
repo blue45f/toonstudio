@@ -364,3 +364,71 @@ fn demo_session_bypass_is_disabled_in_production_across_pg_and_storage() {
     .unwrap();
     assert!(prod_suspended.session.is_none());
 }
+
+#[test]
+fn ephemeral_dev_session_secret_is_consistent_and_prod_fails_closed() {
+    let dev_a = ServerConfig::from_env_map(|_| None).unwrap();
+    let dev_b = ServerConfig::from_env_map(|_| None).unwrap();
+    assert_eq!(dev_a.auth_session_secret, dev_b.auth_session_secret);
+    assert!(dev_a.auth_session_secret.len() >= SESSION_SECRET_MIN_BYTES);
+    let hex_part = dev_a
+        .auth_session_secret
+        .strip_prefix("dev-ephemeral-")
+        .expect("dev fallback must use dev-ephemeral- prefix");
+    assert_eq!(hex_part.len(), 64);
+    assert!(hex_part
+        .bytes()
+        .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)));
+    assert!(is_ephemeral_dev_session_secret(&dev_a.auth_session_secret));
+    assert!(!is_ephemeral_dev_session_secret(""));
+    assert!(!is_ephemeral_dev_session_secret(
+        "dev-ephemeral-0000000000000000000000000000000000000000000000000000000000000000"
+    ));
+
+    let explicit_dev = ServerConfig::from_env_map(|k| match k {
+        "AUTH_SESSION_SECRET" => Some("explicit-dev-session-secret-0123456789".into()),
+        _ => None,
+    })
+    .unwrap();
+    assert_eq!(
+        explicit_dev.auth_session_secret,
+        "explicit-dev-session-secret-0123456789"
+    );
+    assert!(!is_ephemeral_dev_session_secret(
+        &explicit_dev.auth_session_secret
+    ));
+
+    let prod_missing = ServerConfig::from_env_map(|k| match k {
+        "NODE_ENV" => Some("production".into()),
+        _ => None,
+    })
+    .unwrap_err();
+    assert_eq!(prod_missing.code(), "INVALID_AUTH_SESSION_SECRET");
+
+    let prod_short = ServerConfig::from_env_map(|k| match k {
+        "NODE_ENV" => Some("production".into()),
+        "AUTH_SESSION_SECRET" => Some("too-short-secret".into()),
+        _ => None,
+    })
+    .unwrap_err();
+    assert_eq!(prod_short.code(), "INVALID_AUTH_SESSION_SECRET");
+
+    let prod_padded = ServerConfig::from_env_map(|k| match k {
+        "NODE_ENV" => Some("production".into()),
+        "AUTH_SESSION_SECRET" => Some(" valid-length-but-padded-secret-0123456789".into()),
+        _ => None,
+    })
+    .unwrap_err();
+    assert_eq!(prod_padded.code(), "INVALID_AUTH_SESSION_SECRET");
+
+    let prod_valid = ServerConfig::from_env_map(|k| match k {
+        "NODE_ENV" => Some("production".into()),
+        "AUTH_SESSION_SECRET" => Some("prod-valid-session-secret-0123456789abcdef".into()),
+        _ => None,
+    })
+    .unwrap();
+    assert!(!is_ephemeral_dev_session_secret(
+        &prod_valid.auth_session_secret
+    ));
+}
+
