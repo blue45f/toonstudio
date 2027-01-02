@@ -1083,6 +1083,8 @@ version = "0.1.0"
 dependencies = [
  "rustls",
  "rustls-pki-types",
+ "serde",
+ "serde_json",
  "url",
  "webpki-roots",
 ]
