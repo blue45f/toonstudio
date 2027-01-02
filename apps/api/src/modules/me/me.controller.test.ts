@@ -1,10 +1,5 @@
 import { BadRequestException, UnauthorizedException } from "@nestjs/common";
 import { describe, expect, it, vi } from "vitest";
-
-vi.mock("../auth/step-up", () => ({
-  requireRecentAuthentication: vi.fn(),
-}));
-
 import { ZodValidationPipe } from "../../platform/http/zod-validation.pipe";
 
 import { MeController } from "./me.controller";
@@ -14,6 +9,10 @@ import {
 } from "./me.dto";
 
 import type { MeService } from "./me.service";
+
+vi.mock("../auth/step-up", () => ({
+  requireRecentAuthentication: vi.fn(),
+}));
 
 const CLIENT_ID = "550e8400-e29b-41d4-a716-446655440000";
 const bodyMetadata = { type: "body" as const, metatype: undefined, data: undefined };

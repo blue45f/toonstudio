@@ -1,11 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { pinnedExternalFetchJson } from "./production-integration-http";
 
 const pinned = vi.hoisted(() => ({ fetch: vi.fn() }));
 vi.mock("../../platform/adapters/network/pinned-fetch", () => ({
   pinnedPublicFetch: pinned.fetch,
 }));
-
-import { pinnedExternalFetchJson } from "./production-integration-http";
 
 describe("pinnedExternalFetchJson", () => {
   beforeEach(() => pinned.fetch.mockReset());

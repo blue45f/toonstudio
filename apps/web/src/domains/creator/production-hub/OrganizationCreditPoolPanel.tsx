@@ -69,7 +69,7 @@ export function OrganizationCreditPoolPanel({
     return () => {
       active = false;
     };
-  }, [organizationId, refresh]);
+  }, [bt, organizationId, refresh]);
 
   async function saveCap(userId: string): Promise<void> {
     const monthlyCap = Number(caps[userId]);

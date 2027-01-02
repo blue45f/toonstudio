@@ -169,7 +169,7 @@ export function DivisionServerInsightsPanel({
               {bt("아직 분할된 슬라이스가 없어요.", "No slices have been partitioned yet.")}
             </p>
           ) : (
-            <div className="overflow-x-auto" tabIndex={0} aria-label={bt("회차별 공정 진행 표", "Episode stage progress table")}>
+            <div className="overflow-x-auto" role="region" aria-label={bt("회차별 공정 진행 표", "Episode stage progress table")}>
               <table className="w-full min-w-[560px] text-left text-xs text-fg">
                 <thead>
                   <tr className="text-fg-2">

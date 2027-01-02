@@ -1,10 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
-const pinned = vi.hoisted(() => ({ fetch: vi.fn() }));
-vi.mock("../../platform/adapters/network/pinned-fetch", () => ({
-  pinnedPublicFetch: pinned.fetch,
-}));
-
 import {
   chargeTossBillingKey,
   issueTossBillingKey,
@@ -12,6 +6,11 @@ import {
 } from "./team-subscription-billing.toss-provider";
 
 import type { SupporterPaymentConfig } from "../supporter-payment/supporter-payment.config";
+
+const pinned = vi.hoisted(() => ({ fetch: vi.fn() }));
+vi.mock("../../platform/adapters/network/pinned-fetch", () => ({
+  pinnedPublicFetch: pinned.fetch,
+}));
 
 const config: SupporterPaymentConfig = {
   checkoutEnabled: true,
