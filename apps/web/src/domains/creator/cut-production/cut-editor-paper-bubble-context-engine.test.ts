@@ -192,4 +192,36 @@ describe("cut-editor-paper-bubble-context-engine", () => {
     expect(orderA).toContain("나: 대사 둘");
     expect(orderA).toContain("다: 대사 하나");
   });
+
+  it("시각적 행 클러스터링으로 프레임 경계 분할(y=29,31)과 말풍선 세로 간격(17px) 오정렬을 막는다", () => {
+    const framesAcrossOldBucket: FrameEl[] = [
+      { id: "f-right", type: "frame", x: 200, y: 29, width: 120, height: 120 },
+      { id: "f-left", type: "frame", x: 0, y: 31, width: 120, height: 120 },
+    ];
+    const frameScript = "[컷 1]\n가: 옛1\n\n[컷 2]\n나: 옛2";
+    const syncedFrames = syncCanvasBubbleEditsBackToScript(frameScript, framesAcrossOldBucket, [
+      makeBubble("b-right", "오른쪽 컷", 210, 40, 80, 40),
+      makeBubble("b-left", "왼쪽 컷", 10, 42, 80, 40),
+    ]);
+    expect(syncedFrames).toBe("[컷 1]\n가: 왼쪽 컷\n\n[컷 2]\n나: 오른쪽 컷");
+
+    const singleFrame: FrameEl[] = [{ id: "f-1", type: "frame", x: 0, y: 0, width: 400, height: 300 }];
+    const stackedBubbles = [
+      makeBubble("b-lower-left", "아래 왼쪽", 20, 29, 100, 30),
+      makeBubble("b-upper-right", "위 오른쪽", 200, 12, 100, 30),
+    ];
+    const bubbleScript = "[컷 1]\n가: 옛1\n나: 옛2";
+    const syncedBubbles = syncCanvasBubbleEditsBackToScript(bubbleScript, singleFrame, stackedBubbles);
+    expect(syncedBubbles).toBe("[컷 1]\n가: 위 오른쪽\n나: 아래 왼쪽");
+
+    const nonFiniteFrames: FrameEl[] = [
+      { id: "f-nan", type: "frame", x: Number.NaN, y: Number.POSITIVE_INFINITY, width: 100, height: 100 },
+      { id: "f-second", type: "frame", x: 200, y: 0, width: 100, height: 100 },
+    ];
+    const syncedNonFinite = syncCanvasBubbleEditsBackToScript(frameScript, nonFiniteFrames, [
+      { ...makeBubble("b-nan", "보정 대사", 0, 0, 60, 40), frameClipId: "f-nan" },
+      { ...makeBubble("b-second", "다음 대사", 210, 10, 60, 40), frameClipId: "f-second" },
+    ]);
+    expect(syncedNonFinite).toBe("[컷 1]\n가: 보정 대사\n\n[컷 2]\n나: 다음 대사");
+  });
 });

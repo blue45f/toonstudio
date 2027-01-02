@@ -150,6 +150,8 @@ function StudioReverseWorldviewPanelContent({
     event.target.value = "";
     if (files.length === 0) return;
 
+    fileReadRevisionRef.current += 1;
+
     if (files.length > MAX_REVERSE_UPLOAD_FILES) {
       const warning = `한 번에 최대 ${MAX_REVERSE_UPLOAD_FILES}개 파일까지만 불러올 수 있어요. (선택: ${files.length}개)`;
       setUploadWarnings([warning]);

@@ -426,6 +426,59 @@ describe("StudioReverseWorldviewPanel", () => {
     expect(screen.getByTestId("reverse-upload-warnings").textContent).toContain("총합");
   });
 
+  it("거부된 파일 업로드가 진행 중인 이전 파일 읽기를 무효화한다", async () => {
+    render(<StudioReverseWorldviewPanel project={STORYWORLD_DEMO_PROJECT} />);
+    const fileInput = screen.getByLabelText("역분석 파일 고르기");
+    const textarea = screen.getByLabelText("역분석할 연재 회차 원고") as HTMLTextAreaElement;
+
+    const pendingResolve = Promise.withResolvers<string>();
+    const pendingFile = new File([""], "slow.txt", { type: "text/plain" });
+    Object.defineProperty(pendingFile, "text", { value: () => pendingResolve.promise });
+    fireEvent.change(fileInput, { target: { files: [pendingFile] } });
+
+    const oversized = new File(["x"], "huge.txt", { type: "text/plain" });
+    Object.defineProperty(oversized, "size", { value: MAX_REVERSE_UPLOAD_FILE_BYTES + 1 });
+    Object.defineProperty(oversized, "text", { value: vi.fn().mockResolvedValue("x") });
+    fireEvent.change(fileInput, { target: { files: [oversized] } });
+
+    const warningText = screen.getByTestId("reverse-upload-warnings").textContent;
+    const statusText = screen.getByRole("status").textContent;
+    expect(warningText).toContain("huge.txt");
+
+    await act(async () => {
+      pendingResolve.resolve('1화: 늦게 도착한 파일\n서준: "덮어쓰면 안 돼요."');
+    });
+
+    expect(screen.getByTestId("reverse-upload-warnings").textContent).toBe(warningText);
+    expect(screen.getByRole("status").textContent).toBe(statusText);
+    expect(textarea.value).toBe("");
+    expect(screen.queryByRole("img", { name: "인물 동시 출현 관계망 그래프" })).toBeNull();
+
+    const pendingReject = Promise.withResolvers<string>();
+    const failingFile = new File([""], "slow-fail.txt", { type: "text/plain" });
+    Object.defineProperty(failingFile, "text", { value: () => pendingReject.promise });
+    fireEvent.change(fileInput, { target: { files: [failingFile] } });
+
+    const tooMany = Array.from({ length: MAX_REVERSE_UPLOAD_FILES + 1 }, (_, i) => {
+      const f = new File(["x"], `ep${i}.txt`, { type: "text/plain" });
+      Object.defineProperty(f, "text", { value: vi.fn().mockResolvedValue("x") });
+      return f;
+    });
+    fireEvent.change(fileInput, { target: { files: tooMany } });
+
+    const countWarningText = screen.getByTestId("reverse-upload-warnings").textContent;
+    const countStatusText = screen.getByRole("status").textContent;
+    expect(countWarningText).toContain(`${MAX_REVERSE_UPLOAD_FILES}개`);
+
+    await act(async () => {
+      pendingReject.reject(new Error("read failed"));
+    });
+
+    expect(screen.getByTestId("reverse-upload-warnings").textContent).toBe(countWarningText);
+    expect(screen.getByRole("status").textContent).toBe(countStatusText);
+    expect(textarea.value).toBe("");
+  });
+
   it("깨진 .json 업로드 시 일반 원고로 분석하지 않고 경고하며, 저장소 쓰기 실패를 알린다", async () => {
     render(<StudioReverseWorldviewPanel project={STORYWORLD_DEMO_PROJECT} />);
     const brokenFile = new File(["{ broken json"], "broken.json", { type: "application/json" });

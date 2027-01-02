@@ -167,7 +167,9 @@ describe("StudioCutSerialBoardAgentDrawer", () => {
       expect(screen.getByText(/입력이 바뀌어 이전 검수 결과예요/u)).toBeTruthy();
 
       fireEvent.click(screen.getByRole("button", { name: "납품 시트 마크다운 내려받기" }));
+      await waitFor(() => expect(clickSpy).toHaveBeenCalledTimes(1));
       fireEvent.click(screen.getByRole("button", { name: "납품 시트 JSON 내려받기" }));
+      await waitFor(() => expect(clickSpy).toHaveBeenCalledTimes(2));
       expect(screen.getByText(/입력이 바뀌어 이전 검수 결과예요/u)).toBeTruthy();
       fireEvent.click(screen.getByRole("button", { name: "세계관 JSON 내보내기" }));
       expect(clickSpy).toHaveBeenCalledTimes(3);
@@ -374,5 +376,213 @@ describe("StudioCutSerialBoardAgentDrawer", () => {
       expect(screen.getByRole("status").textContent).toContain("자율 에이전트 5단계 완료");
     });
     expect(callIdx).toBe(2);
+  });
+
+  it("회차를 불러오지 않고 빈 마감일 상태로 에이전트 실행 또는 덮어쓰기를 해도 기존 마감일이 유지된다", async () => {
+    const boardKey = `${SERIAL_PRODUCTION_BOARD_NAMESPACE}:${SERIAL_PRODUCTION_BOARD_KEY}`;
+    kvDb.rows.set(boardKey, JSON.stringify({
+      schemaMarker: 1,
+      episodes: [
+        {
+          id: "ep-1",
+          episodeNumber: 1,
+          titleKo: "보존 대상 1화",
+          trackId: "webtoon-serial",
+          stage: "storyboard",
+          dueDateIso: "2027-06-15",
+          cutCount: 4,
+          assignedRoleKo: "총괄 PD",
+          linkedAssetCount: 0,
+          qaScore: 80,
+          qaStatus: "ready",
+          notesKo: "",
+          updatedAtIso: "2027-01-02T00:00:00.000Z",
+        },
+        {
+          id: "ep-2",
+          episodeNumber: 2,
+          titleKo: "보존 대상 2화",
+          trackId: "webtoon-serial",
+          stage: "storyboard",
+          dueDateIso: "2027-07-20",
+          cutCount: 4,
+          assignedRoleKo: "총괄 PD",
+          linkedAssetCount: 0,
+          qaScore: 80,
+          qaStatus: "ready",
+          notesKo: "",
+          updatedAtIso: "2027-01-02T00:00:00.000Z",
+        },
+      ],
+    }));
+
+    render(<StudioCutProductionDialog model={makeModel()} initialTab="serial3d" onClose={vi.fn()} />);
+    fireEvent.click(screen.getByText(/6\. 연재 회차 관리/u));
+    await waitFor(() => {
+      expect(screen.getByRole("list", { name: "저장된 연재 회차 목록" }).textContent).toContain("보존 대상 1화");
+    });
+
+    const epInput = screen.getByLabelText<HTMLInputElement>("회차 번호");
+    const dueInput = screen.getByLabelText<HTMLInputElement>("회차 마감일");
+
+    // 1화를 불러오지 않고 회차 번호만 맞춰 덮어쓰기 → 기존 마감일 보존
+    fireEvent.change(epInput, { target: { value: "1" } });
+    fireEvent.click(screen.getByRole("button", { name: "회차 정보 덮어쓰기" }));
+    await waitFor(() => {
+      const ep1 = JSON.parse(kvDb.rows.get(boardKey) ?? "{}").episodes.find((row: { id: string }) => row.id === "ep-1");
+      expect(ep1.titleKo).toBe("3화 초안");
+      expect(ep1.dueDateIso).toBe("2027-06-15");
+    });
+
+    // 자율 에이전트 실행 시에도 기존 마감일 보존
+    fireEvent.click(screen.getByRole("button", { name: "자율 제작 에이전트 일괄 실행 (₩0)" }));
+    await waitFor(() => {
+      expect(screen.getByRole("status").textContent).toContain("자율 에이전트 5단계 완료");
+    });
+    const ep1AfterAgent = JSON.parse(kvDb.rows.get(boardKey) ?? "{}").episodes.find((row: { id: string }) => row.id === "ep-1");
+    expect(ep1AfterAgent.dueDateIso).toBe("2027-06-15");
+
+    // 1화 마감일을 입력했다가 비운 뒤 2화로 이동하면 touched 상태가 초기화되어 2화 마감일이 보존된다.
+    fireEvent.change(dueInput, { target: { value: "2027-08-01" } });
+    fireEvent.change(dueInput, { target: { value: "" } });
+    fireEvent.change(epInput, { target: { value: "2" } });
+    fireEvent.click(screen.getByRole("button", { name: "회차 정보 덮어쓰기" }));
+    await waitFor(() => {
+      const ep2 = JSON.parse(kvDb.rows.get(boardKey) ?? "{}").episodes.find((row: { id: string }) => row.id === "ep-2");
+      expect(ep2.titleKo).toBe("3화 초안");
+      expect(ep2.dueDateIso).toBe("2027-07-20");
+    });
+
+    // 2화를 명시적으로 불러온 뒤 마감일을 비워 덮어쓰면 마감일이 실제로 삭제된다.
+    fireEvent.click(screen.getByRole("button", { name: /2화 .* 불러오기/u }));
+    fireEvent.change(dueInput, { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "회차 정보 덮어쓰기" }));
+    await waitFor(() => {
+      const ep2Cleared = JSON.parse(kvDb.rows.get(boardKey) ?? "{}").episodes.find((row: { id: string }) => row.id === "ep-2");
+      expect(ep2Cleared.dueDateIso).toBe("");
+    });
+  });
+
+  it("납품 시트 JSON·마크다운 내보내기 시 director.drawerEntries가 비어 있어도 에셋 서랍 폴백 개수를 반영한다", async () => {
+    const drawerKey = `${SERIAL_ASSET_DRAWER_SQLITE_NAMESPACE}:${SERIAL_ASSET_DRAWER_SQLITE_KEY}`;
+    kvDb.rows.set(drawerKey, JSON.stringify({
+      schemaVersion: 1,
+      entries: [{
+        id: "asset-export-fallback",
+        labelKo: "내보내기 폴백 에셋",
+        savedAtIso: "2027-01-02T00:00:00.000Z",
+        paletteHexes: ["#224466"],
+        lineWeightPx: 2,
+        lineColorHex: "#1E1C24",
+        celShadingScore: 72,
+        contrastRatio: 4.8,
+        horizonYRatio: 0.5,
+        directingPromptHint: "테스트",
+        angleLabelsKo: ["정면"],
+      }],
+    }));
+    // mount 조회는 빈 결과처럼 반환하고, 내보내기 폴백 조회에서 1건을 반환한다.
+    let callIdx = 0;
+    kvDb.deferredGets.set(drawerKey, async () => {
+      callIdx += 1;
+      if (callIdx === 1) return null;
+      return kvDb.rows.get(drawerKey) ?? null;
+    });
+
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+    const origCreate = URL.createObjectURL;
+    const origRevoke = URL.revokeObjectURL;
+    const downloads = vi.fn((_blob: Blob) => "blob:export-fallback");
+    URL.createObjectURL = downloads;
+    URL.revokeObjectURL = vi.fn();
+
+    const readBlob = (blob: Blob) => new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = reject;
+      reader.readAsText(blob);
+    });
+
+    try {
+      render(<StudioCutProductionDialog model={makeModel()} initialTab="serial3d" onClose={vi.fn()} />);
+      fireEvent.click(screen.getByText(/6\. 연재 회차 관리/u));
+      await waitFor(() => expect(callIdx).toBe(1));
+
+      fireEvent.click(screen.getByRole("button", { name: "납품 시트 JSON 내려받기" }));
+      await waitFor(() => expect(clickSpy).toHaveBeenCalledTimes(1));
+      fireEvent.click(screen.getByRole("button", { name: "납품 시트 마크다운 내려받기" }));
+      await waitFor(() => expect(clickSpy).toHaveBeenCalledTimes(2));
+
+      expect(callIdx).toBe(2);
+      const exportedJson = JSON.parse(await readBlob(downloads.mock.calls[0]![0]!)) as { linkedAssetCount: number };
+      const exportedMd = await readBlob(downloads.mock.calls[1]![0]!);
+      expect(exportedJson.linkedAssetCount).toBe(1);
+      expect(exportedMd).toContain("연결 에셋: 1건");
+    } finally {
+      URL.createObjectURL = origCreate;
+      URL.revokeObjectURL = origRevoke;
+    }
+  });
+
+  it("회차 번호를 비우거나 범위 밖 값을 입력한 직후 늦은 보드 로드가 도착해도 제목과 회차 번호를 덮어쓰지 않는다", async () => {
+    const boardKey = `${SERIAL_PRODUCTION_BOARD_NAMESPACE}:${SERIAL_PRODUCTION_BOARD_KEY}`;
+    const deferredResolvers: Array<(value: string | null) => void> = [];
+    kvDb.deferredGets.set(boardKey, () => new Promise<string | null>((resolve) => {
+      deferredResolvers.push(resolve);
+    }));
+    const boardPayload = JSON.stringify({
+      schemaMarker: 1,
+      episodes: [{
+        id: "ep-7",
+        episodeNumber: 7,
+        titleKo: "늦게 도착한 7화",
+        trackId: "webtoon-serial",
+        stage: "storyboard",
+        dueDateIso: "2027-05-20",
+        cutCount: 4,
+        assignedRoleKo: "총괄 PD",
+        linkedAssetCount: 0,
+        qaScore: 85,
+        qaStatus: "ready",
+        notesKo: "",
+        updatedAtIso: "2027-01-02T00:00:00.000Z",
+      }],
+    });
+    kvDb.rows.set(boardKey, boardPayload);
+
+    // 케이스 1: 빈 값으로 지운 상태에서 늦은 보드 로드 도착
+    const firstRender = render(<StudioCutProductionDialog model={makeModel()} initialTab="serial3d" onClose={vi.fn()} />);
+    fireEvent.click(screen.getByText(/6\. 연재 회차 관리/u));
+    const epInput1 = screen.getByLabelText<HTMLInputElement>("회차 번호");
+    const titleInput1 = screen.getByLabelText<HTMLInputElement>("회차 제목");
+
+    fireEvent.change(epInput1, { target: { value: "" } });
+    expect(epInput1.value).toBe("");
+    await waitFor(() => expect(deferredResolvers).toHaveLength(1));
+    deferredResolvers[0]?.(boardPayload);
+
+    await waitFor(() => {
+      expect(screen.getByRole("list", { name: "저장된 연재 회차 목록" }).textContent).toContain("늦게 도착한 7화");
+    });
+    expect(epInput1.value).toBe("");
+    expect(titleInput1.value).toBe("1화 초안");
+    firstRender.unmount();
+
+    // 케이스 2: 범위 밖 값 입력 상태에서 늦은 보드 로드 도착
+    render(<StudioCutProductionDialog model={makeModel()} initialTab="serial3d" onClose={vi.fn()} />);
+    fireEvent.click(screen.getByText(/6\. 연재 회차 관리/u));
+    const epInput2 = screen.getByLabelText<HTMLInputElement>("회차 번호");
+    const titleInput2 = screen.getByLabelText<HTMLInputElement>("회차 제목");
+
+    fireEvent.change(epInput2, { target: { value: "99999" } });
+    expect(epInput2.value).toBe("99999");
+    await waitFor(() => expect(deferredResolvers).toHaveLength(2));
+    deferredResolvers[1]?.(boardPayload);
+
+    await waitFor(() => {
+      expect(screen.getByRole("list", { name: "저장된 연재 회차 목록" }).textContent).toContain("늦게 도착한 7화");
+    });
+    expect(epInput2.value).toBe("99999");
+    expect(titleInput2.value).toBe("1화 초안");
   });
 });

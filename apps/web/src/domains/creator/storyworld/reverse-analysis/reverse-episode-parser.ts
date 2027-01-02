@@ -137,16 +137,41 @@ export function parseEpisodeSourcesFromStoryworld(project: StoryworldProject): r
   });
 }
 
+const EPISODE_LIKE_FIELDS = [
+  "rawText",
+  "text",
+  "content",
+  "title",
+  "episodeNumber",
+  "scene",
+  "script",
+] as const;
+
+function isSupportedEpisodeArray(items: readonly unknown[]): boolean {
+  if (items.length === 0) return true;
+  return items.every(isRecord)
+    && items.some((item) =>
+      EPISODE_LIKE_FIELDS.some((field) => Object.prototype.hasOwnProperty.call(item, field)),
+    );
+}
+
 function parseJsonEpisodeList(raw: unknown, fallbackTitle: string): readonly EpisodeSource[] | null {
   if (isStoryworldLike(raw)) return parseEpisodeSourcesFromStoryworld(raw);
-  const candidateList = Array.isArray(raw)
-    ? raw
-    : (isRecord(raw) && Array.isArray(raw.episodes)
-      ? raw.episodes
-      : (isRecord(raw) && (typeof raw.rawText === "string" || typeof raw.text === "string" || typeof raw.content === "string")
-        ? [raw]
-        : null));
-  if (!candidateList) return null;
+  let candidateList: readonly unknown[];
+  if (Array.isArray(raw)) {
+    if (!isSupportedEpisodeArray(raw)) return null;
+    candidateList = raw;
+  } else if (isRecord(raw) && Array.isArray(raw.episodes)) {
+    if (!isSupportedEpisodeArray(raw.episodes)) return null;
+    candidateList = raw.episodes;
+  } else if (
+    isRecord(raw)
+    && (typeof raw.rawText === "string" || typeof raw.text === "string" || typeof raw.content === "string")
+  ) {
+    candidateList = [raw];
+  } else {
+    return null;
+  }
   const parsed: EpisodeSource[] = [];
   candidateList.forEach((item, index) => {
     if (!isRecord(item)) return;
@@ -160,7 +185,7 @@ function parseJsonEpisodeList(raw: unknown, fallbackTitle: string): readonly Epi
     const title = typeof item.title === "string" && item.title.trim() ? item.title.trim() : `${fallbackTitle} ${epNum}화`;
     parsed.push({ episodeNumber: epNum, title, rawText: textValue, format: "dialogue-json" });
   });
-  return parsed.length > 0 ? parsed : null;
+  return parsed;
 }
 
 export function parseEpisodeSourcesFromText(rawText: string, fallbackTitle = "연재 원고"): readonly EpisodeSource[] {
@@ -169,7 +194,7 @@ export function parseEpisodeSourcesFromText(rawText: string, fallbackTitle = "�
   if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
     try {
       const parsedJson = parseJsonEpisodeList(JSON.parse(trimmed), fallbackTitle);
-      if (parsedJson) return parsedJson;
+      if (parsedJson && parsedJson.length > 0) return parsedJson;
     } catch {
       // JSON 형태가 아니면 일반 원고 텍스트로 계속 읽는다.
     }
@@ -240,7 +265,7 @@ export function parseEpisodeSourcesFromJsonText(
     };
   }
   const parsedEpisodes = parseJsonEpisodeList(parsedRaw, fallbackTitle);
-  if (!parsedEpisodes) {
+  if (parsedEpisodes === null) {
     return {
       ok: false,
       warning: `${fileName}: 지원하는 회차 배열 또는 스토리월드 JSON 형식이 아니어서 건너뛰었어요.`,
