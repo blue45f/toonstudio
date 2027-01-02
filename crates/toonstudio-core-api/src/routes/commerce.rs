@@ -28,6 +28,8 @@ mod checkout;
 use checkout::{create_market_order, get_market_quote};
 #[path = "commerce_pg17.rs"]
 mod commerce_pg17;
+#[path = "commerce_paid_replay.rs"]
+mod paid_replay;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -503,6 +505,7 @@ fn confirm_payment(
             "주문의 결제 식별자가 일치하지 않아요.",
         ));
     }
+    let replay = paid_replay::classify(&existing.status, &existing.provider, existing.payment_key.as_deref(), payment_key, existing.provider_verified);
     if existing.provider == "mock" {
         config
             .commerce_payment
@@ -513,9 +516,10 @@ fn confirm_payment(
             ));
         }
     }
-    if matches!(existing.status.as_str(), "DONE" | "PARTIAL_CANCELED")
-        && (existing.provider == "mock" || existing.provider_verified)
-    {
+    if replay == paid_replay::PaidReplay::RejectUnboundMock {
+        return Err(ApiError::bad_request("주문의 결제 식별자가 일치하지 않아요."));
+    }
+    if replay == paid_replay::PaidReplay::Cached {
         let ent = guard.entitlements.get(&(uid.to_string(), ent_key)).cloned();
         return Ok(no_store_json(
             200,
@@ -534,7 +538,7 @@ fn confirm_payment(
     } else {
         let core = core.ok_or_else(super::commerce_payment_provider::unavailable)?;
         let action = if config.is_production()
-            || matches!(existing.status.as_str(), "DONE" | "PARTIAL_CANCELED")
+            || replay != paid_replay::PaidReplay::NotPaid
             || existing.provider_mode.is_none()
         {
             super::commerce_payment_provider::Action::Query

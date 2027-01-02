@@ -229,6 +229,11 @@ fn confirm_prep_amount_mismatch_and_regression_guards_work() {
     assert!(verify_snapshot_and_regression(&done, &sample_snapshot("DONE", Some(4_900), "pk_other")).is_err());
 
     let partial = sample_order("PARTIAL_CANCELED", 3_000, Some("pk_1"));
+    assert!(evaluate_confirm_prep(&partial, "user-1", "pk_1", 4_900).unwrap().already_done);
+    assert!(evaluate_confirm_prep(&partial, "user-1", "pk_other", 4_900).is_err());
+    let unbound_partial = sample_order("PARTIAL_CANCELED", 3_000, None);
+    let query_only = evaluate_confirm_prep(&unbound_partial, "user-1", "pk_1", 4_900).unwrap();
+    assert!(query_only.already_done && query_only.payment_key.is_none());
     assert!(verify_snapshot_and_regression(&partial, &sample_snapshot("DONE", Some(4_900), "pk_1")).is_err());
     assert!(verify_snapshot_and_regression(&partial, &sample_snapshot("PARTIAL_CANCELED", Some(3_500), "pk_1")).is_err());
     assert_eq!(
