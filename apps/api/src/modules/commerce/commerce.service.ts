@@ -378,14 +378,15 @@ export class CommerceService {
         message: "서버 주문 금액과 결제 승인 금액이 일치하지 않아요.",
       });
     }
-    if (row.providerStatus === "DONE") {
-      return projectOrder(await repairCommerceDoneOrder(row.id));
-    }
-    if (row.paymentKey && row.paymentKey !== paymentKey) {
+    if ((row.paymentKey && row.paymentKey !== paymentKey)
+      || (row.providerStatus === "DONE" && !row.paymentKey)) {
       throw new ConflictException({
         code: "commerce_payment_key_mismatch",
         message: "주문에 연결된 결제 식별자가 일치하지 않아요.",
       });
+    }
+    if (row.providerStatus === "DONE") {
+      return projectOrder(await repairCommerceDoneOrder(row.id, { userId, orderId, paymentKey, amount }));
     }
     const [alreadyPaid] = await db.select({ id: commerceOrders.id })
       .from(commerceOrders)
