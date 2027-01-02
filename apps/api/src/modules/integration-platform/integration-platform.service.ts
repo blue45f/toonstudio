@@ -2,6 +2,8 @@ import { createHash } from "node:crypto";
 
 import { Injectable } from "@nestjs/common";
 
+import { DEVELOPER_API_SCOPES } from "@toonstudio/contracts/developer-api";
+
 import {
   INTEGRATION_ACTIONS,
   INTEGRATION_EVENTS,
@@ -254,18 +256,7 @@ export class IntegrationPlatformService {
       schema: "toonstudio.integration-developer-manifest/1",
       events: INTEGRATION_EVENTS,
       actions: INTEGRATION_ACTIONS,
-      scopes: [
-        "catalog.read",
-        "profile.read",
-        "project.read",
-        "project.task.write",
-        "review.read",
-        "review.write",
-        "asset.metadata.read",
-        "publication.read",
-        "publication.write",
-        "automation.write",
-      ],
+      scopes: [...DEVELOPER_API_SCOPES],
       webhook: {
         signatureHeader: "x-toonstudio-signature",
         timestampHeader: "x-toonstudio-timestamp",
