@@ -109,6 +109,48 @@ export class CommerceService {
     };
   }
 
+  /**
+   * 멤버십·후원 주문은 베타 기간에 열지 않는다. 클라이언트 계약대로
+   * checkoutEnabled:false와 사유를 돌려줘 404로 끝나지 않게 한다.
+   * 실결제 구현은 사업자등록·과금 개시 결정 이후에 한다.
+   */
+  createMembershipOrder(userIdValue: string | undefined, input: unknown) {
+    requireUserId(userIdValue);
+    const body = input && typeof input === "object" ? input as Record<string, unknown> : {};
+    return {
+      orderId: "",
+      tierId: boundedString(body.tierId, 120),
+      monthlyPriceKrw: 0,
+      currency: "KRW" as const,
+      paymentKey: null,
+      checkoutEnabled: false,
+      disabledReason: "베타 기간에는 멤버십 결제가 이뤄지지 않아요. 정식 서비스가 열리면 공지할게요.",
+      recurringSupported: false,
+    };
+  }
+
+  createTipOrder(userIdValue: string | undefined, input: unknown) {
+    requireUserId(userIdValue);
+    const body = input && typeof input === "object" ? input as Record<string, unknown> : {};
+    return {
+      orderId: "",
+      episodeId: boundedString(body.episodeId, 120),
+      amountKrw: 0,
+      currency: "KRW" as const,
+      paymentKey: null,
+      checkoutEnabled: false,
+      disabledReason: "베타 기간에는 후원 결제가 이뤄지지 않아요. 정식 서비스가 열리면 공지할게요.",
+    };
+  }
+
+  confirmUnavailableCheckout(userIdValue: string | undefined): never {
+    requireUserId(userIdValue);
+    throw new BadRequestException({
+      code: "commerce_checkout_disabled",
+      message: "베타 기간에는 결제가 이뤄지지 않아요.",
+    });
+  }
+
   async getMarketplaceQuote(releaseId: string, userId?: string) {
     const [decision, config] = await Promise.all([
       resolveMarketplaceAccessDecision(releaseId, userId),

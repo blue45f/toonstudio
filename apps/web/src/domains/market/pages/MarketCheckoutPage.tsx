@@ -555,6 +555,9 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
                   testId="market-checkout-visual-hero"
                 />
               </div>
+              <p className="mb-3 rounded-xl border border-line bg-panel px-4 py-3 text-sm text-fg-2 [word-break:keep-all]">
+                {t("베타 기간에는 실제 결제가 진행되지 않아요.", "No real payment is taken during the beta.")}
+              </p>
               <div className="market-pay__sheet">
               <div aria-hidden="true" className="market-pay__cover"><MarketResourceCover record={record} /></div>
               <div className="market-pay__line [word-break:keep-all]">

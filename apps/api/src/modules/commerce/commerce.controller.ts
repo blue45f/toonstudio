@@ -69,6 +69,40 @@ export class CommerceController {
     return this.commerceService.cancelBuyerOrder(userId, orderId, body);
   }
 
+  @Post("commerce/memberships/orders")
+  @HttpCode(HttpStatus.OK)
+  createMembershipOrder(
+    @Headers("x-user-id") userId: string | undefined,
+    @Body() body: unknown,
+  ) {
+    return this.commerceService.createMembershipOrder(userId, body);
+  }
+
+  @Post("commerce/memberships/confirm")
+  @HttpCode(HttpStatus.OK)
+  confirmMembership(
+    @Headers("x-user-id") userId: string | undefined,
+  ) {
+    return this.commerceService.confirmUnavailableCheckout(userId);
+  }
+
+  @Post("commerce/tips/orders")
+  @HttpCode(HttpStatus.OK)
+  createTipOrder(
+    @Headers("x-user-id") userId: string | undefined,
+    @Body() body: unknown,
+  ) {
+    return this.commerceService.createTipOrder(userId, body);
+  }
+
+  @Post("commerce/tips/confirm")
+  @HttpCode(HttpStatus.OK)
+  confirmTip(
+    @Headers("x-user-id") userId: string | undefined,
+  ) {
+    return this.commerceService.confirmUnavailableCheckout(userId);
+  }
+
   @Post("commerce/confirm")
   @HttpCode(HttpStatus.OK)
   confirm(
