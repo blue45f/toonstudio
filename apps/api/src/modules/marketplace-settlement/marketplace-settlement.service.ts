@@ -234,8 +234,9 @@ export class MarketplaceSettlementService {
       const split = sumMarketplaceSettlementSplit(
         sales.map((sale) => sale.grossAmountKrw),
       );
-      const record = await this.store.createSettlement({
-        id: createMarketplaceSettlementId(),
+      const settlementId = createMarketplaceSettlementId();
+      const record = await this.store.createSettlementWithItems({
+        id: settlementId,
         sellerId,
         period,
         status: "pending",
@@ -255,12 +256,11 @@ export class MarketplaceSettlementService {
         payoutReference: "",
         adminNote: "",
         reviewedBy: null,
-      });
-      await this.store.createItems(sales.map((sale) => {
+      }, sales.map((sale) => {
         const line = splitMarketplaceSettlementAmount(sale.grossAmountKrw);
         return {
           id: createMarketplaceSettlementId(),
-          settlementId: record.id,
+          settlementId,
           orderId: sale.orderId,
           orderPublicId: sale.orderPublicId,
           productId: sale.productId,
