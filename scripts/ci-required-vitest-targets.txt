@@ -1338,6 +1338,7 @@ apps/web/src/domains/creator/cuttoon-edit/studio-host-helpers-edit.test.ts
 apps/web/src/domains/creator/cuttoon-edit/studio-host-publish-continuity-helpers.test.ts
 apps/web/src/domains/creator/cuttoon-edit/studio-host-workspace-layout-and-modal-helpers.test.ts
 apps/web/src/domains/creator/cuttoon-editor/slices/useBrushSymmetrySlice.test.ts
+apps/web/src/domains/creator/cuttoon-editor/slices/useQuickActionsAndExportSlice.review-capture.test.tsx
 apps/web/src/domains/creator/cuttoon-editor/studio-artwork-prop-source.test.ts
 apps/web/src/domains/creator/cuttoon-editor/use-studio-drawing-intent.test.ts
 apps/web/src/domains/creator/cuttoon-editor/useStudioSavedClipLibrary.test.tsx
