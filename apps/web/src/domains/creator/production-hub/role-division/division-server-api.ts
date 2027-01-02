@@ -476,3 +476,87 @@ export async function partitionDivisionServerSlices(
   );
   return parseDivisionServerSlices(body);
 }
+
+export type DivisionQaVerdict = "approved" | "conditional" | "retake" | "rejected";
+
+export interface DivisionQaInspectInput {
+  readonly projectId: string;
+  readonly revisionHash: string;
+  readonly paletteDriftMax: number;
+  readonly lineWidthCv: number;
+  readonly colorscriptMoodDrift: number;
+  readonly mobile375Ok: boolean;
+  readonly rightsBomOk: boolean;
+  readonly verdict: DivisionQaVerdict;
+}
+
+export interface DivisionQaInspectResult {
+  readonly slice: DivisionServerSlice;
+  readonly verdict: DivisionQaVerdict;
+  readonly accrued: boolean;
+  readonly cutsAdded: number;
+  readonly amountAddedKrw: number;
+}
+
+/**
+ * 제출된 슬라이스를 수동 검수한다. 지표는 검수자가 직접 입력한 값만 보내며,
+ * 승인 시 서버가 리비전 해시를 기록하고 정산 원장에 적립한다.
+ */
+export async function inspectDivisionServerSliceQa(
+  sliceId: string,
+  input: DivisionQaInspectInput,
+): Promise<DivisionQaInspectResult> {
+  const body = await api.post<unknown>(
+    `/production/slices/${encodeURIComponent(sliceId)}/qa-inspect`,
+    { ...input, redlineStrokes: [] },
+  );
+  if (!isRecord(body) || !isRecord(body.inspection) || !isRecord(body.ledgerAccrual)) {
+    throw new Error("검수 결과를 확인하지 못했어요.");
+  }
+  const [slice] = parseDivisionServerSlices({ slices: [body.slice] });
+  const verdict = body.inspection.verdict;
+  if (!slice || !isOneOf(["approved", "conditional", "retake", "rejected"] as const, verdict)) {
+    throw new Error("검수 결과를 확인하지 못했어요.");
+  }
+  return {
+    slice,
+    verdict,
+    accrued: body.ledgerAccrual.accrued === true,
+    cutsAdded: finiteNumber(body.ledgerAccrual.cutsAdded) ?? 0,
+    amountAddedKrw: finiteNumber(body.ledgerAccrual.amountAddedKrw) ?? 0,
+  };
+}
+
+export interface DivisionStitchResult {
+  readonly masterManuscriptHash: string;
+  readonly totalCuts: number;
+  readonly alreadyStitched: boolean;
+  readonly stitchedSliceIds: readonly string[];
+}
+
+/** 공정 전체 슬라이스를 합본한다. 전 슬라이스 승인과 해시가 있어야 성공한다. */
+export async function stitchDivisionServerStage(
+  anchorSliceId: string,
+  projectId: string,
+): Promise<DivisionStitchResult> {
+  const body = await api.post<unknown>(
+    `/production/slices/${encodeURIComponent(anchorSliceId)}/stitch`,
+    { projectId, stitchWholeStage: true },
+  );
+  if (
+    !isRecord(body)
+    || typeof body.masterManuscriptHash !== "string"
+    || finiteNumber(body.totalCuts) === null
+    || !Array.isArray(body.stitchedSliceIds)
+  ) {
+    throw new Error("합본 결과를 확인하지 못했어요.");
+  }
+  return {
+    masterManuscriptHash: body.masterManuscriptHash,
+    totalCuts: body.totalCuts as number,
+    alreadyStitched: body.alreadyStitched === true,
+    stitchedSliceIds: body.stitchedSliceIds.filter(
+      (entry): entry is string => typeof entry === "string",
+    ),
+  };
+}

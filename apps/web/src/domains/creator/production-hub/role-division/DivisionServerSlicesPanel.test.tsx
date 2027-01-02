@@ -6,17 +6,27 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DivisionServerSlicesPanel } from "./DivisionServerSlicesPanel";
 import type { DivisionServerSlice } from "./division-server-api";
 
-const { fetchDivisionServerSlices, partitionDivisionServerSlices, transitionDivisionServerSlice, koOnly } =
-  vi.hoisted(() => ({
-    fetchDivisionServerSlices: vi.fn(),
-    partitionDivisionServerSlices: vi.fn(),
-    transitionDivisionServerSlice: vi.fn(),
-    koOnly: (ko: string) => ko,
-  }));
+const {
+  fetchDivisionServerSlices,
+  inspectDivisionServerSliceQa,
+  partitionDivisionServerSlices,
+  stitchDivisionServerStage,
+  transitionDivisionServerSlice,
+  koOnly,
+} = vi.hoisted(() => ({
+  fetchDivisionServerSlices: vi.fn(),
+  inspectDivisionServerSliceQa: vi.fn(),
+  partitionDivisionServerSlices: vi.fn(),
+  stitchDivisionServerStage: vi.fn(),
+  transitionDivisionServerSlice: vi.fn(),
+  koOnly: (ko: string) => ko,
+}));
 
 vi.mock("./division-server-api", () => ({
   fetchDivisionServerSlices,
+  inspectDivisionServerSliceQa,
   partitionDivisionServerSlices,
+  stitchDivisionServerStage,
   transitionDivisionServerSlice,
 }));
 
@@ -100,6 +110,60 @@ describe("DivisionServerSlicesPanel", () => {
         dueAt: null,
       });
       expect(screen.getAllByText("선화").length).toBeGreaterThan(0);
+    });
+  });
+
+  it("제출된 슬라이스를 QA 승인하고 공정 합본까지 연결한다", async () => {
+    const submitted = { ...SLICE, status: "submitted" as const };
+    const approved = { ...SLICE, status: "approved" as const, latestRevHash: "sha256:abc" };
+    fetchDivisionServerSlices
+      .mockResolvedValueOnce([submitted])
+      .mockResolvedValueOnce([{ ...approved, status: "stitched" as const }]);
+    inspectDivisionServerSliceQa.mockResolvedValue({
+      slice: approved,
+      verdict: "approved",
+      accrued: true,
+      cutsAdded: 20,
+      amountAddedKrw: 240_000,
+    });
+    stitchDivisionServerStage.mockResolvedValue({
+      masterManuscriptHash: "sha256:0123456789abcdef",
+      totalCuts: 20,
+      alreadyStitched: false,
+      stitchedSliceIds: ["slice-1"],
+    });
+    render(<DivisionServerSlicesPanel projectId="project-1" episodeId="episode-1" />);
+
+    await waitFor(() => {
+      expect(screen.getByLabelText("리비전 해시")).not.toBeNull();
+    });
+    fireEvent.change(screen.getByLabelText("리비전 해시"), { target: { value: "sha256:abc" } });
+    fireEvent.change(screen.getByLabelText("팔레트 편차"), { target: { value: "1.5" } });
+    fireEvent.change(screen.getByLabelText("선폭 변동계수"), { target: { value: "0.1" } });
+    fireEvent.click(screen.getByLabelText("모바일 가독성 확인"));
+    fireEvent.click(screen.getByLabelText("권리 확인 완료"));
+    fireEvent.click(screen.getByRole("button", { name: "검수 저장" }));
+
+    await waitFor(() => {
+      expect(inspectDivisionServerSliceQa).toHaveBeenCalledWith("slice-1", {
+        projectId: "project-1",
+        revisionHash: "sha256:abc",
+        paletteDriftMax: 1.5,
+        lineWidthCv: 0.1,
+        colorscriptMoodDrift: 0,
+        mobile375Ok: true,
+        rightsBomOk: true,
+        verdict: "approved",
+      });
+      expect(screen.getByText(/원장에 20컷 240,000원 적립됐어요/u)).not.toBeNull();
+    });
+
+    const stitch = screen.getByRole("button", { name: "공정 합본" }) as HTMLButtonElement;
+    expect(stitch.disabled).toBe(false);
+    fireEvent.click(stitch);
+    await waitFor(() => {
+      expect(stitchDivisionServerStage).toHaveBeenCalledWith("slice-1", "project-1");
+      expect(screen.getByText(/합본 완료 · 20컷/u)).not.toBeNull();
     });
   });
 

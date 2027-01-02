@@ -459,6 +459,12 @@ export class ProductionDivisionOsService {
     if (!access.isAd && !access.isPd) {
       throw new ForbiddenException("AD 5종 자동 검수 저장은 AD 또는 PD 권한이 필요해요.");
     }
+    if (slice.status !== "submitted" && slice.status !== "in_qa" && slice.status !== "approved") {
+      throw new ConflictException({
+        code: "slice_not_submitted_for_qa",
+        message: `현재 상태(${slice.status})에서는 검수할 수 없어요. 작업 제출 뒤에 검수해 주세요.`,
+      });
+    }
 
     const qaSummary = evaluateAdFiveChecks({
       paletteDriftMax: input.paletteDriftMax,

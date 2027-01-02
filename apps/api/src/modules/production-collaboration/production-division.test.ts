@@ -55,6 +55,13 @@ describe("Production Division OS — API 서비스·컨트롤러·스키마 검�
     controller = new ProductionDivisionOsController(service);
   });
 
+
+  /** 배정 상태 슬라이스를 작업 시작·제출까지 전이시켜 검수 가능 상태로 만든다. */
+  async function submitForQa(sliceId: string): Promise<void> {
+    await service.transitionSlice(PD_USER, sliceId, TransitionSliceDto.create({ toStatus: "in_progress" }));
+    await service.transitionSlice(PD_USER, sliceId, TransitionSliceDto.create({ toStatus: "submitted" }));
+  }
+
   it("1. 미인증 요청(x-user-id 누락)은 6대 엔드포인트 진입 전 403으로 차단한다", () => {
     const partitionBody = PartitionEpisodeSlicesDto.create({
       projectId: PROJECT_ID,
@@ -275,6 +282,7 @@ describe("Production Division OS — API 서비스·컨트롤러·스키마 검�
     ).rejects.toThrow(ConflictException);
 
     // 승인 완료된 슬라이스는 replaceExisting: true 여도 덮어쓸 수 없다.
+    await submitForQa(initial.slices[0]!.id);
     await service.inspectSliceQa(
       AD_USER,
       initial.slices[0]!.id,
@@ -456,6 +464,7 @@ describe("Production Division OS — API 서비스·컨트롤러·스키마 검�
       }),
     );
 
+    await submitForQa(partitioned.slices[0]!.id);
     const qa1 = await service.inspectSliceQa(
       AD_USER,
       partitioned.slices[0]!.id,
@@ -485,6 +494,7 @@ describe("Production Division OS — API 서비스·컨트롤러·스키마 검�
     });
 
     // 두 번째 슬라이스 승인 시 동일 원장 행에 누적 적립
+    await submitForQa(partitioned.slices[1]!.id);
     const qa2 = await service.inspectSliceQa(
       AD_USER,
       partitioned.slices[1]!.id,
@@ -514,6 +524,7 @@ describe("Production Division OS — API 서비스·컨트롤러·스키마 검�
     );
     const sliceId = partitioned.slices[0]!.id;
 
+    await submitForQa(sliceId);
     // Rights BOM 미통과 + 강제 승인 시도 → 400 차단
     await expect(
       service.inspectSliceQa(
@@ -583,6 +594,7 @@ describe("Production Division OS — API 서비스·컨트롤러·스키마 검�
     );
     const sliceId = partitioned.slices[0]!.id;
 
+    await submitForQa(sliceId);
     const first = await service.inspectSliceQa(
       AD_USER,
       sliceId,
@@ -638,6 +650,7 @@ describe("Production Division OS — API 서비스·컨트롤러·스키마 검�
     const [s1, s2] = partitioned.slices;
 
     // 1번만 승인 → 2번 미승인이므로 전체 합본 409
+    await submitForQa(s1!.id);
     await service.inspectSliceQa(
       AD_USER,
       s1!.id,
@@ -655,6 +668,7 @@ describe("Production Division OS — API 서비스·컨트롤러·스키마 검�
     ).rejects.toThrow(ConflictException);
 
     // 2번도 승인하지만 expectedTotalCuts: 50 → 41..50 누락 감지 409
+    await submitForQa(s2!.id);
     await service.inspectSliceQa(
       AD_USER,
       s2!.id,
@@ -737,5 +751,33 @@ describe("Production Division OS — API 서비스·컨트롤러·스키마 검�
       PD_USER, sliceId, TransitionSliceDto.create({ toStatus: "approved" }),
     );
     expect(approved.slice.status).toBe("approved");
+  });
+
+  it("제출 전 슬라이스는 QA 검수를 받지 못한다", async () => {
+    const partitioned = await service.partitionEpisodeSlices(
+      PD_USER,
+      "ep-11",
+      PartitionEpisodeSlicesDto.create({
+        projectId: PROJECT_ID,
+        stageCode: "line",
+        totalCuts: 20,
+        sliceCount: 1,
+        assigneeUserIds: [LINE_USER_1],
+      }),
+    );
+    await expect(
+      service.inspectSliceQa(
+        AD_USER,
+        partitioned.slices[0]!.id,
+        QaInspectSliceDto.create({
+          revisionHash: revHash("f"),
+          paletteDriftMax: 1.0,
+          lineWidthCv: 0.05,
+          mobile375Ok: true,
+          rightsBomOk: true,
+          verdict: "approved",
+        }),
+      ),
+    ).rejects.toThrow(ConflictException);
   });
 });
