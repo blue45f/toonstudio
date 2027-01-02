@@ -61,8 +61,16 @@ export interface CharacterConversationWriteGuard {
   readonly speakerProfileId?: string;
 }
 
+export interface CharacterChatDeletedProfile {
+  readonly profileId: string;
+  readonly ownerId: string | null;
+  readonly deletedAt: string;
+}
+
 interface CharacterChatState {
   readonly profiles: readonly CharacterChatProfile[];
+  /** 삭제 기록. 서버 tombstone으로 확인될 때까지 동기화 때 재전송한다. */
+  readonly deletedProfiles: readonly CharacterChatDeletedProfile[];
   readonly sessions: readonly CharacterChatSession[];
   readonly usageByProfile: Readonly<Record<string, ProfileUsageCounters>>;
 
@@ -144,6 +152,7 @@ function trimMessages(messages: readonly CharacterChatMessage[]): CharacterChatM
 function initialState() {
   return {
     profiles: buildSeedCharacterChatProfiles(),
+    deletedProfiles: [] as CharacterChatDeletedProfile[],
     sessions: [] as CharacterChatSession[],
     usageByProfile: {} as Record<string, ProfileUsageCounters>,
   };
@@ -184,6 +193,16 @@ export const useCharacterChatStore = create<CharacterChatState>()(
         set({
           profiles: state.profiles.filter((profile) => profile.id !== profileId),
           sessions: state.sessions.filter((session) => session.profileId !== profileId),
+          deletedProfiles: existing.isDemo
+            ? state.deletedProfiles
+            : [
+                ...state.deletedProfiles.filter((entry) => entry.profileId !== profileId),
+                {
+                  profileId,
+                  ownerId: existing.ownerId ?? currentActorId(),
+                  deletedAt: new Date().toISOString(),
+                },
+              ],
         });
         writeThroughProfileRemoval(profileId);
       },
@@ -356,8 +375,28 @@ export const useCharacterChatStore = create<CharacterChatState>()(
         // 응답이 오는 사이 계정이 바뀌었으면 남의 스냅샷을 섞지 않는다.
         if (currentActorId() !== ownerId) return;
         const items = (payload as { items?: unknown }).items;
-        const merged = mergeServerCharacterChatProfiles(get().profiles, items, ownerId);
-        set({ profiles: merged.profiles });
+        const deletedItems = (payload as { deletedItems?: unknown }).deletedItems;
+        const localDeletions = get().deletedProfiles.filter(
+          (entry) => entry.ownerId === null || entry.ownerId === ownerId,
+        );
+        const merged = mergeServerCharacterChatProfiles(
+          get().profiles, items, ownerId, deletedItems, localDeletions,
+        );
+        // 서버 tombstone으로 확인된 삭제 기록은 정리하고, 나머지는 재전송한다.
+        const confirmed = new Set(
+          (Array.isArray(deletedItems) ? deletedItems : [])
+            .map((item) => (item as { profileId?: unknown })?.profileId)
+            .filter((id): id is string => typeof id === "string"),
+        );
+        set({
+          profiles: merged.profiles,
+          deletedProfiles: get().deletedProfiles.filter(
+            (entry) => !confirmed.has(entry.profileId),
+          ),
+        });
+        for (const entry of localDeletions) {
+          if (!confirmed.has(entry.profileId)) writeThroughProfileRemoval(entry.profileId);
+        }
         for (const profile of merged.toUpload) writeThroughProfile(profile);
       },
 

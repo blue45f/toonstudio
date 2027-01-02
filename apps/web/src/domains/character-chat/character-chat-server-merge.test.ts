@@ -61,6 +61,29 @@ describe("서버 프로필 병합", () => {
     expect(result.toUpload.map((item) => item.id)).toEqual(["mine"]);
   });
 
+  it("삭제 tombstone보다 오래된 로컬·서버 구본은 되살리지 않는다", () => {
+    const deleted = [{ profileId: "p1", deletedAt: "2027-01-02T00:00:00.000Z" }];
+    const fromLocal = mergeServerCharacterChatProfiles([profile()], [], "user-a", deleted);
+    expect(fromLocal.profiles).toHaveLength(0);
+    expect(fromLocal.toUpload).toHaveLength(0);
+    const fromServer = mergeServerCharacterChatProfiles([], [profile()], "user-a", deleted);
+    expect(fromServer.profiles).toHaveLength(0);
+    const localDeletion = mergeServerCharacterChatProfiles(
+      [profile()], [profile()], "user-a", [], deleted,
+    );
+    expect(localDeletion.profiles).toHaveLength(0);
+  });
+
+  it("삭제보다 최근에 다시 만든 프로필은 유지한다", () => {
+    const recreated = profile({ updatedAt: "2027-01-03T00:00:00.000Z" });
+    const result = mergeServerCharacterChatProfiles(
+      [recreated], [], "user-a",
+      [{ profileId: "p1", deletedAt: "2027-01-02T00:00:00.000Z" }],
+    );
+    expect(result.profiles.map((item) => item.id)).toEqual(["p1"]);
+    expect(result.toUpload.map((item) => item.id)).toEqual(["p1"]);
+  });
+
   it("형태가 어긋난 서버 항목은 버린다", () => {
     const result = mergeServerCharacterChatProfiles(
       [],

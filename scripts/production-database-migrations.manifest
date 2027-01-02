@@ -179,3 +179,4 @@ apps/api/src/platform/database/migrations/0178_creator_asset_contract_transition
 apps/api/src/platform/database/migrations/0180_cuts_clip_reaction.sql
 apps/api/src/platform/database/migrations/0181_studio_story_conti_document.sql
 apps/api/src/platform/database/migrations/0182_user_age_confirmation.sql
+apps/api/src/platform/database/migrations/0183_character_chat_profile_tombstone.sql

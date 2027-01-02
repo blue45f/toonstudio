@@ -28,6 +28,7 @@ const profile = {
 function controller(repository: Partial<MeCharacterChatProfileRepository>) {
   return new MeCharacterChatProfileController({
     list: vi.fn().mockResolvedValue([]),
+    listDeleted: vi.fn().mockResolvedValue([]),
     save: vi.fn().mockResolvedValue(true),
     remove: vi.fn().mockResolvedValue(undefined),
     ...repository,
@@ -65,6 +66,14 @@ describe("MeCharacterChatProfileController", () => {
     await expect(controller({ save }).save("user-1", profile)).rejects.toMatchObject({
       status: 429,
     });
+  });
+
+  it("목록에 삭제 tombstone을 함께 돌려준다", async () => {
+    const deleted = [{ profileId: "gone-1", deletedAt: "2027-01-02T01:00:00.000Z" }];
+    const result = await controller({
+      listDeleted: vi.fn().mockResolvedValue(deleted),
+    }).list("user-1");
+    expect(result.deletedItems).toEqual(deleted);
   });
 
   it("삭제는 소유자 범위에서만 수행한다", async () => {
