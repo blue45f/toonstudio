@@ -100,6 +100,7 @@ export function StudioCompetitorCapabilityPanel({
   const activePageBenchmark = resolveStudioPageReaBenchmark(pageDomainId);
   const effectiveServiceName = selectedServiceName && activePageBenchmark.competitorServices.includes(selectedServiceName) ? selectedServiceName : activePageBenchmark.competitorServices[0];
   const activeServiceProfile = resolveCompetitorServiceDeepProfile(effectiveServiceName, pageDomainId);
+  const serviceWorkspaceId = activeServiceProfile.matchedWorkspaceId;
   // 선택한 세부 기능이 현재 도메인에 없으면(도메인 전환 직후 등) 첫 항목으로 되돌린다.
   const activeSubEnhancement =
     activePageBenchmark.subEnhancements.find((sub) => sub.id === selectedSubId) ??
@@ -479,23 +480,23 @@ export function StudioCompetitorCapabilityPanel({
               <div className="flex flex-wrap items-center justify-between gap-1.5">
                 <strong className="text-fg">
                   {locale === "ko"
-                    ? `개별 서비스 심층 역공학 프로필 · ${activeServiceProfile.serviceName}`
-                    : `Service Deep REA Profile · ${activeServiceProfile.serviceName}`}
+                    ? `${activeServiceProfile.targetModulePath ? "서비스 직접 참조 프로필" : "도메인 공통 안내"} · ${activeServiceProfile.serviceName}`
+                    : `${activeServiceProfile.targetModulePath ? "Service Deep REA Profile" : "General domain guidance"} · ${activeServiceProfile.serviceName}`}
                 </strong>
                 <div className="flex items-center gap-1.5">
-                  <code className="rounded bg-panel px-1.5 py-0.5 font-mono text-xs text-accent">
-                    {activeServiceProfile.targetModulePath}
-                  </code>
-                  {onSelectWorkspacePreset ? (
+                  {activeServiceProfile.targetModulePath ? (
+                    <code className="rounded bg-panel px-1.5 py-0.5 font-mono text-xs text-accent">{activeServiceProfile.targetModulePath}</code>
+                  ) : null}
+                  {onSelectWorkspacePreset && serviceWorkspaceId ? (
                     <button
                       type="button"
                       data-testid="competitor-apply-service-workflow-btn"
-                      onClick={() => handleSelectWorkspace(activeServiceProfile.matchedWorkspaceId)}
+                      onClick={() => handleSelectWorkspace(serviceWorkspaceId)}
                       className="rounded bg-accent px-2 py-0.5 text-xs font-bold text-on-accent hover:opacity-90"
                     >
                       {locale === "ko"
-                        ? `${activeServiceProfile.matchedWorkspaceNameKo} 프리셋 즉시 적용`
-                        : `Apply ${activeServiceProfile.matchedWorkspaceId} Preset`}
+                        ? `${activeServiceProfile.matchedWorkspaceNameKo} 추천 작업공간 열기`
+                        : `Open suggested ${serviceWorkspaceId} workspace`}
                     </button>
                   ) : null}
                 </div>
