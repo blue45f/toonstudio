@@ -8,6 +8,7 @@ import {
 } from "node:crypto";
 
 import { isPublicHttpsUrl } from "./education-lti.policy";
+import { readBoundedResponseJson } from "../../platform/http/bounded-response";
 
 /**
  * 교육 LTI 1.3 Tool Provider용 JWT 처리(순수 함수 + 주입 가능한 fetch).
@@ -157,7 +158,7 @@ async function fetchPlatformJwks(
   }
   let document: Record<string, unknown>;
   try {
-    document = (await response.json()) as Record<string, unknown>;
+    document = (await readBoundedResponseJson(response, 256 * 1024)) as Record<string, unknown>;
   } catch {
     throw new EducationLtiLaunchError("provider_error", "LMS 플랫폼의 응답을 읽지 못했어요.");
   }
@@ -500,7 +501,7 @@ export async function requestAgsAccessToken(
   }
   let payload: Record<string, unknown>;
   try {
-    payload = (await response.json()) as Record<string, unknown>;
+    payload = (await readBoundedResponseJson(response, 256 * 1024)) as Record<string, unknown>;
   } catch {
     throw new EducationLtiLaunchError("ags_token_failed", "LMS 플랫폼의 응답을 읽지 못했어요.");
   }
@@ -535,7 +536,7 @@ export async function getAgsLineitemScoreMaximum(
   }
   if (!response.ok) return null;
   try {
-    const payload = (await response.json()) as Record<string, unknown>;
+    const payload = (await readBoundedResponseJson(response, 256 * 1024)) as Record<string, unknown>;
     const scoreMaximum = payload.scoreMaximum;
     return typeof scoreMaximum === "number" && Number.isFinite(scoreMaximum) && scoreMaximum > 0
       ? scoreMaximum

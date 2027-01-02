@@ -1,6 +1,7 @@
 import { createPublicKey, timingSafeEqual, verify as verifySignature } from "node:crypto";
 
 import { isPublicHttpsUrl } from "@toonstudio/contracts/public-https-url";
+import { readBoundedResponseJson } from "../../platform/http/bounded-response";
 
 /**
  * 조직 SSO용 OIDC 클라이언트(순수 함수 + 주입 가능한 fetch).
@@ -79,7 +80,7 @@ async function fetchJson(url: string, init: RequestInit, fetchImpl: FetchImpl): 
     throw new OrganizationSsoOidcError("provider_error", "회사 계정 제공자가 요청을 거절했어요.");
   }
   try {
-    return (await response.json()) as unknown;
+    return await readBoundedResponseJson(response, 256 * 1024);
   } catch {
     throw new OrganizationSsoOidcError("provider_error", "회사 계정 제공자의 응답을 읽지 못했어요.");
   }
@@ -298,7 +299,7 @@ export async function exchangeOidcCode(
   }
   let payload: Record<string, unknown>;
   try {
-    payload = (await response.json()) as Record<string, unknown>;
+    payload = (await readBoundedResponseJson(response, 256 * 1024)) as Record<string, unknown>;
   } catch {
     throw new OrganizationSsoOidcError("provider_error", "회사 계정 제공자의 응답을 읽지 못했어요.");
   }
