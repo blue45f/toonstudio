@@ -332,7 +332,6 @@
     "apps/web/src/platform/creator-client.ts": 1217,
     "apps/web/src/shared/lib/natural-browser-speech.ts": 1032,
     "deploy/cloudflare-realtime/src/protocol.ts": 1109,
-    "deploy/cloudflare-realtime/src/room-store.ts": 2393,
     "deploy/cloudflare-realtime/src/room.ts": 1548,
     "packages/contracts/src/creator-marketplace-resource-contract.ts": 1236,
     "packages/contracts/src/creator-role-workspace-contract.ts": 1324,
