@@ -15,17 +15,22 @@ describe("개발자 API 게이트", () => {
     expect(status.limits.estimateGateRequired).toBe(true);
   });
 
-  it("키 발급은 활성화 전 503이다", () => {
+  it("키 발급은 활성화 전 503이다", async () => {
     const controller = new DeveloperApiController();
-    try {
-      controller.issueKey("user-1");
-      expect.unreachable();
-    } catch (error) {
-      expect((error as HttpException).getStatus()).toBe(503);
-      expect((error as HttpException).getResponse()).toMatchObject({
-        code: "developer_api_not_ready",
-      });
-    }
-    expect(() => controller.issueKey(undefined)).toThrow();
+    const request = {} as never;
+    const error = await controller
+      .issueKey("user-1", { name: "도구", scopes: ["profile.read"] }, request)
+      .catch((cause: unknown) => cause);
+    expect(error).toBeInstanceOf(HttpException);
+    expect((error as HttpException).getStatus()).toBe(503);
+    expect((error as HttpException).getResponse()).toMatchObject({
+      code: "developer_api_not_ready",
+    });
+    await expect(
+      controller.issueKey(undefined, {}, request),
+    ).rejects.toThrow();
+    await expect(controller.profile("Bearer ts_test_invalid")).rejects.toMatchObject({
+      response: { code: "developer_api_not_ready" },
+    });
   });
 });

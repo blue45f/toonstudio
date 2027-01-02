@@ -51,6 +51,14 @@ const OPTIONAL_DELETES = [
     table: "character_chat_profile_tombstone",
     sql: `DELETE FROM public.character_chat_profile_tombstone WHERE "ownerId" = $1`,
   },
+  {
+    table: "developer_api_usage",
+    sql: `DELETE FROM public.developer_api_usage WHERE user_id = $1`,
+  },
+  {
+    table: "developer_api_key",
+    sql: `DELETE FROM public.developer_api_key WHERE user_id = $1`,
+  },
 ] as const;
 
 async function tableExists(query: Query, table: string): Promise<boolean> {
