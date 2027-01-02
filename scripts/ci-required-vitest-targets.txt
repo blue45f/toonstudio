@@ -45,6 +45,7 @@ apps/api/src/modules/catalog/cover-transcode-policy.test.ts
 apps/api/src/modules/catalog/cover-transcode.decode-limit.test.ts
 apps/api/src/modules/catalog/cover-transcode.jpeg-equivalence.test.ts
 apps/api/src/modules/catalog/cover-transcode.png-equivalence.test.ts
+apps/api/src/modules/commerce/commerce-cancel-intent.test.ts
 apps/api/src/modules/commerce/commerce-library-consumption.test.ts
 apps/api/src/modules/commerce/commerce-order-guards.test.ts
 apps/api/src/modules/commerce/commerce-payment-projection.test.ts
