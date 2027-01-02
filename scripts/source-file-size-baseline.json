@@ -167,7 +167,6 @@
     "apps/web/src/domains/creator/production-workflow/studio-production-workspace-runtime.ts": 1349,
     "apps/web/src/domains/creator/project/StudioPageListPaneBase.tsx": 1244,
     "apps/web/src/domains/creator/project/StudioProjectCenterSearch.tsx": 1074,
-    "apps/web/src/domains/creator/project/project-archive.ts": 2354,
     "apps/web/src/domains/creator/project/workspace-interchange.ts": 1228,
     "apps/web/src/domains/creator/render/studio-canvaskit-cmyk-core.ts": 968,
     "apps/web/src/domains/creator/render/studio-canvaskit-pdf-vector.ts": 1040,
