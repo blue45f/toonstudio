@@ -1887,6 +1887,7 @@ apps/web/src/domains/creator/render/studio-wasm-connected-components-kernel.test
 apps/web/src/domains/creator/render/studio-wasm-crc32-kernel.test.ts
 apps/web/src/domains/creator/render/studio-wasm-mask-morphology-kernel.test.ts
 apps/web/src/domains/creator/render/studio-webgpu-advanced-live-integration.test.ts
+apps/web/src/domains/creator/render/studio-webgpu-engine.test.ts
 apps/web/src/domains/creator/render/studio-webgpu-fsr-upscaler.test.ts
 apps/web/src/domains/creator/render/studio-webgpu-live-receipt-starvation.test.ts
 apps/web/src/domains/creator/render/studio-webgpu-spectral-lut-resource.test.ts
