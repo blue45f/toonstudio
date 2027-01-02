@@ -696,3 +696,29 @@ describe("Wave 115 — 인쇄 안전 순수 OKLCH SVG & 자연스러운 한국�
     }
   });
 });
+
+describe("스토리보드 편집값 보존 경계", () => {
+  it.each([[8000, 10], [1000, 11000]])("정규화 상한을 넘는 병합은 원본 유지 (%i, %i)", (height, dialogue) => {
+    const cuts = createBalancedEpisodeCuts().slice(0, 2).map(cut => ({ ...cut, heightPx: height, dialogueCharCount: dialogue }));
+    const result = applyStoryboardReflowOperation(cuts, { kind: "merge-adjacent-cuts", firstCutId: "cut-01", secondCutId: "cut-02" });
+    expect(result.applied).toBe(false);
+    expect(result.previousSha256Hex).toBe(result.nextSha256Hex);
+    expect(result.cuts.map(c => [c.heightPx, c.dialogueCharCount])).toEqual([[height, dialogue], [height, dialogue]]);
+  });
+  it("정확한 상한 병합은 이후 다른 편집에도 높이와 대사 수를 유지한다", () => {
+    const cuts = createBalancedEpisodeCuts().slice(0, 2).map(cut => ({ ...cut, heightPx: 6000, dialogueCharCount: 10000 }));
+    const result = applyStoryboardReflowOperation(cuts, { kind: "merge-adjacent-cuts", firstCutId: "cut-01", secondCutId: "cut-02" });
+    expect(result.applied).toBe(true);
+    const next = applyStoryboardReflowOperation(result.cuts, { kind: "insert-breathing-gutter", cutId: result.cuts[0].cutId, extraGutterPx: 30 });
+    expect(next.applied).toBe(true);
+    expect(next.cuts[0].heightPx).toBe(12000);
+    expect(next.cuts[0].dialogueCharCount).toBe(20000);
+  });
+  it("기존 여백이 상한 이상이면 양수 추가가 여백을 축소하지 않는다", () => {
+    const cuts = createBalancedEpisodeCuts().slice(0, 2).map(cut => ({ ...cut, gutterBeforePx: 1000 }));
+    const result = applyStoryboardReflowOperation(cuts, { kind: "insert-breathing-gutter", cutId: "cut-01", extraGutterPx: 100 });
+    expect(result.rejectionCode).toBe("NO_OP");
+    expect(result.cuts[0].gutterBeforePx).toBe(1000);
+    expect(result.previousSha256Hex).toBe(result.nextSha256Hex);
+  });
+});

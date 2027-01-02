@@ -23,12 +23,12 @@ describe.skipIf(!url)("실제 일반 가입·쿠키·PostgreSQL 협업 HTTP", ()
     for (const name of ["소유자", "편집자", "열람자"]) {
       const email = `collab-${randomUUID()}@example.test`;
       const password = `Aa7!${randomBytes(24).toString("base64url")}`;
-      const signup = await h.request("/auth/signup", { body: { email, password, name } });
+      const signup = await h.request("/auth/signup", { body: { email, password, name, ageConfirmed: true } });
       expect(signup.status).toBe(201); expect(signup.body.verificationRequired).toBe(true);
       const denied = await h.request("/auth/login", { body: { email, password } });
       expect(denied.status).toBe(403); expect(denied.cookie).toBeNull();
       const token = h.outbox.get(email); expect(token).toBeTruthy();
-      const verified = await h.request("/auth/email/verify", { body: { token, password } }); expect(verified.status).toBe(201);
+      const verified = await h.request("/auth/email/verify", { body: { token, password, ageConfirmed: true } }); expect(verified.status).toBe(201);
       const login = await h.request<{ user: { id: string; role: string }; token?: string }>("/auth/login", { body: { email, password } });
       expect(login.status).toBe(201); expect(login.body.user.role).toBe("user"); expect(login.body.token).toBeUndefined();
       expect(login.cookie).toBeTruthy();
@@ -53,7 +53,7 @@ describe.skipIf(!url)("실제 일반 가입·쿠키·PostgreSQL 협업 HTTP", ()
       const result = await h.request<{ user: { id: string } }>("/auth/session", { cookie: actor.cookie });
       expect(result.status).toBe(200); expect(result.body.user.id).toBe(actor.id);
       expect(result.headers.get("cache-control")).toContain("no-store");
-      const repeated = await h.request("/auth/email/verify", { body: { token: actor.verifiedToken, password: actor.password } });
+      const repeated = await h.request("/auth/email/verify", { body: { token: actor.verifiedToken, password: actor.password, ageConfirmed: true } });
       expect(repeated.status).toBe(400);
     }
   });
@@ -653,7 +653,7 @@ async function createProductionAuthHttpHarness(url: string) {
       CREATE TABLE "session"("sessionToken" text PRIMARY KEY, "userId" text, expires timestamp);
       CREATE TABLE creator_work(id text PRIMARY KEY, "userId" text NOT NULL REFERENCES "user"(id), title text NOT NULL, cover text);
       CREATE TABLE creator_work_collaborator("workId" text REFERENCES creator_work(id), "userId" text REFERENCES "user"(id), role text, status text, PRIMARY KEY("workId", "userId"));`);
-    for (const name of ["0053_production_collaboration_core.sql", "0084_production_model_v2_compatibility.sql", "0085_production_team_workspace.sql", "0086_production_operation_policy.sql"]) {
+    for (const name of ["0053_production_collaboration_core.sql", "0084_production_model_v2_compatibility.sql", "0085_production_team_workspace.sql", "0086_production_operation_policy.sql", "0182_user_age_confirmation.sql"]) {
       const migration = readFileSync(new URL(`../../platform/database/migrations/${name}`, import.meta.url), "utf8").replaceAll("public.", `"${schema}".`);
       await dbPool.query(migration);
     }

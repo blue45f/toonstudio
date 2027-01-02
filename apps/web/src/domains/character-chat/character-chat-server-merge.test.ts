@@ -36,6 +36,12 @@ describe("서버 프로필 병합", () => {
     expect(result.toUpload).toHaveLength(0);
   });
 
+  it("서버의 유효한 음성 선호를 그대로 보존한다", () => {
+    const voice = { voiceURI: "browser-voice", gender: "neutral", rate: 1.2, pitch: 0.9 } as const;
+    const result = mergeServerCharacterChatProfiles([], [profile({ voice })], "user-a");
+    expect(result.profiles[0]?.voice).toEqual(voice);
+  });
+
   it("같은 ID는 최근 수정본이 이기고 로컬이 최신이면 업로드 대상이 된다", () => {
     const local = profile({ personality: "로컬 최신", updatedAt: "2027-01-02T00:00:00.000Z" });
     const server = profile({ personality: "서버 옛것" });
@@ -82,6 +88,18 @@ describe("서버 프로필 병합", () => {
     );
     expect(result.profiles.map((item) => item.id)).toEqual(["p1"]);
     expect(result.toUpload.map((item) => item.id)).toEqual(["p1"]);
+  });
+
+  it("서버 목록을 추가해도 다른 계정의 기기 프로필을 삭제하지 않는다", () => {
+    const local = Array.from({ length: 24 }, (_, index) =>
+      profile({ id: `other-${index}`, ownerId: "user-b" }),
+    );
+    const server = profile({ id: "remote", updatedAt: "2027-01-02T00:00:00.000Z" });
+    const result = mergeServerCharacterChatProfiles(local, [server], "user-a");
+    expect(result.profiles).toHaveLength(25);
+    expect(result.profiles).toEqual(expect.arrayContaining(local));
+    expect(result.profiles).toContainEqual(server);
+    expect(result.toUpload).toEqual([]);
   });
 
   it("형태가 어긋난 서버 항목은 버린다", () => {

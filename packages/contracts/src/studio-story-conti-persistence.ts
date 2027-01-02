@@ -270,11 +270,20 @@ export function emptyStudioStoryContiDocument(projectId: string): StudioStoryCon
   };
 }
 
-/** 컷·원고·자산이 모두 비어 있으면 아직 작성하지 않은 문서로 본다. */
+/** 객체 키 순서와 저장 시각을 제외하고 실제 콘티 내용만 비교한다. */
+export function studioStoryContiCompareJson(document: StudioStoryContiDocument): string {
+  const { updatedAtIso: _ignored, ...content } = document;
+  return JSON.stringify(content, (_key, value: unknown) => {
+    if (value === null || typeof value !== "object" || Array.isArray(value)) return value;
+    const record = value as Record<string, unknown>;
+    return Object.fromEntries(Object.keys(record).sort().map((key) => [key, record[key]]));
+  });
+}
+
+/** 기본 빈 문서와 동일할 때만 안전하게 서버 정본을 적용할 수 있다. */
 export function isEmptyStudioStoryContiDocument(
   document: StudioStoryContiDocument,
 ): boolean {
-  return document.cuts.length === 0
-    && document.assets.length === 0
-    && document.rawScript.trim() === "";
+  return studioStoryContiCompareJson(document) ===
+    studioStoryContiCompareJson(emptyStudioStoryContiDocument(document.projectId));
 }

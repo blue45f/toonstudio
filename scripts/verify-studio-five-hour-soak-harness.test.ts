@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 import { createStudioSoakCheckpoint } from "./lib/studio-five-hour-soak-checkpoint.mjs";
@@ -112,8 +113,33 @@ describe("Studio five-hour soak browser state isolation", () => {
     expect(pointerRoute).toContain("createStudioPointerStrokePoints(box, cycle");
     expect(pointerRoute).toContain("stage.evaluate(measureStudioSmartShapeCanvasSpace)");
     expect(pointerRoute).toContain("hit instanceof HTMLCanvasElement && stage.contains(hit)");
-    expect(draw.indexOf("await assertStudioSoakPointerRoute(page, points)")).toBeGreaterThan(draw.indexOf("const before = await page.screenshot"));
-    expect(draw.indexOf("await assertStudioSoakPointerRoute(page, points)")).toBeLessThan(draw.indexOf("await dispatchStudioPointerStroke"));
+    const ast = ts.createSourceFile("draw.mts", draw, ts.ScriptTarget.ESNext, true);
+    const drawNode = ast.statements.find((node) => ts.isFunctionDeclaration(node) && node.name?.text === "drawEvidenceStroke");
+    if (!drawNode) throw new Error("실제 draw callback 없음");
+    const drivers: ts.CallExpression[] = [];
+    const visit = (node: ts.Node) => {
+      if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "dispatchStudioPointerStroke") drivers.push(node);
+      ts.forEachChild(node, visit);
+    };
+    visit(drawNode);
+    expect(drivers).toHaveLength(1);
+    const driver = drivers[0]!;
+    const beforeShot = draw.indexOf("const before = await page.screenshot");
+    const routeGuard = draw.indexOf("await assertStudioSoakPointerRoute(page, points)");
+    expect(beforeShot).toBeGreaterThanOrEqual(0);
+    expect(routeGuard).toBeGreaterThan(beforeShot);
+    // The pressure-aware driver is now the awaited instrumented operation,
+    // not an immediately awaited call. Assert the actual AST, not a substring.
+    expect(driver.getStart(ast)).toBeGreaterThan(routeGuard);
+    const operation = driver.parent;
+    if (!ts.isArrowFunction(operation) || operation.body !== driver || !ts.isCallExpression(operation.parent)) {
+      throw new Error("공통 포인터 드라이버가 단계 계측 callback에 연결되지 않았습니다.");
+    }
+    const measurement = operation.parent;
+    expect(measurement.expression.getText(ast)).toBe("measureStudioSoakPhase");
+    expect(measurement.arguments[2]?.getText(ast)).toBe('"pointer-dispatch"');
+    expect(measurement.arguments[3]).toBe(operation);
+    expect(ts.isAwaitExpression(measurement.parent)).toBe(true);
     expect(draw).not.toContain("visibleBox.width * 0.2");
     expect(draw).toContain("dispatchStudioPointerStroke({");
     expect(draw).toContain("mode: inputMode");

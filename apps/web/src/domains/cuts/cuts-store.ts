@@ -56,6 +56,8 @@ interface CutsState {
   readonly viewedClipIds: readonly string[];
   /** 서버 전송 대기 큐 (로그인 시에만 소진). */
   readonly pendingSync: ReadonlyArray<PendingSyncItem>;
+  /** New intent signal, independent of queue removal or delivery failures. */
+  readonly syncEnqueueVersion: number;
   /**
    * 팬 리믹스 허용 토글 오버라이드 (정책 키 → 허용 여부).
    * 회차 선언값보다 우선하며, 판정은 cuts-remix의 resolveRemixAllowed가 한다.
@@ -121,8 +123,10 @@ async function sendCutsEvent(item: PendingSyncItem): Promise<"done" | "drop" | "
     { clipId: item.clipId },
   );
   if (result.ok) return "done";
-  return result.status >= 400 && result.status < 500 ? "drop" : "retry";
+  return result.status >= 400 && result.status < 500 && result.status !== 408 && result.status !== 429 ? "drop" : "retry";
 }
+
+let activeDrain: Promise<void> | null = null;
 
 export const useCutsStore = create<CutsState>()(
   persist(
@@ -131,6 +135,7 @@ export const useCutsStore = create<CutsState>()(
       likedClipIds: [],
       viewedClipIds: [],
       pendingSync: [],
+      syncEnqueueVersion: 0,
       remixPolicyOverrides: {},
       viewEvents: [],
       activeOwnerKey: undefined,
@@ -207,6 +212,7 @@ export const useCutsStore = create<CutsState>()(
             existing.id === clipId ? { ...existing, views: existing.views + 1 } : existing,
           ),
           viewedClipIds: [...state.viewedClipIds, clipId],
+          syncEnqueueVersion: state.syncEnqueueVersion + 1,
           pendingSync: [
             ...state.pendingSync,
             {
@@ -247,8 +253,9 @@ export const useCutsStore = create<CutsState>()(
           likedClipIds: nextLikedClipIds,
           // bind 전 토글이 와도 누른 계정 파티션에 바로 기록한다.
           likedByActor: { ...state.likedByActor, [actorId]: nextLikedClipIds },
+          syncEnqueueVersion: state.syncEnqueueVersion + 1,
           pendingSync: [
-            ...state.pendingSync.filter((item) => item.clipId !== clipId || item.kind === "view"),
+            ...state.pendingSync.filter((item) => item.clipId !== clipId || item.kind === "view" || item.actorId !== actorId),
             { kind: liked ? "unlike" as const : "like" as const, clipId, actorId },
           ].slice(-MAX_PENDING_SYNC),
         });
@@ -274,24 +281,26 @@ export const useCutsStore = create<CutsState>()(
         return { applied: true, needsLogin: false };
       },
 
-      flushSyncQueue: async () => {
-        const queue = get().pendingSync;
-        if (queue.length === 0) return;
-        const activeOwnerKey = get().activeOwnerKey;
-        const remaining: PendingSyncItem[] = [];
-        for (const item of queue) {
-          // 다른 계정으로 쌓인 기록은 그 계정이 돌아올 때까지 보내지 않는다.
-          // 게스트 조회(actorId null)와 레거시 항목은 현재 계정에 귀속해 보낸다.
-          if (item.actorId && item.actorId !== activeOwnerKey) {
-            remaining.push(item);
-            continue;
+      flushSyncQueue: () => {
+        if (activeDrain) return activeDrain;
+        // Only one send is outstanding. Re-read current intent after each send;
+        // a superseded item must not be reinserted by an old retry result.
+        const attempted = new Set<PendingSyncItem>();
+        activeDrain = Promise.resolve().then(async () => {
+          while (true) {
+            const { pendingSync, activeOwnerKey } = get();
+            if (!activeOwnerKey || activeOwnerKey === "guest") return;
+            const item = pendingSync.find((candidate) => !attempted.has(candidate)
+              && (!candidate.actorId || candidate.actorId === activeOwnerKey));
+            if (!item) return;
+            attempted.add(item);
+            const outcome = await sendCutsEvent(item);
+            if (outcome !== "retry") {
+              set((current) => ({ pendingSync: current.pendingSync.filter((candidate) => candidate !== item) }));
+            }
           }
-          const outcome = await sendCutsEvent(item);
-          if (outcome === "retry") remaining.push(item);
-        }
-        // 소진 중 새로 쌓인 항목은 잃지 않는다.
-        const queuedDuringFlush = get().pendingSync.filter((item) => !queue.includes(item));
-        set({ pendingSync: [...remaining, ...queuedDuringFlush].slice(-MAX_PENDING_SYNC) });
+        }).finally(() => { activeDrain = null; });
+        return activeDrain;
       },
 
       getClip: (clipId) => clipById(get().clips, clipId),
@@ -302,6 +311,7 @@ export const useCutsStore = create<CutsState>()(
           likedClipIds: [],
           viewedClipIds: [],
           pendingSync: [],
+          syncEnqueueVersion: 0,
           remixPolicyOverrides: {},
           viewEvents: [],
           activeOwnerKey: undefined,

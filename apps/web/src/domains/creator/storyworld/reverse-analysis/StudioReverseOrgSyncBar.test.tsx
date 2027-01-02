@@ -377,7 +377,7 @@ describe("StudioReverseOrgSyncBar 부분 실패 복구", () => {
     );
   });
 
-  it("조직 전환 후 새 조직의 세계관 목록 조회가 실패해도 이전 조직의 세계관 ID로 동기화하지 않는다", async () => {
+  it("조직 전환 후 새 조직의 세계관 목록 조회가 실패하면 동기화를 차단하고 재시도로 복구한다", async () => {
     const report = analyzeReverseWorldview(parseEpisodeSourcesFromText(SAMPLE, "옥상 약속"), {
       projectTitle: "옥상 약속",
     });
@@ -402,27 +402,33 @@ describe("StudioReverseOrgSyncBar 부분 실패 복구", () => {
       revision: 1,
     });
     const commandOrgWorldview = vi.fn().mockRejectedValue(new Error("중단"));
-    const listOrgWorldviews = vi.fn((id: string) =>
-      id === "org-a"
-        ? Promise.resolve({
-            worldviews: [
-              {
-                id: "wv-a",
-                organizationId: "org-a",
-                title: "A 조직 세계관",
-                summary: "",
-                revision: 1,
-                createdBy: "u-1",
-                createdAt: "2026-12-28T00:00:00Z",
-                myPermission: "approve" as const,
-                characterCount: 0,
-                linkedWorkCount: 0,
-                updatedAt: "2026-12-28T00:00:00Z",
-              },
-            ],
-          })
-        : Promise.reject(new Error("org-b 목록 조회 실패")),
-    );
+    let orgBFailOnce = true;
+    const listOrgWorldviews = vi.fn((id: string) => {
+      if (id === "org-a") {
+        return Promise.resolve({
+          worldviews: [
+            {
+              id: "wv-a",
+              organizationId: "org-a",
+              title: "A 조직 세계관",
+              summary: "",
+              revision: 1,
+              createdBy: "u-1",
+              createdAt: "2026-12-28T00:00:00Z",
+              myPermission: "approve" as const,
+              characterCount: 0,
+              linkedWorkCount: 0,
+              updatedAt: "2026-12-28T00:00:00Z",
+            },
+          ],
+        });
+      }
+      if (orgBFailOnce) {
+        orgBFailOnce = false;
+        return Promise.reject(new Error("org-b 목록 조회 실패"));
+      }
+      return Promise.resolve({ worldviews: [] });
+    });
 
     render(
       <StudioReverseOrgSyncBar
@@ -455,6 +461,12 @@ describe("StudioReverseOrgSyncBar 부분 실패 복구", () => {
       expect(screen.getByRole("alert").textContent).toContain("org-b 목록 조회 실패");
     });
     expect(worldviewSelect().value).toBe("__new__");
+    expect(syncButton().disabled).toBe(true);
+    fireEvent.click(syncButton());
+    expect(createOrgWorldview).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "세계관 목록 다시 불러오기" }));
+    await waitFor(() => expect(syncButton().disabled).toBe(false));
 
     fireEvent.click(syncButton());
     await waitFor(() => {
@@ -462,5 +474,102 @@ describe("StudioReverseOrgSyncBar 부분 실패 복구", () => {
     });
     expect(getOrgWorldview).not.toHaveBeenCalledWith("org-b", "wv-a");
     expect(getOrgWorldview).toHaveBeenLastCalledWith("org-b", "wv-b-new");
+  });
+
+  it("동기화 중 언마운트돼도 오류 없이 정리하고 기존 목록 재조회 실패 사유를 숨기지 않는다", async () => {
+    const report = analyzeReverseWorldview(parseEpisodeSourcesFromText(SAMPLE, "옥상 약속"), {
+      projectTitle: "옥상 약속",
+    });
+    const pendingSync = Promise.withResolvers<{ organizationId: string; worldviewId: string; revision: number }>();
+    const org = {
+      id: "org-1",
+      name: "스튜디오 북극성",
+      kind: "studio" as const,
+      description: "",
+      ownerUserId: "u-1",
+      revision: 1,
+      role: "owner" as const,
+      createdAt: "2026-12-01T00:00:00Z",
+      updatedAt: "2026-12-01T00:00:00Z",
+      memberCount: 2,
+      pendingInvites: 0,
+      linkedWorkspaceCount: 0,
+    };
+
+    const view = render(
+      <StudioReverseOrgSyncBar
+        deps={{
+          listOrganizations: vi.fn().mockResolvedValue({ organizations: [org] }),
+          listOrgWorldviews: vi.fn()
+            .mockResolvedValueOnce({ worldviews: [] })
+            .mockRejectedValueOnce(new Error("재조회 HTTP 503")),
+          createOrgWorldview: vi.fn().mockImplementation(() => pendingSync.promise),
+          getOrgWorldview: vi.fn(),
+          commandOrgWorldview: vi.fn(),
+          listSharedLibrary: vi.fn(),
+          createSharedLibraryPlacement: vi.fn(),
+        }}
+        report={report}
+      />,
+    );
+
+    fireEvent.click(screen.getByText("조직 서버 세계관 · 공용 라이브러리 동기화"));
+    const syncButton = () => screen.getByRole("button", { name: "조직 서버에 동기화" }) as HTMLButtonElement;
+    await waitFor(() => expect(syncButton().disabled).toBe(false));
+    fireEvent.click(syncButton());
+    view.unmount();
+    await act(async () => {
+      pendingSync.resolve({ organizationId: "org-1", worldviewId: "wv-unmounted", revision: 1 });
+    });
+
+    // 재마운트 후 목록 재조회 실패 사유 노출 확인
+    render(
+      <StudioReverseOrgSyncBar
+        deps={{
+          listOrganizations: vi.fn().mockResolvedValue({ organizations: [org] }),
+          listOrgWorldviews: vi.fn()
+            .mockResolvedValueOnce({ worldviews: [] })
+            .mockRejectedValueOnce(new Error("목록 재조회 503 오류")),
+          createOrgWorldview: vi.fn().mockResolvedValue({ organizationId: "org-1", worldviewId: "wv-ok", revision: 1 }),
+          getOrgWorldview: vi.fn().mockResolvedValue({
+            worldview: {
+              id: "wv-ok",
+              organizationId: "org-1",
+              title: "옥상 약속",
+              summary: "",
+              revision: 1,
+              createdBy: "u-1",
+              createdAt: "2026-12-28T00:00:00Z",
+              updatedAt: "2026-12-28T00:00:00Z",
+            },
+            myPermission: "approve",
+            characters: [],
+            links: [],
+            changes: [],
+          }),
+          commandOrgWorldview: vi.fn().mockResolvedValue({ organizationId: "org-1", worldviewId: "wv-ok", revision: 2 }),
+          listSharedLibrary: vi.fn().mockResolvedValue({
+            items: [],
+            context: {
+              userId: "u-1",
+              workId: null,
+              workspaceId: null,
+              teamRole: null,
+              organizationRoles: { "org-1": "owner" },
+              organizationLinkedWorkspaces: {},
+            },
+          }),
+          createSharedLibraryPlacement: vi.fn(),
+        }}
+        report={report}
+      />,
+    );
+
+    fireEvent.click(screen.getByText("조직 서버 세계관 · 공용 라이브러리 동기화"));
+    await waitFor(() => expect((screen.getByRole("button", { name: "조직 서버에 동기화" }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByRole("button", { name: "조직 서버에 동기화" }));
+    await waitFor(() => {
+      expect(screen.getByRole("alert").textContent).toContain("목록 재조회 503 오류");
+    });
   });
 });

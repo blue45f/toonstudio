@@ -623,3 +623,16 @@ describe("Wave 110 — FIPS 180-4 SHA-256, OKLCH SVG 매트릭스 및 한국어 
     expect(summarizeLocalizationBridgeAuditKo(fitReport, glossaryReport)).toContain("출고 승인");
   });
 });
+
+describe("말풍선 장애물 확장 한계", () => {
+  it.each([[300,100,10], [100,300,10], [2400,100,0.4]])("양축 추천 크기는 장애물 여유를 침범하지 않는다 (%i×%i, %f)", (w,h,c) => {
+    const item = auditAndFitLocalizedDialogueBalloons([makeBalloon({
+      balloonId: "clearance", cutId: "cut", locale: "en-US",
+      innerWidthPx: w, innerHeightPx: h, nominalFontSizePx: 20, minReadableFontPx: 20,
+      obstacleClearancePx: c, translatedText: "word ".repeat(15),
+    })]).results[0];
+    expect(item.recommendedBalloonWidthPx - w).toBeLessThanOrEqual(2*c);
+    expect(item.recommendedBalloonHeightPx - h).toBeLessThanOrEqual(2*c);
+    expect(item.requiredBalloonExpansionPercent).toBeLessThanOrEqual(200*c/Math.max(w,h));
+  });
+});

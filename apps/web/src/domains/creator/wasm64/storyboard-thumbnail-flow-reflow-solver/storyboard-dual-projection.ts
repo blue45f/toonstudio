@@ -20,6 +20,7 @@ import type {
   StoryboardProjectionOptions,
   StoryboardSceneHeader,
 } from "./storyboard-board-types";
+import { MAX_STORYBOARD_CUT_HEIGHT_PX, MAX_STORYBOARD_CUT_DIALOGUE_CHARS } from "./storyboard-board-types";
 import { computeStoryboardStateSha256Hex } from "./storyboard-sha256-and-canonical";
 
 export const DEFAULT_BOARD_COLUMNS = 4;
@@ -156,9 +157,9 @@ export function normalizeStoryboardCut(
     titleKo: cut.titleKo.trim() || safeId,
     act: safeAct,
     tension: round3(clampNumber(cut.tension, 0, 1)),
-    dialogueCharCount: clampInt(cut.dialogueCharCount, 0, 20000, 0),
+    dialogueCharCount: clampInt(cut.dialogueCharCount, 0, MAX_STORYBOARD_CUT_DIALOGUE_CHARS, 0),
     visualComplexity: round3(clampNumber(cut.visualComplexity, 0, 1)),
-    heightPx: clampInt(cut.heightPx, 80, 12000, 640),
+    heightPx: clampInt(cut.heightPx, 80, MAX_STORYBOARD_CUT_HEIGHT_PX, 640),
     gutterBeforePx: clampInt(cut.gutterBeforePx, 0, 5000, 0),
     lockedAnchor: Boolean(cut.lockedAnchor),
     continuityTargetCutIds: dedupeStringIds(cut.continuityTargetCutIds),

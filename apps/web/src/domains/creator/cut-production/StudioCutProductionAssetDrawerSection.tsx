@@ -27,7 +27,7 @@ export function StudioCutProductionAssetDrawerSection({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-sm font-bold text-fg">3. 내 작품 에셋 서랍 (이 기기에 저장)</h3>
-            <p className="text-xs text-fg-2">화풍 DNA와 대표 팔레트를 이 기기의 SQLite 저장소에 최대 24개까지 저장해요. 팀과 공유되지 않아요.</p>
+            <p className="text-xs text-fg-2 [word-break:keep-all]">화풍 DNA와 대표 팔레트를 이 기기의 SQLite 저장소에 최대 24개까지 저장해요. 팀과 공유되지 않으며, 서랍에서 복원한 항목은 원화 권리 확인 필요 상태로 적용돼요.</p>
           </div>
           <button type="button" disabled={!pipe.extractedDna || director.drawerBusy} className={BTN} onClick={director.saveCurrentDnaToDrawer}>
             현재 DNA 서랍에 저장
@@ -55,6 +55,7 @@ export function StudioCutProductionAssetDrawerSection({
                       <span key={`${entry.id}-${hex}-${idx}`} className="size-3.5 rounded-sm border border-line" style={{ backgroundColor: hex }} title={hex} />
                     ))}
                     <span className="ml-1 text-fg-2 tabular-nums">선 {entry.lineWeightPx.toFixed(1)}px</span>
+                    <span className="ml-1 rounded-md border border-bad/40 bg-bad/10 px-1.5 py-0.5 text-xs font-semibold text-fg [word-break:keep-all]">원화 권리 확인 필요</span>
                   </div>
                 </div>
                 <div className="flex gap-1.5">

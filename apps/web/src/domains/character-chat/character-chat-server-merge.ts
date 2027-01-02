@@ -9,8 +9,7 @@
  * - 서버 응답은 신뢰 경계 밖이라 형태를 검증해 통과한 것만 받는다.
  */
 
-import { CHARACTER_CHAT_PROFILE_LIMIT } from "./character-chat-profile";
-import type { CharacterChatProfile } from "./character-chat-types";
+import type { CharacterChatProfile, CharacterChatVoicePreference } from "./character-chat-types";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -63,13 +62,13 @@ export function parseServerCharacterChatProfile(
   ) {
     return null;
   }
-  const voice = isRecord(value.voice)
+  const voice: CharacterChatVoicePreference | undefined = isRecord(value.voice)
     && (value.voice.voiceURI === null || typeof value.voice.voiceURI === "string")
     && (value.voice.gender === "female" || value.voice.gender === "male" || value.voice.gender === "neutral")
     && typeof value.voice.rate === "number" && value.voice.rate >= 0.5 && value.voice.rate <= 2
     && typeof value.voice.pitch === "number" && value.voice.pitch >= 0.5 && value.voice.pitch <= 2
     ? {
-        voiceURI: value.voice.voiceURI as string | null,
+        voiceURI: value.voice.voiceURI,
         gender: value.voice.gender,
         rate: value.voice.rate,
         pitch: value.voice.pitch,
@@ -178,15 +177,11 @@ export function mergeServerCharacterChatProfiles(
     if (!seen.has(server.id)) merged.push(server);
   }
 
-  // 상한을 넘으면 최근 수정된 비데모부터 남긴다. 데모는 항상 유지한다.
+  // 동기화는 다른 기기의 저장본을 추가할 수 있지만, 기존 기기 프로필을
+  // 삭제하지 않는다. 새 프로필 생성 상한은 createProfile에서만 지킨다.
   const demos = merged.filter((profile) => profile.isDemo);
   const owned = merged
     .filter((profile) => !profile.isDemo)
-    .sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : 0))
-    .slice(0, CHARACTER_CHAT_PROFILE_LIMIT);
-  const keptIds = new Set(owned.map((profile) => profile.id));
-  return {
-    profiles: [...owned, ...demos],
-    toUpload: toUpload.filter((profile) => keptIds.has(profile.id)),
-  };
+    .sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : 0));
+  return { profiles: [...owned, ...demos], toUpload };
 }

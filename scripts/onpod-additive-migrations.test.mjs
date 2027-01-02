@@ -35,6 +35,18 @@ describe("onpod 추가형 마이그레이션 정적 검증 및 원장/락 안전
     assert.ok(payload.includes(JSON.stringify(migration.contents)));
   });
 
+  test("0179 예약 번호는 공개 SQL ID·체크섬을 변경하지 않고 정본에서 읽는다", () => {
+    const manifest = loadReviewedMigrationManifest();
+    assert.equal(manifest.some(({ sequence }) => sequence === 179), false);
+    assert.deepEqual(manifest.filter(({ sequence }) => sequence >= 178 && sequence <= 182)
+      .map(({ id, checksum }) => ({ id, checksum })), [
+      { id: "0178_creator_asset_contract_transition_integrity", checksum: "f0f2ab776711ea4342920bfd164088951035ea9ad68fb8421f72b1425fe2342e" },
+      { id: "0180_cuts_clip_reaction", checksum: "d3ad80b4955a66b6fc7b494674cf653c7b9bcb2122269213b006cbad7d0f6e7d" },
+      { id: "0181_studio_story_conti_document", checksum: "729611d08fe9cd9de9f65c3e50802508e5badbace00a8aa62af5a34901dc40e4" },
+      { id: "0182_user_age_confirmation", checksum: "bd6c611810e3c57b6766e2fa4c7f4402dc6444c701198864cd47369167199bc1" },
+    ]);
+  });
+
   test("실제 저장소 매니페스트의 0133~0153 마이그레이션은 모두 추가형 검증을 통과한다", () => {
     const manifest = loadReviewedMigrationManifest();
     assert.ok(manifest.length >= 153);

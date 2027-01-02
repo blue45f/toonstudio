@@ -8,6 +8,8 @@
 
 import {
   STORYBOARD_ACT_ORDER,
+  MAX_STORYBOARD_CUT_HEIGHT_PX,
+  MAX_STORYBOARD_CUT_DIALOGUE_CHARS,
   type NormalizedStoryboardCut,
   type StoryboardAct,
   type StoryboardCutInput,
@@ -312,6 +314,15 @@ export function applyStoryboardReflowOperation(
       );
     }
 
+    if (
+      first.heightPx + second.heightPx > MAX_STORYBOARD_CUT_HEIGHT_PX ||
+      first.dialogueCharCount + second.dialogueCharCount > MAX_STORYBOARD_CUT_DIALOGUE_CHARS
+    ) {
+      return reject("INVALID_OPERATION",
+        "병합된 컷이 높이 또는 대사 수 상한을 초과해 기존 두 컷을 유지했어요.",
+        [first.cutId, second.cutId]);
+    }
+
     const existingIds = new Set(normalized.map((cut) => cut.cutId));
     existingIds.delete(first.cutId);
     existingIds.delete(second.cutId);
@@ -389,7 +400,7 @@ export function applyStoryboardReflowOperation(
     DEFAULT_MAX_BREATHING_GUTTER_PX,
   );
   const nextGutterPx = Math.min(maxGutterPx, current.gutterBeforePx + Math.round(operation.extraGutterPx));
-  if (nextGutterPx === current.gutterBeforePx) {
+  if (nextGutterPx <= current.gutterBeforePx) {
     return reject("NO_OP", `컷(${current.cutId}) 앞 여백이 이미 상한(${maxGutterPx}px)에 도달했어요.`, [current.cutId]);
   }
   const next = normalized.map(cloneNormalizedCut);

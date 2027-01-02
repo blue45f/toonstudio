@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -28,10 +28,17 @@ const collabMenu = readFileSync(
   resolve(process.cwd(), "apps/web/src/domains/creator/workspace/main-menu-items-collaboration.ts"),
   "utf8",
 );
-const commandCatalog = readFileSync(
-  resolve(process.cwd(), "apps/web/src/domains/creator/studio-command-catalog-base.ts"),
-  "utf8",
-);
+const commandCatalogDir = resolve(process.cwd(), "apps/web/src/domains/creator/command-catalog");
+const commandCatalog = [
+  readFileSync(
+    resolve(process.cwd(), "apps/web/src/domains/creator/studio-command-catalog-base.ts"),
+    "utf8",
+  ),
+  ...readdirSync(commandCatalogDir)
+    .filter((name) => name.endsWith(".ts"))
+    .sort()
+    .map((name) => readFileSync(resolve(commandCatalogDir, name), "utf8")),
+].join("\n");
 
 describe("Studio creative modes surface", () => {
   it("does not mount a dock-covering floating launcher", () => {

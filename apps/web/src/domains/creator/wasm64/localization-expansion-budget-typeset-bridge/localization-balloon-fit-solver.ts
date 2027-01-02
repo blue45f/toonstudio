@@ -313,17 +313,19 @@ function solveSingleBalloon(
     roundTo(canvasWidthPx * profile.minMobileFontRatioOfCanvas, 1),
   );
   const configuredExpand = clamp(safeFinite(entry.maxSafeExpansionPercent, defaultMaxExpand), 0, 25);
-  const clearanceExpand =
-    entry.obstacleClearancePx !== undefined
-      ? clamp(
-          ((Math.max(0, safeFinite(entry.obstacleClearancePx, 0)) * 2) /
-            Math.max(1, Math.min(innerWidthPx, innerHeightPx))) *
-            100,
-          0,
-          25,
-        )
-      : 25;
+  const clearancePx = entry.obstacleClearancePx === undefined
+    ? null
+    : Math.max(0, safeFinite(entry.obstacleClearancePx, 0));
+  // The scale is uniform and recommended dimensions are whole pixels. Bound
+  // both axes by their available clearance before rounding the percentage.
+  const clearanceExpand = clearancePx === null ? 25 : clamp(Math.min(
+    (Math.floor(innerWidthPx + clearancePx * 2) - innerWidthPx) / innerWidthPx,
+    (Math.floor(innerHeightPx + clearancePx * 2) - innerHeightPx) / innerHeightPx,
+  ) * 100, 0, 25);
   const effectiveMaxExpandPct = Math.min(configuredExpand, clearanceExpand);
+  const reportedMaxExpandPct = clearancePx === null
+    ? roundTo(effectiveMaxExpandPct, 1)
+    : Math.floor(effectiveMaxExpandPct * 10) / 10;
 
   const normalizedText = entry.translatedText.trim();
   const actualChars = normalizedText.length;
@@ -424,10 +426,10 @@ function solveSingleBalloon(
   }
 
   // 3단계: 장애물 비침범 범위(<= 25%) 내 말풍선 여백 확장
-  if (effectiveMaxExpandPct > 0) {
+  if (reportedMaxExpandPct > 0) {
     const pcts: number[] = [];
-    for (let p = 5; p < effectiveMaxExpandPct; p += 2.5) pcts.push(roundTo(p, 1));
-    pcts.push(roundTo(effectiveMaxExpandPct, 1));
+    for (let p = 5; p < reportedMaxExpandPct; p += 2.5) pcts.push(roundTo(p, 1));
+    pcts.push(reportedMaxExpandPct);
     for (let i = 0; i < pcts.length; i += 1) {
       const pct = pcts[i];
       const scale = 1 + pct / 100;
@@ -479,7 +481,7 @@ function solveSingleBalloon(
     lines: normalizedText.length === 0 ? [] : normalizedText.split(/\r?\n/),
     fontPx: minReadableFontPx,
     trackEm: profile.minTrackingEm,
-    expandPct: roundTo(effectiveMaxExpandPct, 1),
+    expandPct: reportedMaxExpandPct,
     maxChars: recommendedMaxChars,
     splitCount: canSplit ? Math.max(2, Math.min(4, Math.ceil(actualChars / Math.max(1, recommendedMaxChars)))) : 1,
     severe: true,

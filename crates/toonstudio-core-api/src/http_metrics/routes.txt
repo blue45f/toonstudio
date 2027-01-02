@@ -223,9 +223,13 @@
 /api/commerce/confirm
 /api/commerce/market/:id/orders
 /api/commerce/market/:id/quote
+/api/commerce/memberships/confirm
+/api/commerce/memberships/orders
 /api/commerce/orders
 /api/commerce/orders/:orderId/cancel
 /api/commerce/orders/:orderId/receipt
+/api/commerce/tips/confirm
+/api/commerce/tips/orders
 /api/commerce/webhooks/toss
 /api/community/boards
 /api/community/cafes
@@ -454,6 +458,12 @@
 /api/creator/works/:workId/work-sessions/:sessionId/resources
 /api/customer-support/ai-chat
 /api/customer-support/ai-chat/autofill-ticket
+/api/cuts/:clipId/like
+/api/cuts/:clipId/unlike
+/api/cuts/:clipId/view
+/api/cuts/reactions
+/api/developer/keys
+/api/developer/status
 /api/education/assignments/:assignmentId/submissions
 /api/education/classes/:classId/assignments
 /api/education/classes/:classId/conversations
@@ -543,6 +553,8 @@
 /api/me
 /api/me/account
 /api/me/canon-characters
+/api/me/character-chat-profiles
+/api/me/character-chat-profiles/:profileId
 /api/me/collection
 /api/me/comic-world
 /api/me/merge
@@ -585,6 +597,7 @@
 /api/messages/threads/:threadId/mute
 /api/messages/threads/:threadId/read
 /api/messages/unread-count
+/api/newsletter/deliver
 /api/og
 /api/organizations/:organizationId/corporate-billing/report
 /api/organizations/:organizationId/corporate-payments
@@ -627,6 +640,7 @@
 /api/production/projects/:projectId
 /api/production/projects/:projectId/commands
 /api/production/projects/:projectId/cover/prepare
+/api/production/projects/:projectId/episodes/:episodeId/slices
 /api/production/projects/:projectId/episodes/:episodeId/stage-gates
 /api/production/projects/:projectId/episodes/:episodeId/stage-gates/:stageId/commands
 /api/production/projects/:projectId/episodes/:episodeId/voice-commentaries
@@ -871,6 +885,7 @@
 /api/studio/projects/:projectId/members/:memberId
 /api/studio/projects/:projectId/members/respond
 /api/studio/projects/:projectId/scene-cards
+/api/studio/projects/:projectId/story-conti
 /api/studio/projects/:projectId/story-stage-pipeline
 /api/studio/projects/:projectId/story-structure-map
 /api/studio/shared-projects

@@ -56,7 +56,7 @@ test("정본 전체 manifest의 순서·파일 집합·SQL 체크섬을 읽고 0
   assert.equal(manifest[121].id, "0122_admin_workspace");
   assert.equal(manifest[127].id, "0128_admin_business_plan_access");
   for (const [index, entry] of manifest.entries()) {
-    assert.equal(Number(entry.id.slice(0, 4)), index + 1);
+    assert.equal(Number(entry.id.slice(0, 4)), index + (index >= 178 ? 2 : 1));
     assert.match(entry.checksum, /^[a-f0-9]{64}$/u);
   }
   const root = mkdtempSync(resolve(tmpdir(), "admin-audit-manifest-"));

@@ -108,4 +108,44 @@ describe("cut-3d-relight-bridge", () => {
     expect(result.celShadowLayer.rgba.data[(4 * size + 2) * 4 + 3]).toBeGreaterThan(0);
     expect(result.highlightLayer.rgba.data[(4 * size + 12) * 4 + 3]).toBeGreaterThan(0);
   });
+
+  it("레이어 해상도 불일치와 비정상 재촬영 프레임 크기를 RangeError로 차단한다", () => {
+    const base = makeLayer("base", "base-color", "normal", false, 8, 8, [220, 180, 160, 255]);
+    const wrongShadow = makeLayer("shadow", "cel-shadow", "multiply", true, 4, 4);
+    const shadow = makeLayer("shadow", "cel-shadow", "multiply", true, 8, 8);
+    const highlight = makeLayer("highlight", "highlight", "screen", true, 8, 8);
+    const validFrame: Serial3dReshootFrame = {
+      id: "front",
+      labelKo: "정면",
+      width: 8,
+      height: 8,
+      yawDeg: 0,
+      pitchDeg: 0,
+      shadedRgba: new Uint8ClampedArray(8 * 8 * 4),
+      lineartRgba: new Uint8ClampedArray(8 * 8 * 4),
+      coverageRatio: 1,
+      inkPixelCount: 0,
+    };
+
+    expect(() => apply3dRelightToColorLayers({
+      baseColorLayer: base,
+      celShadowLayer: wrongShadow,
+      highlightLayer: highlight,
+      reshootFrame: validFrame,
+    })).toThrow(RangeError);
+
+    expect(() => apply3dRelightToColorLayers({
+      baseColorLayer: base,
+      celShadowLayer: shadow,
+      highlightLayer: highlight,
+      reshootFrame: { ...validFrame, width: 0, shadedRgba: new Uint8ClampedArray(0) },
+    })).toThrow(RangeError);
+
+    expect(() => apply3dRelightToColorLayers({
+      baseColorLayer: base,
+      celShadowLayer: shadow,
+      highlightLayer: highlight,
+      reshootFrame: { ...validFrame, shadedRgba: new Uint8ClampedArray(12) },
+    })).toThrow(RangeError);
+  });
 });

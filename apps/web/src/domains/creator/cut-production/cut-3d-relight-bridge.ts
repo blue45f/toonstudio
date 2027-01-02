@@ -93,6 +93,23 @@ export function buildCustomSerial3dReshootPreset(
   };
 }
 
+function assertReshootFrame(frame: Serial3dReshootFrame): void {
+  if (
+    !Number.isSafeInteger(frame.width)
+    || !Number.isSafeInteger(frame.height)
+    || frame.width < 1
+    || frame.height < 1
+  ) {
+    throw new RangeError("3D 재촬영 프레임 크기는 1px 이상 정수여야 해요.");
+  }
+  if (
+    !(frame.shadedRgba instanceof Uint8ClampedArray)
+    || frame.shadedRgba.length !== frame.width * frame.height * 4
+  ) {
+    throw new RangeError("3D 재촬영 프레임 버퍼 길이가 가로×세로×4와 맞지 않아요.");
+  }
+}
+
 function sampleLuminanceAndAlpha(
   frame: Serial3dReshootFrame,
   u: number,
@@ -137,7 +154,16 @@ export function apply3dRelightToColorLayers(
   assertCutRgbaBuffer(input.baseColorLayer.rgba);
   assertCutRgbaBuffer(input.celShadowLayer.rgba);
   assertCutRgbaBuffer(input.highlightLayer.rgba);
+  assertReshootFrame(input.reshootFrame);
   const { width, height, data: baseData } = input.baseColorLayer.rgba;
+  if (
+    input.celShadowLayer.rgba.width !== width
+    || input.celShadowLayer.rgba.height !== height
+    || input.highlightLayer.rgba.width !== width
+    || input.highlightLayer.rgba.height !== height
+  ) {
+    throw new RangeError("리라이트 합성 대상 레이어들의 해상도가 같아야 해요.");
+  }
   const mood: CutLightingMood = input.mood ?? "neutral-day";
   const profile = CUT_LIGHTING_PROFILES[mood];
   const rimIntensity = clamp01(input.rimIntensity ?? 0.65);

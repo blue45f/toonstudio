@@ -146,4 +146,25 @@ describe("reverse-worldview-extractor", () => {
     expect(lines.some((line) => line.shotTags.includes("CU(클로즈업)"))).toBe(true);
     expect(lines.some((line) => line.kind === "dialogue" && line.speakerName === "서준")).toBe(true);
   });
+
+  it("정규식 메타문자가 포함된 인물명에서도 사망 판정이 예외 없이 동작한다", () => {
+    const script = [
+      "1화: 기억",
+      '민수: "나 여기 있어."',
+      '해설자: "민수 (아역)은 결국 사망했다."',
+      "2화: 재등장",
+      '민수: "회상 아닌데?"',
+      '해설자: "A+B가 목숨을 잃었다."',
+    ].join("\n");
+    const core = extractReverseWorldviewCore(parseEpisodeSourcesFromText(script), {
+      seedProject: {
+        ...STORYWORLD_DEMO_PROJECT,
+        characters: [
+          { id: "c-minsu-young", name: "민수 (아역)", aliases: ["민수"] },
+          { id: "c-ab", name: "A+B" },
+        ],
+      },
+    });
+    expect(core.conflicts.some((c) => c.kind === "status-reversal" && c.summary.includes("민수 (아역)"))).toBe(true);
+  });
 });

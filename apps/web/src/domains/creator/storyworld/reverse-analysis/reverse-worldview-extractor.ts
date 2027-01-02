@@ -70,6 +70,10 @@ interface MutableCharacter {
   evidence: AnalysisEvidence[];
 }
 
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+}
+
 function recordFrequency(
   map: Map<string, MutableFrequency>,
   kind: "location" | "faction" | "prop",
@@ -240,7 +244,7 @@ export function extractReverseWorldviewCore(
       if (DEATH_STATUS_PATTERN.test(line.rawText) && !line.isFlashback) {
         const targeted = [...presentKeys].filter((key) => {
           const entry = charactersByKey.get(key);
-          return entry ? new RegExp(`${entry.name}(?:은|는|이|가|도)?\\s*(?:결국|이미|결말에)?\\s*(?:사망했|죽었|숨졌|목숨을\\s*잃|세상을\\s*떠났)`, "u").test(line.rawText) : false;
+          return entry ? new RegExp(`${escapeRegExp(entry.name)}(?:은|는|이|가|도)?\\s*(?:결국|이미|결말에)?\\s*(?:사망했|죽었|숨졌|목숨을\\s*잃|세상을\\s*떠났)`, "u").test(line.rawText) : false;
         });
         for (const key of targeted.length > 0 ? targeted : (presentKeys.size === 1 ? [...presentKeys] : [])) {
           if (!deathRecords.has(key)) deathRecords.set(key, { ep: episode.episodeNumber, lineIndex: line.lineIndex, title: episode.title, quote: clipQuote(line.rawText) });

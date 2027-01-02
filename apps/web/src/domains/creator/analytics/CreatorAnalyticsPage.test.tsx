@@ -134,7 +134,11 @@ describe("CreatorAnalyticsPage", () => {
     renderPageWithSample();
     expect(screen.getByText("회차별 리텐션 곡선")).toBeTruthy();
     expect(screen.getByText("유입 경로")).toBeTruthy();
-    expect(screen.getByRole("table", { name: "회차별 성과" })).toBeTruthy();
+    const tableRegion = screen.getByRole("region", { name: "회차별 성과" });
+    expect(within(tableRegion).getByRole("table", { name: "회차별 성과" })).toBeTruthy();
+    expect(tableRegion.getAttribute("tabindex")).toBe("0");
+    tableRegion.focus();
+    expect(document.activeElement).toBe(tableRegion);
     expect(screen.getAllByText("이탈").length).toBeGreaterThan(0);
     const next = screen.getByRole("region", { name: "지표를 보고 이어서 할 일" });
     expect(within(next).getByRole("link", { name: /썸네일·제목 실험/u }).getAttribute("href")).toBe("/studio/growth");

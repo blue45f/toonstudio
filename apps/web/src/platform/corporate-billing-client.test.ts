@@ -1,5 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import {
+  createCorporatePayment,
+  fetchCorporateBillingReport,
+  fetchCorporatePayments,
+  fetchCorporateTaxInvoices,
+  issueCorporateTaxInvoice,
+} from "@/platform/corporate-billing-client";
+
 const get = vi.fn();
 const post = vi.fn();
 
@@ -9,14 +17,6 @@ vi.mock("@/platform/api", () => ({
     post: (...args: unknown[]) => post(...args),
   },
 }));
-
-import {
-  createCorporatePayment,
-  fetchCorporateBillingReport,
-  fetchCorporatePayments,
-  fetchCorporateTaxInvoices,
-  issueCorporateTaxInvoice,
-} from "@/platform/corporate-billing-client";
 
 // 서버 컨트롤러(corporate-billing.controller.ts) 라우트와 클라이언트 경로가
 // 어긋나면 화면이 전부 404가 된다. 경로 계약을 여기서 고정한다.
@@ -41,15 +41,14 @@ describe("corporate-billing-client 경로 계약", () => {
     await issueCorporateTaxInvoice("org-1", {
       sourceType: "corporate_payment",
       sourceId: "pay-1",
-      supplyAmountKrw: 1000,
-      businessRegistrationNumber: "123-45-67890",
+      businessNumber: "123-45-67890",
       companyName: "테스트",
       representativeName: "대표",
       address: "서울",
     });
     expect(post).toHaveBeenCalledWith(
       "/organizations/org-1/tax-invoices",
-      expect.objectContaining({ sourceId: "pay-1" }),
+      { sourceType: "corporate_payment", sourceId: "pay-1", businessNumber: "123-45-67890", companyName: "테스트", representativeName: "대표", address: "서울" },
     );
   });
 

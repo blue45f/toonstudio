@@ -6,6 +6,7 @@ import { COMMENT_VISIBILITY_READY_SQL } from "../apps/api/src/modules/health/hea
 import { buildStoryAuthoringRuntimeAclSql, buildStoryAuthoringCapabilitySql } from "./story-authoring-database-contract.mjs";
 import { buildCharacterCanonCapabilitySql, buildCharacterCanonRuntimeAclSql } from "./character-canon-database-contract.mjs";
 import { buildCharacterChatProfileCapabilitySql, buildCharacterChatProfileRuntimeAclSql } from "./character-chat-profile-database-contract.mjs";
+import { buildCutsReactionRuntimeAclSql, buildCutsReactionCapabilitySql } from "./cuts-reaction-database-contract.mjs";
 import { buildComicWorldCapabilitySql, buildComicWorldRuntimeAclSql } from "./comic-world-database-contract.mjs";
 import { buildIpGovernanceRuntimeAclSql, buildIpGovernanceCapabilitySql } from "./ip-governance-database-contract.mjs";
 import { applyProtectedRecordRuntimeContracts, buildProtectedRecordCapabilitySql } from "./protected-record-database-contracts.mjs";
@@ -209,6 +210,7 @@ test("보호 기록 권한 적용은 개별 SQL과 실행 순서를 보존하며
     buildIpGovernanceRuntimeAclSql("webdex_runtime"), buildIpGovernanceCapabilitySql("webdex_runtime"),
     buildCharacterCanonRuntimeAclSql("webdex_runtime"), buildCharacterCanonCapabilitySql("webdex_runtime"),
     buildCharacterChatProfileRuntimeAclSql("webdex_runtime"), buildCharacterChatProfileCapabilitySql("webdex_runtime"),
+    buildCutsReactionRuntimeAclSql("webdex_runtime"), buildCutsReactionCapabilitySql("webdex_runtime"),
     buildComicWorldRuntimeAclSql("webdex_runtime"), buildComicWorldCapabilitySql("webdex_runtime"),
     buildStoryAuthoringRuntimeAclSql("webdex_runtime"), buildStoryAuthoringCapabilitySql("webdex_runtime"),
     buildStudioProjectPersistenceRuntimeAclSql("webdex_runtime"), buildStudioProjectPersistenceCapabilitySql("webdex_runtime"),

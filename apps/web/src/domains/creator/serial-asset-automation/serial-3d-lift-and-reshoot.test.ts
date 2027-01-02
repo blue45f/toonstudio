@@ -9,9 +9,11 @@ import { consumeBg3dCameraHandoff } from "../reverse-kit/reverse-perspective-est
 import type { SerialCutRgbaInput } from "./serial-asset-automation-types";
 import {
   GLTF_BINARY_MAGIC,
+  MAX_RESHOOT_FRAME_DIMENSION,
   SERIAL_3D_RESHOOT_PRESETS,
   convertSerialCutAssetTo3dAndReshoot,
   registerSerial3dBundleInBg3dLibrary,
+  renderSerial3dReshootFrame,
 } from "./serial-3d-lift-and-reshoot";
 
 function createMemoryStorage(): Storage {
@@ -230,5 +232,81 @@ describe("연재 컷 Lift3D GLB 변환 · 6앵글 CPU 재촬영 엔진", () => {
       { ports },
     );
     expect(tampered.ok).toBe(false);
+  });
+
+  it("프레임 해상도 상한을 검증하고 핸드오프 저장 실패 시 부분 성공과 경고를 반환한다", async () => {
+    const cutout = createCharacterCutoutFixture(64);
+    const oversizedConvert = convertSerialCutAssetTo3dAndReshoot(cutout, {
+      name: "초과 테스트",
+      frameWidth: MAX_RESHOOT_FRAME_DIMENSION + 1,
+      frameHeight: 64,
+    });
+    expect(oversizedConvert.ok).toBe(false);
+    if (!oversizedConvert.ok) {
+      expect(oversizedConvert.code).toBe("invalid-frame-size");
+    }
+
+    expect(() =>
+      renderSerial3dReshootFrame(
+        {
+          positions: new Float32Array(0),
+          normals: new Float32Array(0),
+          uvs: new Float32Array(0),
+          indices: new Uint32Array(0),
+          vertexCount: 0,
+          triangleCount: 0,
+        },
+        { min: { x: 0, y: 0, z: 0 }, max: { x: 1, y: 1, z: 1 } },
+        SERIAL_3D_RESHOOT_PRESETS[0]!,
+        { width: MAX_RESHOOT_FRAME_DIMENSION + 1, height: 64 },
+      ),
+    ).toThrow(/최대 2048px/);
+
+    const failingStorage: Storage = {
+      ...createMemoryStorage(),
+      setItem() {
+        throw new Error("Quota exceeded");
+      },
+    };
+    const estimate = {
+      perspectiveKind: "one-point" as const,
+      horizonYRatio: 0.5,
+      pitchDeg: 0,
+      angleId: "eye-level" as const,
+      fovDegrees: 40,
+      lensId: "standard" as const,
+      confidence: 0.6,
+    };
+
+    const convertedWithStorageError = convertSerialCutAssetTo3dAndReshoot(cutout, {
+      name: "핸드오프 실패 테스트",
+      subject: "prop",
+      liftResolution: 24,
+      frameWidth: 48,
+      frameHeight: 48,
+      storage: failingStorage,
+      perspectiveEstimate: estimate,
+    });
+    expect(convertedWithStorageError.ok).toBe(true);
+    if (!convertedWithStorageError.ok) return;
+    expect(convertedWithStorageError.bundle.cameraHandoff).toBeNull();
+    expect(convertedWithStorageError.bundle.warnings.some((w) => w.includes("Quota exceeded"))).toBe(true);
+
+    const saveVerifiedModel = vi.fn(async () => mockStoredRecord());
+    const partialSaved = await registerSerial3dBundleInBg3dLibrary(
+      convertedWithStorageError.bundle,
+      { status: "owned", commercialUse: true },
+      {
+        ports: { saveVerifiedModel },
+        storage: failingStorage,
+        perspectiveEstimate: estimate,
+      },
+    );
+    expect(partialSaved.ok).toBe(true);
+    if (!partialSaved.ok) return;
+    expect(saveVerifiedModel).toHaveBeenCalledTimes(1);
+    expect(partialSaved.record).toBeDefined();
+    expect(partialSaved.cameraHandoff).toBeNull();
+    expect(partialSaved.warning).toContain("라이브러리에 저장했지만");
   });
 });

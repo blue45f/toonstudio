@@ -9,6 +9,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { isExpectedLocalPreviewRuntimeNoise } from "./lib/studio-five-hour-soak-runtime-noise.mjs";
 import { evaluateStudioSoakCompletion } from "./lib/studio-soak-evidence";
+import { measureStudioSoakPhase } from "./lib/studio-soak-telemetry";
 
 const source = readFileSync(new URL("./verify-studio-five-hour-soak.mts", import.meta.url), "utf8");
 const ast = ts.createSourceFile("soak.mts", source, ts.ScriptTarget.ESNext, true);
@@ -106,6 +107,18 @@ describe("종료 직전의 실제 runtime drain과 PNG 저장 경계", () => {
   });
 });
 
+/** Run the actual imported measurement against a deterministic browser-like clock. */
+function phaseFixture() {
+  const telemetry = { sessionId: "same-session", phaseWindows: [] as unknown[][] };
+  let tick = 0;
+  const globals = { window: { __studioFiveHourTelemetry: telemetry }, performance: { timeOrigin: 1_000, now: () => ++tick } };
+  return {
+    phaseWindows: telemetry.phaseWindows,
+    evaluate: async (script: string) => runInNewContext(script, globals),
+    measureGlobals: { measureStudioSoakPhase, brushState: { active: { id: "pen" } } },
+  };
+}
+
 describe("기존 획에만 지연 관측을 붙이는 실제 draw callback", () => {
   it.each([false, true])("옵션 %s에서도 같은 드라이버를 1회 호출하고 같은 29점을 전달한다", async (enabled) => {
     const points = Array.from({ length: 29 }, (_, index) => ({ x: index, y: index }));
@@ -115,11 +128,12 @@ describe("기존 획에만 지연 관측을 붙이는 실제 draw callback", () 
     const pointerLatency = { events: [] };
     const drainStudioSoakPointerLatency = vi.fn(async () => pointerLatency);
     const markStudioSoakStroke = vi.fn(async () => undefined);
-    const page = { waitForTimeout: vi.fn(async () => undefined), screenshot: async () => Buffer.from("pixels"),
+    const phases = phaseFixture();
+    const page = { evaluate: phases.evaluate, waitForTimeout: vi.fn(async () => undefined), screenshot: async () => Buffer.from("pixels"),
       locator: () => ({ count: async () => 0 }) };
     const diagnostics = { totalAppends: 1, rejectedStrokeCount: 0, evictedSteps: 0, retainedBytes: 10, lastEntryBytes: 10 };
     const draw = harnessFunction("drawEvidenceStroke", {
-      createHash,
+      ...phases.measureGlobals, createHash,
       closeBrushSurfaces: async () => true, readStudioAvailableLayerCount: async () => 1,
       readStudioHistoryDepth: async () => ({ entryCount: 1, undoDepth: 1 }), readStudioHistoryDiagnostics: async () => diagnostics,
       prepareStudioSoakPointerRoute: async () => ({ box: { x: 0, y: 0, width: 120, height: 120 }, points }),
@@ -135,6 +149,8 @@ describe("기존 획에만 지연 관측을 붙이는 실제 draw callback", () 
     expect(dispatchStudioPointerStroke).toHaveBeenCalledExactlyOnceWith({ page, cdp: null, mode: "pen", points, stepDelayMs: 2 });
     expect(page.waitForTimeout.mock.calls).toEqual([[80], [500]]);
     expect(markStudioSoakStroke.mock.calls).toEqual([[page, true], [page, false]]);
+    expect(phases.phaseWindows).toEqual([[1, 2, 7, "pen", "pointer-dispatch"], [3, 4, 7, "pen", "post-dispatch-settle"],
+      [5, 6, 7, "pen", "document-advance"]]);
     expect(result).toMatchObject({ pointer, acceptedByDocument: true, pointerLatency: enabled ? pointerLatency : null });
     expect(armStudioSoakPointerLatency).toHaveBeenCalledTimes(enabled ? 1 : 0);
     expect(drainStudioSoakPointerLatency).toHaveBeenCalledTimes(enabled ? 1 : 0);
@@ -151,10 +167,11 @@ describe("기존 획에만 지연 관측을 붙이는 실제 draw callback", () 
     const markStopError = new Error("stroke mark stop failed");
     const dispatchError = new Error("dispatch failed"), cleanupError = new Error("trace cleanup failed");
     const completeStroke = vi.fn(async () => { calls.push("trace-complete"); if (failure === "trace-complete") throw cleanupError; });
-    const page = { waitForTimeout: async (ms: number) => { calls.push(`wait:${ms}`); }, screenshot: async () => Buffer.from("pixels"),
+    const phases = phaseFixture();
+    const page = { evaluate: phases.evaluate, waitForTimeout: async (ms: number) => { calls.push(`wait:${ms}`); }, screenshot: async () => Buffer.from("pixels"),
       locator: () => ({ count: async () => 0 }) };
     const draw = harnessFunction("drawEvidenceStroke", {
-      createHash,
+      ...phases.measureGlobals, createHash,
       closeBrushSurfaces: async () => true, readStudioAvailableLayerCount: async () => 1,
       readStudioHistoryDepth: async () => ({ entryCount: 1, undoDepth: 1 }), readStudioHistoryDiagnostics: async () => ({}),
       prepareStudioSoakPointerRoute: async () => ({ box: {}, points: [{ x: 0, y: 0 }, { x: 1, y: 1 }] }),
@@ -173,6 +190,8 @@ describe("기존 획에만 지연 관측을 붙이는 실제 draw callback", () 
     expect(calls).toEqual(["wait:80", "latency-arm", "trace-arm", "stroke:true", "dispatch",
       ...(dispatchFails ? [] : ["wait:500"]), "stroke:false", "latency-drain", "trace-complete"]);
     expect(completeStroke).toHaveBeenCalledExactlyOnceWith(1);
+    expect(phases.phaseWindows).toEqual([[1, 2, 1, "pen", "pointer-dispatch"],
+      ...(dispatchFails ? [] : [[3, 4, 1, "pen", "post-dispatch-settle"], [5, 6, 1, "pen", "document-advance"]])]);
     if (failure === "trace-complete") expect(collectionFailed).toHaveBeenCalledWith("diagnostic-cpu", cleanupError, 1);
     else if (failure === "latency-drain") expect(collectionFailed.mock.calls[0]?.[0]).toBe("pointer-latency");
     else if (markStopFails) {
