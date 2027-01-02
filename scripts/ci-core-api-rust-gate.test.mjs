@@ -47,7 +47,7 @@ function withRepository(run) {
   finally { rmSync(directory, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }); }
 }
 
-function detect(fixture, event = "pull_request", base = fixture.base) {
+function detect(fixture, event = "pull_request", base = fixture.base, wetMixBase = base) {
   const output = join(fixture.runner, "output");
   writeFileSync(output, "");
   const result = spawnSync("bash", ["-c", command("Detect Core API Rust changes")], {
@@ -55,6 +55,7 @@ function detect(fixture, event = "pull_request", base = fixture.base) {
       ...fixture.env, GITHUB_EVENT_NAME: event, GITHUB_OUTPUT: output, RUNNER_TEMP: fixture.runner,
       API_PR_BASE_SHA: event === "pull_request" ? base : "",
       API_PUSH_BASE_SHA: event === "push" ? base : "",
+      WET_MIX_PUSH_BASE_SHA: event === "push" ? wetMixBase : "",
       API_MERGE_BASE_SHA: event === "merge_group" ? base : "",
     }, encoding: "utf8", timeout: 10000,
   });
@@ -93,7 +94,8 @@ test("scoped selector runs for source, transitive crates, contracts and test pol
       "apps/api/src/modules/production-collaboration/fixture.ts", "packages/contracts/src/fixture.ts",
       "deploy/core-api/entrypoint.sh", "deploy/trust/supabase-prod-ca-2021.crt",
       "apps/api/src/platform/database/migrations/fixture.sql", "scripts/replay-api-contract-diff.mjs", "pnpm-lock.yaml",
-      "scripts/verify-core-api-integration-inventory.mjs", "scripts/core-api-rust-test-packages.mjs", ".github/workflows/ci.yml",
+      "scripts/verify-core-api-integration-inventory.mjs", "scripts/core-api-rust-test-packages.mjs",
+      "scripts/ci-native-lane-anchor.mjs", "scripts/ci-native-lane-anchor.test.mjs", ".github/workflows/ci.yml",
     ]) {
       const base = f.git("rev-parse", "HEAD");
       f.write(path); f.commit();
@@ -137,7 +139,7 @@ test("wet-mix library runs in the existing lane only on relevant Rust inputs", (
       assert.equal(hit.output, "required=false\n");
       assert.equal(hit.wetMixRequired, "wet_mix_required=true");
     }
-    for (const path of ["crates/Cargo.lock", "scripts/ci-core-api-rust-gate.test.mjs", ".github/workflows/ci.yml"]) {
+    for (const path of ["crates/Cargo.lock", "scripts/ci-core-api-rust-gate.test.mjs", "scripts/ci-native-lane-anchor.mjs", "scripts/ci-native-lane-anchor.test.mjs", ".github/workflows/ci.yml"]) {
       const base = f.git("rev-parse", "HEAD");
       f.write(path); f.commit();
       assert.equal(detect(f, "pull_request", base).wetMixRequired, "wet_mix_required=true");
@@ -163,6 +165,32 @@ test("wet-mix library runs in the existing lane only on relevant Rust inputs", (
     assert.equal(detect(f, "workflow_dispatch").wetMixRequired, "wet_mix_required=true");
     assert.equal(detect(f, "push", "0".repeat(40)).wetMixRequired, "wet_mix_required=true");
     assert.equal(detect(f, "pull_request", f.git("rev-parse", "HEAD")).wetMixRequired, "wet_mix_required=false");
+  });
+});
+
+test("main API and wet-mix use independent verified anchors; missing or same-head receipts run full", () => {
+  assert.match(step("Resolve successful API and wet-mix main anchors"), /if: github\.event_name == 'push'/u);
+  assert.match(step("Resolve successful API and wet-mix main anchors"), /node scripts\/ci-native-lane-anchor\.mjs api wetMix/u);
+  assert.match(step("Detect Core API Rust changes"), /API_PUSH_BASE_SHA: \$\{\{ steps\.api-native-anchors\.outputs\.api \}\}/u);
+  assert.match(step("Detect Core API Rust changes"), /WET_MIX_PUSH_BASE_SHA: \$\{\{ steps\.api-native-anchors\.outputs\.wetMix \}\}/u);
+  assert.match(lane, /permissions:\n {6}contents: read\n {6}pull-requests: read\n {6}actions: read/u);
+  withRepository((f) => {
+    f.write("crates/toonstudio-core-api/src/lib.rs"); f.write("crates/studio-wasm64-wet-mix/src/dab.rs");
+    const relevant = f.commit();
+    f.write("apps/web/src/fixture.css"); const current = f.commit();
+    const expected = (api, wet, a, w) => {
+      const hit = detect(f, "push", a, w);
+      assert.equal(hit.status, 0, hit.stderr);
+      assert.equal(hit.output, `required=${api}\n`);
+      assert.equal(hit.wetMixRequired, `wet_mix_required=${wet}`);
+    };
+    expected(true, true, f.base, f.base);
+    expected(false, true, relevant, f.base);
+    expected(true, false, f.base, relevant);
+    expected(false, false, relevant, relevant);
+    expected(true, false, "", relevant);
+    expected(false, true, relevant, "bad");
+    expected(true, true, current, current);
   });
 });
 
