@@ -24,6 +24,10 @@ import {
 import { parseSupporterWebhookIdentity } from "../supporter-payment/supporter-payment-webhook";
 import { resolveMarketplaceAccessDecision, resolveMarketplaceCommerceProduct } from "./commerce-market-policy";
 import { resolveCommerceProviderRuntime } from "./commerce-runtime";
+import {
+  assertCommerceCreateKeyMatchesProduct,
+  assertCommerceStatusTransition,
+} from "./commerce-order-guards";
 
 type CommerceOrderRow = typeof commerceOrders.$inferSelect;
 
@@ -194,7 +198,11 @@ export class CommerceService {
     }
 
     const existing = await this.findByCreateKey(userId, requestId);
-    if (existing) return this.orderResponse(existing);
+    if (existing) {
+      const product = await resolveMarketplaceCommerceProduct(releaseId);
+      assertCommerceCreateKeyMatchesProduct(existing, product);
+      return this.orderResponse(existing);
+    }
 
     const [decision, config] = await Promise.all([
       resolveMarketplaceAccessDecision(releaseId, userId),
@@ -253,7 +261,10 @@ export class CommerceService {
       return this.orderResponse(created);
     } catch (error) {
       const raced = await this.findByCreateKey(userId, requestId);
-      if (raced) return this.orderResponse(raced);
+      if (raced) {
+        assertCommerceCreateKeyMatchesProduct(raced, decision.product);
+        return this.orderResponse(raced);
+      }
       throw error;
     }
   }
@@ -368,6 +379,21 @@ export class CommerceService {
       throw new ConflictException({
         code: "commerce_payment_key_mismatch",
         message: "주문에 연결된 결제 식별자가 일치하지 않아요.",
+      });
+    }
+    const [alreadyPaid] = await db.select({ id: commerceOrders.id })
+      .from(commerceOrders)
+      .where(and(
+        eq(commerceOrders.userId, userId),
+        eq(commerceOrders.productType, row.productType),
+        eq(commerceOrders.productId, row.productId),
+        eq(commerceOrders.providerStatus, "DONE"),
+      ))
+      .limit(1);
+    if (alreadyPaid && alreadyPaid.id !== row.id) {
+      throw new ConflictException({
+        code: "commerce_already_entitled",
+        message: "이미 결제한 상품이에요. 중복 결제를 막았어요.",
       });
     }
 
@@ -719,6 +745,12 @@ export class CommerceService {
     webhookVerified: boolean,
   ): Promise<CommerceOrderRow> {
     const status = this.assertPaymentMatchesOrder(row, payment);
+    try {
+      assertCommerceStatusTransition(row.providerStatus, status);
+    } catch {
+      // 오래된 webhook·조회가 확정 상태를 되돌리려 하면 현재 상태를 유지한다.
+      return row;
+    }
     const balanceAmount = Math.max(
       0,
       Math.min(
