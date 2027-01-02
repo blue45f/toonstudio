@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+
 import { captureStudioBg3dRaster } from "../../src/domains/creator/bg3d/studio-bg3d-capture-adapter";
 import { createStudioBg3dDepthRasterLayer } from "../../src/domains/creator/bg3d/studio-bg3d-depth-pass";
 import { renderStudioBg3dLtLayers } from "../../src/domains/creator/bg3d/studio-bg3d-lt-render";
@@ -10,6 +11,8 @@ import { createStudioBg3dThreeWebglCaptureAdapter } from "../../src/domains/crea
 import { createStudioBg3dThreeWebGpuCaptureAdapter } from "../../src/domains/creator/bg3d/studio-bg3d-three-webgpu-capture";
 import { createStudioBg3dThreeWebGpuRenderer } from "../../src/domains/creator/bg3d/studio-bg3d-three-webgpu-renderer";
 import { buildStudioBg3dTiledImages } from "../../src/domains/creator/bg3d/studio-bg3d-tiled-artifact-client";
+
+import { decodeTiledHarnessPng } from "./studio-scene3d-tiled-png";
 
 import type { StudioBg3dCaptureAdapter } from "../../src/domains/creator/bg3d/studio-bg3d-capture-adapter";
 import type { StudioBg3dLtRasterLayer } from "../../src/domains/creator/bg3d/studio-bg3d-lt-render";
@@ -27,62 +30,6 @@ const PRODUCTION_PSD_WORKER_PATH = "/__scene3d_psd_worker__.js";
 
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
-}
-async function decodePng(png: Blob) {
-  const bytes = new Uint8Array(await png.arrayBuffer()),
-    view = new DataView(bytes.buffer);
-  const width = view.getUint32(16),
-    height = view.getUint32(20),
-    idat: Uint8Array<ArrayBuffer>[] = [];
-  assert(bytes[24] === 8 && bytes[25] === 6, "Expected RGBA8 PNG.");
-  for (let offset = 8; offset < bytes.length; ) {
-    const size = view.getUint32(offset);
-    if (view.getUint32(offset + 4) === 0x49444154)
-      idat.push(bytes.slice(offset + 8, offset + 8 + size));
-    offset += size + 12;
-  }
-  const maxOutputBytes = (width * 4 + 1) * height;
-  assert(
-    Number.isSafeInteger(maxOutputBytes) && maxOutputBytes > 0,
-    "Invalid PNG dimensions.",
-  );
-  const stream = new Blob(idat)
-    .stream()
-    .pipeThrough(new DecompressionStream("deflate"));
-  const reader = stream.getReader();
-  const raw = new Uint8Array(maxOutputBytes);
-  let decodedBytes = 0;
-  try {
-    let done = false;
-    while (!done) {
-      const chunk = await reader.read();
-      done = chunk.done;
-      const value = chunk.value;
-      if (!value || value.byteLength === 0) continue;
-      if (decodedBytes + value.byteLength > maxOutputBytes) {
-        await reader.cancel();
-        throw new Error(
-          `PNG decompression exceeded ${String(maxOutputBytes)} bytes.`,
-        );
-      }
-      raw.set(value, decodedBytes);
-      decodedBytes += value.byteLength;
-    }
-  } finally {
-    reader.releaseLock();
-  }
-  assert(decodedBytes === maxOutputBytes, "Invalid PNG row stream.");
-  const rgba = new Uint8ClampedArray(width * height * 4);
-  for (let y = 0; y < height; y++) {
-    const stride = width * 4;
-    assert(raw[y * (stride + 1)] === 1, "Unexpected PNG filter.");
-    for (let x = 0; x < stride; x++)
-      rgba[y * stride + x] =
-        (raw[y * (stride + 1) + 1 + x]! +
-          (x >= 4 ? rgba[y * stride + x - 4]! : 0)) &
-        255;
-  }
-  return { width, height, rgba };
 }
 function composite(
   layers: readonly StudioBg3dLtRasterLayer[],
@@ -303,7 +250,7 @@ async function run() {
         const reference = renderStudioBg3dLtLayers(full, base);
         const metrics = [];
         for (const image of tiled.images) {
-          const raw = await decodePng(image.png);
+          const raw = await decodeTiledHarnessPng(image.png, request);
           const selected = selectStudioBg3dShotPassLayers(
             image.pass,
             full,
