@@ -287,6 +287,7 @@ export async function exchangeOidcCode(
   try {
     response = await (input.fetchImpl ?? fetch)(input.tokenEndpoint, {
       method: "POST",
+      redirect: "error",
       headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
       body: params,
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),

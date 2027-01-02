@@ -179,6 +179,32 @@ describe("organization-sso OIDC client", () => {
     expect(body).toContain("code_verifier=verifier-1");
   });
 
+  it("토큰 교환 307/308 리디렉션에 인가 코드와 클라이언트 비밀을 전달하지 않는다", async () => {
+    const forwarded: string[] = [];
+    const fetchImpl = vi.fn<typeof fetch>(async (_input, init) => {
+      // Request defaults to follow, including the POST body for 307 and 308.
+      if (new Request("https://login.example.test/token", init).redirect === "error") {
+        throw new TypeError("redirect refused");
+      }
+      forwarded.push(String(init?.body));
+      return new Response(JSON.stringify({ id_token: "redirected-token" }), { status: 200 });
+    });
+    await expect(exchangeOidcCode({
+      tokenEndpoint: "https://login.example.test/token",
+      clientId: CLIENT_ID,
+      clientSecret: "synthetic-client-secret",
+      code: "synthetic-code",
+      redirectUri: "https://toonstudio.cloud/api/auth/sso/provider-1/callback",
+      codeVerifier: "synthetic-verifier",
+      fetchImpl,
+    })).rejects.toBeInstanceOf(OrganizationSsoOidcError);
+    expect(forwarded).toEqual([]);
+    expect(fetchImpl).toHaveBeenCalledWith(
+      "https://login.example.test/token",
+      expect.objectContaining({ redirect: "error", method: "POST", signal: expect.any(AbortSignal) }),
+    );
+  });
+
   it("제공자가 거절하면 코드 교환이 실패한다", async () => {
     const fetchImpl = (async () => new Response(JSON.stringify({ error: "invalid_grant" }), { status: 400 })) as unknown as typeof fetch;
     await expect(exchangeOidcCode({
