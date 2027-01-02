@@ -115,7 +115,7 @@ describe("newsletter store 발송 가드", () => {
 });
 
 describe("newsletter store 발송", () => {
-  it("발송하면 상태가 sent가 되고 이력에 수신자 수와 어댑터가 기록된다", async () => {
+  it("로컬 기록은 recorded-local로 남고 이력에 수신자 수와 어댑터가 기록된다", async () => {
     const state = useNewsletterStore.getState();
     state.subscribe(AUTHOR, READER);
     state.subscribe(AUTHOR, "reader-2");
@@ -132,22 +132,32 @@ describe("newsletter store 발송", () => {
     });
 
     const after = useNewsletterStore.getState();
-    expect(after.issues[0].status).toBe("sent");
-    expect(after.issues[0].sentAt).not.toBeNull();
+    expect(after.issues[0].status).toBe("recorded-local");
+    expect(after.issues[0].sentAt).toBeNull();
     expect(after.sendHistory).toHaveLength(1);
   });
 
-  it("이미 보낸 글은 다시 보낼 수 없고 수정·삭제도 막힌다", async () => {
+  it("로컬 기록본은 편집과 이후 실발송이 막히지 않는다", async () => {
     const state = useNewsletterStore.getState();
     state.subscribe(AUTHOR, READER);
     const issue = state.createIssue(AUTHOR, { title: "제목", body: "본문" });
     await state.sendIssue(issue.id);
 
+    expect(state.updateIssue(issue.id, { title: "다듬은 제목" })?.title).toBe("다듬은 제목");
+    const realAdapter: NewsletterMailAdapter = {
+      id: "resend",
+      async send(request) {
+        return { adapterId: "resend", acceptedCount: request.recipientIds.length, deliveredAt: new Date().toISOString() };
+      },
+    };
+    const sent = await state.sendIssue(issue.id, null, realAdapter);
+    expect(sent.sent).toBe(true);
+    expect(useNewsletterStore.getState().issues[0].status).toBe("sent");
+
     const again = await state.sendIssue(issue.id);
     expect(again).toEqual({ sent: false, reason: "already-sent" });
     expect(state.updateIssue(issue.id, { title: "바꿔치기" })).toBeNull();
     expect(state.deleteIssue(issue.id)).toBe(false);
-    expect(useNewsletterStore.getState().sendHistory).toHaveLength(1);
   });
 
   it("메일 어댑터에는 구독자 ID와 해지 경로만 넘어간다", async () => {
@@ -208,7 +218,7 @@ describe("newsletter store 발송", () => {
     // 초안이 남았으므로 정상 어댑터로 다시 보낼 수 있다.
     const retry = await after.sendIssue(issue.id);
     expect(retry.sent).toBe(true);
-    expect(useNewsletterStore.getState().issues[0].status).toBe("sent");
+    expect(useNewsletterStore.getState().issues[0].status).toBe("recorded-local");
     expect(useNewsletterStore.getState().sendHistory).toHaveLength(2);
   });
 

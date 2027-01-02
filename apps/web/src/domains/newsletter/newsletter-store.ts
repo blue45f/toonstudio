@@ -211,7 +211,7 @@ export const useNewsletterStore = create<NewsletterState>()(
 
       updateIssue: (issueId, patch, actorId) => {
         const current = get().issues.find((issue) => issue.id === issueId);
-        if (!current || current.status !== "draft" || !ownsRecord(current.ownerId, actorId)) return null;
+        if (!current || current.status === "sent" || !ownsRecord(current.ownerId, actorId)) return null;
         const updated: NewsletterIssue = {
           ...current,
           title: patch.title ?? current.title,
@@ -226,7 +226,7 @@ export const useNewsletterStore = create<NewsletterState>()(
 
       deleteIssue: (issueId, actorId) => {
         const current = get().issues.find((issue) => issue.id === issueId);
-        if (!current || current.status !== "draft" || !ownsRecord(current.ownerId, actorId)) return false;
+        if (!current || current.status === "sent" || !ownsRecord(current.ownerId, actorId)) return false;
         set((state) => ({ issues: state.issues.filter((issue) => issue.id !== issueId) }));
         return true;
       },
@@ -284,7 +284,14 @@ export const useNewsletterStore = create<NewsletterState>()(
         set((state) => ({
           issues: state.issues.map((item) =>
             item.id === issueId
-              ? { ...item, status: "sent" as const, sentAt: receipt.deliveredAt, updatedAt: receipt.deliveredAt }
+              ? {
+                  ...item,
+                  // 로컬 기록은 실발송이 아니다. recorded-local로 남겨
+                  // 편집과 이후 실발송을 막지 않는다.
+                  status: receipt.adapterId === "local-log" ? ("recorded-local" as const) : ("sent" as const),
+                  sentAt: receipt.adapterId === "local-log" ? item.sentAt : receipt.deliveredAt,
+                  updatedAt: receipt.deliveredAt,
+                }
               : item,
           ),
           sendHistory: [record, ...state.sendHistory].slice(0, MAX_SEND_HISTORY),
