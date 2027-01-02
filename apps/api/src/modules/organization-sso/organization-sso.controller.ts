@@ -160,7 +160,7 @@ export class OrganizationSsoController {
   }
 
   @Get("/auth/sso/:providerId/start")
-  async startLogin(@Param("providerId") providerId: string, @Req() request: Request, @Res() response: Response) {
+  async startLogin(@Param("providerId") providerId: string, @Req() request: Request, @Res() response: Response, @Query("ageConfirmed") ageConfirmed?: unknown) {
     if (!/^[A-Za-z0-9][A-Za-z0-9._:-]*$/u.test(providerId) || providerId.length > 160) {
       return response.redirect(`${webAppBaseUrl()}/auth/callback#error=sso_unavailable`);
     }
@@ -169,7 +169,7 @@ export class OrganizationSsoController {
     }
     let started;
     try {
-      started = await this.repository.buildLoginStart(providerId, ssoCallbackUrl(providerId));
+      started = await this.repository.buildLoginStart(providerId, ssoCallbackUrl(providerId), { ageConfirmed: ageConfirmed === "1" });
     } catch (error: unknown) {
       this.logger.warn({ event: "auth.sso.start_failed", reason: error instanceof OrganizationSsoLoginError ? error.code : "unexpected" });
       return response.redirect(`${webAppBaseUrl()}/auth/callback#error=sso_unavailable`);

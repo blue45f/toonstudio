@@ -36,13 +36,23 @@ function sign(payload: string): string {
   return createHmac("sha256", stateSecret()).update(payload).digest("base64url");
 }
 
-export function issueSsoState(providerId: string): string {
-  const payload = JSON.stringify({ p: providerId, n: randomBytes(16).toString("hex"), t: Date.now() });
+export function issueSsoState(providerId: string, options: { ageConfirmed?: boolean } = {}): string {
+  const payload = JSON.stringify({
+    p: providerId,
+    n: randomBytes(16).toString("hex"),
+    t: Date.now(),
+    ...(options.ageConfirmed ? { a: 1 } : {}),
+  });
   return `${Buffer.from(payload).toString("base64url")}.${sign(payload)}`;
 }
 
-/** 서명·제공자·TTL을 검증해 state의 제공자 id를 돌려준다. 틀리면 null이다. */
-export function readSsoStateProvider(state: unknown, now = Date.now()): string | null {
+export interface SsoStateContext {
+  readonly providerId: string;
+  readonly ageConfirmed: boolean;
+}
+
+/** 서명·제공자·TTL을 검증해 state 문맥을 돌려준다. 틀리면 null이다. */
+export function readSsoStateContext(state: unknown, now = Date.now()): SsoStateContext | null {
   if (typeof state !== "string" || state.length === 0 || state.length > ORGANIZATION_SSO_STATE_MAX_LENGTH) return null;
   const dot = state.lastIndexOf(".");
   if (dot < 0) return null;
@@ -68,7 +78,12 @@ export function readSsoStateProvider(state: unknown, now = Date.now()): string |
   const issued = Number(parsed.t);
   const ageMs = now - issued;
   if (!Number.isFinite(issued) || ageMs < -60_000 || ageMs >= STATE_TTL_MS) return null;
-  return parsed.p;
+  return { providerId: parsed.p, ageConfirmed: parsed.a === 1 };
+}
+
+/** 서명·제공자·TTL을 검증해 state의 제공자 id를 돌려준다. 틀리면 null이다. */
+export function readSsoStateProvider(state: unknown, now = Date.now()): string | null {
+  return readSsoStateContext(state, now)?.providerId ?? null;
 }
 
 export function issueSsoNonce(): string {

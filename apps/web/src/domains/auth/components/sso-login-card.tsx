@@ -17,6 +17,7 @@ export function SsoLoginCard() {
   const [providers, setProviders] = useState<readonly OrganizationSsoDiscoverResult[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
 
   const normalizedEmail = email.trim().toLowerCase();
   const emailValid = Boolean(normalizedEmail && normalizedEmail.includes("@"));
@@ -42,7 +43,7 @@ export function SsoLoginCard() {
         return;
       }
       if (result.providers.length === 1) {
-        window.location.assign(apiPath(`/auth/sso/${encodeURIComponent(result.providers[0].providerId)}/start`));
+        window.location.assign(apiPath(`/auth/sso/${encodeURIComponent(result.providers[0].providerId)}/start${ageConfirmed ? "?ageConfirmed=1" : ""}`));
         return;
       }
       setProviders(result.providers);
@@ -110,6 +111,20 @@ export function SsoLoginCard() {
           {busy ? bt("찾는 중…", "Finding…") : bt("회사 계정 찾기", "Find company account")}
         </button>
       </div>
+      <label className="mt-3 flex min-h-11 items-start gap-2.5 text-sm leading-6 text-fg-2">
+        <input
+          type="checkbox"
+          className="mt-1 size-5 shrink-0"
+          checked={ageConfirmed}
+          onChange={(event) => setAgeConfirmed(event.target.checked)}
+        />
+        <span>
+          {bt(
+            "만 14세 이상이에요. 베타 기간에는 만 14세 미만 가입을 받지 않아요.",
+            "I am 14 or older. During the beta, sign-ups under 14 are not accepted.",
+          )}
+        </span>
+      </label>
       {error && <p role="alert" className="mt-2 text-xs leading-relaxed text-bad">{error}</p>}
       {providers && providers.length > 1 && (
         <ul className="mt-3 space-y-2">
@@ -117,7 +132,7 @@ export function SsoLoginCard() {
             <li key={provider.providerId}>
               <button
                 type="button"
-                onClick={() => window.location.assign(apiPath(`/auth/sso/${encodeURIComponent(provider.providerId)}/start`))}
+                onClick={() => window.location.assign(apiPath(`/auth/sso/${encodeURIComponent(provider.providerId)}/start${ageConfirmed ? "?ageConfirmed=1" : ""}`))}
                 className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-line bg-raised px-3 py-2 text-sm font-bold text-fg outline-none transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 <span className="min-w-0 text-center [overflow-wrap:anywhere]">
