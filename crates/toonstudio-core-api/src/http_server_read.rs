@@ -16,6 +16,76 @@ const MAX_HEADER_TOTAL_BYTES: usize = 64 * 1024;
 pub(super) const CONNECTION_IO_TIMEOUT: Duration = Duration::from_secs(30);
 const HEADER_TOTAL_READ_TIMEOUT: Duration = Duration::from_secs(10);
 const BODY_TOTAL_READ_TIMEOUT: Duration = Duration::from_secs(60);
+const BODY_MAX_TOTAL_READ_TIMEOUT: Duration = Duration::from_secs(120);
+const BODY_PROGRESS_BASE_BYTES: usize = 16 * 1024 * 1024;
+const BODY_PROGRESS_BYTES_PER_SECOND: usize = 1024 * 1024;
+
+// 만료 전에 실제로 받은 본문 바이트만 시간 예산에 반영한다. 선언 길이,
+// 청크 프레이밍과 유휴 시간은 절대 데드라인을 연장하지 않는다.
+struct BodyReadBudget {
+    started: Instant,
+    base_timeout: Duration,
+    admitted_bytes: usize,
+    received_bytes: usize,
+}
+
+impl BodyReadBudget {
+    fn new(started: Instant, base_timeout: Duration, admitted_bytes: usize) -> Self {
+        Self {
+            started,
+            base_timeout,
+            admitted_bytes,
+            received_bytes: 0,
+        }
+    }
+
+    fn deadline(&self) -> Instant {
+        let earned_seconds = self
+            .received_bytes
+            .saturating_sub(BODY_PROGRESS_BASE_BYTES)
+            / BODY_PROGRESS_BYTES_PER_SECOND;
+        let total = self
+            .base_timeout
+            .saturating_add(Duration::from_secs(earned_seconds as u64))
+            .min(BODY_MAX_TOTAL_READ_TIMEOUT);
+        self.started + total
+    }
+
+    fn check_at(&self, now: Instant) -> std::io::Result<()> {
+        if now >= self.deadline() {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::TimedOut,
+                "cumulative body read deadline exceeded",
+            ));
+        }
+        Ok(())
+    }
+
+    fn credit_at(&mut self, received: usize, now: Instant) -> std::io::Result<()> {
+        self.check_at(now)?;
+        self.received_bytes = self
+            .received_bytes
+            .checked_add(received)
+            .filter(|total| *total <= self.admitted_bytes)
+            .ok_or_else(|| {
+                std::io::Error::new(std::io::ErrorKind::InvalidData, "body read budget exceeded")
+            })?;
+        Ok(())
+    }
+
+    fn guard_read(
+        &mut self,
+        stream: &TcpStream,
+        current: &mut Option<Duration>,
+        received: usize,
+    ) -> std::io::Result<()> {
+        if received == 0 {
+            apply_deadline_timeout(stream, current, self.deadline())
+        } else {
+            self.credit_at(received, Instant::now())
+        }
+    }
+}
 const KEEPALIVE_POLL_INTERVAL: Duration = Duration::from_millis(1_000);
 const MAX_EMPTY_REQUEST_LINES: usize = 4;
 const MAX_TRAILER_LINES: usize = 32;
@@ -403,10 +473,9 @@ fn read_http_request_with_deadlines(
         }
     }
     let limit = body_limit_for_path(&normalized_lower_path);
-    let body_deadline = Instant::now() + body_timeout;
-
     let body = if is_chunked {
-        match read_body_chunked(reader, limit, line_scratch, body_deadline, current_timeout) {
+        let mut budget = BodyReadBudget::new(Instant::now(), body_timeout, limit);
+        match read_body_chunked(reader, limit, line_scratch, &mut budget, current_timeout) {
             Ok(b) => b,
             Err(true) => {
                 return ReadOutcome::PayloadTooLarge {
@@ -425,7 +494,8 @@ fn read_http_request_with_deadlines(
                 limit,
             };
         }
-        match read_body_exact(reader, len, body_deadline, current_timeout) {
+        let mut budget = BodyReadBudget::new(Instant::now(), body_timeout, len);
+        match read_body_exact(reader, len, &mut budget, current_timeout) {
             Ok(b) => b,
             Err(()) => return ReadOutcome::BadRequest,
         }
@@ -454,7 +524,7 @@ fn read_exact_into_guarded(
     reader: &mut impl Read,
     len: usize,
     buf: &mut BytesMut,
-    mut before_read: impl FnMut() -> std::io::Result<()>,
+    mut guard_read: impl FnMut(usize) -> std::io::Result<()>,
 ) -> Result<(), ()> {
     if len == 0 {
         return Ok(());
@@ -471,7 +541,7 @@ fn read_exact_into_guarded(
         };
         buf.resize(next_len, 0);
         let read_res = loop {
-            if let Err(err) = before_read() {
+            if let Err(err) = guard_read(0) {
                 break Err(err);
             }
             match reader.read(&mut buf[offset..next_len]) {
@@ -480,7 +550,7 @@ fn read_exact_into_guarded(
             }
         };
         match read_res {
-            Ok(n) if n > 0 && n <= want => {
+            Ok(n) if n > 0 && n <= want && guard_read(n).is_ok() => {
                 buf.truncate(offset + n);
                 remaining -= n;
             }
@@ -495,13 +565,13 @@ fn read_exact_into_guarded(
 
 #[cfg(test)]
 fn read_exact_into(reader: &mut impl Read, len: usize, buf: &mut BytesMut) -> Result<(), ()> {
-    read_exact_into_guarded(reader, len, buf, || Ok(()))
+    read_exact_into_guarded(reader, len, buf, |_| Ok(()))
 }
 
 fn read_body_exact(
     reader: &mut BufReader<TcpStream>,
     len: usize,
-    deadline: Instant,
+    budget: &mut BodyReadBudget,
     current_timeout: &mut Option<Duration>,
 ) -> Result<Bytes, ()> {
     if len == 0 {
@@ -509,8 +579,8 @@ fn read_body_exact(
     }
     let mut buf = BytesMut::new();
     let stream = reader.get_ref().try_clone().map_err(|_| ())?;
-    read_exact_into_guarded(reader, len, &mut buf, || {
-        apply_deadline_timeout(&stream, current_timeout, deadline)
+    read_exact_into_guarded(reader, len, &mut buf, |received| {
+        budget.guard_read(&stream, current_timeout, received)
     })?;
     Ok(buf.freeze())
 }
@@ -519,7 +589,7 @@ fn read_body_chunked(
     reader: &mut BufReader<TcpStream>,
     limit: usize,
     line_scratch: &mut Vec<u8>,
-    deadline: Instant,
+    budget: &mut BodyReadBudget,
     current_timeout: &mut Option<Duration>,
 ) -> Result<Bytes, bool> {
     let mut out = BytesMut::new();
@@ -529,11 +599,12 @@ fn read_body_chunked(
             reader,
             1024,
             line_scratch,
-            Some(deadline),
+            Some(budget.deadline()),
             current_timeout,
         )
         .map_err(|_| false)?
         .ok_or(false)?;
+        budget.check_at(Instant::now()).map_err(|_| false)?;
         let hex_bytes = line
             .split(|&b| b == b';')
             .next()
@@ -552,11 +623,12 @@ fn read_body_chunked(
                     reader,
                     1024,
                     line_scratch,
-                    Some(deadline),
+                    Some(budget.deadline()),
                     current_timeout,
                 )
                 .map_err(|_| false)?
                 .ok_or(false)?;
+                budget.check_at(Instant::now()).map_err(|_| false)?;
                 if trailer.is_empty() {
                     return Ok(out.freeze());
                 }
@@ -573,14 +645,14 @@ fn read_body_chunked(
         if out.len().checked_add(size).is_none_or(|n| n > limit) {
             return Err(true);
         }
-        read_exact_into_guarded(reader, size, &mut out, || {
-            apply_deadline_timeout(&stream, current_timeout, deadline)
+        read_exact_into_guarded(reader, size, &mut out, |received| {
+            budget.guard_read(&stream, current_timeout, received)
         })
         .map_err(|_| false)?;
         let mut crlf = [0u8; 2];
         let mut crlf_got = 0usize;
         while crlf_got < 2 {
-            apply_deadline_timeout(&stream, current_timeout, deadline).map_err(|_| false)?;
+            apply_deadline_timeout(&stream, current_timeout, budget.deadline()).map_err(|_| false)?;
             match reader.read(&mut crlf[crlf_got..]) {
                 Ok(0) => return Err(false),
                 Ok(n) => crlf_got += n,
@@ -588,6 +660,7 @@ fn read_body_chunked(
                 Err(_) => return Err(false),
             }
         }
+        budget.check_at(Instant::now()).map_err(|_| false)?;
         if crlf != *b"\r\n" {
             return Err(false);
         }
