@@ -28,8 +28,13 @@ export function sampleStudio3dAuditImages({ deviceScaleFactor, scopeSelector = n
       && rect.top < viewportHeight && rect.left < viewportWidth;
     return [{
       index,
+      // Page scope: below-fold lazy images have not started loading, so counting
+      // them as visible incomplete is a false positive. Completed ones stay as
+      // evidence. Specialty scope is scrolled through explicitly, so painted
+      // images remain admitted after leaving the viewport.
       visible: !closedDisclosure && rect.width > 0 && rect.height > 0
-        && style.visibility !== "hidden" && style.display !== "none" && Number(style.opacity || "1") > 0,
+        && style.visibility !== "hidden" && style.display !== "none" && Number(style.opacity || "1") > 0
+        && (scopeSelector !== null || inViewport || image.complete),
       inViewport,
       closedDisclosure,
       sourceScope: scopeSelector ? "specialty-tools" : "page",
@@ -87,12 +92,17 @@ export async function auditStudio3dSpecialtyToolImages(page, target) {
     // A tall mobile toolbox can contain lazy art on both sides of the scrollport. Let the
     // browser admit each image using natural scrolling, not loading=eager or forced fetch.
     await nav.evaluate(async element => {
-      const deadline = performance.now() + 2_000;
+      const deadline = performance.now() + 5_000;
       for (const image of element.querySelectorAll("img[loading='lazy']")) {
         if (performance.now() >= deadline) break;
         if (image.complete) continue;
         image.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
-        await new Promise(resolve => requestAnimationFrame(resolve));
+        // Wait for this image to actually finish, not just one frame, so slow
+        // CI does not report the last toolbox images as incomplete.
+        const imageDeadline = Math.min(deadline, performance.now() + 2_000);
+        while (!image.complete && performance.now() < imageDeadline) {
+          await new Promise(resolve => setTimeout(resolve, 50));
+        }
       }
     });
     result.images = await inspectRenderedStudio3dImages(page, target, SPECIALTY_NAV);

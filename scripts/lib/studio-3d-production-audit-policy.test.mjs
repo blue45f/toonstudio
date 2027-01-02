@@ -32,7 +32,8 @@ test("닫힌 details의 양수 이미지 사각형과 실제 summary 그림을 �
   const nested = img(inner, false, 0);
   const paintedSummary = img(summary, false, 0);
   const paintedBroken = img(null, true, 0);
-  // Offscreen placement is diagnostic only; painted and reachable art still blocks on failure.
+  // Page scope: a below-fold lazy image has not started loading, so it is not
+  // visible evidence yet. Specialty scope keeps scrolled-past evidence (below).
   const belowFoldLazy = img(null, false, 0, 4_000);
   const document = { images: [collapsed, nested, paintedSummary, paintedBroken, belowFoldLazy] };
   const sample = () => JSON.parse(JSON.stringify(runInNewContext(
@@ -44,10 +45,10 @@ test("닫힌 details의 양수 이미지 사각형과 실제 summary 그림을 �
     },
   )));
   const before = sample().map(classifyStudio3dImage);
-  assert.deepEqual(before.map(item => item.visible), [false, false, true, true, true]);
-  assert.deepEqual(before.map(item => item.incomplete), [false, false, true, false, true]);
+  assert.deepEqual(before.map(item => item.visible), [false, false, true, true, false]);
+  assert.deepEqual(before.map(item => item.incomplete), [false, false, true, false, false]);
   assert.equal(before[4].inViewport, false);
-  assert.equal(before[4].relevant, true);
+  assert.equal(before[4].relevant, false);
   assert.equal(before[3].broken, true);
   details.open = true;
   const opened = sample().map(classifyStudio3dImage);
