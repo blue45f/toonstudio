@@ -213,11 +213,30 @@ export const dbEducationIntegrationStore: EducationIntegrationStore = {
     return row ?? null;
   },
   async listPortfolioExportsByClass(classId) {
-    return db
-      .select()
+    // 목록에서는 파일 본문(bytea)을 끌어오지 않는다. 본문은 단건 조회만 읽는다.
+    const rows = await db
+      .select({
+        id: educationPortfolioExports.id,
+        classId: educationPortfolioExports.classId,
+        studentId: educationPortfolioExports.studentId,
+        requestedBy: educationPortfolioExports.requestedBy,
+        kind: educationPortfolioExports.kind,
+        assignmentIds: educationPortfolioExports.assignmentIds,
+        fromWeek: educationPortfolioExports.fromWeek,
+        toWeek: educationPortfolioExports.toWeek,
+        status: educationPortfolioExports.status,
+        fileSha256: educationPortfolioExports.fileSha256,
+        fileSizeBytes: educationPortfolioExports.fileSizeBytes,
+        error: educationPortfolioExports.error,
+        expiresAt: educationPortfolioExports.expiresAt,
+        createdAt: educationPortfolioExports.createdAt,
+        updatedAt: educationPortfolioExports.updatedAt,
+      })
       .from(educationPortfolioExports)
       .where(eq(educationPortfolioExports.classId, classId))
-      .orderBy(desc(educationPortfolioExports.createdAt));
+      .orderBy(desc(educationPortfolioExports.createdAt))
+      .limit(100);
+    return rows.map((row) => ({ ...row, fileBytes: null }));
   },
   async updatePortfolioExport(id, patch) {
     const [row] = await db
