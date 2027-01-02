@@ -10,6 +10,7 @@ import { parseCreatorRoleProfileInput } from "@toonstudio/contracts/creator-role
 import { parseRegionSettings } from "@toonstudio/contracts/region-settings";
 import { db, ratings, reviews, reviewLikes, reads, subscriptions } from "../../platform/database";
 import { deleteMyAccount, loadMe, updateProfile, type UpdateProfileInput } from "../../server/me";
+import { loadAccountDeletionReadiness } from "../../server/account-deletion-readiness";
 import { requireVisibleCommunityReview } from "../community/community-member-access";
 import type { MembershipRewardService } from "../membership-wallet/membership-wallet.tokens";
 
@@ -290,7 +291,21 @@ export class MeService {
     return result;
   }
 
+  async getAccountDeletionReadiness(uid: string) {
+    return loadAccountDeletionReadiness(uid);
+  }
+
   async deleteAccount(uid: string) {
+    const readiness = await loadAccountDeletionReadiness(uid);
+    if (!readiness.ready) {
+      throw new ConflictException({
+        code: "account_deletion_blocked",
+        message: readiness.blockers[0]?.message
+          ?? "정리할 항목이 있어 아직 탈퇴할 수 없어요.",
+        blockers: readiness.blockers,
+        warnings: readiness.warnings,
+      });
+    }
     const result = await deleteMyAccount(uid);
     if ("error" in result) throw new BadRequestException(result.error);
     return result;

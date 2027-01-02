@@ -91,6 +91,12 @@ export class MeController {
     return this.meService.updateProfile(uid, requireBodyObject<ProfilePayload>(body));
   }
 
+  @Get("account/deletion-readiness")
+  async getAccountDeletionReadiness(@Headers("x-user-id") userId?: string) {
+    const uid = this.userIdFromHeader(userId);
+    return this.meService.getAccountDeletionReadiness(uid);
+  }
+
   @Delete("account")
   async deleteAccount(
     @Headers("x-user-id") userId: string | undefined,

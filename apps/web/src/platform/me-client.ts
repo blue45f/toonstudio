@@ -270,6 +270,26 @@ export async function updateMyProfile(payload: UpdateProfilePayload): Promise<Me
   return commitProfile(normalizeMeProfile(data.profile), true);
 }
 
+export interface AccountDeletionReadinessItem {
+  readonly code: string;
+  readonly count: number;
+  readonly message: string;
+}
+
+export interface AccountDeletionReadiness {
+  readonly ready: boolean;
+  readonly blockers: readonly AccountDeletionReadinessItem[];
+  readonly warnings: readonly AccountDeletionReadinessItem[];
+}
+
+export async function getAccountDeletionReadiness(): Promise<AccountDeletionReadiness> {
+  try {
+    return await api.get<AccountDeletionReadiness>("/me/account/deletion-readiness");
+  } catch (err) {
+    throw await toApiError(err, "탈퇴 전 점검을 불러오지 못했어요.");
+  }
+}
+
 export async function deleteMyAccount(
   confirmation: string,
 ): Promise<{ ok: true; deletedAt: string }> {
