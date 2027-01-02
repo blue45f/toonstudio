@@ -1,5 +1,7 @@
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+
+import { useStudioDialogFocus } from "../workspace/useStudioDialogFocus";
 
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { StudioAnimaticWorkspacePanel, type StudioAnimaticWorkspacePanelProps } from "../animatic/StudioAnimaticWorkspacePanel";
@@ -75,6 +77,7 @@ export function StudioAnimaticTimelineDialog({
   workspaceIntegration,
 }: StudioAnimaticTimelineDialogProps) {
   const responsiveMobile = useIsMobile();
+  const dialogRef = useRef<HTMLDivElement>(null);
   const isMobile = isMobileOverride ?? responsiveMobile;
   const surfaceId = studioAnimaticFloatingSurfaceId(workScope);
   const {
@@ -88,20 +91,17 @@ export function StudioAnimaticTimelineDialog({
     enabled: open && !isMobile,
   });
 
+  useStudioDialogFocus({ open: open && isMobile, dialogRef, onDismiss: onClose });
+
   useEffect(() => {
-    if (!open || typeof document === "undefined") return;
-    const previousOverflow = document.body.style.overflow;
+    if (!open || isMobile || typeof document === "undefined") return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
       event.preventDefault();
       onClose();
     };
-    if (isMobile) document.body.style.overflow = "hidden";
     document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      document.removeEventListener("keydown", onKeyDown);
-    };
+    return () => document.removeEventListener("keydown", onKeyDown);
   }, [isMobile, onClose, open]);
 
   const [pins, setPins] = useState<readonly AnimaticReviewPinNote[]>([]);
@@ -200,6 +200,8 @@ export function StudioAnimaticTimelineDialog({
         className="absolute inset-0 cursor-default bg-canvas/80"
       />
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label="웹툰 애니매틱"
