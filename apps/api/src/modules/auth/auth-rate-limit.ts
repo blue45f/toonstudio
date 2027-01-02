@@ -7,6 +7,7 @@ export const AUTH_RATE_LIMIT_POLICIES = {
   "oauth-demo": { limit: 20 },
   signup: { limit: 5 },
   login: { limit: 10 },
+  reauthenticate: { limit: 10 },
   "email-verify": { limit: 10 },
   "email-verification-resend": { limit: 3 },
   "password-reset-request": { limit: 5 },

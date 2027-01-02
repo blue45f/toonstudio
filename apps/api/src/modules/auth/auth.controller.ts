@@ -928,6 +928,76 @@ export class AuthController {
     return { ok: true, user: authResponseUser(user) };
   }
 
+  /**
+   * 비밀번호 본인 확인. 최근 인증이 필요한 민감 동작 전에 현재 세션을
+   * 새 인증 시각으로 다시 발급한다. 비밀번호가 없는 계정은 기존 로그인
+   * 제공자로 다시 로그인해야 한다.
+   */
+  @Post("reauthenticate")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  async reauthenticate(
+    @Body() body: AuthPayload,
+    @Headers("x-user-id") userId: string | undefined,
+    @Req() req: Request,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    if (!userId) {
+      throw new UnauthorizedException({ error: "다시 로그인해 주세요." });
+    }
+    const password = String(body.password ?? "");
+    await this.enforceRateLimit("reauthenticate", req, userId);
+    await ensureUserLifecycleSchema();
+    if (!isPasswordVerificationInputBounded(password)) {
+      throw new BadRequestException({ error: "비밀번호를 확인해 주세요." });
+    }
+    const [user] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1);
+    if (!user) {
+      throw new UnauthorizedException({ error: "다시 로그인해 주세요." });
+    }
+    const block = getUserAuthBlock(user);
+    if (block) throw new HttpException({ error: block }, HttpStatus.FORBIDDEN);
+    if (!user.passwordHash) {
+      throw new HttpException(
+        {
+          code: "password_not_set",
+          error: "비밀번호가 없는 계정이에요. 로그인 제공자로 다시 로그인해 주세요.",
+        },
+        HttpStatus.CONFLICT,
+      );
+    }
+    await assertSsoPasswordLoginAllowed(user.id, this.ssoPasswordGuard);
+    const credential = await verifyPassword(password, user.passwordHash);
+    if (!credential.valid) {
+      throw new HttpException(
+        { error: "비밀번호를 확인해 주세요." },
+        HttpStatus.UNAUTHORIZED,
+      );
+    }
+    if (credential.needsRehash) {
+      const upgradedHash = await hashPassword(password);
+      await db
+        .update(users)
+        .set({ passwordHash: upgradedHash })
+        .where(and(
+          eq(users.id, user.id),
+          eq(users.passwordHash, user.passwordHash),
+        ));
+    }
+    const authenticatedAt = Date.now();
+    const token = signSession(
+      user.id,
+      normalizeSessionVersion(user.sessionVersion),
+      authenticatedAt,
+      { authenticatedAt },
+    );
+    applyAuthSessionCookie(response, token);
+    return { ok: true, authenticatedAt: new Date(authenticatedAt).toISOString() };
+  }
+
   @Post("email/verify")
   async verifyEmail(
     @Body() body: AuthPayload,

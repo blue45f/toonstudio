@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DeleteAccountSection } from "./DeleteAccountSection";
 
 const deleteMyAccount = vi.fn(async () => ({ ok: true as const, deletedAt: "2026-10-03T00:00:00Z" }));
+const reauthenticateWithPassword = vi.fn(async () => ({ ok: true as const, authenticatedAt: "2026-10-03T00:00:00Z" }));
 const signOut = vi.fn(async () => ({ ok: true as const }));
 const assign = vi.fn();
 
@@ -48,6 +49,7 @@ vi.mock("@/platform/creator-client", () => ({
 }));
 vi.mock("@/platform/me-client", () => ({
   deleteMyAccount: (...args: unknown[]) => deleteMyAccount(...(args as [])),
+  reauthenticateWithPassword: (...args: unknown[]) => reauthenticateWithPassword(...(args as [string])),
   getAccountDeletionReadiness: vi.fn(async () => ({
     ready: true,
     blockers: [],
@@ -82,6 +84,18 @@ describe("DeleteAccountSection", () => {
     expect(screen.getByRole("dialog")).toBeTruthy();
   });
 
+  it("비밀번호 본인 확인을 서버에 요청한다", async () => {
+    render(<DeleteAccountSection userId="user-1" />);
+    fireEvent.change(screen.getByLabelText("본인 확인 비밀번호"), {
+      target: { value: "current-password" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "본인 확인" }));
+    await waitFor(() => {
+      expect(reauthenticateWithPassword).toHaveBeenCalledWith("current-password");
+      expect(screen.getByText(/본인 확인이 끝났어요/u)).toBeTruthy();
+    });
+  });
+
   it("확인하면 계정을 삭제하고 로그아웃한 뒤 홈으로 이동한다", async () => {
     render(<DeleteAccountSection userId="user-1" />);
     const deleteButton = screen.getByRole("button", { name: "account.profile.deleteTitle" });
@@ -92,7 +106,8 @@ describe("DeleteAccountSection", () => {
       (button) => button.textContent?.includes("account.profile.deleteTitle"),
     );
     expect(confirm).toBeTruthy();
-    fireEvent.change(screen.getByRole("textbox"), { target: { value: "계정 삭제" } });
+    const textboxes = screen.getAllByRole("textbox");
+    fireEvent.change(textboxes[textboxes.length - 1], { target: { value: "계정 삭제" } });
     fireEvent.click(confirm as HTMLButtonElement);
     await waitFor(() => expect(deleteMyAccount).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(signOut).toHaveBeenCalledTimes(1));
