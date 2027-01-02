@@ -57,6 +57,7 @@ export const STUDIO_PROJECT_DOCUMENT_LABELS: Readonly<
   "story-stage-pipeline": "단계 파이프라인",
   "candidate-decisions": "후보 결정",
   "identity-anchor-bible": "정체성 앵커",
+  "story-conti": "기획 콘티",
 };
 
 export function isEmptyStudioProjectDocument(
@@ -90,7 +91,29 @@ export function isEmptyStudioProjectDocument(
         (document as StudioProjectDocuments["identity-anchor-bible"]).anchors
           .length === 0
       );
+    case "story-conti": {
+      const conti = document as StudioProjectDocuments["story-conti"];
+      return (
+        conti.cuts.length === 0 &&
+        conti.assets.length === 0 &&
+        conti.rawScript.trim() === ""
+      );
+    }
   }
+}
+
+/**
+ * 비교용 직렬화. 콘티는 기기 저장 때마다 updatedAtIso가 새로 찍혀
+ * 내용 비교에서 빼야 같은 문서가 충돌로 보이지 않는다.
+ */
+export function studioProjectDocumentCompareJson(
+  kind: StudioProjectDocumentKind,
+  document: StudioProjectDocuments[StudioProjectDocumentKind],
+): string {
+  if (kind !== "story-conti") return JSON.stringify(document);
+  const { updatedAtIso: _ignored, ...rest } =
+    document as StudioProjectDocuments["story-conti"];
+  return JSON.stringify(rest);
 }
 
 export function summarizeStudioProjectDocument(
@@ -132,6 +155,10 @@ export function summarizeStudioProjectDocument(
         document as StudioProjectDocuments["identity-anchor-bible"]
       ).anchors;
       return `캐릭터 앵커 ${anchors.length}개${anchors[0] ? ` · ${anchors.map((anchor) => anchor.name).slice(0, 3).join(", ")}` : ""}`;
+    }
+    case "story-conti": {
+      const conti = document as StudioProjectDocuments["story-conti"];
+      return `컷 ${conti.cuts.length}개 · 자산 ${conti.assets.length}개 · 원고 ${conti.rawScript.length}자`;
     }
   }
 }
@@ -194,7 +221,7 @@ export function useStudioProjectDocumentSync<
       try {
         const saved = await client.save(kind, baseRevision, document);
         revisionRef.current = saved.revision;
-        syncedJsonRef.current = JSON.stringify(document);
+        syncedJsonRef.current = studioProjectDocumentCompareJson(kind, document);
         setRole(saved.role);
         setPermissions(saved.permissions);
         permissionsRef.current = saved.permissions;
@@ -249,8 +276,11 @@ export function useStudioProjectDocumentSync<
         permissionsRef.current = snapshot.permissions;
         revisionRef.current = snapshot.revision;
         const local = documentRef.current;
-        const localJson = JSON.stringify(local);
-        const serverJson = JSON.stringify(snapshot.document);
+        const localJson = studioProjectDocumentCompareJson(kind, local);
+        const serverJson = studioProjectDocumentCompareJson(
+          kind,
+          snapshot.document,
+        );
         if (snapshot.revision === 0) {
           syncedJsonRef.current = serverJson;
           if (
@@ -292,7 +322,7 @@ export function useStudioProjectDocumentSync<
     };
   }, [client, kind, loadTick, saveNow]);
 
-  const documentJson = JSON.stringify(input.document);
+  const documentJson = studioProjectDocumentCompareJson(kind, input.document);
   useEffect(() => {
     if (
       !client ||
@@ -305,10 +335,7 @@ export function useStudioProjectDocumentSync<
     }
     const timer = setTimeout(() => {
       if (revisionRef.current !== null && !conflictRef.current) {
-        void saveNow(
-          JSON.parse(documentJson) as StudioProjectDocuments[Kind],
-          revisionRef.current,
-        );
+        void saveNow(documentRef.current, revisionRef.current);
       }
     }, 800);
     return () => clearTimeout(timer);

@@ -51,6 +51,11 @@
       "import": "./src/character-chat-profile.ts",
       "default": "./src/character-chat-profile.ts"
     },
+    "./studio-story-conti-persistence": {
+      "types": "./src/studio-story-conti-persistence.ts",
+      "import": "./src/studio-story-conti-persistence.ts",
+      "default": "./src/studio-story-conti-persistence.ts"
+    },
     "./studio-planning-persistence": {
       "types": "./src/studio-planning-persistence.ts",
       "import": "./src/studio-planning-persistence.ts",

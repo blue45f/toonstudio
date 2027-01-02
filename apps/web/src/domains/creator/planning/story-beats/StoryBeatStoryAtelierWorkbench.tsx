@@ -57,6 +57,12 @@ import { StoryImageTrashControls } from "./StoryImageTrashControls";
 import { storyImageChangesBeforeDiscard } from "./story-image-trash";
 import { storyDocumentContentKey } from "./story-document-validation";
 import { useStoryScriptAssistance } from "./use-story-script-assistance";
+import {
+  STUDIO_STORY_CONTI_DOCUMENT_MAX_BYTES,
+  type StudioStoryContiDocument,
+} from "@toonstudio/contracts/studio-story-conti-persistence";
+import { StudioProjectDocumentSyncBar } from "../../project/StudioProjectDocumentSyncBar";
+import { useStudioProjectDocumentSync } from "../../project/use-studio-project-document-sync";
 import { storyScriptInputFingerprint } from "./story-script-assistance";
 import { reconcileStoryCuts } from "./story-cut-reconciliation";
 import { StoryDocumentSaveStatus } from "./StoryDocumentSaveStatus";
@@ -208,6 +214,23 @@ export function PlotrStoryAtelierWorkbench({
   }, [story.readOnly, read, commit, trashScope, archiveBeforeChange]);
 
   const replacement = useStoryDocumentReplacement(read, protectedCommit, projectId);
+  // 콘티 서버 정본 동기화. 로그인한 경우에만 연결하고, 크기 상한을 넘으면
+  // 이 기기에만 저장된다는 상태를 그대로 보여 준다.
+  const contiTooLargeForServer = useMemo(
+    () =>
+      new TextEncoder().encode(JSON.stringify(doc)).byteLength >
+      STUDIO_STORY_CONTI_DOCUMENT_MAX_BYTES,
+    [doc],
+  );
+  const contiSync = useStudioProjectDocumentSync({
+    kind: "story-conti",
+    ownerId: contiTooLargeForServer ? null : actorId,
+    projectId: doc.projectId,
+    document: doc as unknown as StudioStoryContiDocument,
+    onRemoteDocument: (remote) => {
+      commit(() => remote as unknown as PlotrDocumentState);
+    },
+  });
   const scriptAi = useStoryScriptAssistance(doc);
   const [expertMode, setExpertMode] = useState(false);
   const [activeTab, setActiveTab] = useState<ExpertSubTab>("cuts");
@@ -454,6 +477,15 @@ export function PlotrStoryAtelierWorkbench({
           busy={replacement.busy}
         />
         <StoryImageTrashControls trash={trash} disabled={story.readOnly || replacement.busy} />
+        {actorId ? (
+          <StudioProjectDocumentSyncBar kind="story-conti" sync={contiSync} />
+        ) : null}
+        {actorId && contiTooLargeForServer ? (
+          <p className="text-sm text-fg-2">
+            콘티가 8 MiB를 넘어 이 기기에만 저장 중이에요. 이미지를 줄이면
+            서버 저장으로 돌아가요.
+          </p>
+        ) : null}
         <fieldset disabled={story.readOnly || replacement.busy || trash.busy} className="min-w-0 space-y-4 border-0 p-0">
           <header className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2.5">

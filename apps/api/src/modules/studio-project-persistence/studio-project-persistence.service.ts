@@ -261,6 +261,15 @@ export class StudioProjectPersistenceService {
         message: "단계 파이프라인의 작품 식별자가 프로젝트와 달라요.",
       });
     }
+    if (
+      kind === "story-conti" &&
+      (body.document as { projectId?: unknown }).projectId !== projectId
+    ) {
+      throw new BadRequestException({
+        code: "story_conti_project_mismatch",
+        message: "기획 콘티의 프로젝트 식별자가 프로젝트와 달라요.",
+      });
+    }
     const access = await this.access(actorId, ownerId, projectId);
     let document = body.document;
     if (kind === "story-stage-pipeline") {
