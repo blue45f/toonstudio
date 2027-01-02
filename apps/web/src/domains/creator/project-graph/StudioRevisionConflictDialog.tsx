@@ -2,7 +2,9 @@
 // 보여주고, 덮어쓰기 없이 어떻게 이어갈지 고른다. 복원 흐름에서는
 // 충돌 사본 저장이 해당 없어 actions 로 버튼을 줄인다.
 import { AlertTriangle, LoaderCircle, X } from "lucide-react";
-import { useEffect, useEffectEvent, useId, useRef, type ReactElement } from "react";
+import { useId, useRef, type ReactElement } from "react";
+
+import { useModalFocus } from "@/shared/lib/use-modal-focus";
 import { createPortal } from "react-dom";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -180,25 +182,7 @@ export function StudioRevisionConflictDialog({
   const descriptionId = `${id}-description`;
   const copy = COPY[locale];
 
-  const closeFromEffect = useEffectEvent(onClose);
-  useEffect(() => {
-    if (!open) return;
-    const previouslyFocused = document.activeElement instanceof HTMLElement
-      ? document.activeElement
-      : null;
-    dialogRef.current?.focus();
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        closeFromEffect();
-      }
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      previouslyFocused?.focus();
-    };
-  }, [open]);
+  useModalFocus(dialogRef, open, { onEscape: onClose });
 
   if (!open || typeof document === "undefined") return null;
 
