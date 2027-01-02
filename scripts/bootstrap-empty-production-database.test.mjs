@@ -579,6 +579,7 @@ describe("bootstrap SQL and repository contract", () => {
       "0175_marketplace_review_integrity",
       "0176_character_chat_profile",
       "0177_creator_marketplace_draft_revision_integrity",
+      "0178_creator_asset_contract_transition_integrity",
     ]);
     expect(contract.fingerprint).toMatch(/^[0-9a-f]{64}$/u);
     expect(contract.fingerprintPaths).toEqual(expect.arrayContaining([

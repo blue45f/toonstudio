@@ -308,6 +308,7 @@ export const creatorAssetProcessingRuns = pgTable(
   ],
 );
 
+// 0178 enforces exactly one source-original matching sourceDigest at seal.
 export const creatorAssetArtifactSets = pgTable(
   "creator_asset_artifact_set",
   {
@@ -458,6 +459,7 @@ export const creatorAssetArtifacts = pgTable(
   ],
 );
 
+// 0178 enforces the shared strict boolean capability contract at approval.
 export const creatorAssetLicenseSnapshots = pgTable(
   "creator_asset_license_snapshot",
   {
