@@ -219,6 +219,63 @@ describe("Wave 140 — VRAM 하드 캡·핀 보호 SLRU·Graceful LOD 불변량"
     expect(cache.auditInvariants().vramHardCapRespected).toBe(true);
   });
 
+  it("한 장의 가시 정밀 타일만 필요하고 슬롯이 한 개면 첫 프레임부터 정밀 타일을 상주시킨다", () => {
+    const spec = createWebtoon8kVerticalSpec({ widthPx: 1024, heightPx: 1024 });
+    const budget = computeTileByteSize();
+    const cache = new VramTileStreamingCache({ spec, vramBudgetBytes: budget, targetFps: 60 });
+    const viewport = makeViewport({ scrollX: 16, scrollY: 16, viewportWidthPx: 96, viewportHeightPx: 96 });
+    const first = cache.stepFrame(viewport, { frameIndex: 1, maxPrefetchTiles: 0 });
+    expect(first.visibleTileCount).toBe(1);
+    expect(first.renderedExactCount).toBe(1);
+    expect(first.renderedBlankCount).toBe(0);
+    expect(first.uploadedTilesCount).toBe(1);
+    expect(first.usedVramBytes).toBe(budget);
+    expect(first.uploadTimeMs).toBeLessThanOrEqual(cache.uploadBudgetMs);
+    const second = cache.stepFrame(viewport, { frameIndex: 2, maxPrefetchTiles: 0 });
+    expect(second.preResidentExactHits).toBe(1);
+    expect(second.uploadedTilesCount).toBe(0);
+    expect(cache.auditInvariants()).toMatchObject({ vramHardCapRespected: true, zeroVisibleEvictions: true,
+      zeroDirtyEvictions: true, uploadBudgetRespected: true });
+  });
+
+  it("Dirty로 한 슬롯을 사용 중이어도 남은 한 슬롯만으로 가시 정밀 타일을 상주시킨다", () => {
+    const spec = createWebtoon8kVerticalSpec({ widthPx: 1024, heightPx: 1024 });
+    const cache = new VramTileStreamingCache({ spec, vramBudgetBytes: 2 * computeTileByteSize(), targetFps: 60 });
+    const dirty = { pageIndex: 0, mipLevel: 0, tx: 3, ty: 3 } as const;
+    expect(cache.pinDirtyTile(dirty).pinned).toBe(true);
+    const first = cache.stepFrame(makeViewport({ scrollX: 16, scrollY: 16, viewportWidthPx: 96, viewportHeightPx: 96 }),
+      { frameIndex: 1, maxPrefetchTiles: 0 });
+    expect(first.visibleTileCount).toBe(1);
+    expect(first.renderedExactCount).toBe(1);
+    expect(cache.getEntry(encodeTileKey(dirty))?.pinnedDirty).toBe(true);
+    expect(cache.auditInvariants()).toMatchObject({ vramHardCapRespected: true, zeroVisibleEvictions: true,
+      zeroDirtyEvictions: true, uploadBudgetRespected: true });
+  });
+
+  it("한 프레임에 정밀 타일 업로드 예산이 부족한 경우 기존 폴백과 시간 상한을 보존한다", () => {
+    const spec = createWebtoon8kVerticalSpec({ widthPx: 1024, heightPx: 1024 });
+    const cache = new VramTileStreamingCache({ spec, vramBudgetBytes: computeTileByteSize(), targetFps: 60,
+      uploadBudgetMs: 0.4 });
+    const first = cache.stepFrame(makeViewport({ scrollX: 16, scrollY: 16, viewportWidthPx: 96, viewportHeightPx: 96 }),
+      { frameIndex: 1, maxPrefetchTiles: 0 });
+    expect(first.renderedExactCount).toBe(0);
+    expect(first.renderedFallbackCount).toBe(1);
+    expect(first.renderedBlankCount).toBe(0);
+    expect(first.uploadTimeMs).toBeLessThanOrEqual(0.4);
+    expect(cache.auditInvariants().zeroVisibleEvictions).toBe(true);
+  });
+
+  it("여러 정밀 가시 타일을 하나의 조상 폴백이 덮으면 기존 폴백 의존성을 유지한다", () => {
+    const spec = createWebtoon8kVerticalSpec({ widthPx: 1024, heightPx: 1024 });
+    const cache = new VramTileStreamingCache({ spec, vramBudgetBytes: 2 * computeTileByteSize(), targetFps: 60 });
+    const first = cache.stepFrame(makeViewport({ scrollX: 200, scrollY: 16, viewportWidthPx: 96, viewportHeightPx: 96 }),
+      { frameIndex: 1, maxPrefetchTiles: 0 });
+    expect(first.visibleTileCount).toBe(2);
+    expect(first.renderedFallbackCount).toBeGreaterThanOrEqual(1);
+    expect(first.renderedBlankCount).toBe(0);
+    expect(cache.auditInvariants().zeroVisibleEvictions).toBe(true);
+  });
+
   it("미저장 Dirty 편집 타일은 극한 축출 압박·장거리 스크롤에서도 절대 축출되지 않는다", () => {
     const spec = createWebtoon8kVerticalSpec();
     const cache = new VramTileStreamingCache({ spec, vramBudgetBytes: 12 * computeTileByteSize(), targetFps: 60 });

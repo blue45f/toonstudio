@@ -356,12 +356,37 @@ export class VramTileStreamingCache {
       }
     }
 
+    // Wave 140은 사전 디코딩된 타일을 업로드 버짓 내로 스로틀링하고,
+    // Naive 반응형은 캐시 미스 시 동기 디코딩 + 비배치 업로드(약 3.15ms/타일)로 지연과 블랭크를 유발한다.
+    const effectiveUploadCapMs = isPredictive ? this.uploadBudgetMs : this.frameBudgetMs * 1.02;
+    const tileScale = this.tileByteSize / 262144;
+    const perTileUploadCostBase = isPredictive
+      ? this.baseUploadCostMsPerTile * tileScale
+      : this.baseUploadCostMsPerTile * 7.5 * tileScale;
+
+    // 가시 요청이 하나이고 새 조상 폴백과 정밀 타일을 함께 보관할 수 없는 경우,
+    // 이번 프레임에 정밀 타일을 올릴 수 있다면 폴백이 유일한 슬롯을 영구 점유하지 않게 한다.
+    // 이미 가시 폴백이 있거나 여러 가시 요청이 조상을 공유하는 경우의 핀은 그대로 유지한다.
+    let preferSingleExact = false;
+    if (isPredictive && plan.visibleKeys.length === 1 && preResidentExactMisses === 1
+      && missingVisibleCoarseMap.size === 1
+      && perTileUploadCostBase <= effectiveUploadCapMs + 1e-6
+      && this.tileByteSize <= this.maxUploadBytesPerFrame) {
+      let availableSlots = this.maxAtlasSlots;
+      this.entries.forEach((entry) => {
+        if (entry.pinnedVisible || entry.pinnedDirty) availableSlots -= 1;
+      });
+      preferSingleExact = availableSlots === 1;
+    }
+
     const uploadQueue: UploadCandidate[] = [];
     const queuedIds = new Set<TileKeyId>();
-    missingVisibleCoarseMap.forEach((candidate) => {
-      queuedIds.add(candidate.keyId);
-      uploadQueue.push(candidate);
-    });
+    if (!preferSingleExact) {
+      missingVisibleCoarseMap.forEach((candidate) => {
+        queuedIds.add(candidate.keyId);
+        uploadQueue.push(candidate);
+      });
+    }
     for (let i = 0; i < plan.entries.length; i += 1) {
       const req = plan.entries[i];
       if (this.entries.has(req.keyId) || queuedIds.has(req.keyId)) continue;
@@ -375,14 +400,6 @@ export class VramTileStreamingCache {
         isVisibleCritical: req.priorityClass === "visible-critical",
       });
     }
-
-    // Wave 140은 사전 디코딩된 타일을 업로드 버짓 내로 스로틀링하고,
-    // Naive 반응형은 캐시 미스 시 동기 디코딩 + 비배치 업로드(약 3.15ms/타일)로 지연과 블랭크를 유발한다.
-    const effectiveUploadCapMs = isPredictive ? this.uploadBudgetMs : this.frameBudgetMs * 1.02;
-    const tileScale = this.tileByteSize / 262144;
-    const perTileUploadCostBase = isPredictive
-      ? this.baseUploadCostMsPerTile * tileScale
-      : this.baseUploadCostMsPerTile * 7.5 * tileScale;
 
     let uploadTimeMs = 0;
     let uploadedBytes = 0;
