@@ -156,11 +156,12 @@ export type {
 } from "./corporate-billing.schema";
 export {
   educationAssignments, educationCanvasConnections, educationCanvasFeedbackDeliveries,
-  educationCanvasRubricMappings, educationClassInvites, educationClassMembers, educationClasses,
+  educationClassInvites, educationClassMembers, educationClasses,
   educationGrades, educationInstitutions, educationLessonPlans, educationLicenseLedger,
   educationLtiContexts, educationLtiLaunches, educationLtiPlatforms, educationLtiResourceLinks,
   educationPortfolioExports, educationSubmissions,
 } from "./education.schema";
+export { educationCanvasRubricMappings } from "./education-canvas-rubric.schema";
 export type {
   EducationAssignmentStatus, EducationCanvasConnectionStatus,
   EducationCanvasFeedbackDeliveryStatus, EducationClassMemberStatus, EducationClassRole,

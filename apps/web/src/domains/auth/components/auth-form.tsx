@@ -26,7 +26,7 @@ import { GoogleIdentityButton } from "./google-identity-button";
 import { SsoLoginCard } from "./sso-login-card";
 import { DemoTag } from "./auth-demo-tag";
 import { AuthAgeConfirmField } from "./auth-age-confirm-field";
-import { validateSignupPrerequisites } from "./auth-signup-validation";
+import { validateAvatarImageFile, validateSignupPrerequisites } from "./auth-signup-validation";
 import { AuthModeTabs } from "./auth-mode-tabs";
 import { StatePicture } from "../public/StatePicture";
 import { AuthInAppBrowserNotice } from "./in-app-browser-notice";
@@ -36,7 +36,6 @@ import { authAvatarCopy, authFormCopy, authFormMessage } from "./auth-form-copy"
 
 import {
   AVATAR_PRESETS,
-  MAX_AVATAR_IMAGE_BYTES,
   pickAvatarPreset,
   resolveSignupAvatar,
   resolveSignupAvatarImage,
@@ -244,13 +243,9 @@ export function AuthForm({
     setImageErr("");
     if (!file) return;
 
-    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
-      setImageErr("PNG, JPG, WebP 이미지만 업로드할 수 있어요.");
-      return;
-    }
-
-    if (file.size > MAX_AVATAR_IMAGE_BYTES) {
-      setImageErr("이미지는 180KB 이하로 올려 주세요.");
+    const fileError = validateAvatarImageFile(file);
+    if (fileError) {
+      setImageErr(fileError);
       return;
     }
 
@@ -555,8 +550,7 @@ export function AuthForm({
                     "가입하고 시작"
                   )}
             </button>
-            {true && (
-                <details className="group overflow-hidden rounded-2xl border border-line bg-canvas/70 open:border-line-strong">
+            <details className="group overflow-hidden rounded-2xl border border-line bg-canvas/70 open:border-line-strong">
                   <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-3 py-2 outline-none marker:hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
                     <span
                       aria-hidden="true"
@@ -784,8 +778,7 @@ export function AuthForm({
                       )}
                     />
                   </div>
-                </details>
-            )}
+            </details>
           </form>
         </div>
 

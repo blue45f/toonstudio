@@ -1,4 +1,3 @@
-import "../../creator/studio-misc-i18n";
 import { marketStatusText } from "../market-status-i18n";
 import {
   AlertTriangle,

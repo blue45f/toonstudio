@@ -96,12 +96,14 @@ export async function exchangeGoogleAuthorizationCode(
     {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body,
+      body: body.toString(),
     },
     config.timeoutMs,
   );
   return credentialFromToken(token);
-}export async function refreshGoogleCredential(
+}
+
+export async function refreshGoogleCredential(
   config: ProductionIntegrationConfig,
   credential: GoogleCredentialEnvelope,
 ): Promise<GoogleCredentialEnvelope> {
@@ -123,7 +125,7 @@ export async function exchangeGoogleAuthorizationCode(
     {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body,
+      body: body.toString(),
     },
     config.timeoutMs,
   );
