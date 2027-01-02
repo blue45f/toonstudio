@@ -23,6 +23,7 @@ import {
   createConsistencyAsset,
   exportPlotrTextConti,
 } from "./story-beat-consistency-and-batch";
+import { compileSpatialBranchIntoStoryDocument } from "./story-beat-atelier-compile";
 import {
   createPlotrDocumentFromTemplate,
 } from "./story-beat-device-store";
@@ -767,41 +768,11 @@ export function PlotrStoryAtelierWorkbench({
                   }
                   onCompileBranchToConti={(compiled) => {
                     if (!compiled.compiledScript.trim()) return;
-                    void replacement.replace((prev) => {
-                      let mergedAssets = extractConsistencyAssetsFromScript(compiled.compiledScript, prev.assets);
-                      for (const draftAsset of compiled.extractedAssets) {
-                        const existing = mergedAssets.find(
-                          (a) => a.name.trim() === draftAsset.name.trim() && a.category === draftAsset.category,
-                        );
-                        if (!existing) {
-                          mergedAssets = createConsistencyAsset(mergedAssets, {
-                            category: draftAsset.category,
-                            name: draftAsset.name,
-                            visualNote: draftAsset.visualNote,
-                            costumeOrMaterial: draftAsset.visualNote,
-                            referenceImageDataUrl: draftAsset.imageDataUrl,
-                          });
-                        }
-                      }
-                      const analyzed = analyzeScriptToCutsWithDepth({
-                        doc: { ...prev, rawScript: compiled.compiledScript, assets: mergedAssets },
-                        depth: analysisDepth,
+                    void replacement
+                      .replace((prev) => compileSpatialBranchIntoStoryDocument(prev, compiled, analysisDepth))
+                      .then((applied) => {
+                        if (applied) setNoticeKo(compiled.summaryKo);
                       });
-                      const withNodeImages = analyzed.cuts.map((cut, idx) => {
-                        const nodeImg = compiled.cutDrafts[idx]?.imageDataUrl;
-                        return nodeImg && !cut.contiSketchDataUrl
-                          ? { ...cut, contiSketchDataUrl: nodeImg }
-                          : cut;
-                      });
-                      return {
-                        ...prev,
-                        rawScript: compiled.compiledScript,
-                        assets: analyzed.assets,
-                        cuts: withNodeImages,
-                      };
-                    }).then((applied) => {
-                      if (applied) setNoticeKo(compiled.summaryKo);
-                    });
                   }}
                 />
               )}
