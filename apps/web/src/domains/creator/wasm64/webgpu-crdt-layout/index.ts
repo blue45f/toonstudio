@@ -42,6 +42,9 @@ export {
   reflowCanonicalCutsToFormat,
   verifyReflowReadabilityInvariants,
   type CanonicalCutSpec,
+  type ComputedReflowedBalloonPlacement,
+  type ComputedReflowedCutPlacement,
+  type ComputedReflowSolution,
   type CutDramaticPacingBeat,
   type DialogueBalloonSpec,
   type EyeFlowCurveKind,
@@ -58,6 +61,7 @@ export {
   type TargetLayoutFormatSpec,
   type WebtoonScrollFormatSpec,
 } from "./smart-cut-layout-reflow-solver";
+export type { BalloonTextFitEvidence } from "./balloon-text-fit-evidence";
 
 export {
   DEFAULT_BYTES_PER_TILE,
