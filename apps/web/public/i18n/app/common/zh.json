@@ -12,5 +12,6 @@
   "common.notFoundWithQuery": "未找到 “{query}” 的相关结果。",
   "common.openSearch": "在全局搜索中查找 →",
   "common.loading.empty": "暂无数据。",
-  "common.retry.all": "请重试或返回首页。"
+  "common.retry.all": "请重试或返回首页。",
+  "common.undo": "Undo"
 }

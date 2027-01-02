@@ -12,5 +12,6 @@
   "common.notFoundWithQuery": "Ingen resultater for '{query}'.",
   "common.openSearch": "Finn den i søket →",
   "common.loading.empty": "Ingen data ble returnert.",
-  "common.retry.all": "Prøv igjen eller gå til startsiden."
+  "common.retry.all": "Prøv igjen eller gå til startsiden.",
+  "common.undo": "Undo"
 }

@@ -12,5 +12,6 @@
   "common.notFoundWithQuery": "هیچ نتیجه‌ای برای «{query}» یافت نشد.",
   "common.openSearch": "دوباره در جستجوی کامل پیدا کنید →",
   "common.loading.empty": "داده‌های پاسخ خالی است.",
-  "common.retry.all": "لطفاً دوباره تلاش کنید یا به خانه بروید."
+  "common.retry.all": "لطفاً دوباره تلاش کنید یا به خانه بروید.",
+  "common.undo": "Undo"
 }

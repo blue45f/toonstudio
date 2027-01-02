@@ -12,5 +12,6 @@
   "common.notFoundWithQuery": "Няма вынікаў для '{query}'.",
   "common.openSearch": "Шукаць зноў у агульным пошуку →",
   "common.loading.empty": "Даныя не вернуты.",
-  "common.retry.all": "Паспрабуйце яшчэ раз або перайдзіце на галоўную."
+  "common.retry.all": "Паспрабуйце яшчэ раз або перайдзіце на галоўную.",
+  "common.undo": "Undo"
 }

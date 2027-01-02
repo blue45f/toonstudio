@@ -1,5 +1,5 @@
-import "../studio-misc-i18n";
 "use no memo";
+import "../studio-misc-i18n";
 import type { BgPanelTab } from "./StudioBackground3DTypes";
 import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 // React Compiler 옵트아웃: 가변 호스트 백(h) 을 렌더마다 재대입해 공유하는 추출 패턴이라,

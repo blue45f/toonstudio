@@ -19,5 +19,6 @@
   "auth.callback.message.doneDemo": "Demo-aanmelding voltooi. Jy word binnekort herlei.",
   "auth.callback.demo.message": "Jy is aangemeld met ’n demo-rekening. Sommige funksies kan beperk wees.",
   "auth.callback.backToLogin": "Terug na aanmelding",
-  "auth.callback.slowHelp": "Dit duur langer as gewoonlik. As hierdie skerm bly, gaan terug na aanmelding en probeer weer."
+  "auth.callback.slowHelp": "Dit duur langer as gewoonlik. As hierdie skerm bly, gaan terug na aanmelding en probeer weer.",
+  "auth.callback.error.ageConfirmationRequired": "Age confirmation is required. Check the confirmation box on the sign-in screen and try again."
 }

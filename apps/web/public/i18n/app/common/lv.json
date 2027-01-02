@@ -12,5 +12,6 @@
   "common.notFoundWithQuery": "Nav rezultātu vaicājumam '{query}'.",
   "common.openSearch": "Atrast meklēšanā →",
   "common.loading.empty": "Netika atgriezti dati.",
-  "common.retry.all": "Mēģiniet vēlreiz vai atgriezieties sākumā."
+  "common.retry.all": "Mēģiniet vēlreiz vai atgriezieties sākumā.",
+  "common.undo": "Undo"
 }

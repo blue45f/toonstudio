@@ -12,5 +12,6 @@
   "common.notFoundWithQuery": "'{query}' için sonuç bulunamadı.",
   "common.openSearch": "Genel aramada yeniden bul →",
   "common.loading.empty": "Yanıt verisi boş.",
-  "common.retry.all": "Tekrar dene ya da ana sayfaya dön."
+  "common.retry.all": "Tekrar dene ya da ana sayfaya dön.",
+  "common.undo": "Undo"
 }

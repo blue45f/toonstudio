@@ -12,5 +12,6 @@
   "common.notFoundWithQuery": "Žádné výsledky pro „{query}“.",
   "common.openSearch": "Najděte to ve vyhledávání →",
   "common.loading.empty": "Žádná data se nevrátila.",
-  "common.retry.all": "Zkuste to znovu nebo se vraťte na domovskou stránku."
+  "common.retry.all": "Zkuste to znovu nebo se vraťte na domovskou stránku.",
+  "common.undo": "Undo"
 }

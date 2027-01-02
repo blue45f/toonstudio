@@ -12,5 +12,6 @@
   "common.notFoundWithQuery": "Ei tuloksia haulle '{query}'.",
   "common.openSearch": "Etsi hausta →",
   "common.loading.empty": "Vastauksessa ei ollut tietoja.",
-  "common.retry.all": "Yritä uudestaan tai palaa etusivulle."
+  "common.retry.all": "Yritä uudestaan tai palaa etusivulle.",
+  "common.undo": "Undo"
 }

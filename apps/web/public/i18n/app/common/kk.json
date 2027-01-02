@@ -12,5 +12,6 @@
   "common.notFoundWithQuery": "'{query}' бойынша нәтиже жоқ.",
   "common.openSearch": "Іздеу арқылы табу →",
   "common.loading.empty": "Деректер қайтарылмады.",
-  "common.retry.all": "Қайталап көріңіз немесе басты бетке оралыңыз."
+  "common.retry.all": "Қайталап көріңіз немесе басты бетке оралыңыз.",
+  "common.undo": "Undo"
 }

@@ -12,5 +12,6 @@
   "common.notFoundWithQuery": "Azikho imiphumela ye-'{query}'.",
   "common.openSearch": "Kuthole futhi ekucingeni okuphelele →",
   "common.loading.empty": "Ayikho idatha ebuyisiwe.",
-  "common.retry.all": "Zama futhi noma ubuyele ekhaya."
+  "common.retry.all": "Zama futhi noma ubuyele ekhaya.",
+  "common.undo": "Undo"
 }

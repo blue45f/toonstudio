@@ -12,5 +12,6 @@
   "common.notFoundWithQuery": "No hi ha resultats per a '{query}'.",
   "common.openSearch": "Troba-ho a la Cerca →",
   "common.loading.empty": "No s'han retornat dades.",
-  "common.retry.all": "Torna-ho a provar o torna a l'inici."
+  "common.retry.all": "Torna-ho a provar o torna a l'inici.",
+  "common.undo": "Undo"
 }
