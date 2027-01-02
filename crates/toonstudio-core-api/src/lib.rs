@@ -2,7 +2,7 @@
 
 #![forbid(unsafe_code)]
 
-pub mod aes_gcm;
+pub use toonstudio_crypto_tls::aes_gcm;
 mod api_error_responses;
 pub mod catalog_episodes;
 pub mod catalog_intern;
