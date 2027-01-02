@@ -1,20 +1,22 @@
 import { Star } from "lucide-react";
 import { useState } from "react";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useApp, type RatingScale } from "@/shared/lib/store";
 import { cn } from "@/shared/lib/utils";
 
-const SCALE_LABEL: Record<RatingScale, string> = {
-  star: "별점",
-  ten: "10점",
-  hundred: "100점",
+const SCALE_LABEL: Record<RatingScale, { ko: string; en: string }> = {
+  star: { ko: "별점", en: "Stars" },
+  ten: { ko: "10점", en: "/10" },
+  hundred: { ko: "100점", en: "/100" },
 };
 
 export function ScaleSwitcher({ className }: { className?: string }) {
+  const bt = useBilingual("rating-input");
   const scale = useApp((s) => s.ratingScale);
   const setScale = useApp((s) => s.setRatingScale);
   return (
-    <div className={cn("inline-flex rounded-lg border border-line bg-panel p-0.5", className)} role="group" aria-label="평점 표시 단위">
+    <div className={cn("inline-flex rounded-lg border border-line bg-panel p-0.5", className)} role="group" aria-label={bt("평점 표시 단위", "Rating scale")}>
       {(["star", "ten", "hundred"] as RatingScale[]).map((s) => (
         <button
           key={s}
@@ -26,7 +28,7 @@ export function ScaleSwitcher({ className }: { className?: string }) {
             scale === s ? "bg-raised text-fg" : "text-fg-3 hover:text-fg-2"
           )}
         >
-          {SCALE_LABEL[s]}
+          {bt(SCALE_LABEL[s].ko, SCALE_LABEL[s].en)}
         </button>
       ))}
     </div>
@@ -43,13 +45,14 @@ export function RatingInput({
   onChange: (v: number) => void;
   className?: string;
 }) {
+  const bt = useBilingual("rating-input");
   const scale = useApp((s) => s.ratingScale);
   const [hover, setHover] = useState<number | null>(null);
   const shown = hover ?? value;
 
   if (scale === "star") {
     return (
-      <div className={cn("flex items-center gap-3", className)} role="group" aria-label="별점 입력">
+      <div className={cn("flex items-center gap-3", className)} role="group" aria-label={bt("별점 입력", "Star rating")}>
         <div className="flex" onMouseLeave={() => setHover(null)}>
           {Array.from({ length: 5 }).map((_, i) => {
             const base = i + 1;
@@ -58,7 +61,7 @@ export function RatingInput({
                 {/* 왼쪽 절반 = 0.5 */}
                 <button
                   type="button"
-                  aria-label={`${base - 0.5}점`}
+                  aria-label={bt(`${base - 0.5}점`, `${base - 0.5} stars`)}
                   aria-pressed={value === base - 0.5}
                   onMouseEnter={() => setHover(base - 0.5)}
                   onFocus={() => setHover(base - 0.5)}
@@ -68,7 +71,7 @@ export function RatingInput({
                 />
                 <button
                   type="button"
-                  aria-label={`${base}점`}
+                  aria-label={bt(`${base}점`, `${base} stars`)}
                   aria-pressed={value === base}
                   onMouseEnter={() => setHover(base)}
                   onFocus={() => setHover(base)}
@@ -99,7 +102,7 @@ export function RatingInput({
 
   if (scale === "ten") {
     return (
-      <div className={cn("flex flex-col gap-2", className)} role="group" aria-label="10점 평점 입력">
+      <div className={cn("flex flex-col gap-2", className)} role="group" aria-label={bt("10점 평점 입력", "Rating out of 10")}>
         <div className="grid grid-cols-5 gap-1.5 sm:flex sm:gap-1" onMouseLeave={() => setHover(null)}>
           {Array.from({ length: 10 }).map((_, i) => {
             const pt = i + 1;
@@ -108,7 +111,7 @@ export function RatingInput({
               <button
                 key={i}
                 type="button"
-                aria-label={`${pt}점`}
+                aria-label={bt(`${pt}점`, `${pt} points`)}
                 onMouseEnter={() => setHover(pt / 2)}
                 onClick={() => onChange(pt / 2)}
                 className={cn(
@@ -137,7 +140,7 @@ export function RatingInput({
         step={5}
         value={Math.round(value * 20)}
         onChange={(e) => onChange(Number(e.target.value) / 20)}
-        aria-label="100점 평점"
+        aria-label={bt("100점 평점", "Rating out of 100")}
         className="h-1.5 flex-1 cursor-pointer appearance-none rounded-full bg-raised accent-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         style={{
           background: `linear-gradient(90deg, var(--color-accent) ${value * 20}%, var(--color-raised) ${value * 20}%)`,
