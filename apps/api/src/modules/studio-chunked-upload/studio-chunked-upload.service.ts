@@ -95,9 +95,9 @@ function chunkReference(
   );
 }
 
-@Injectable()
 const MAX_CONCURRENT_ASSEMBLIES = 2;
 
+@Injectable()
 export class StudioChunkedUploadService {
   private readonly completingSessions = new Set<string>();
   private activeAssemblies = 0;
@@ -464,11 +464,16 @@ export class StudioChunkedUploadService {
           missingChunkIndexes: [chunk.chunkIndex],
         });
       }
+      if (bytes.byteLength > session.totalBytes - assembledOffset) {
+        throw new ServiceUnavailableException(
+          "조립한 파일 크기가 세션 기록과 달라요. 처음부터 다시 올려주세요.",
+        );
+      }
       finalHash.update(bytes);
       bytes.copy(assembled, assembledOffset);
       assembledOffset += bytes.byteLength;
     }
-    if (assembled.byteLength !== session.totalBytes) {
+    if (assembledOffset !== session.totalBytes) {
       throw new ServiceUnavailableException(
         "조립한 파일 크기가 세션 기록과 달라요. 처음부터 다시 올려주세요.",
       );
