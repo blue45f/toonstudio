@@ -165,6 +165,18 @@
       "pinReason": "Rust 대형 파일 분해 후 --rust --tighten으로 단방향 축소"
     },
     {
+      "path": "config/security-regression-ratchet.json",
+      "group": "ratchets",
+      "purpose": "반복 보안 취약점(XSS·셸 인젝션·postMessage·WASM·압축·Rust 암호/unsafe·Actions SHA) 재발 차단 단방향 래칫 기준선",
+      "consumers": [
+        "scripts/check-security-regressions.mjs",
+        "scripts/check-security-regressions.test.mjs",
+        "scripts/agent-harness.mjs"
+      ],
+      "pathPinned": true,
+      "pinReason": "pre-commit·pre-push 보안 회귀 단방향 래칫 게이트 단일 기준선"
+    },
+    {
       "path": "config/config-catalog.json",
       "group": "governance-policy",
       "purpose": "config/ 전체 설정 파일과 논리 그룹·소유 목적·소비 스크립트의 기계 판독 카탈로그",

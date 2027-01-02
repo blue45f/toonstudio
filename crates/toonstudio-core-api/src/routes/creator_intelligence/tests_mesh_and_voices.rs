@@ -466,3 +466,82 @@ fn audit_regressions_h1_rollback_preserves_runtime_m3_sidecar_bounds_m5_crlf_red
 
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn ephemeral_dev_mesh_secret_roundtrips_in_dev_and_fails_closed_503_in_production() {
+    let _lock = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let _env = EnvGuard::set(&[
+        ("NODE_ENV", Some("test")),
+        ("AUTH_SESSION_SECRET", None),
+        ("AUTH_STATE_SECRET", None),
+    ]);
+    let job_id = "018a210d-8ba4-705c-b111-1f1776f7f578";
+    let now_ms = 1_700_000_000_000_u64;
+
+    let (dev_state_a, _) = make_state(MockOutbound::new(vec![]), false);
+    let (dev_state_b, _) = make_state(MockOutbound::new(vec![]), false);
+    assert!(crate::config::is_ephemeral_dev_session_secret(
+        &dev_state_a.config.auth_session_secret
+    ));
+
+    // 동일 프로세스 내 서로 다른 dev CoreState 간에도 임시 메시 키 일관성 유지
+    let job_tok = sign_mesh_job_token(&dev_state_a, "user-dev", job_id, now_ms).unwrap();
+    assert!(job_tok.starts_with("v1."));
+    assert_eq!(
+        verify_mesh_job_token(&dev_state_b, &job_tok, "user-dev", now_ms + 1_000).as_deref(),
+        Some(job_id)
+    );
+
+    let digest = "b".repeat(64);
+    let obj = PrivateObjectReference {
+        contract_version: "toonspectrum.private-object-storage.v2".into(),
+        provider_id: Some("cloudflare-r2".into()),
+        purpose: "derived".into(),
+        digest: format!("sha256:{digest}"),
+        object_path: format!("sha256/bb/{digest}"),
+        byte_length: 256,
+        content_type: "model/gltf-binary".into(),
+    };
+    let art_tok =
+        sign_mesh_artifact_token(&dev_state_a, "user-dev", obj.clone(), "mesh.glb", now_ms)
+            .unwrap();
+    assert!(art_tok.starts_with("v1a."));
+    let verified = verify_mesh_artifact_token(&dev_state_b, &art_tok, "user-dev", now_ms + 1_000)
+        .expect("dev artifact token must verify across dev states");
+    assert_eq!(verified.filename, "mesh.glb");
+
+    // 메시 개발 임시 키는 세션 개발 임시 키와 독립적인 별도 도메인 키여야 한다
+    let parts: Vec<&str> = job_tok.split('.').collect();
+    let body = format!("{}.{}", parts[0], parts[1]);
+    let forged_sig = crate::crypto::base64url_encode(&hmac_sha256(
+        dev_state_a.config.auth_session_secret.as_bytes(),
+        body.as_bytes(),
+    ));
+    let forged_tok = format!("{body}.{forged_sig}");
+    assert!(verify_mesh_job_token(&dev_state_a, &forged_tok, "user-dev", now_ms + 1_000).is_none());
+
+    // dev ServerConfig를 유지한 채 NODE_ENV=production으로 전환해도 임시 세션 키를 허용하지 않고 503 fail-closed
+    let _prod_env = EnvGuard::set(&[
+        ("NODE_ENV", Some("production")),
+        ("AUTH_SESSION_SECRET", None),
+        ("AUTH_STATE_SECRET", None),
+    ]);
+    let sign_job_err = sign_mesh_job_token(&dev_state_a, "user-dev", job_id, now_ms).unwrap_err();
+    assert_eq!(sign_job_err.status, 503);
+    assert_eq!(
+        sign_job_err.body["code"],
+        json!("creator_intelligence_mesh_token_unconfigured")
+    );
+    let sign_art_err =
+        sign_mesh_artifact_token(&dev_state_a, "user-dev", obj, "mesh.glb", now_ms).unwrap_err();
+    assert_eq!(sign_art_err.status, 503);
+    assert_eq!(
+        sign_art_err.body["code"],
+        json!("creator_intelligence_mesh_token_unconfigured")
+    );
+    assert!(verify_mesh_job_token(&dev_state_a, &job_tok, "user-dev", now_ms + 1_000).is_none());
+    assert!(
+        verify_mesh_artifact_token(&dev_state_a, &art_tok, "user-dev", now_ms + 1_000).is_none()
+    );
+}
+

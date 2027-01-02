@@ -9110,7 +9110,7 @@
   ],
   "expressions": {
     "file": {
-      "path": "bases/expressions_v2.json",
+      "path": "bases/expressions.json",
       "bytes": 11200,
       "sha256": "51942091658167d740a9801dd320fdb826dfc49c5f7f971da301b4008b0e2c0d"
     },

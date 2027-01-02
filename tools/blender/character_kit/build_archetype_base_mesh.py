@@ -23,7 +23,7 @@
 실행:
     /Users/hjunkim/.local/bin/blender --background --factory-startup --python-exit-code 42 \
         --python tools/blender/character_kit/build_archetype_base_mesh.py -- \
-        --archetype all --out-dir data/character-studio-assets/characters/toonstudio-kit-v2/bases
+        --archetype all --out-dir data/character-studio-assets/characters/toonstudio-modular-kit/bases
 """
 
 from __future__ import annotations
@@ -3439,7 +3439,7 @@ def _parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument(
         "--out-dir",
         type=Path,
-        default=Path("data/character-studio-assets/characters/toonstudio-kit-v2/bases"),
+        default=Path("data/character-studio-assets/characters/toonstudio-modular-kit/bases"),
     )
     return parser.parse_args(argv)
 
@@ -3450,10 +3450,10 @@ def main(argv: list[str] | None = None) -> int:
     results = []
     for spec in targets:
         results.append(build_archetype_base_v2(spec, args.out_dir))
-    # expressions_v2.json 함께 갱신
-    expr_path = args.out_dir / "expressions_v2.json"
+    # expressions.json 함께 갱신
+    expr_path = args.out_dir / "expressions.json"
     expr_path.write_text(json.dumps(expr.build_expressions_manifest(), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    summary_path = args.out_dir / "bases_v2_index.json"
+    summary_path = args.out_dir / "bases-index.json"
     summary_path.write_text(
         json.dumps(
             {

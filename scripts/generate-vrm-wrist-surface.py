@@ -13,7 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 HERO = "apps/web/public/vrm/toonstudio-hero-v1"
-BASES = "data/character-studio-assets/characters/toonstudio-kit-v2/bases"
+BASES = "data/character-studio-assets/characters/toonstudio-modular-kit/bases"
 TABLE = ROOT / "apps/web/src/domains/creator/vrm/studio-vrm-wrist-points.json"
 
 

@@ -35,7 +35,7 @@
 실행:
     /Users/hjunkim/.local/bin/blender --background --factory-startup --python-exit-code 42 \
         --python tools/blender/character_kit/forge_modular_curve_hair.py -- \
-        --out-dir data/character-studio-assets/characters/toonstudio-kit-v2/parts/hair \
+        --out-dir data/character-studio-assets/characters/toonstudio-modular-kit/parts/hair \
         --preview-sheet loop-stack/competitor-parity/previews/char/hair-12-sheet.png
 """
 
@@ -550,7 +550,7 @@ class HeadFrameV2:
 
 
 def load_v2_head_frame(base_glb: Path, archetype_id: str, step_deg: float = 2.0) -> HeadFrameV2:
-    """`toonstudio-kit-v2/bases/<archetype>.glb`에서 두개골 장·랜드마크·충돌 표면·스킨·8 morph를 직접 로드한다."""
+    """`toonstudio-modular-kit/bases/<archetype>.glb`에서 두개골 장·랜드마크·충돌 표면·스킨·8 morph를 직접 로드한다."""
     reader = GlbReader(base_glb)
     doc = reader.doc
     skin_d = doc["skins"][0]
@@ -3622,7 +3622,7 @@ def build_all_hairs(
             for r in records
         },
     }
-    (out_dir / "hair_v2_index.json").write_text(json.dumps(index_doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (out_dir / "hair-index.json").write_text(json.dumps(index_doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return index_doc
 
 
@@ -3630,8 +3630,8 @@ def _parse_args(argv: list[str]) -> argparse.Namespace:
     if "--" in argv:
         argv = argv[argv.index("--") + 1 :]
     parser = argparse.ArgumentParser(description="ToonStudio Character Kit v2 12종 3계층 커브 모듈러 웹툰 헤어 생성기")
-    parser.add_argument("--base-dir", type=Path, default=Path("data/character-studio-assets/characters/toonstudio-kit-v2/bases"))
-    parser.add_argument("--out-dir", type=Path, default=Path("data/character-studio-assets/characters/toonstudio-kit-v2/parts/hair"))
+    parser.add_argument("--base-dir", type=Path, default=Path("data/character-studio-assets/characters/toonstudio-modular-kit/bases"))
+    parser.add_argument("--out-dir", type=Path, default=Path("data/character-studio-assets/characters/toonstudio-modular-kit/parts/hair"))
     parser.add_argument("--preview-sheet", type=Path, default=Path("loop-stack/competitor-parity/previews/char/hair-12-sheet.png"))
     parser.add_argument("--only", default="", help="쉼표로 구분한 스타일 ID(기본: 12종 전체)")
     parser.add_argument("--tile-res", type=int, default=512)

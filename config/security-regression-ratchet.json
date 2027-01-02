@@ -27,12 +27,8 @@
       "files": {}
     },
     "rust-hardcoded-crypto-literal": {
-      "total": 3,
-      "files": {
-        "crates/toonstudio-core-api/src/config.rs": 1,
-        "crates/toonstudio-core-api/src/routes/creator_intelligence/mesh_tokens_and_glb.rs": 1,
-        "crates/toonstudio-core-api/src/routes/traffic_og.rs": 1
-      }
+      "total": 0,
+      "files": {}
     },
     "rust-server-unsafe-forbid": {
       "total": 0,

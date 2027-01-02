@@ -10,7 +10,7 @@ male-action / youth-academy / sd-chibi)에 맞춰 계산하고, 다음 불변 �
 단독 실행(Blender 5.3 헤드리스 또는 Python 3):
     /Users/hjunkim/.local/bin/blender --background --factory-startup --python-exit-code 42 \
         --python tools/blender/character_kit/build_expressions.py -- \
-        --out data/character-studio-assets/characters/toonstudio-kit-v2/bases/expressions_v2.json \
+        --out data/character-studio-assets/characters/toonstudio-modular-kit/bases/expressions.json \
         [--verify-glb <base.glb>]
 """
 
@@ -987,7 +987,7 @@ def _parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument(
         "--out",
         type=Path,
-        default=Path("data/character-studio-assets/characters/toonstudio-kit-v2/bases/expressions_v2.json"),
+        default=Path("data/character-studio-assets/characters/toonstudio-modular-kit/bases/expressions.json"),
     )
     parser.add_argument("--verify-glb", type=Path, default=None)
     return parser.parse_args(argv)
@@ -998,10 +998,10 @@ def main(argv: list[str] | None = None) -> int:
     manifest = build_expressions_manifest()
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"[expressions_v2] 작성 완료: {args.out} (morph {manifest['morphCount']}개, 웹툰 프리셋 {len(WEBTOON_EMOTION_PRESETS_V2)}종)")
+    print(f"[expressions] 작성 완료: {args.out} (morph {manifest['morphCount']}개, 웹툰 프리셋 {len(WEBTOON_EMOTION_PRESETS_V2)}종)")
     if args.verify_glb is not None:
         res = verify_glb_morph_bounds(args.verify_glb)
-        print(f"[expressions_v2] 검증 통과: {json.dumps(res, ensure_ascii=False)}")
+        print(f"[expressions] 검증 통과: {json.dumps(res, ensure_ascii=False)}")
     return 0
 
 
