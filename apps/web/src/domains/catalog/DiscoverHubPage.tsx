@@ -26,6 +26,7 @@ import { useApp, useHydrated } from "@/shared/lib/store";
 import { GENRES } from "@/shared/lib/taxonomy";
 import { useApiResource } from "@/platform/use-api-resource";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
+import Link from "@/shared/navigation/router-link";
 
 import { DiscoverCoverReel } from "./DiscoverCoverReel";
 import { GenrePictures } from "./GenrePictures";
@@ -139,10 +140,12 @@ export function DiscoverHubPage() {
   };
 
   const searchLabel = bt("작품명·작가·태그 검색", "Search stories, creators or tags");
+  const browseItems = [
+    { label: bt("장르·조건", "Genres & filters"), icon: SlidersHorizontal, to: "/explore" },
+    { label: bt("인기 순위", "Popular stories"), icon: TrendingUp, to: "/ranking" },
+    { label: bt("연재 요일", "Release days"), icon: CalendarDays, to: "/calendar" },
+  ];
   const moreItems = [
-    { label: bt("장르·조건", "Explore"), icon: SlidersHorizontal, to: "/explore" },
-    { label: bt("인기", "Popular"), icon: TrendingUp, to: "/ranking" },
-    { label: bt("요일별", "By day"), icon: CalendarDays, to: "/calendar" },
     { label: bt("검색", "Search"), icon: Search, to: catalogDiscoveryHref("search", searchParams) },
     { label: bt("3컷 시작", "Start 3 panels"), icon: PenLine, to: "/create?intent=my-story" },
   ];
@@ -214,6 +217,15 @@ export function DiscoverHubPage() {
             </button>
           </form>
         </SceneHead>
+        {/* 추천 목록을 읽기 전에도 구경하는 세 길을 바로 선택할 수 있다. */}
+        <nav className="discover-hub-purpose-nav" aria-label={bt("작품 탐색 목적", "Browse stories by")}>
+          {browseItems.map(({ label, icon: Icon, to }) => (
+            <Link key={to} href={to}>
+              <Icon size={19} strokeWidth={2} aria-hidden="true" />
+              <span>{label}</span>
+            </Link>
+          ))}
+        </nav>
 
         {localMatches ? null : (
           <>

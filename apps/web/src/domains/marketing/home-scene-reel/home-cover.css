@@ -38,7 +38,19 @@ html:has(.home-cover) { scrollbar-gutter: stable; }
   object-fit: cover;
   object-position: 50% 55%;
 }
-.home-cover__category { display: none; }
+.home-cover__category {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.65rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 1rem;
+  background: var(--color-raised, var(--color-card, Canvas));
+  color: var(--color-fg);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
 .home-cover__narration { display: grid; gap: 0.5rem; }
 .home-cover .home-cover__title {
   margin: 0;
@@ -212,7 +224,7 @@ html:has(.home-cover) { scrollbar-gutter: stable; }
     clip-path: polygon(12% 0, 100% 0, 100% 100%, 0 100%);
   }
   .home-cover__scene > img { object-position: 78% 45%; }
-  .home-cover__category { display: block; color: var(--color-accent); font-size: 0.9375rem; font-weight: 700; }
+  .home-cover__category { font-size: 0.9375rem; }
   .home-cover__narration { gap: 1rem; }
   .home-cover .home-cover__title { max-inline-size: 5em; font-size: clamp(3rem, 5.65vw, 5.5rem); }
   .home-cover .home-cover__title:lang(en) { max-inline-size: 5.9em; font-size: clamp(2.625rem, 5vw, 5rem); }
@@ -229,6 +241,7 @@ html:has(.home-cover) { scrollbar-gutter: stable; }
   .home-cover__film { transition: none; }
 }
 @media (forced-colors: active) {
+  .home-cover__category { border-color: CanvasText; background: Canvas; color: CanvasText; }
   .home-cover .home-cover__dock > a { border-color: LinkText; background: Canvas; color: LinkText; }
   .home-cover__film { border-color: ButtonText; background: ButtonFace; color: ButtonText; }
   .home-cover :focus-visible { outline-color: Highlight; }

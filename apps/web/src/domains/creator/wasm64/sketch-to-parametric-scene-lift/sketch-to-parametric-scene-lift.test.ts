@@ -344,6 +344,26 @@ describe("Wave 81 — 다각도 재투영, HLR 은선 제거, Ink DNA 일관성"
     expect(aC.projectedCenterPx!.x).toBeGreaterThan(aR.projectedCenterPx!.x);
   });
 
+  it.each([-60, 60])("보정한 큰 롤 %s°를 롤을 움직이지 않은 재투영에서 보존한다", (rollDeg) => {
+    const source = makeSyntheticCamera({ yawDeg: 30, pitchDeg: -4, rollDeg, focalLengthPx: 920 });
+    const { camera } = solveCameraFromRoughPerspectiveStrokes(buildSyntheticTwoPointRoomStrokes(source, { jitterPx: 0.05 }), {
+      viewportWidthPx: 1280, viewportHeightPx: 720,
+    });
+    expect(camera.rollDeg).toBeCloseTo(rollDeg, 0);
+    for (const delta of [{}, { deltaRollDeg: 0 }, { deltaYawDeg: 10 }, { focalLengthMm: 35 }]) {
+      const reprojected = applyCameraRigDelta(camera, delta);
+      expect(reprojected.rollDeg).toBe(camera.rollDeg);
+      expect(reprojected.horizonSlope).toBeCloseTo(camera.horizonSlope, 10);
+    }
+  });
+
+  it.each([-1, 1])("기존 보정 롤의 최대 경계와 명시적 롤 조작 제한을 보존한다 (%s)", (direction) => {
+    const extreme = makeSyntheticCamera({ rollDeg: direction * 75.6 });
+    expect(applyCameraRigDelta(extreme, {}).rollDeg).toBe(extreme.rollDeg);
+    const base = makeSyntheticCamera({});
+    expect(applyCameraRigDelta(base, { deltaRollDeg: direction * 90 }).rollDeg).toBe(direction * 45);
+  });
+
   it("카메라 피치 변경 시 눈높이 지평선과 소실점 가이드가 물리적으로 동기화된다", () => {
     const scene = buildInteriorSceneFixture();
     const lookUp = reprojectParametricSceneWithInkDna(scene, { deltaPitchDeg: 10 }, DEFAULT_INK_DNA);

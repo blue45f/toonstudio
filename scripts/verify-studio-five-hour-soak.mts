@@ -49,13 +49,12 @@ import { readStudioSoakLayerCount, withStudioSoakLayerNavigator } from "./lib/st
 import { ensureStudioSoakMobilePen } from "./lib/studio-soak-mobile-pen";
 import { captureStudioSoakPersistenceCheckpoint, readStudioSoakLiveDocument, StudioSoakPersistenceMismatchError, verifyStudioSoakPersistenceRecovery } from "./lib/studio-soak-persistence";
 import { armStudioSoakPointerLatency, drainStudioSoakPointerLatency, shouldRunStudioSoakCycle, studioSoakPointerLatencyIssues, type StudioSoakPointerLatency } from "./lib/studio-soak-pointer-latency";
-import { assertStudioSoakPointerRoute, prepareStudioSoakPointerRoute } from "./lib/studio-soak-pointer-route";
+import { assertStudioSoakPointerRoute, prepareStudioSoakPointerRoute, snoozeStudioSoakLatencyRestNudge } from "./lib/studio-soak-pointer-route";
 import { drainGpuAndPerf, gcHeap, installGpuAndPerfCollector, markStudioSoakStroke, type GpuEvent, type HeapSample, type LongTaskSample } from "./lib/studio-soak-telemetry";
 import { findFreePort, spawnVitePreview, stopChildProcess, waitForServer } from "./lib/studio-verify-preview-harness.mjs";
 
 import type { StudioSoakPixelSample as PixelSample, StudioSoakStrokeEvidence } from "./lib/studio-soak-stroke-evidence";
 import type { StudioSoakScreenshotEvidence } from "./lib/studio-soak-visual-evidence";
-
 
 const MINUTES = Math.max(1, Number(process.env.TOONSPECTRUM_SOAK_MINUTES ?? "300") || 300);
 const PROFILE_ID = process.env.TOONSPECTRUM_SOAK_PROFILE?.trim() || "desktop";
@@ -662,6 +661,7 @@ async function collectLatencyProbe(page: Page, phase: "baseline" | "terminal"): 
     await restoreBoundedDocument(page);
     const brush = await selectProofBrush(page);
     for (let index = 0; index < STUDIO_SOAK_LATENCY_REGRESSION_POLICY.minimumStrokes; index += 1) {
+      if (await snoozeStudioSoakLatencyRestNudge(page)) log(`비교 획 ${phase} 휴식 알림 연기`);
       const document = await readStudioSoakLiveDocument(page);
       const history = await readStudioHistoryDepth(page);
       if (history.undoDepth === null) throw new Error("비교 검사 전 Undo 깊이를 읽지 못했습니다.");

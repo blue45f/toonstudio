@@ -260,18 +260,20 @@ describe("DiscoverHubPage", () => {
     expect(screen.getByTestId("discover-cover-reel")).toBeTruthy();
   });
 
-  it("둘째 줄 목적지는 더보기 한곳에 모이고 검색어를 이어 간다", () => {
+  it("세 읽기 목적지가 검색 중에도 보이고 더보기는 검색어를 이어 간다", () => {
     mockResource({ data: snapshot(currentKstWeekDay()) });
     render(
       <MemoryRouter initialEntries={[`/discover?q=${encodeURIComponent("달")}`]}>
         <Routes><Route path="/discover" element={<DiscoverHubPage />} /></Routes>
       </MemoryRouter>,
     );
-    expect(screen.queryByTestId("catalog-hub-nav")).toBeNull();
+    const browse = screen.getByRole("navigation", { name: "작품 탐색 목적" });
+    expect(within(browse).getAllByRole("link").map((item) => [item.textContent, item.getAttribute("href")])).toEqual([
+      ["장르·조건", "/explore"], ["인기 순위", "/ranking"], ["연재 요일", "/calendar"],
+    ]);
     fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
     const destinations = screen.getAllByRole("menuitem").map((item) => [item.textContent, item.getAttribute("href")]);
     expect(destinations).toEqual([
-      ["장르·조건", "/explore"], ["인기", "/ranking"], ["요일별", "/calendar"],
       ["검색", `/search?q=${encodeURIComponent("달")}`], ["3컷 시작", "/create?intent=my-story"],
     ]);
   });
@@ -369,10 +371,10 @@ describe("DiscoverHubPage", () => {
       expect(presets.getByRole("link", { name: label }).getAttribute("href")).toBe(href);
     }
     expect(screen.getByRole("link", { name: "데이터 출처" }).getAttribute("href")).toBe("/about/data");
-    // 장르·조건·인기·요일별은 머리의 더보기에서 두 번 안에 닿는다.
-    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
-    for (const [label, href] of [["장르·조건", "/explore"], ["인기", "/ranking"], ["요일별", "/calendar"]]) {
-      expect(screen.getByRole("menuitem", { name: label }).getAttribute("href")).toBe(href);
+    // 장르·조건·인기·요일별은 메뉴를 열지 않고 한 번에 닿는다.
+    const browse = within(screen.getByRole("navigation", { name: "작품 탐색 목적" }));
+    for (const [label, href] of [["장르·조건", "/explore"], ["인기 순위", "/ranking"], ["연재 요일", "/calendar"]]) {
+      expect(browse.getByRole("link", { name: label }).getAttribute("href")).toBe(href);
     }
   });
 

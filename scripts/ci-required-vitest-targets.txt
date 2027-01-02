@@ -205,6 +205,8 @@ apps/web/src/domains/catalog/DiscoverHubPage.test.tsx
 apps/web/src/domains/catalog/ExplorePage.layout.test.tsx
 apps/web/src/domains/catalog/GuidePage.simulator.test.tsx
 apps/web/src/domains/catalog/GuidePage.test.tsx
+apps/web/src/domains/catalog/LibraryPage.actions.test.tsx
+apps/web/src/domains/catalog/LibraryPage.test.tsx
 apps/web/src/domains/catalog/catalog-cover-resilience.test.tsx
 apps/web/src/domains/catalog/discover-title-ranking-vivid.test.tsx
 apps/web/src/domains/catalog/memory-finder/MemoryFinderSection.test.tsx
@@ -1030,6 +1032,7 @@ apps/web/src/domains/creator/canvas/StudioCanvasSelectionDecorations.test.tsx
 apps/web/src/domains/creator/canvas/StudioCanvasStatusRail.test.tsx
 apps/web/src/domains/creator/canvas/StudioCanvasStickyBanners.view-workspace.test.tsx
 apps/web/src/domains/creator/canvas/StudioCanvasViewportToolLayers.print-frames.test.tsx
+apps/web/src/domains/creator/canvas/StudioCinematicCanvasWelcome.test.tsx
 apps/web/src/domains/creator/canvas/StudioCompanionRecovery.test.tsx
 apps/web/src/domains/creator/canvas/StudioDrawingPracticeGuide.test.tsx
 apps/web/src/domains/creator/canvas/StudioDrawingShortcutNoticeLayer.test.tsx
@@ -2078,6 +2081,7 @@ apps/web/src/domains/creator/timeline/StudioAnimTimelinePanel.test.tsx
 apps/web/src/domains/creator/timeline/StudioFrameAnimationPlayback.test.tsx
 apps/web/src/domains/creator/tool-artwork/StudioToolArtwork.contract.test.tsx
 apps/web/src/domains/creator/transform/StudioAdvancedRasterTransformSection.test.tsx
+apps/web/src/domains/creator/transform/StudioLayerWarpPanel.test.tsx
 apps/web/src/domains/creator/transform/StudioOnCanvasMeshWarpOverlay.test.tsx
 apps/web/src/domains/creator/transform/studio-layer-warp.test.ts
 apps/web/src/domains/creator/transform/studio-raster-mesh-transform.test.ts
@@ -2226,6 +2230,7 @@ apps/web/src/domains/creator/wasm64/dependency-auditor/dependency-wasm64-audit.t
 apps/web/src/domains/creator/wasm64/drawing-runtime/wasm64-drawing-engine.test.tsx
 apps/web/src/domains/creator/wasm64/episode-deadline-cpm-assistant-load-balancer/episode-deadline-cpm-and-assistant-load-balancer.test.ts
 apps/web/src/domains/creator/wasm64/federated-style-delta/federated-studio-style-delta.test.ts
+apps/web/src/domains/creator/wasm64/ip-merch-diecut-emoticon/ip-merch-diecut-emoticon-pack.test.ts
 apps/web/src/domains/creator/wasm64/localization-expansion-budget-typeset-bridge/localization-expansion-budget-and-typeset-bridge.test.ts
 apps/web/src/domains/creator/wasm64/multiverse-branching-canon-compiler/multiverse-branching-canon-compiler.test.ts
 apps/web/src/domains/creator/wasm64/native-gpu-npu-bridge/browser-accelerator.test.ts
@@ -2247,6 +2252,7 @@ apps/web/src/domains/creator/wasm64/runtime-bridge/wasm64-memory64-binary-contra
 apps/web/src/domains/creator/wasm64/runtime-bridge/wasm64-watercolor-edge-bridge.test.ts
 apps/web/src/domains/creator/wasm64/runtime-bridge/wasm64-wet-mix-bridge.test.ts
 apps/web/src/domains/creator/wasm64/scene3d-accelerator/scene3d-wasm64-lift3d-ops.test.ts
+apps/web/src/domains/creator/wasm64/sketch-to-parametric-scene-lift/sketch-to-parametric-scene-lift.test.ts
 apps/web/src/domains/creator/wasm64/voice-lipsync-viseme-cut-rig/voice-lipsync-viseme-cut-rig.test.ts
 apps/web/src/domains/creator/work-session
 apps/web/src/domains/creator/work-session/StudioSessionEvidencePanel.test.tsx

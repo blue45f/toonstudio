@@ -170,9 +170,13 @@ export function renderMerchProductionSvg(input: MerchProductionSvgInput): MerchP
   const widthMm = round2(pxToMm(widthPx, dpi)); const heightMm = round2(pxToMm(heightPx, dpi));
 
   const artBox = `<rect id="Artwork_Bounds" x="${fmt(sx)}" y="${fmt(sy)}" width="${fmt(input.artworkWidthPx)}" height="${fmt(input.artworkHeightPx)}" fill="oklch(0.68 0.12 240 / 0.18)" stroke="oklch(0.78 0.10 240 / 0.72)" stroke-width="${fmt(hairline)}" />`;
-  const whitePaths = (input.whiteUnderbase?.contours ?? [])
-    .map((loop, idx) => `<path id="Spot_White_Region_${idx + 1}" d="${shiftSvgPath(loop, sx, sy)}" fill="oklch(0.97 0.005 85 / 0.85)" stroke="none" />`)
-    .join("");
+  // The contours describe one binary ink plate, including nested holes and islands.
+  // Separate filled paths turn negative-space holes into solid white ink.
+  const whitePathD = (input.whiteUnderbase?.contours ?? [])
+    .map((loop) => shiftSvgPath(loop, sx, sy)).filter((d) => d.length > 0).join(" ");
+  const whitePaths = whitePathD
+    ? `<path id="Spot_White_Region_1" d="${whitePathD}" fill-rule="evenodd" fill="oklch(0.97 0.005 85 / 0.85)" stroke="none" />`
+    : "";
   const cutPath = input.dieCutContour
     ? `<path id="Primary_CutContour_Path" data-offset-mm="${fmt(input.dieCutContour.offsetMm)}" d="${shiftSvgPath(input.dieCutContour.points, sx, sy)}" fill="none" stroke="oklch(0.62 0.27 332)" stroke-width="${fmt(hairline)}" stroke-linejoin="round" />`
     : `<rect id="Fallback_CutContour_Box" x="${fmt(sx)}" y="${fmt(sy)}" width="${fmt(input.artworkWidthPx)}" height="${fmt(input.artworkHeightPx)}" fill="none" stroke="oklch(0.62 0.27 332)" stroke-width="${fmt(hairline)}" />`;

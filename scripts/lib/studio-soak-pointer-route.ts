@@ -43,6 +43,26 @@ export function selectStudioSoakCanvasRect({ canvas, obstructions }: StudioSmart
   return best.box;
 }
 
+/** 비교 획만 동일한 캔버스 배치에서 시작한다. 일반 장시간 획의 휴식 알림은 그대로 둔다. */
+export async function snoozeStudioSoakLatencyRestNudge(page: Page): Promise<boolean> {
+  const floating = page.locator('[data-studio-rest-nudge-placement="floating"][data-studio-rest-nudge-bar]').filter({ visible: true });
+  const deadline = Date.now() + 5_000;
+  const remaining = () => {
+    const time = deadline - Date.now();
+    if (time <= 0) throw new Error("비교 획의 휴식 알림 연기 예산을 초과했습니다.");
+    return time;
+  };
+  const count = await floating.count();
+  if (count === 0) return false;
+  if (count !== 1 || await floating.getAttribute("data-studio-rest-nudge-bar", { timeout: remaining() }) !== "nudge") {
+    throw new Error("비교 획의 휴식 알림 상태가 예상과 다릅니다.");
+  }
+  await floating.locator('button[data-studio-rest-nudge-action="snooze"]').click({ timeout: remaining() });
+  await floating.waitFor({ state: "hidden", timeout: remaining() });
+  remaining();
+  return true;
+}
+
 /** 기존 포인터 드라이버의 압력·기울기·회전과 29점 경로를 그대로 사용한다. */
 export async function prepareStudioSoakPointerRoute(page: Page, cycle: number) {
   const stage = page.locator(".konvajs-content").first();

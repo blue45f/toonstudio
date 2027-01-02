@@ -140,6 +140,11 @@ test("같은 상품에서 이전 계정의 지연 견적은 새 계정의 견적
     { message: "이전 계정의 지연 견적 요청이 시작돼야 합니다.", timeout: 10_000 }).toBe(1);
     expect(heldRequest).not.toBeNull();
     expect(requestSettled).toBe(false);
+    // 짧은 남은 대기 예산은 이미 진행 중인 요청을 오래된 요청으로 만들지 않는다.
+    const observedAt = Date.now();
+    await expect.poll(() => Date.now() - observedAt).toBeGreaterThan(250);
+    await expect(waitForMarketSettled(page, 100)).rejects.toThrow(/while waiting on the predicate/u);
+    expect(requestSettled).toBe(false);
     market.api.setQuote(record.id, { amount: 8_900 });
     await market.switchUser(page, BOB);
     await expect(page.getByRole("button", { name: /8,900 결제 준비$/u })).toBeDisabled();

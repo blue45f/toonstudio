@@ -32,6 +32,23 @@ describe("mobile route density contract", () => {
     expect(cafes).toContain("관심 장르");
   });
 
+  it("keeps the updated menu surfaces responsive and preserves contrast and focus indicators", () => {
+    const progressive = source("./site-menu-progressive.css");
+    const base = source("./site-menu.css");
+    expect(progressive).toContain("@media not (forced-colors: active)");
+    expect(progressive).toContain("width: min(680px, calc(100vw - 48px))");
+    expect(progressive).toContain("border-radius: 1.5rem 1.5rem 0 0");
+    expect(progressive).toContain("aspect-ratio: 3 / 2");
+    expect(progressive).toMatch(/\.site-menu-search__field \{[^}]*border: 1px solid var\(--menu-soft-line\)/u);
+    expect(progressive).toMatch(/\.site-menu-search__field:focus-within \{[^}]*border-color: var\(--folio-action\)/u);
+    expect(base).toMatch(/:focus-visible \{[^}]*outline: 2px solid var\(--folio-action\)/u);
+    // The decorative primary-action border must not replace the keyboard outline.
+    expect(progressive).toMatch(/\.site-menu-dock__item\[data-menu-primary="make"\] \{\s*border:/u);
+    expect(progressive).toContain(':root[data-design-theme="contrast"] [data-site-menu-panel]');
+    expect(progressive).toContain("@media (prefers-contrast: more)");
+    expect(progressive).toContain("@media (forced-colors: active)");
+  });
+
   it("keeps research and market destinations reachable without offscreen controls", () => {
     const resources = source("../../domains/creator-resources/ResourceLayout.tsx");
     const researchNavigation = source("../../domains/creator-resources/ResearchNavigation.tsx");

@@ -12,6 +12,7 @@ import {
   type StudioBrushTrayItem,
   type StudioQuickBrushTrayItem,
 } from "../workspace/creative-ux";
+import { normalizeStudioToolSearch } from "../studio-tool-search";
 
 import {
   STUDIO_BRUSH_CATALOG_COUNTS,
@@ -292,7 +293,20 @@ export function filterStudioBrushCatalogItems(options: {
 
   const applyCanonicalDedupe =
     dedupeCanonical ?? (includeV6 && !query && !pinnedLane && category !== "nextgen");
-  return applyCanonicalDedupe ? dedupeStudioBrushCatalogItems(filtered) : filtered;
+  const results = applyCanonicalDedupe ? dedupeStudioBrushCatalogItems(filtered) : filtered;
+  if (!query || pinnedLane) return results;
+
+  // 정확한 이름·ID를 먼저 보여 주되, 나머지 연관 검색과 개인 목록의 순서는 보존한다.
+  const exact = normalizeStudioToolSearch(query);
+  const ids: StudioBrushCatalogItem[] = [];
+  const names: StudioBrushCatalogItem[] = [];
+  const related: StudioBrushCatalogItem[] = [];
+  for (const item of results) {
+    if (normalizeStudioToolSearch(item.id) === exact) ids.push(item);
+    else if (normalizeStudioToolSearch(item.name) === exact) names.push(item);
+    else related.push(item);
+  }
+  return [...ids, ...names, ...related];
 }
 
 function quickCatalogInventory(options: {
