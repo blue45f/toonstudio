@@ -1,4 +1,5 @@
 import {
+  assertCutRgbaBuffer,
   clamp01,
   CUT_LIGHTING_MOODS,
   parseHexRgb,
@@ -51,6 +52,7 @@ function measureBufferStats(buf: CutRgbaBuffer): {
   readonly inkRatio: number;
   readonly samples: readonly CutRgb[];
 } {
+  assertCutRgbaBuffer(buf);
   const step = Math.max(1, Math.floor((buf.width * buf.height) / 600));
   const samples: CutRgb[] = [];
   let sumLum = 0;
@@ -111,8 +113,12 @@ export function auditCutConsistencyLocal(
     });
   }
 
-  const targetLineWidth = input.lockedDna?.cutDirectingPayload.recommendedBrushWidthPx ?? input.currentLineWidth;
-  const lineDiff = Math.abs(input.currentLineWidth - targetLineWidth);
+  const currentLineWidth = Number.isFinite(input.currentLineWidth) ? input.currentLineWidth : 1.5;
+  const rawTargetLineWidth = input.lockedDna?.cutDirectingPayload.recommendedBrushWidthPx;
+  const targetLineWidth = typeof rawTargetLineWidth === "number" && Number.isFinite(rawTargetLineWidth)
+    ? rawTargetLineWidth
+    : currentLineWidth;
+  const lineDiff = Math.abs(currentLineWidth - targetLineWidth);
   const lineScore = lineStats.inkRatio <= 0.002
     ? 40
     : Math.round(clamp01(1 - lineDiff / 4) * 100);
@@ -124,7 +130,10 @@ export function auditCutConsistencyLocal(
     });
   }
 
-  const targetContrast = input.lockedDna?.styleDna.rmsContrast ?? 0.22;
+  const rawTargetContrast = input.lockedDna?.styleDna.rmsContrast;
+  const targetContrast = typeof rawTargetContrast === "number" && Number.isFinite(rawTargetContrast)
+    ? rawTargetContrast
+    : 0.22;
   const contrastScore = Math.round(clamp01(1 - Math.abs(baseStats.rmsContrast - targetContrast) * 2.2) * 100);
   if (contrastScore < 60) {
     issues.push({
@@ -242,11 +251,22 @@ export async function requestAiVisionCutCritique(
     issues: input.audit.issues.map((i) => i.messageKo),
     lockedDna: input.lockedDnaSummaryKo ?? "없음",
   });
-  const response = await deps.completeText({
-    system,
-    user,
-    operationId: input.operationId ?? `cut-qa-${Date.now().toString(36)}`,
-  }, deps.signal);
+  let response: StudioServerAiResult<StudioServerAiCompletion>;
+  try {
+    response = await deps.completeText({
+      system,
+      user,
+      operationId: input.operationId ?? `cut-qa-${Date.now().toString(36)}`,
+    }, deps.signal);
+  } catch (error) {
+    return {
+      ok: false,
+      code: deps.signal?.aborted ? "cancelled" : "network_error",
+      message: error instanceof Error && error.message.trim()
+        ? error.message
+        : "AI 컷 검수 요청 중 오류가 발생했어요.",
+    };
+  }
 
   if (!response.ok) {
     return {

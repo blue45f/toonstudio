@@ -2,7 +2,7 @@ import { STUDIO_ANIMATIC_KIND, STUDIO_ANIMATIC_VERSION, type StudioAnimaticDocum
 import { STUDIO_ANIMATIC_SUBTITLE_MIN_DURATION_MS, exportStudioAnimaticSubtitlesToSrt, exportStudioAnimaticSubtitlesToVtt, formatGlobalSpanSubtitlesSrtAndVtt, normalizeStudioAnimaticSubtitleTrack, type StudioAnimaticSubtitleCue } from "../animatic/studio-animatic-subtitles";
 import type { BubbleEl, El, FrameEl } from "../studio-element-model";
 import { exportCutProductionToLayeredPsd, type CutLayeredPsdExportResult } from "./cut-production-psd-and-canvas-plan";
-import { CUT_MAX_DIMENSION_PX, CUT_PSD_FOLDERS, assertCutDimensions, assertCutRgbaBuffer, clamp01, createCutRgbaBuffer, type CutBlendMode, type CutProductionLayer, type CutRgbaBuffer } from "./cut-production-types";
+import { CUT_MAX_DIMENSION_PX, CUT_PSD_FOLDERS, assertCutDimensions, assertCutRgbaBuffer, clamp01, createCutRgbaBuffer, type CutBlendMode, type CutLayerSourceMeta, type CutProductionLayer, type CutRgbaBuffer } from "./cut-production-types";
 import { buildCutVoiceAndLipsyncTimeline, type CutLipsyncKeyframe } from "./cut-voice-lipsync-timeline-engine";
 
 export const DEFAULT_DRAMA_CUT_DURATION_MS = 3_000;
@@ -74,6 +74,8 @@ export interface DualModeCutPsdInput {
 export interface DualModeCutPsdResult extends CutLayeredPsdExportResult {
   readonly mode: DualModeCutPsdMode;
   readonly includePaperBackground: boolean;
+  readonly hasServerAiSource: boolean;
+  readonly layerSources: readonly CutLayerSourceMeta[];
 }
 export interface CollaborationQrInviteInput {
   readonly shareUrl: string;
@@ -310,6 +312,11 @@ function flattenLayersRgba(width: number, height: number, layers: readonly CutPr
   return out;
 }
 
+function resolveMergedLayerSource(layers: readonly CutProductionLayer[]): CutLayerSourceMeta {
+  const aiLayer = layers.find((layer) => layer.visible && layer.source.isServerAi);
+  return aiLayer ? { ...aiLayer.source } : { isServerAi: false };
+}
+
 /** 5폴더 분리형 또는 경량 2레이어(선화+통합 채색) 이중 모드 PSD를 생성한다. */
 export function exportDualModeCutPsd(input: DualModeCutPsdInput): DualModeCutPsdResult {
   assertCutDimensions(input.width, input.height);
@@ -319,13 +326,29 @@ export function exportDualModeCutPsd(input: DualModeCutPsdInput): DualModeCutPsd
     fillRgbaSolid(paperBg, WARM_PAPER_RGBA);
   }
   if (input.mode === "scene-folder-separated") {
-    return { ...exportCutProductionToLayeredPsd({ width: input.width, height: input.height, layers: input.layers, backgroundRgba: paperBg }), mode: input.mode, includePaperBackground: input.includePaperBackground };
+    const layerSources = input.layers.map((layer) => ({ ...layer.source }));
+    return {
+      ...exportCutProductionToLayeredPsd({ width: input.width, height: input.height, layers: input.layers, backgroundRgba: paperBg }),
+      mode: input.mode,
+      includePaperBackground: input.includePaperBackground,
+      hasServerAiSource: layerSources.some((source) => source.isServerAi),
+      layerSources,
+    };
   }
+  const colorInputs = input.layers.filter((l) => l.role !== "lineart" && l.role !== "rough-sketch");
+  const lineInputs = input.layers.filter((l) => l.role === "lineart");
   const mergedLayers: CutProductionLayer[] = [
-    { id: "merged-color", name: "통합 채색", role: "base-color", folder: CUT_PSD_FOLDERS.characterColor, rgba: flattenLayersRgba(input.width, input.height, input.layers.filter((l) => l.role !== "lineart" && l.role !== "rough-sketch")), blendMode: "normal", opacity: 1, clipBelow: false, visible: true, source: { isServerAi: false } },
-    { id: "merged-lineart", name: "통합 선화", role: "lineart", folder: CUT_PSD_FOLDERS.characterColor, rgba: flattenLayersRgba(input.width, input.height, input.layers.filter((l) => l.role === "lineart")), blendMode: "normal", opacity: 1, clipBelow: false, visible: true, source: { isServerAi: false } },
+    { id: "merged-color", name: "통합 채색", role: "base-color", folder: CUT_PSD_FOLDERS.characterColor, rgba: flattenLayersRgba(input.width, input.height, colorInputs), blendMode: "normal", opacity: 1, clipBelow: false, visible: true, source: resolveMergedLayerSource(colorInputs) },
+    { id: "merged-lineart", name: "통합 선화", role: "lineart", folder: CUT_PSD_FOLDERS.characterColor, rgba: flattenLayersRgba(input.width, input.height, lineInputs), blendMode: "normal", opacity: 1, clipBelow: false, visible: true, source: resolveMergedLayerSource(lineInputs) },
   ];
-  return { ...exportCutProductionToLayeredPsd({ width: input.width, height: input.height, layers: mergedLayers, backgroundRgba: paperBg }), mode: input.mode, includePaperBackground: input.includePaperBackground };
+  const layerSources = mergedLayers.map((layer) => ({ ...layer.source }));
+  return {
+    ...exportCutProductionToLayeredPsd({ width: input.width, height: input.height, layers: mergedLayers, backgroundRgba: paperBg }),
+    mode: input.mode,
+    includePaperBackground: input.includePaperBackground,
+    hasServerAiSource: layerSources.some((source) => source.isServerAi),
+    layerSources,
+  };
 }
 
 function stripAsciiControlChars(value: string): string {

@@ -135,4 +135,30 @@ describe("cut-layered-coloring-engine", () => {
     expect(decomposed.highlightLayer).toMatchObject({ blendMode: "screen", clipBelow: true });
     expect(decomposed.lineartLayer.source.isServerAi).toBe(true);
   });
+
+  it("shadowLuminance 0 및 NaN 임계값에서도 0 나눗셈이나 NaN 없이 역분해한다", () => {
+    const img = createCutRgbaBuffer(16, 16);
+    for (let i = 0; i < img.data.length; i += 4) {
+      img.data[i] = 0;
+      img.data[i + 1] = 0;
+      img.data[i + 2] = 0;
+      img.data[i + 3] = 255;
+    }
+    const zeroShadow = decomposeAiColoredImageToWebtoonLayers(img, {
+      shadowLuminance: 0,
+      edgeThreshold: Number.NaN,
+      highlightLuminance: Number.NaN,
+    });
+    for (const layer of zeroShadow.layers) {
+      for (const value of layer.rgba.data) {
+        expect(Number.isFinite(value)).toBe(true);
+      }
+    }
+    expect(zeroShadow.celShadowLayer.rgba.data[3]).toBe(0);
+
+    const nanShadow = decomposeAiColoredImageToWebtoonLayers(img, {
+      shadowLuminance: Number.NaN,
+    });
+    expect(nanShadow.celShadowLayer.rgba.data[3]).toBeGreaterThan(0);
+  });
 });

@@ -170,4 +170,29 @@ describe("cut-inline-mannequin-3d-studio-engine", () => {
     expect(refined.layer.rgba.data[3]).toBe(0);
     expect(sketch.data).toEqual(snap);
   });
+
+  it("비유한 targetPoint를 복구하고 카메라 뒤 캡슐은 화면 전체로 폭주하지 않게 컬링한다", () => {
+    const rig = createMannequinRig();
+    const light = createMannequinLight();
+    const nanCam = createMannequinCamera({
+      targetPoint: { x: Number.NaN, y: Number.POSITIVE_INFINITY, z: Number.NaN },
+    });
+    const safePrev = renderMannequinCutCameraPreview(rig, nanCam, light, 64, 64);
+    for (const id of MANNEQUIN_JOINT_IDS) {
+      expect(Number.isFinite(safePrev.jointScreenPoints[id].x)).toBe(true);
+      expect(Number.isFinite(safePrev.jointScreenPoints[id].y)).toBe(true);
+    }
+
+    const behindRig = { ...rig, rootOffset: { x: 0, y: 0, z: 4.5 } };
+    const frontCam = createMannequinCamera({
+      yawDeg: 0,
+      pitchDeg: 0,
+      dolly: 1.0,
+      targetPoint: { x: 0, y: 0.9, z: 0 },
+    });
+    const behindPrev = renderMannequinCutCameraPreview(behindRig, frontCam, light, 64, 64);
+    expect(countOpaque(behindPrev.rgba)).toBe(0);
+    expect(behindPrev.projectedBounds.width).toBe(0);
+    expect(behindPrev.projectedBounds.height).toBe(0);
+  });
 });

@@ -220,9 +220,9 @@ export function decomposeAiColoredImageToWebtoonLayers(
   const { width, height, data } = colored;
   const profile = CUT_LIGHTING_PROFILES[options?.mood ?? "neutral-day"];
   const source: CutLayerSourceMeta = options?.source ?? { isServerAi: true, provider: "server", model: "unknown", transport: "server" };
-  const edgeThreshold = options?.edgeThreshold ?? 48;
-  const shadowLum = options?.shadowLuminance ?? 96;
-  const highlightLum = options?.highlightLuminance ?? 208;
+  const edgeThreshold = Number.isFinite(options?.edgeThreshold) ? Math.max(0, Math.min(255, options!.edgeThreshold!)) : 48;
+  const shadowLum = Number.isFinite(options?.shadowLuminance) ? Math.max(0, Math.min(255, options!.shadowLuminance!)) : 96;
+  const highlightLum = Number.isFinite(options?.highlightLuminance) ? Math.max(0, Math.min(255, options!.highlightLuminance!)) : 208;
   const inkRgb = parseHexRgb(options?.inkColor ?? DEFAULT_CUT_INK_HEX, { r: 30, g: 28, b: 36 });
   const lum = new Float32Array(width * height);
   for (let p = 0, i = 0; p < width * height; p += 1, i += 4) lum[p] = 0.299 * data[i]! + 0.587 * data[i + 1]! + 0.114 * data[i + 2]!;
@@ -249,7 +249,7 @@ export function decomposeAiColoredImageToWebtoonLayers(
         lineBuf.data[i + 3] = Math.round(clamp01((edge - edgeThreshold * 0.5) / 140) * a);
       } else if (l < shadowLum) {
         shadowBuf.data[i] = profile.shadowTint.r; shadowBuf.data[i + 1] = profile.shadowTint.g; shadowBuf.data[i + 2] = profile.shadowTint.b;
-        shadowBuf.data[i + 3] = Math.round(clamp01((shadowLum - l) / shadowLum) * 0.85 * a);
+        shadowBuf.data[i + 3] = Math.round(clamp01((shadowLum - l) / Math.max(1, shadowLum)) * 0.85 * a);
       } else if (l > highlightLum) {
         highlightBuf.data[i] = profile.highlightTint.r; highlightBuf.data[i + 1] = profile.highlightTint.g; highlightBuf.data[i + 2] = profile.highlightTint.b;
         highlightBuf.data[i + 3] = Math.round(clamp01((l - highlightLum) / Math.max(1, 255 - highlightLum)) * 0.9 * a);

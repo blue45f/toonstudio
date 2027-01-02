@@ -174,4 +174,34 @@ describe("cut-genre-fx-and-gesture-engine", () => {
     expect(kinds.has("apply-killer-cut-fx")).toBe(true);
     expect(kinds.has("align-palette-tone")).toBe(true);
   });
+
+  it("NaN intensity·softness를 안전하게 복구하고 비-HEX bgColor를 오탐하지 않는다", () => {
+    const vfx = generateGenreVfxLayer(48, 48, "hunter-magic-aura", { intensity: Number.NaN, seed: 3 });
+    expect(opaqueCount(vfx.rgba.data)).toBeGreaterThan(20);
+
+    const layers = makeCharacterLayers(32);
+    const baked = bakeEmissiveBounceAndRimLight({
+      baseColorLayer: layers.baseColorLayer,
+      celShadowLayer: layers.celShadowLayer,
+      highlightLayer: layers.highlightLayer,
+      intensity: Number.NaN,
+    });
+    expect(baked.affectedHighlightPixels).toBeGreaterThan(0);
+
+    const colored = colorizeWithColorDots({
+      baseColorLayer: layers.baseColorLayer,
+      celShadowLayer: layers.celShadowLayer,
+      highlightLayer: layers.highlightLayer,
+      dots: [{ xRatio: 0.5, yRatio: 0.5, hex: "#E11D48" }],
+      softness: Number.NaN,
+    });
+    const center = (16 * 32 + 16) * 4;
+    expect(colored.baseColorLayer.rgba.data[center]!).toBeGreaterThan(80);
+    expect(colored.baseColorLayer.rgba.data[center + 3]!).toBe(255);
+
+    const nonHexIssues = auditEpisodeRedPins([
+      { id: "f1", type: "frame", x: 0, y: 0, width: 320, height: 320, bgColor: "rgba(34, 197, 94, 0.5)" },
+    ], { lockedPaletteHexes: ["#F8FAFC", "not-a-hex"] });
+    expect(nonHexIssues.some((i) => i.fixKind === "align-palette-tone")).toBe(false);
+  });
 });
