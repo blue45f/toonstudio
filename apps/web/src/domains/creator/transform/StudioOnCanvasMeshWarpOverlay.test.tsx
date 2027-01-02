@@ -119,6 +119,60 @@ describe("StudioOnCanvasMeshWarpOverlay", () => {
     for (const index of [0, 1, 2, 6, 7, 8]) expect(rowMoved.nodes[index].y).toBe(lattice.nodes[index]!.y);
   });
 
+  it("점을 옮기기 전에 키보드 초점과 연동 방향에 따라 함께 움직일 점을 표시한다", () => {
+    const onLatticeChange = vi.fn();
+    const { container } = render(
+      <StudioOnCanvasMeshWarpOverlay
+        mode="mesh"
+        frame={{ leftPx: 0, topPx: 0, widthPx: 240, heightPx: 160, zoomScale: 1 }}
+        lattice={createRasterMeshLattice(241, 161, 3, 4)}
+        onLatticeChange={onLatticeChange}
+        preview={<canvas />}
+      />,
+    );
+    const linked = () => Array.from(container.querySelectorAll("[data-linked=true]"),
+      (button) => button.getAttribute("data-mesh-handle"));
+    const vertical = screen.getByRole("button", { name: "세로 연동" });
+    const horizontal = screen.getByRole("button", { name: "가로 연동" });
+    const point = screen.getByRole("button", { name: /메쉬 제어점 2행 3열/u });
+    fireEvent.click(vertical);
+    fireEvent.focus(point);
+    expect(linked()).toEqual(["0-2", "2-2"]);
+    expect(screen.getByRole("button", { name: /메쉬 제어점 2행 3열/u, description: /세로줄/u })).toBe(point);
+    fireEvent.click(horizontal);
+    expect(linked()).toEqual(["0-2", "1-0", "1-1", "1-3", "2-2"]);
+    fireEvent.click(vertical);
+    expect(linked()).toEqual(["1-0", "1-1", "1-3"]);
+    fireEvent.focus(screen.getByRole("button", { name: /메쉬 제어점 1행 1열/u }));
+    expect(linked()).toEqual(["0-1", "0-2", "0-3"]);
+    fireEvent.click(horizontal);
+    expect(linked()).toEqual([]);
+    expect(point.hasAttribute("aria-describedby")).toBe(false);
+    expect(onLatticeChange).not.toHaveBeenCalled();
+  });
+
+  it("초기화와 프리셋은 직전 점의 연동 표시를 지우고 원본 비교 중에는 적용할 수 없다", () => {
+    const onApply = vi.fn();
+    const props = {
+      frame: { leftPx: 0, topPx: 0, widthPx: 240, heightPx: 160, zoomScale: 1 },
+      lattice: createRasterMeshLattice(241, 161, 3, 3), onApply, onLatticeChange: vi.fn(),
+    };
+    const { container, rerender } = render(<StudioOnCanvasMeshWarpOverlay mode="mesh" {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: "가로 연동" }));
+    const point = screen.getByRole("button", { name: /메쉬 제어점 2행 2열/u });
+    for (const name of ["깃발 물결", "초기화"]) {
+      fireEvent.focus(point);
+      expect(container.querySelectorAll("[data-linked=true]")).toHaveLength(2);
+      fireEvent.click(screen.getByRole("button", { name }));
+      expect(container.querySelectorAll("[data-linked=true]")).toHaveLength(0);
+    }
+    rerender(<StudioOnCanvasMeshWarpOverlay mode="mesh" {...props} preview={<canvas />} showOriginal />);
+    const apply = screen.getByRole("button", { name: "변형 적용" });
+    expect(apply.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(apply);
+    expect(onApply).not.toHaveBeenCalled();
+  });
+
   it("아주 큰 그림의 축소 미리보기에서도 모든 메쉬 좌표가 실제 화면 안에 위치한다", () => {
     const lattice = createRasterMeshLattice(10_001, 10_001, 3, 3);
     render(
