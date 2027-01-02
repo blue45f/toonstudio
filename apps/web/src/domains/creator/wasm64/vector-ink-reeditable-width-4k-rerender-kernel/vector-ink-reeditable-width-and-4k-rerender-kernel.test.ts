@@ -657,3 +657,26 @@ describe("Wave 120: 순수 OKLCH 검수 SVG · 번역투 없는 한국어 QA 브
     expect(brief).toContain("최종 판정: 합격");
   });
 });
+
+describe("벡터 먹선 독립 스트로크 및 최대 비교 해상도", () => {
+  it("한 스트로크의 캡슐은 합집합, 별개 반투명 스트로크는 source-over로 합성한다", () => {
+    const stroke = { ...makeLinearStroke("a", 2, 4, 14, 4, 3, 3), opacity: 0.5 };
+    const a = rerenderVectorInkToAlphaTile(makeLayer([stroke]), 16, 8, 1);
+    const b = rerenderVectorInkToAlphaTile(makeLayer([stroke, { ...stroke, id: "b" }]), 16, 8, 1);
+    expect(a.alpha[4 * 16 + 6]).toBe(0.5);
+    expect(b.alpha[4 * 16 + 6]).toBe(0.75);
+    for (let i = 0; i < a.alpha.length; i += 1) {
+      expect(b.alpha[i]).toBeCloseTo(1 - (1 - a.alpha[i]) ** 2, 6);
+    }
+  });
+  it.each([[1024, 8], [8, 1024]])("비교 해상도 상한을 양 경로와 DPI에 동일 적용 (%i×%i)", (w, h) => {
+    const layer = makeLayer([makeLinearStroke("a", 2, 4, 6, 4, 1, 2)]);
+    const limited = compareVectorRerenderVsRasterUpscale(layer, w, h, 5);
+    const supported = compareVectorRerenderVsRasterUpscale(layer, w, h, 4);
+    expect(limited.upscaleFactor).toBe(4);
+    expect(limited.targetWidth).toBe(w * 4);
+    expect(limited.targetHeight).toBe(h * 4);
+    expect(limited.vectorTile.alpha.length).toBe(limited.rasterUpscaledAlpha.length);
+    expect(limited).toEqual(supported);
+  });
+});

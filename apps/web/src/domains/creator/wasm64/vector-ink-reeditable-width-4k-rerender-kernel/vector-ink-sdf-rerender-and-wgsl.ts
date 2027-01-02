@@ -76,6 +76,7 @@ export interface VectorVsRasterUpscaleComparison {
 }
 
 const DEFAULT_AA_HALF_PX = 0.55;
+const MAX_ALPHA_TILE_DIMENSION = 4096;
 const SHARPNESS_ADVANTAGE_GATE = 1.8;
 
 /**
@@ -213,8 +214,8 @@ export function rerenderVectorInkToAlphaTile(
   targetHeight: number,
   scaleFactor: number,
 ): VectorInkAlphaTile {
-  const width = Math.max(1, Math.floor(clampFinite(targetWidth, 1, 4096, 64)));
-  const height = Math.max(1, Math.floor(clampFinite(targetHeight, 1, 4096, 64)));
+  const width = Math.max(1, Math.floor(clampFinite(targetWidth, 1, MAX_ALPHA_TILE_DIMENSION, 64)));
+  const height = Math.max(1, Math.floor(clampFinite(targetHeight, 1, MAX_ALPHA_TILE_DIMENSION, 64)));
   const scale = clampFinite(scaleFactor, 0.1, 32, 1);
   const invScale = 1 / scale;
   const aaLogicalPad = (DEFAULT_AA_HALF_PX + 0.5) * invScale;
@@ -292,7 +293,8 @@ export function rerenderVectorInkToAlphaTile(
         if (sdTargetPx >= DEFAULT_AA_HALF_PX) continue;
         const t = clampFinite((DEFAULT_AA_HALF_PX - sdTargetPx) / (2 * DEFAULT_AA_HALF_PX), 0, 1, 0);
         const coverage = t * t * (3 - 2 * t) * strokeOpacity;
-        if (coverage > alpha[idx]) alpha[idx] = coverage;
+        // Capsules within one stroke share a silhouette; independent strokes composite.
+        alpha[idx] = coverage + alpha[idx] * (1 - coverage);
       }
     }
   }
@@ -432,7 +434,10 @@ export function compareVectorRerenderVsRasterUpscale(
 ): VectorVsRasterUpscaleComparison {
   const safeBaseW = Math.max(8, Math.floor(clampFinite(baseW, 8, 1024, 64)));
   const safeBaseH = Math.max(8, Math.floor(clampFinite(baseH, 8, 1024, 64)));
-  const safeScale = clampFinite(upscaleFactor, 1, 16, 4);
+  const safeScale = Math.min(
+    clampFinite(upscaleFactor, 1, 16, 4),
+    MAX_ALPHA_TILE_DIMENSION / Math.max(safeBaseW, safeBaseH),
+  );
   const targetWidth = Math.max(8, Math.round(safeBaseW * safeScale));
   const targetHeight = Math.max(8, Math.round(safeBaseH * safeScale));
 

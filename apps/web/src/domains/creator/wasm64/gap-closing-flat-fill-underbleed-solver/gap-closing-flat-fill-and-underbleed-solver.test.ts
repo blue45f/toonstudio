@@ -546,3 +546,21 @@ describe("Wave 119 — Gap-Closing Flat Fill & Anti-Halo Underbleed Solver", () 
     });
   });
 });
+
+describe("거부된 채색 필드의 마스크 계약", () => {
+  it("검증에 실패한 메타데이터에서는 입력 크기로 다시 할당하지 않는다", () => {
+    const result = runGapClosingFloodFill(
+      { width: 32, height: 32, inkAlpha: new Float32Array(0) },
+      { seedX: 1, seedY: 1 },
+    );
+    expect(result.status).toBe("rejected-invalid-field");
+    expect(result.width).toBe(32);
+    expect(result.height).toBe(32);
+    expect(result.filledMask.length).toBe(0);
+  });
+  it("검증된 필드의 시드 거부는 기존 전체 크기의 빈 마스크를 유지한다", () => {
+    const result = runGapClosingFloodFill(createField(16, 16), { seedX: -1, seedY: 1 });
+    expect(result.status).toBe("rejected-out-of-bounds");
+    expect(result.filledMask).toEqual(new Uint8Array(16 * 16));
+  });
+});
