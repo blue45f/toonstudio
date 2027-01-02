@@ -1,5 +1,5 @@
 #![forbid(unsafe_code)]
-//! PG17 직접 연동: 산업형 분업 OS — 분할·합본·바이너리 잠금 (4개 라우트).
+//! PG17 직접 연동: 산업형 분업 OS — 분할·합본·바이너리 잠금·회차 슬라이스 조회 (5개 라우트).
 
 use serde_json::{json, Value};
 
@@ -16,7 +16,7 @@ use crate::security_middleware::{ApiError, RequestContext};
 use super::division_os::{
     build_plans, check, coverage_complete, cut_range, decorate_slice, is_done,
     reject_unknown_query, valid_asset_key, AcquireLockDto, BuiltPlans, MasterDigest,
-    MasterSliceDigest, PartitionDto, StitchDto,
+    MasterSliceDigest, PartitionDto, StitchDto, STAGE_CODES,
 };
 use super::ledger::now_ms;
 use super::pg17::{
@@ -82,6 +82,13 @@ pub(super) fn handle(
             if sl_kw.eq_ignore_ascii_case("slices") && qa_kw.eq_ignore_ascii_case("qa-inspect") =>
         {
             inspect_slice_qa(state, req, ctx, sid).map(Some)
+        }
+        (HttpMethod::Get | HttpMethod::Head, [pr_kw, pid, ep_kw, eid, sl_kw])
+            if pr_kw.eq_ignore_ascii_case("projects")
+                && ep_kw.eq_ignore_ascii_case("episodes")
+                && sl_kw.eq_ignore_ascii_case("slices") =>
+        {
+            list_episode_slices(state, req, ctx, pid, eid).map(Some)
         }
         (HttpMethod::Get | HttpMethod::Head, [pr_kw, pid, pm_kw])
             if pr_kw.eq_ignore_ascii_case("projects")
@@ -511,5 +518,46 @@ fn release_binary_lock(
         private_no_store_err(ApiError::not_found("해당 소재의 활성 잠금을 찾을 수 없어요."))
     })?;
     Ok(private_no_store_json(200, &released))
+}
+
+fn list_episode_slices(
+    state: &CoreState,
+    req: &HttpRequest,
+    ctx: &RequestContext,
+    raw_pid: &str,
+    raw_eid: &str,
+) -> Result<HttpResponse, ApiError> {
+    let pool = require_pg_pool(state)?;
+    let actor_id = require_actor_id(ctx, "로그인이 필요해요.")?;
+    let project_id = require_id_pg(raw_pid, "projectId")?;
+    let episode_id = require_id_pg(raw_eid, "episodeId")?;
+    reject_unknown_query(req, &["stageCode"]).map_err(private_no_store_err)?;
+    let stage_filter = match req.query_first("stageCode") {
+        None => None,
+        Some(v) if STAGE_CODES.contains(&v) => Some(v),
+        Some(_) => {
+            return Err(private_no_store_err(ApiError::bad_request(
+                "stageCode 값이 올바르지 않아요.",
+            )))
+        }
+    };
+    let _ = pg_div::resolve_actor_access(pool, &actor_id, &project_id).map_err(map_pg_rw_err)?;
+    let slices = match stage_filter {
+        Some(stage) => pg_div::list_slices_by_stage(pool, &project_id, &episode_id, stage)
+            .map_err(map_pg_rw_err)?,
+        None => pg_div::list_project_slices(pool, &project_id)
+            .map_err(map_pg_rw_err)?
+            .into_iter()
+            .filter(|slice| slice["episodeId"].as_str() == Some(episode_id.as_str()))
+            .collect(),
+    };
+    Ok(private_no_store_json(
+        200,
+        &json!({
+            "projectId": project_id,
+            "episodeId": episode_id,
+            "slices": slices,
+        }),
+    ))
 }
 

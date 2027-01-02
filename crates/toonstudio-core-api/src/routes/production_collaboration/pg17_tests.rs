@@ -96,6 +96,7 @@ fn pg17_missing_pool_fails_closed_503_across_all_route_groups_without_memory_fal
         (HttpMethod::Get, "/api/production/projects/p-1/episodes/e-1/stage-gates"),
         (HttpMethod::Post, "/api/production/projects/p-1/presence/sync"),
         (HttpMethod::Post, "/api/production/episodes/e-1/slices/partition"),
+        (HttpMethod::Get, "/api/production/projects/p-1/episodes/e-1/slices"),
         (HttpMethod::Post, "/api/production/projects/p-1/cover/prepare"),
         (HttpMethod::Post, "/api/production/projects/p-1/episodes/e-1/voice-commentaries/query"),
         (HttpMethod::Post, "/api/production/projects/p-1/integrations/push/subscriptions"),
