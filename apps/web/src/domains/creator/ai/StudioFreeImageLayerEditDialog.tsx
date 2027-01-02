@@ -5,6 +5,7 @@
  * 없음) 또는 AI 버튼(전송 고지·제공자 학습 정책·권리 확인을 거쳐 무료 이미지 AI로 한 번 보냄). 결과는 같은 레이어에 원본
  * 백업과 함께 커밋 한 번으로 반영되고 되돌리기 한 번으로 돌아온다. 상태와 동작은 useStudioFreeImageLayerEdit가 가진다.
  */
+import "./studio-ai-relighting-i18n";
 import { useId, useRef } from "react";
 import { createPortal } from "react-dom";
 
