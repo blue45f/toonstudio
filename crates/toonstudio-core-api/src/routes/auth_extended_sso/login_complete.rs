@@ -50,6 +50,8 @@ pub(super) struct VerifiedIdentity {
     pub(super) email: String,
     pub(super) name: Option<String>,
     pub(super) picture: Option<String>,
+    /// 검증 단언이 있는 이메일인지. SAML 서명 단언은 true로 둔다.
+    pub(super) email_verified_assertion: bool,
 }
 
 pub(super) struct OrgMutationUndo {
@@ -307,6 +309,14 @@ fn complete_login_with_identity(
         read_org().map_err(|_| "failed")?
     };
 
+    if existing_user_id.is_some() && !identity.email_verified_assertion {
+        return Err("email_verification_required");
+    }
+    if existing_role.is_none() && !identity.email_verified_assertion {
+        // 초대 수락·자동 가입·신규 계정은 검증 단언이 있을 때만 연다.
+        // 이미 연결된 구성원 로그인은 위에서 그대로 허용된다.
+        return Err("email_verification_required");
+    }
     if let Some(ex_uid) = existing_user_id {
         if existing_role.is_none() {
             return Err("account_link_required");
@@ -341,7 +351,7 @@ fn complete_login_with_identity(
                 avatar: avatar_for(&identity.email).into(),
                 role: "user".into(),
                 password_hash: None,
-                email_verified_at: Some(now_iso.clone()),
+                email_verified_at: identity.email_verified_assertion.then(|| now_iso.clone()),
                 status: "active".into(),
                 session_version: 1,
                 linked_providers: BTreeSet::new(),

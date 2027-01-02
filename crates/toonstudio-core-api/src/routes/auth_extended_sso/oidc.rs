@@ -47,6 +47,9 @@ pub struct VerifiedOidcIdentity {
     pub email: String,
     pub name: Option<String>,
     pub picture: Option<String>,
+    /// 검증 단언(email_verified/xms_edov)이 있을 때만 true. 단언 없는
+    /// 이메일 주장은 초대 수락·자동 가입·계정 연결에 쓰지 않는다.
+    pub email_verified_assertion: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -486,8 +489,22 @@ pub fn verify_oidc_id_token(
     let sub = payload.get("sub").and_then(Value::as_str).filter(|s| !s.is_empty())
         .ok_or_else(|| OidcError::new("invalid_id_token", "ID 토큰에 사용자 정보가 없어요."))?
         .to_string();
-    let email = normalize_id_token_email(payload.get("email"))
-        .or_else(|| normalize_id_token_email(payload.get("preferred_username")))
+    let email_claim = normalize_id_token_email(payload.get("email"));
+    let username_email = if email_claim.is_none() {
+        normalize_id_token_email(payload.get("preferred_username"))
+    } else {
+        None
+    };
+    let email_verified_assertion = payload.get("email_verified") == Some(&Value::Bool(true))
+        || payload.get("xms_edov") == Some(&Value::Bool(true));
+    if username_email.is_some() && !email_verified_assertion {
+        return Err(OidcError::new(
+            "email_required",
+            "검증된 회사 계정 이메일을 확인하지 못했어요.",
+        ));
+    }
+    let email = email_claim
+        .or(username_email)
         .ok_or_else(|| OidcError::new("email_required", "회사 계정 이메일을 확인하지 못했어요."))?;
     let email_unverified = match payload.get("email_verified") {
         Some(Value::Bool(false)) => true,
@@ -499,7 +516,7 @@ pub fn verify_oidc_id_token(
     }
     let name = payload.get("name").and_then(Value::as_str).map(str::trim).filter(|s| !s.is_empty()).map(str::to_string);
     let picture = payload.get("picture").and_then(Value::as_str).filter(|u| is_public_https_url(u)).map(str::to_string);
-    Ok(VerifiedOidcIdentity { sub, email, name, picture })
+    Ok(VerifiedOidcIdentity { sub, email, name, picture, email_verified_assertion })
 }
 
 fn fetch_jwks(

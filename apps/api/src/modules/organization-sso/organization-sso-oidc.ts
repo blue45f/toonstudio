@@ -27,6 +27,18 @@ export interface OidcDiscovery {
   readonly jwksUri: string;
 }
 
+/**
+ * 이메일 신뢰 등급. verified-assertion은 IdP가 검증 단언(email_verified
+ * 또는 xms_edov)을 보낸 경우, idp-asserted는 단언 없이 이메일만 주장한
+ * 경우, saml-asserted는 관리자가 등록한 서명 인증서로 검증된 SAML
+ * 단언이다. 초대 수락·자동 가입·신규 계정·기존 계정 연결은
+ * idp-asserted로 할 수 없고, 이미 연결된 구성원 로그인만 허용한다.
+ */
+export type SsoEmailTrust =
+  | "verified-assertion"
+  | "idp-asserted"
+  | "saml-asserted";
+
 export interface VerifiedSsoIdentity {
   /** IdP가 발급한 subject. 계정 연결의 정체성으로만 쓴다. */
   readonly sub: string;
@@ -34,6 +46,7 @@ export interface VerifiedSsoIdentity {
   readonly email: string;
   readonly name: string | null;
   readonly picture: string | null;
+  readonly emailTrust: SsoEmailTrust;
 }
 
 type FetchImpl = typeof fetch;
@@ -237,7 +250,11 @@ export async function verifyOidcIdToken(
   if (!email) {
     throw new OrganizationSsoOidcError("email_required", "회사 계정 이메일을 확인하지 못했어요.");
   }
-  if (payload.email_verified === false) {
+  if (
+    payload.email_verified === false
+    || (typeof payload.email_verified === "string"
+      && payload.email_verified.trim().toLowerCase() === "false")
+  ) {
     throw new OrganizationSsoOidcError("email_required", "인증되지 않은 회사 계정 이메일이에요.");
   }
   if (
@@ -252,7 +269,11 @@ export async function verifyOidcIdToken(
   }
   const name = typeof payload.name === "string" && payload.name.trim() ? payload.name.trim() : null;
   const picture = typeof payload.picture === "string" && isHttpsUrl(payload.picture) ? payload.picture : null;
-  return { sub, email, name, picture };
+  const emailTrust: SsoEmailTrust =
+    payload.email_verified === true || payload.xms_edov === true
+      ? "verified-assertion"
+      : "idp-asserted";
+  return { sub, email, name, picture, emailTrust };
 }
 
 /** 인가 코드 흐름의 IdP 로그인 URL을 만든다. PKCE S256을 항상 쓴다. */

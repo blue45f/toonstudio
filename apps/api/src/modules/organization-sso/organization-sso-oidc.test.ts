@@ -93,7 +93,7 @@ describe("organization-sso OIDC client", () => {
       fetchImpl: discoveryFetch(),
       now: NOW,
     });
-    expect(identity).toEqual({ sub: "user-sub-1", email: "hee@example.com", name: "김희준", picture: null });
+    expect(identity).toEqual({ sub: "user-sub-1", email: "hee@example.com", name: "김희준", picture: null, emailTrust: "verified-assertion" });
   });
 
   it("Entra ID처럼 preferred_username에 이메일이 있어도 받는다", async () => {
@@ -117,6 +117,29 @@ describe("organization-sso OIDC client", () => {
     delete payload.email_verified;
     payload.preferred_username = "victim@example.com";
     await expect(verifyOidcIdToken(signJwt(payload), {
+      issuer: ISSUER,
+      audience: CLIENT_ID,
+      nonce: "nonce-123",
+      fetchImpl: discoveryFetch(),
+      now: NOW,
+    })).rejects.toMatchObject({ code: "email_required" });
+  });
+
+  it("검증 단언 없는 이메일은 idp-asserted 등급으로 표시한다", async () => {
+    const payload = basePayload();
+    delete payload.email_verified;
+    const identity = await verifyOidcIdToken(signJwt(payload), {
+      issuer: ISSUER,
+      audience: CLIENT_ID,
+      nonce: "nonce-123",
+      fetchImpl: discoveryFetch(),
+      now: NOW,
+    });
+    expect(identity.emailTrust).toBe("idp-asserted");
+  });
+
+  it("문자열 false 검증 단언은 거절한다", async () => {
+    await expect(verifyOidcIdToken(signJwt(basePayload({ email_verified: "false" })), {
       issuer: ISSUER,
       audience: CLIENT_ID,
       nonce: "nonce-123",

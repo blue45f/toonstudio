@@ -564,6 +564,7 @@ export class OrganizationSsoRepository {
       email: identity.email,
       name: identity.name,
       picture: null,
+      emailTrust: "saml-asserted",
     });
   }
 
@@ -616,6 +617,13 @@ export class OrganizationSsoRepository {
           [provider.organization_id, membershipUserId],
         )).rows[0]?.role ?? null;
       }
+      if (existingUserId && identity.emailTrust === "idp-asserted") {
+        // 검증 단언 없는 이메일 주장만으로 기존 계정에 연결하지 않는다.
+        throw new OrganizationSsoLoginError(
+          "email_verification_required",
+          "검증된 회사 계정 이메일이 필요해요. 조직 관리자에게 문의해 주세요.",
+        );
+      }
       if (existingUserId) {
         // 허용 도메인·초대·자동 가입은 조직 관리자가 임의로 만들 수 있어
         // 기존 계정 연결의 근거가 되지 못한다. 이미 이 조직 구성원인
@@ -629,6 +637,13 @@ export class OrganizationSsoRepository {
         userId = existingUserId;
       }
       let role: string | null = existingMemberRole;
+      if (existingMemberRole === null && identity.emailTrust === "idp-asserted") {
+        // 초대 수락·자동 가입·신규 계정은 검증 단언이 있을 때만 연다.
+        throw new OrganizationSsoLoginError(
+          "email_verification_required",
+          "검증된 회사 계정 이메일이 필요해요. 조직 관리자에게 문의해 주세요.",
+        );
+      }
       if (existingMemberRole === null) {
         const invite = (await client.query<{ id: string; role: string }>(
           `SELECT id,role FROM production_organization_invite WHERE organization_id=$1 AND lower(email)=lower($2)
@@ -663,8 +678,8 @@ export class OrganizationSsoRepository {
         isNewAccount = true;
         const name = identity.name ?? identity.email.split("@")[0];
         await client.query(
-          `INSERT INTO "user"(id,name,email,"emailVerified",image,avatar,role) VALUES($1,$2,$3,now(),$4,$5,'user')`,
-          [userId, name, identity.email, identity.picture, avatarFor(identity.email)],
+          `INSERT INTO "user"(id,name,email,"emailVerified",image,avatar,role) VALUES($1,$2,$3,CASE WHEN $6 THEN now() ELSE NULL END,$4,$5,'user')`,
+          [userId, name, identity.email, identity.picture, avatarFor(identity.email), identity.emailTrust !== "idp-asserted"],
         );
       }
       await client.query(
