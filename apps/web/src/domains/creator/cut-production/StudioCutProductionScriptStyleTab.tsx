@@ -49,8 +49,9 @@ export function StudioCutProductionScriptStyleTab({
             <p className="text-xs text-fg-2">채워진 슬롯의 ✕는 이미지만 비우고, 빈 슬롯의 ✕는 슬롯을 삭제해요.</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <label className={BTN}>타 작품 소재 JSON 가져오기
-              <input aria-label="타 작품 소재 JSON 가져오기" type="file" accept="application/json,.json" className="max-w-full text-xs" onChange={e => {
+            <label className={`${BTN} inline-flex cursor-pointer items-center focus-within:outline-2 focus-within:outline-accent`}>
+              타 작품 소재 JSON 가져오기
+              <input type="file" accept="application/json,.json" className="sr-only" onChange={e => {
                 const file = e.currentTarget.files?.[0];
                 e.currentTarget.value = "";
                 if (file) void studio.fillOrImportCrossProjectSlots(file);
@@ -160,7 +161,7 @@ export function StudioCutProductionScriptStyleTab({
       </section>
 
       <section className="space-y-3 rounded-xl border border-line bg-card/60 p-3">
-        <h3 className="text-sm font-bold text-fg">3. 고정 A·B 예시 핀 분리 채색 · SQLite 커스텀 화풍 보관함 · 작품 바이블</h3>
+        <h3 className="text-sm font-bold text-fg">3. 고정 A·B 예시 핀 분리 채색 · 이 기기 보관함 커스텀 화풍 · 작품 바이블</h3>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="space-y-2">
             <label className="block space-y-1 text-xs font-semibold text-fg-2">
@@ -185,7 +186,7 @@ export function StudioCutProductionScriptStyleTab({
           </div>
           <div className="space-y-2">
             <label className="block space-y-1 text-xs font-semibold text-fg-2">
-              <span>현재 참고 이미지·채색 결과에서 화풍 추출 (SQLite 저장)</span>
+              <span>현재 참고 이미지·채색 결과에서 화풍 추출 (이 기기 보관함 저장)</span>
               <input type="text" value={studio.styleLabel} onChange={(e) => studio.setStyleLabel(e.target.value)} className={INPUT} />
             </label>
             <div className="flex flex-wrap gap-2">
