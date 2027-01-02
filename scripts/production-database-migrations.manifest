@@ -173,3 +173,4 @@ apps/api/src/platform/database/migrations/0172_traffic_web_vital.sql
 apps/api/src/platform/database/migrations/0173_studio_branching_graph.sql
 apps/api/src/platform/database/migrations/0174_studio_byok_and_lora_guard.sql
 apps/api/src/platform/database/migrations/0175_marketplace_review_integrity.sql
+apps/api/src/platform/database/migrations/0176_creator_marketplace_draft_revision_integrity.sql

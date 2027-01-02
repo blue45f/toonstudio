@@ -18,12 +18,12 @@ postgres("Creator Asset platform PostgreSQL integrity", () => {
   let pool: Pool;
   let owner: string;
 
-  async function migrate(connection: Pool | PoolClient, targetSchema: string, lastMigration = 175) {
+  async function migrate(connection: Pool | PoolClient, targetSchema: string, lastMigration = 176) {
     const manifest = await readFile(new URL("../../../../../../scripts/production-database-migrations.manifest", import.meta.url), "utf8");
     for (const path of manifest.trim().split("\n")) {
       // 0043 provisions unrelated administrator tables, absent from this asset-only fixture.
       const number = Number(/\/(\d{4})_/u.exec(path)?.[1]);
-      if (![39, 40, 41, 42, 44, 175].includes(number) || number > lastMigration) continue;
+      if (![39, 40, 41, 42, 44, 175, 176].includes(number) || number > lastMigration) continue;
       const migration = await readFile(new URL(`../../../../../../${path}`, import.meta.url), "utf8");
       await connection.query(migration.replaceAll("public.", `"${targetSchema}".`));
     }
@@ -127,6 +127,133 @@ postgres("Creator Asset platform PostgreSQL integrity", () => {
       await connection.query("ROLLBACK TO SAVEPOINT rejection");
     }
   }
+
+  async function draftRevisionFixture(connection: PoolClient) {
+    const draft = randomUUID();
+    const otherDraft = randomUUID();
+    const actor = randomUUID();
+    const hash = digest();
+    await connection.query(`INSERT INTO "user" (id,name) VALUES ($1,'Revision author')`, [actor]);
+    for (const id of [draft, otherDraft]) {
+      await connection.query(`INSERT INTO creator_marketplace_draft
+        (id,"publisherId","packageId",kind,name) VALUES ($1,$2,$1,'asset','Revision fixture')`, [id, owner]);
+    }
+    await connection.query(`INSERT INTO creator_marketplace_draft_revision
+        ("draftId",revision,"canonicalPayload","payloadHash","changedBy","changeReason")
+        VALUES ($1,1,'{"name":"original"}',$2,$3,'initial')`, [draft, hash, actor]);
+    return { draft, otherDraft, actor, hash };
+  }
+
+  it("preserves existing draft revision facts and permits appending the next snapshot", async () => {
+    await transaction(async (connection) => {
+      const { draft, otherDraft, actor, hash } = await draftRevisionFixture(connection);
+      for (const [assignment, value] of [
+        ['"canonicalPayload"=$2', { name: "rewritten" }],
+        ['"payloadHash"=$2', digest()],
+        ['"draftId"=$2', otherDraft],
+        ['revision=$2', 2],
+        ['"changedBy"=$2', owner],
+        ['"changedBy"=$2', null],
+        ['"changeReason"=$2', "rewritten"],
+        ['"createdAt"=$2', new Date("2025-01-01")],
+      ] as const) {
+        await rejects(connection, `UPDATE creator_marketplace_draft_revision SET ${assignment}
+          WHERE "draftId"=$1 AND revision=1`, [draft, value], "creator_marketplace_draft_revision_immutable");
+      }
+      await rejects(connection, 'DELETE FROM creator_marketplace_draft_revision WHERE "draftId"=$1 AND revision=1',
+        [draft], "creator_marketplace_draft_revision_immutable");
+      await connection.query(`INSERT INTO creator_marketplace_draft_revision
+        ("draftId",revision,"canonicalPayload","payloadHash","changedBy","changeReason")
+        VALUES ($1,2,'{"name":"next"}',$2,$3,'edit')`, [draft, digest(), actor]);
+      expect((await connection.query(`SELECT revision,"canonicalPayload","payloadHash","changedBy","changeReason"
+        FROM creator_marketplace_draft_revision WHERE "draftId"=$1 ORDER BY revision`, [draft])).rows)
+        .toMatchObject([{ revision: 1, canonicalPayload: { name: "original" }, payloadHash: hash, changedBy: actor, changeReason: "initial" },
+          { revision: 2, canonicalPayload: { name: "next" }, changedBy: actor, changeReason: "edit" }]);
+    });
+  });
+
+  it("permits actual actor FK cleanup and parent lifecycle cascade without changing evidence", async () => {
+    await transaction(async (connection) => {
+      const { draft, actor, hash } = await draftRevisionFixture(connection);
+      const before = (await connection.query('SELECT * FROM creator_marketplace_draft_revision WHERE "draftId"=$1', [draft])).rows[0];
+      await connection.query('DELETE FROM "user" WHERE id=$1', [actor]);
+      expect((await connection.query('SELECT * FROM creator_marketplace_draft_revision WHERE "draftId"=$1', [draft])).rows[0])
+        .toEqual({ ...before, changedBy: null });
+      await rejects(connection, 'UPDATE creator_marketplace_draft_revision SET "payloadHash"=$2 WHERE "draftId"=$1',
+        [draft, digest()], "creator_marketplace_draft_revision_immutable");
+      expect(before.payloadHash).toBe(hash);
+      await connection.query('DELETE FROM creator_marketplace_draft WHERE id=$1', [draft]);
+      expect((await connection.query('SELECT revision FROM creator_marketplace_draft_revision WHERE "draftId"=$1', [draft])).rowCount).toBe(0);
+    });
+  });
+
+  it("preserves chained user-to-draft-to-revision deletion when publisher is also the author", async () => {
+    await transaction(async (connection) => {
+      const actor = randomUUID();
+      const draft = randomUUID();
+      await connection.query(`INSERT INTO "user" (id,name) VALUES ($1,'Publisher author')`, [actor]);
+      await connection.query(`INSERT INTO creator_marketplace_draft
+        (id,"publisherId","packageId",kind,name) VALUES ($1,$2,$1,'asset','Revision fixture')`, [draft, actor]);
+      await connection.query(`INSERT INTO creator_marketplace_draft_revision
+        ("draftId",revision,"canonicalPayload","payloadHash","changedBy","changeReason")
+        VALUES ($1,1,'{}',$2,$3,'initial')`, [draft, digest(), actor]);
+      await connection.query('DELETE FROM "user" WHERE id=$1', [actor]);
+      expect((await connection.query('SELECT id FROM creator_marketplace_draft WHERE id=$1', [draft])).rowCount).toBe(0);
+      expect((await connection.query('SELECT revision FROM creator_marketplace_draft_revision WHERE "draftId"=$1', [draft])).rowCount).toBe(0);
+    });
+  });
+
+  it("rejects direct mutations even for a role limited to the revision table", async () => {
+    await transaction(async (connection) => {
+      const { draft } = await draftRevisionFixture(connection);
+      const writer = `revision_writer_${randomUUID().replaceAll("-", "")}`;
+      await connection.query(`CREATE ROLE "${writer}" NOLOGIN`);
+      await connection.query(`GRANT USAGE ON SCHEMA "${schema}" TO "${writer}"`);
+      await connection.query(`GRANT SELECT,UPDATE,DELETE ON creator_marketplace_draft_revision TO "${writer}"`);
+      await connection.query(`SET LOCAL ROLE "${writer}"`);
+      expect((await connection.query(`SELECT has_table_privilege(current_user, 'creator_marketplace_draft', 'SELECT') AS allowed`)).rows[0].allowed).toBe(false);
+      expect((await connection.query(`SELECT has_function_privilege(current_user,$1,'EXECUTE') AS allowed`,
+        [`"${schema}".enforce_creator_marketplace_draft_revision_immutable()`])).rows[0].allowed).toBe(false);
+      await rejects(connection, 'UPDATE creator_marketplace_draft_revision SET "changedBy"=NULL WHERE "draftId"=$1',
+        [draft], "creator_marketplace_draft_revision_immutable");
+      await rejects(connection, 'DELETE FROM creator_marketplace_draft_revision WHERE "draftId"=$1',
+        [draft], "creator_marketplace_draft_revision_immutable");
+      await connection.query("RESET ROLE");
+    });
+  });
+
+  it("installs the revision guard without rewriting pre-existing snapshots", async () => {
+    const legacy = `asset_revision_legacy_${randomUUID().replaceAll("-", "")}`;
+    const connection = await client();
+    try {
+      await connection.query(`CREATE SCHEMA "${legacy}"`);
+      for (const table of ["user", "creator_work", "creator_marketplace_resource", "creator_asset_storage_object"]) {
+        await connection.query(`CREATE TABLE "${legacy}"."${table}" (LIKE public."${table}" INCLUDING ALL)`);
+      }
+      await migrate(connection, legacy, 175);
+      await connection.query(`SET search_path TO "${legacy}", public`);
+      const actor = randomUUID();
+      const draft = randomUUID();
+      await connection.query(`INSERT INTO "user" (id,name) VALUES ($1,'Historical author')`, [actor]);
+      await connection.query(`INSERT INTO creator_marketplace_draft
+        (id,"publisherId","packageId",kind,name) VALUES ($1,$2,$1,'asset','Historical draft')`, [draft, actor]);
+      await connection.query(`INSERT INTO creator_marketplace_draft_revision
+        ("draftId",revision,"canonicalPayload","payloadHash","changedBy","changeReason")
+        VALUES ($1,1,'{"name":"historical"}',$2,$3,'initial')`, [draft, digest(), actor]);
+      const before = (await connection.query('SELECT * FROM creator_marketplace_draft_revision WHERE "draftId"=$1', [draft])).rows[0];
+      const migration = await readFile(new URL("../../../../../../apps/api/src/platform/database/migrations/0176_creator_marketplace_draft_revision_integrity.sql", import.meta.url), "utf8");
+      await connection.query(migration.replaceAll("public.", `"${legacy}".`));
+      expect((await connection.query('SELECT * FROM creator_marketplace_draft_revision WHERE "draftId"=$1', [draft])).rows[0]).toEqual(before);
+      await connection.query("BEGIN");
+      await rejects(connection, 'DELETE FROM creator_marketplace_draft_revision WHERE "draftId"=$1', [draft],
+        "creator_marketplace_draft_revision_immutable");
+      await connection.query("ROLLBACK");
+    } finally {
+      await connection.query("ROLLBACK");
+      await connection.query(`DROP SCHEMA IF EXISTS "${legacy}" CASCADE`);
+      connection.release();
+    }
+  });
 
   it.each(["sealed", "rejected"] as const)("preserves all artifacts when a %s set is reparented", async (state) => {
     await transaction(async (connection) => {
