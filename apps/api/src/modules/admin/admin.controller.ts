@@ -669,6 +669,23 @@ export class AdminController {
     );
   }
 
+  @Get("account-deletion-jobs")
+  @Header("Cache-Control", "no-store, max-age=0")
+  async getAccountDeletionJobs(@Headers("x-user-id") userId: string | undefined) {
+    const uid = enforceUserOrError(userId);
+    return this.adminService.getAccountDeletionJobs(uid);
+  }
+
+  @Post("account-deletion-jobs/:id/requeue")
+  @UseGuards(AdminMutationGuard)
+  async requeueAccountDeletionJob(
+    @Headers("x-user-id") userId: string | undefined,
+    @Param("id") id: string,
+  ) {
+    const uid = enforceUserOrError(userId);
+    return this.adminService.requeueAccountDeletionJob(uid, id);
+  }
+
   @Post("users/:id/revoke-sessions")
   @UseGuards(AdminMutationGuard)
   async revokeUserSessions(

@@ -15,6 +15,10 @@ import {
   users,
 } from "../../platform/database";
 import { getAppConfig, setAppConfig } from "../../server/app-config";
+import {
+  listAccountDeletionJobs,
+  requeueAccountDeletionJob,
+} from "../auth/account-deletion-purge";
 
 import { 
   DashboardResponse, 
@@ -243,6 +247,22 @@ async setMaintenanceMode(userId: string, enabled: boolean, message?: string) {
     });
     void logAuditAction(userId, "MAINTENANCE_TOGGLE", "system", null, { enabled, message });
     return updated;
+  }
+
+async getAccountDeletionJobs(userId: string) {
+    await requireAdminUser(userId);
+    return { items: await listAccountDeletionJobs() };
+  }
+
+async requeueAccountDeletionJob(userId: string, targetUserId: string) {
+    await requireAdminUser(userId);
+    const target = String(targetUserId ?? "").trim();
+    if (!target || target.length > 160) {
+      throw new BadRequestException("대상 사용자를 확인해 주세요.");
+    }
+    const requeued = await requeueAccountDeletionJob(target);
+    void logAuditAction(userId, "ACCOUNT_DELETION_REQUEUE", "user", target, { requeued });
+    return { ok: true, requeued };
   }
 
 async revokeUserSessions(userId: string, targetUserId: string) {

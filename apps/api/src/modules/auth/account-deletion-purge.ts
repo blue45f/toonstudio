@@ -178,6 +178,77 @@ export async function runAccountDeletionPurge(
   return { claimed: claimed.rows.length, blocked, failed };
 }
 
+export interface AccountDeletionJobSummary {
+  readonly userId: string;
+  readonly status: string;
+  readonly attempts: number;
+  readonly lastErrorCode: string | null;
+  readonly requestedAt: string | null;
+  readonly purgeAfter: string | null;
+  readonly updatedAt: string | null;
+}
+
+interface JobRow extends Record<string, unknown> {
+  userId: string;
+  status: string;
+  attempts: number;
+  lastErrorCode: string | null;
+  requestedAt: string | Date | null;
+  purgeAfter: string | Date | null;
+  updatedAt: string | Date | null;
+}
+
+function jobTime(value: string | Date | null): string | null {
+  return value instanceof Date ? value.toISOString() : value;
+}
+
+/** 관리자 관측용 파기 작업 목록. 개인정보는 담지 않는다. */
+export async function listAccountDeletionJobs(
+  query: Query = defaultQuery,
+  limit = 100,
+): Promise<readonly AccountDeletionJobSummary[]> {
+  if (!(await tableExists(query, "account_deletion_job"))) return [];
+  const boundedLimit = Math.min(500, Math.max(1, Math.floor(limit) || 100));
+  const result = await query<JobRow>(
+    `SELECT "userId", status, attempts, "lastErrorCode",
+            "requestedAt", "purgeAfter", "updatedAt"
+       FROM public.account_deletion_job
+      ORDER BY "updatedAt" DESC
+      LIMIT $1`,
+    [boundedLimit],
+  );
+  return result.rows.map((row) => ({
+    userId: row.userId,
+    status: row.status,
+    attempts: row.attempts,
+    lastErrorCode: row.lastErrorCode,
+    requestedAt: jobTime(row.requestedAt),
+    purgeAfter: jobTime(row.purgeAfter),
+    updatedAt: jobTime(row.updatedAt),
+  }));
+}
+
+/**
+ * 막힌 파기 작업을 다시 대기 상태로 돌린다. 1·2단계 삭제는 멱등하므로
+ * 분류 확정 뒤 재실행해도 안전하다. 완료·실행 중 작업은 건드리지 않는다.
+ */
+export async function requeueAccountDeletionJob(
+  userId: string,
+  query: Query = defaultQuery,
+): Promise<boolean> {
+  if (!(await tableExists(query, "account_deletion_job"))) return false;
+  const result = await query<{ userId: string }>(
+    `UPDATE public.account_deletion_job
+        SET status = 'pending', attempts = 0, "lastErrorCode" = NULL,
+            "purgeAfter" = clock_timestamp(),
+            "updatedAt" = clock_timestamp()
+      WHERE "userId" = $1 AND status IN ('blocked', 'failed')
+      RETURNING "userId"`,
+    [userId],
+  );
+  return result.rows.length > 0;
+}
+
 @Injectable()
 export class AccountDeletionPurgeWorker implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(AccountDeletionPurgeWorker.name);
