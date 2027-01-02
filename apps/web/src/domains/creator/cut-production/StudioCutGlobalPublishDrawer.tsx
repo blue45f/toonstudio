@@ -25,9 +25,12 @@ export function StudioCutGlobalPublishDrawer({
   readonly pro: ReturnType<typeof useStudioCutGlobalProActions>;
 }) {
   return (
-    <details className="rounded-xl border border-line bg-card/60 p-3">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-bold text-fg">
-        <span>4. 언어별 식자 · 영역 복원/확장 · 스마트 세로 분할 · 시각 신호 필터 · 레이어 스냅샷</span>
+    <details className="group rounded-xl border border-line bg-card/60 p-3">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-bold text-fg focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+        <span className="flex min-w-0 items-center gap-1.5">
+          <span aria-hidden className="inline-block shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none">▾</span>
+          <span className="min-w-0">4. 언어별 식자 · 영역 복원/확장 · 스마트 세로 분할 · 시각 신호 필터 · 레이어 스냅샷</span>
+        </span>
         <span className="shrink-0 rounded-md border border-line bg-panel px-2 py-0.5 text-xs font-semibold text-fg-2 tabular-nums">
           {AUTO_TYPESET_LANG_LABELS[pro.typesetLang]} · {SLICE_PLATFORM_PRESETS[pro.slicePlatform].targetWidthPx}px
         </span>
@@ -76,10 +79,10 @@ export function StudioCutGlobalPublishDrawer({
             </button>
           </div>
           {pro.typesetReport ? (
-            <p className="rounded-lg border border-line bg-panel px-3 py-2 text-xs text-fg-2 tabular-nums">{pro.typesetReport.summaryKo}</p>
+            <p role="status" className="rounded-lg border border-line bg-panel px-3 py-2 text-xs text-fg-2 tabular-nums">{pro.typesetReport.summaryKo}</p>
           ) : null}
           {pro.regionalSummary ? (
-            <p className="rounded-lg border border-line bg-panel px-3 py-2 text-xs text-fg-2">{pro.regionalSummary}</p>
+            <p role="status" className="rounded-lg border border-line bg-panel px-3 py-2 text-xs text-fg-2">{pro.regionalSummary}</p>
           ) : null}
         </div>
 
@@ -137,8 +140,8 @@ export function StudioCutGlobalPublishDrawer({
               현재 레이어 스냅샷 · JSON
             </button>
           </div>
-          {pro.sliceSummary ? <p className="rounded-lg border border-line bg-panel px-3 py-2 text-xs text-fg-2 tabular-nums">{pro.sliceSummary}</p> : null}
-          {pro.cloakSummary ? <p className="rounded-lg border border-line bg-panel px-3 py-2 text-xs text-fg-2 tabular-nums">{pro.cloakSummary}</p> : null}
+          {pro.sliceSummary ? <p role="status" className="rounded-lg border border-line bg-panel px-3 py-2 text-xs text-fg-2 tabular-nums">{pro.sliceSummary}</p> : null}
+          {pro.cloakSummary ? <p role="status" className="rounded-lg border border-line bg-panel px-3 py-2 text-xs text-fg-2 tabular-nums">{pro.cloakSummary}</p> : null}
           {pro.timelapsePreviewUrl ? (
             <img src={pro.timelapsePreviewUrl} alt="현재 레이어 스냅샷 시트 미리보기" className="mx-auto max-h-36 max-w-full rounded-lg border border-line bg-[#FAF8F3] object-contain p-1" />
           ) : null}

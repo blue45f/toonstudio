@@ -7,11 +7,21 @@ const WAITING_STATUSES = new Set(["pending", "queued"]);
 const DEFAULT_STALE_QUEUED_AFTER_MS = 6 * 60 * 60 * 1_000;
 const CODEQL_DEFAULT_SETUP_WORKFLOW_PATH = "dynamic/github-code-scanning/codeql";
 
+function isMainCiPushRun(run) {
+  const isMainPush = run.event === "push" && ["main", "refs/heads/main"].includes(run.head_branch);
+  return isMainPush && (run.path === ".github/workflows/ci.yml" || run.name === "CI");
+}
+
+function compareNewestFirst(a, b) {
+  return (Date.parse(b.created_at) - Date.parse(a.created_at)) || (Number(b.id) - Number(a.id));
+}
+
 export function isProtectedActionsRun(run) {
   if (run.event === "dynamic" && run.path === CODEQL_DEFAULT_SETUP_WORKFLOW_PATH) return true;
   const isMainPush = run.event === "push" && ["main", "refs/heads/main"].includes(run.head_branch);
-  // ci.yml owns coalescing pending main runs; a started main verification must finish.
-  if (isMainPush && (run.path === ".github/workflows/ci.yml" || run.name === "CI")) return true;
+  // 시작된 main CI 실행은 끝까지 보호한다. 대기(queued/pending) 중인 main CI 실행은
+  // selectSupersededActionsRuns에서 가장 최신 1건만 보호하고 구버전은 정리한다.
+  if (isMainCiPushRun(run)) return run.status === "in_progress";
   // codeql.yml 도 동시성 그룹으로 대기 실행을 직접 합친다. javascript-typescript 분석은 70분 넘게 걸려서
   // 새 main push 마다 취소하면 끝난 기준 분석이 남지 않고, PR 은 비교할 main 분석이 없어 새 알림을
   // 판정하지 못한다(2026-10-22 기준 최근 main push 실행 30건 중 26건이 취소됨).
@@ -34,15 +44,23 @@ export function selectSupersededActionsRuns(
   const current = Number(currentRunId);
   // 상태별 조회에 겹친 실행은 한 번만 비교하고 뒤 상태 스냅샷을 유지한다.
   const uniqueRuns = new Map(runs.map((run) => [Number(run.id), run]));
-  const active = [...uniqueRuns.values()].filter((run) =>
+  const eventRuns = [...uniqueRuns.values()].filter((run) =>
     Number(run.id) !== current &&
-    ACTIVE_EVENTS.has(run.event) &&
-    !isProtectedActionsRun(run),
+    ACTIVE_EVENTS.has(run.event),
   );
+  const mainCiRuns = eventRuns.filter(isMainCiPushRun).sort(compareNewestFirst);
+  const latestMainCiId = mainCiRuns[0] ? Number(mainCiRuns[0].id) : null;
+  const isProtected = (run) =>
+    isProtectedActionsRun(run) ||
+    (isMainCiPushRun(run) && Number(run.id) === latestMainCiId);
+  const groupable = eventRuns.filter((run) => isMainCiPushRun(run) || !isProtectedActionsRun(run));
+  const active = eventRuns.filter((run) => !isProtected(run));
 
   const groups = new Map();
-  for (const run of active) {
-    const key = `${run.workflow_id}:${run.event}:${run.head_branch ?? run.head_sha}`;
+  for (const run of groupable) {
+    const key = isMainCiPushRun(run)
+      ? "ci:push:main"
+      : `${run.workflow_id}:${run.event}:${run.head_branch ?? run.head_sha}`;
     const bucket = groups.get(key) ?? [];
     bucket.push(run);
     groups.set(key, bucket);
@@ -50,8 +68,9 @@ export function selectSupersededActionsRuns(
 
   const selected = new Map();
   for (const bucket of groups.values()) {
-    bucket.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+    bucket.sort(compareNewestFirst);
     for (const run of bucket.slice(1)) {
+      if (isProtected(run)) continue;
       selected.set(Number(run.id), { run, reason: "superseded" });
     }
   }

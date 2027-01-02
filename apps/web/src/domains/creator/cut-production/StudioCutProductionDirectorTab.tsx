@@ -182,7 +182,7 @@ export function StudioCutProductionDirectorTab({
                       const hex = e.target.value;
                       director.setColorDots((prev) => prev.map((item, i) => (i === idx ? { ...item, hex } : item)));
                     }}
-                    className="h-8 w-10 cursor-pointer rounded border border-line"
+                    className="h-11 w-11 cursor-pointer rounded border border-line focus-visible:outline-2 focus-visible:outline-accent"
                   />
                 </label>
               ))}

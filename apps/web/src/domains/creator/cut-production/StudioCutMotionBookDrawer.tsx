@@ -80,7 +80,7 @@ export function StudioCutMotionBookDrawer({
         </div>
 
         {pkg && page ? (
-          <div className="space-y-3 rounded-xl border border-line bg-panel p-3" aria-label="모션북 미리보기 플레이어">
+          <div role="region" className="space-y-3 rounded-xl border border-line bg-panel p-3" aria-label="모션북 미리보기 플레이어">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-fg-2 tabular-nums">
               <span ref={pageTitleRef} tabIndex={-1} className="font-bold text-fg focus-visible:outline-2 focus-visible:outline-accent">
                 {page.titleKo}
@@ -96,7 +96,7 @@ export function StudioCutMotionBookDrawer({
                   <img
                     src={safeImg}
                     alt={page.titleKo}
-                    className="mx-auto max-h-40 max-w-full rounded bg-[#FAF8F3] object-contain outline-1 -outline-offset-1 outline-black/10"
+                    className="mx-auto max-h-40 max-w-full rounded border border-line bg-[#FAF8F3] object-contain"
                   />
                   {page.narrationKo ? (
                     <p className="max-w-md text-sm text-fg [word-break:keep-all]">{page.narrationKo}</p>
@@ -120,7 +120,7 @@ export function StudioCutMotionBookDrawer({
             ) : null}
 
             {page.choices.length > 0 ? (
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3" aria-label="분기 선택지">
+              <div role="group" className="grid grid-cols-1 gap-2 sm:grid-cols-3" aria-label="분기 선택지">
                 {page.choices.map((choice) => (
                   <button
                     key={choice.id}
