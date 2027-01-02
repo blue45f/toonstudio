@@ -179,6 +179,8 @@ export async function softDeleteUserAccount(
       image: null,
       avatar: "#5b5751",
       bio: null,
+      ageConfirmedAt: null,
+      agePolicyVersion: null,
       creatorRoleProfile: EMPTY_CREATOR_ROLE_PROFILE,
       regionSettings: null,
     })
@@ -207,6 +209,13 @@ export async function softDeleteUserAccount(
       `verify-email:${userId}`,
       `reset-password:${userId}`,
     ]));
+  // 파기 작업 등록. 마이그레이션 미적용 환경에서는 건너뛰어 탈퇴 자체를 막지 않는다.
+  await db.execute(sql`
+    INSERT INTO public.account_deletion_job ("userId")
+    SELECT ${userId}
+    WHERE to_regclass('public.account_deletion_job') IS NOT NULL
+    ON CONFLICT ("userId") DO NOTHING
+  `).catch(() => undefined);
   invalidateSessionUser(userId);
   return row;
 }
