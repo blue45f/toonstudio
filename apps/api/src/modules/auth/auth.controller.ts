@@ -141,6 +141,15 @@ import {
   type AuthRateLimitConfig,
 } from "./auth-rate-limit.config";
 import { resolveAuthSessionUser } from "./auth-session-profile";
+import {
+  authRateLimitExceeded,
+  buildAccountMergePreviewResponse,
+  genericEmailDispatchResponse,
+  isValidOAuthAuthorizationCode,
+  mapOAuthCallbackErrorToFragment,
+  normalizeEmail,
+  resolveOAuthErrorCode,
+} from "./auth.controller.helpers";
 import { GoogleIdTokenDto, type AuthSessionResponse } from "./auth.dto";
 import { AUTH_CLIENT_IP_POLICY, AUTH_RATE_LIMIT_CONFIG } from "./auth.tokens";
 
@@ -166,7 +175,6 @@ export function isValidSignupEmail(email: string): boolean {
   return dot > 0 && dot < domain.length - 1;
 }
 const AUTH_RATE_LIMIT_LOCAL_LIMITER = new LocalAuthRateLimiter();
-const OAUTH_AUTHORIZATION_CODE_MAX_LENGTH = 8_192;
 
 @Controller("auth")
 export class AuthController {
@@ -415,9 +423,7 @@ export class AuthController {
     ) {
       const isRepeatedLoginCallback = stateContext?.purpose === "login"
         && error === undefined
-        && typeof code === "string"
-        && code.length > 0
-        && code.length <= OAUTH_AUTHORIZATION_CODE_MAX_LENGTH;
+        && isValidOAuthAuthorizationCode(code);
       const existingSession = isRepeatedLoginCallback
         ? verifySessionToken(resolveSessionCookieValue(request.headers.cookie))
         : null;
@@ -470,19 +476,12 @@ export class AuthController {
       return res.redirect(`${web}/auth/callback#error=bad_state`);
     }
     if (error !== undefined) {
-      const errorCode = typeof error === "string"
-        && /^[A-Za-z0-9._-]{1,80}$/u.test(error)
-        ? error
-        : "provider_error";
+      const errorCode = resolveOAuthErrorCode(error);
       return res.redirect(
         `${web}/auth/callback#error=${encodeURIComponent(errorCode)}`,
       );
     }
-    if (
-      typeof code !== "string"
-      || code.length === 0
-      || code.length > OAUTH_AUTHORIZATION_CODE_MAX_LENGTH
-    ) {
+    if (!isValidOAuthAuthorizationCode(code)) {
       return res.redirect(`${web}/auth/callback#error=no_code`);
     }
     try {
@@ -522,17 +521,9 @@ export class AuthController {
         ? res.redirect(`${web}/auth/callback#linked=${provider}`)
         : res.redirect(`${web}/auth/callback#session=1`);
     } catch (caught: unknown) {
-      if (caught instanceof OAuthAccountLinkRequiredError) {
-        return res.redirect(`${web}/auth/callback#error=account_link_required`);
-      }
-      if (caught instanceof OAuthAccountBlockedError) {
-        return res.redirect(`${web}/auth/callback#error=account_blocked`);
-      }
-      if (caught instanceof OAuthIdentityAlreadyLinkedError) {
-        return res.redirect(`${web}/auth/callback#error=identity_already_linked`);
-      }
-      if (caught instanceof OAuthProviderAlreadyLinkedError) {
-        return res.redirect(`${web}/auth/callback#error=provider_already_linked`);
+      const errorFragment = mapOAuthCallbackErrorToFragment(caught);
+      if (errorFragment) {
+        return res.redirect(`${web}/auth/callback#error=${errorFragment}`);
       }
       this.logOAuthFailure(
         "authorization-code",
@@ -1221,25 +1212,7 @@ export class AuthController {
         userId,
         typeof body?.token === "string" ? body.token.trim() : "",
       );
-      return {
-        ok: true,
-        source: {
-          name: preview.source.name,
-          email: preview.source.email,
-          providers: preview.source.providers,
-          profile: preview.source.profile,
-        },
-        target: {
-          name: preview.target.name,
-          email: preview.target.email,
-          providers: preview.target.providers,
-          profile: preview.target.profile,
-        },
-        affectedRecordCount: preview.affectedRecordCount,
-        deduplicatedRecordCount: preview.deduplicatedRecordCount,
-        expiresAt: preview.expiresAt,
-        warnings: preview.warnings,
-      };
+      return buildAccountMergePreviewResponse(preview);
     } catch (error: unknown) {
       this.throwAccountMergeError(error, "preview");
     }
@@ -1436,25 +1409,4 @@ export class AuthController {
       }
     }
   }
-}
-
-function normalizeEmail(value: unknown) {
-  return String(value ?? "")
-    .toLowerCase()
-    .trim();
-}
-
-function genericEmailDispatchResponse() {
-  return {
-    ok: true,
-    message: "해당 이메일로 처리할 수 있는 계정이 있다면 안내 메일을 보냈어요.",
-  } as const;
-}
-
-
-function authRateLimitExceeded(): HttpException {
-  return new HttpException(
-    { error: "요청이 너무 많아요. 잠시 후 다시 시도해 주세요." },
-    HttpStatus.TOO_MANY_REQUESTS,
-  );
 }
