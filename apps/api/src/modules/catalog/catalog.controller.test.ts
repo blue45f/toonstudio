@@ -1,11 +1,30 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+const pinnedFetchMock = vi.hoisted(() => vi.fn());
+
+vi.mock("../../platform/adapters/network/pinned-fetch", () => ({
+  pinnedPublicFetch: pinnedFetchMock,
+}));
+
 import { CatalogController, coverUpstreamAccept, parseCoverWidth } from "./catalog.controller";
 import { CatalogService } from "./catalog.service";
 
 import type { Request, Response } from "express";
 
 const mockCatalogService = {} as unknown as CatalogService;
+
+function pinnedResult(
+  body: Uint8Array | null,
+  init: { status?: number; headers?: Record<string, string> } = {},
+) {
+  const status = init.status ?? 200;
+  return {
+    status,
+    ok: status >= 200 && status < 300,
+    body: body ? Buffer.from(body) : Buffer.alloc(0),
+    headers: init.headers ?? {},
+  };
+}
 
 function createController(): CatalogController {
   return new CatalogController(mockCatalogService);
@@ -97,14 +116,13 @@ describe("CatalogController affiliate redirection", () => {
 
 describe("CatalogController cover SSRF boundary", () => {
   afterEach(() => {
-    vi.unstubAllGlobals();
+    pinnedFetchMock.mockReset();
     vi.unstubAllEnvs();
   });
 
   it("표지 정책이 꺼져 있으면 404를 유지하고 원본을 요청하지 않는다", async () => {
     vi.stubEnv("COVER_IMAGE_POLICY", "off");
-    const fetchMock = vi.fn();
-    vi.stubGlobal("fetch", fetchMock);
+    const fetchMock = pinnedFetchMock;
     const res = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
 
     await createController().proxyCover("https://image-comic.pstatic.net/cover.png", res as unknown as Response);
@@ -116,8 +134,7 @@ describe("CatalogController cover SSRF boundary", () => {
 
   it("rejects a private address without making any upstream request", async () => {
     vi.stubEnv("COVER_IMAGE_POLICY", "proxy");
-    const fetchMock = vi.fn();
-    vi.stubGlobal("fetch", fetchMock);
+    const fetchMock = pinnedFetchMock;
     const res = { status: vi.fn().mockReturnThis(), send: vi.fn() };
     await createController().proxyCover("https://127.0.0.1/private", res as unknown as Response);
     expect(res.status).toHaveBeenCalledWith(403);
@@ -126,69 +143,54 @@ describe("CatalogController cover SSRF boundary", () => {
 
   it("revalidates a trusted CDN redirect before following it", async () => {
     vi.stubEnv("COVER_IMAGE_POLICY", "proxy");
-    const fetchMock = vi.fn().mockResolvedValue(new globalThis.Response(null, {
-      status: 302, headers: { location: "https://169.254.169.254/latest/meta-data/" },
-    }));
-    vi.stubGlobal("fetch", fetchMock);
-    const res = { status: vi.fn().mockReturnThis(), send: vi.fn() };
+    const fetchMock = pinnedFetchMock.mockResolvedValue(pinnedResult(null, { status: 302, headers: { location: "https://169.254.169.254/latest/meta-data/" } }));
+        const res = { status: vi.fn().mockReturnThis(), send: vi.fn() };
     await createController().proxyCover("https://image-comic.pstatic.net/cover.png", res as unknown as Response);
     expect(res.status).toHaveBeenCalledWith(403);
     expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
-      new URL("https://image-comic.pstatic.net/cover.png"),
-      expect.objectContaining({ redirect: "manual", signal: expect.any(AbortSignal) }),
+      "https://image-comic.pstatic.net/cover.png",
+      expect.objectContaining({ returnRedirect: true }),
     );
   });
 
   it("serves an allowed CDN image after a same-origin redirect", async () => {
     vi.stubEnv("COVER_IMAGE_POLICY", "proxy");
     const png = Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0]);
-    const fetchMock = vi.fn()
-      .mockResolvedValueOnce(new globalThis.Response(null, { status: 302, headers: { location: "/actual.png" } }))
-      .mockResolvedValueOnce(new globalThis.Response(png, { headers: { "content-type": "image/png" } }));
-    vi.stubGlobal("fetch", fetchMock);
-    const res = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
+    const fetchMock = pinnedFetchMock
+      .mockResolvedValueOnce(pinnedResult(null, { status: 302, headers: { location: "/actual.png" } }))
+      .mockResolvedValueOnce(pinnedResult(png, { headers: { "content-type": "image/png" } }));
+        const res = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
     await createController().proxyCover("https://image-comic.pstatic.net/cover.png", res as unknown as Response);
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(fetchMock.mock.calls[1]?.[0]).toEqual(new URL("https://image-comic.pstatic.net/actual.png"));
+    expect(fetchMock.mock.calls[1]?.[0]).toBe("https://image-comic.pstatic.net/actual.png");
     expect(res.status).toHaveBeenCalledWith(200);
     expect(res.send).toHaveBeenCalledWith(Buffer.from(png));
   });
 
-  it("serves a KMAS attachment image through the proxy (octet-stream sniffed as JPEG)", async () => {
+  it("does not relay KMAS attachment images through the proxy", async () => {
     vi.stubEnv("COVER_IMAGE_POLICY", "proxy");
-    const jpeg = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0, 0, 0, 0, 0]);
-    const fetchMock = vi.fn().mockResolvedValue(
-      new globalThis.Response(jpeg, { headers: { "content-type": "application/octet-stream" } })
-    );
-    vi.stubGlobal("fetch", fetchMock);
     const res = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
     await createController().proxyCover(
-      "https://www.kmas.or.kr:443/common/file/atchmnflDownload.ajax?fileImageId=abc",
+      "https://www.kmas.or.kr/common/file/atchmnflDownload.ajax?fileImageId=abc",
       res as unknown as Response
     );
-    expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
-      new URL("https://www.kmas.or.kr/common/file/atchmnflDownload.ajax?fileImageId=abc"),
-      expect.objectContaining({ redirect: "manual" })
-    );
-    expect(res.status).toHaveBeenCalledWith(200);
-    expect(res.setHeader).toHaveBeenCalledWith("Content-Type", "image/jpeg");
-    expect(res.send).toHaveBeenCalledWith(Buffer.from(jpeg));
+    expect(pinnedFetchMock).not.toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(403);
   });
 
   it("negotiates the upstream format from the client Accept and marks the response Vary: Accept", async () => {
     vi.stubEnv("COVER_IMAGE_POLICY", "proxy");
     const png = Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0]);
-    const fetchMock = vi.fn().mockResolvedValue(
-      new globalThis.Response(png, { headers: { "content-type": "image/png" } })
+    const fetchMock = pinnedFetchMock.mockResolvedValue(
+      pinnedResult(png, { headers: { "content-type": "image/png" } })
     );
-    vi.stubGlobal("fetch", fetchMock);
-    const res = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
+        const res = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
     // AVIF를 선언하지 않은 클라이언트 — 업스트림에도 AVIF를 제안하지 않는다.
     const req = { headers: { accept: "image/webp,image/*,*/*;q=0.8" } } as unknown as Request;
     await createController().proxyCover(
       "https://image-comic.pstatic.net/cover.png", res as unknown as Response, undefined, req
     );
-    const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
+    const init = fetchMock.mock.calls[0]?.[1] as { headers: Record<string, string> };
     expect((init.headers as Record<string, string>).Accept).toBe("image/webp,image/*,*/*;q=0.8");
     expect(res.setHeader).toHaveBeenCalledWith("Vary", "Accept");
     expect(res.status).toHaveBeenCalledWith(200);
@@ -197,11 +199,10 @@ describe("CatalogController cover SSRF boundary", () => {
   it("pins the recorded cache policy: revalidatable, no immutable, width variants split by URL", async () => {
     vi.stubEnv("COVER_IMAGE_POLICY", "proxy");
     const png = Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0]);
-    const fetchMock = vi.fn().mockResolvedValue(
-      new globalThis.Response(png, { headers: { "content-type": "image/png" } })
+    const fetchMock = pinnedFetchMock.mockResolvedValue(
+      pinnedResult(png, { headers: { "content-type": "image/png" } })
     );
-    vi.stubGlobal("fetch", fetchMock);
-    const res = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
+        const res = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
     await createController().proxyCover(
       "https://image-comic.pstatic.net/cover.png", res as unknown as Response, "320", undefined
     );
@@ -222,15 +223,14 @@ describe("CatalogController cover SSRF boundary", () => {
     const png = Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0]);
     // 업스트림 요청마다 새 Response 를 돌려준다. Response 본문은 한 번만 읽을 수 있어, 한 인스턴스를
     // 두 요청이 공유하면(mockResolvedValue) 두 번째 요청은 이미 소비된 본문을 읽다 502 로 끝난다.
-    const fetchMock = vi.fn().mockImplementation(async () =>
-      new globalThis.Response(png, { headers: { "content-type": "image/png" } })
+    const fetchMock = pinnedFetchMock.mockImplementation(async () =>
+      pinnedResult(png, { headers: { "content-type": "image/png" } })
     );
-    vi.stubGlobal("fetch", fetchMock);
-    const res = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
+        const res = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
     await createController().proxyCover(
       "https://image-comic.pstatic.net/cover.png", res as unknown as Response, "320", undefined
     );
-    const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
+    const init = fetchMock.mock.calls[0]?.[1] as { headers: Record<string, string> };
     expect((init.headers as Record<string, string>).Width).toBe("320");
     expect(res.status).toHaveBeenCalledWith(200);
 
@@ -243,20 +243,9 @@ describe("CatalogController cover SSRF boundary", () => {
     expect(res2.status).toHaveBeenCalledWith(200);
   });
 
-  it("rejects an oversized cover by its declared Content-Length without reading the body", async () => {
+  it("rejects an oversized cover when the pinned fetch hits the size cap", async () => {
     vi.stubEnv("COVER_IMAGE_POLICY", "proxy");
-    const arrayBuffer = vi.fn();
-    const fetchMock = vi.fn().mockResolvedValue({
-      status: 200,
-      ok: true,
-      headers: new Headers({
-        "content-type": "image/png",
-        "content-length": String(10 * 1024 * 1024 + 1),
-      }),
-      body: null,
-      arrayBuffer,
-    });
-    vi.stubGlobal("fetch", fetchMock);
+    pinnedFetchMock.mockRejectedValue(new Error("external-response-too-large"));
     const res = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
     await createController().proxyCover(
       "https://image-comic.pstatic.net/huge.png",
@@ -264,40 +253,17 @@ describe("CatalogController cover SSRF boundary", () => {
     );
     expect(res.status).toHaveBeenCalledWith(502);
     expect(res.send).toHaveBeenCalledWith("cover too large");
-    expect(arrayBuffer).not.toHaveBeenCalled();
+    expect(pinnedFetchMock).toHaveBeenCalledWith(
+      "https://image-comic.pstatic.net/huge.png",
+      expect.objectContaining({ maxBodyBytes: 10 * 1024 * 1024 }),
+    );
   });
 
-  it("stops reading a streamed cover body once it exceeds the size cap", async () => {
-    vi.stubEnv("COVER_IMAGE_POLICY", "proxy");
-    const chunk = new Uint8Array(6 * 1024 * 1024);
-    chunk.set([137, 80, 78, 71, 13, 10, 26, 10]); // PNG 매직 — 크기만으로 거절되는지 분리
-    const stream = new ReadableStream<Uint8Array>({
-      start(controller) {
-        controller.enqueue(chunk);
-        controller.enqueue(chunk);
-        controller.close();
-      },
-    });
-    const fetchMock = vi.fn().mockResolvedValue({
-      status: 200,
-      ok: true,
-      headers: new Headers({ "content-type": "image/png" }),
-      body: stream,
-    });
-    vi.stubGlobal("fetch", fetchMock);
-    const res = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
-    await createController().proxyCover(
-      "https://image-comic.pstatic.net/huge.png",
-      res as unknown as Response
-    );
-    expect(res.status).toHaveBeenCalledWith(502);
-    expect(res.send).toHaveBeenCalledWith("cover too large");
-  });
 });
 
 describe("CatalogController cover server transcode", () => {
   afterEach(() => {
-    vi.unstubAllGlobals();
+    pinnedFetchMock.mockReset();
     vi.unstubAllEnvs();
   });
 
@@ -308,11 +274,10 @@ describe("CatalogController cover server transcode", () => {
     const data = new Uint8Array(800 * 1200 * 4);
     for (let i = 0; i < data.length; i++) data[i] = i % 4 === 3 ? 255 : (i >> 2) % 251;
     const jpeg = encode(new Image(800, 1200, { data, colorModel: "RGBA" }), { format: "jpeg" });
-    const fetchMock = vi.fn().mockResolvedValue(
-      new globalThis.Response(jpeg, { headers: { "content-type": "image/jpeg" } })
+    const fetchMock = pinnedFetchMock.mockResolvedValue(
+      pinnedResult(jpeg, { headers: { "content-type": "image/jpeg" } })
     );
-    vi.stubGlobal("fetch", fetchMock);
-    const res = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
+        const res = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
     await createController().proxyCover(
       "https://image-comic.pstatic.net/cover.jpg", res as unknown as Response, "320", undefined
     );
@@ -341,11 +306,10 @@ describe("CatalogController cover server transcode", () => {
     const data = new Uint8Array(800 * 1200 * 4);
     for (let i = 0; i < data.length; i++) data[i] = i % 4 === 3 ? 255 : (i >> 2) % 251;
     const jpeg = encode(new Image(800, 1200, { data, colorModel: "RGBA" }), { format: "jpeg" });
-    const fetchMock = vi.fn().mockResolvedValue(
-      new globalThis.Response(jpeg, { headers: { "content-type": "image/jpeg" } })
+    const fetchMock = pinnedFetchMock.mockResolvedValue(
+      pinnedResult(jpeg, { headers: { "content-type": "image/jpeg" } })
     );
-    vi.stubGlobal("fetch", fetchMock);
-    const res = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
+        const res = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
     await createController().proxyCover(
       "https://image-comic.pstatic.net/cover.jpg", res as unknown as Response, "320", undefined
     );
@@ -361,11 +325,10 @@ describe("CatalogController cover server transcode", () => {
       0x52, 0x49, 0x46, 0x46, 0x1a, 0, 0, 0, 0x57, 0x45, 0x42, 0x50,
       0x56, 0x50, 0x38, 0x20, 0x0e, 0, 0, 0, 0x90, 0x01, 0, 0x9d, 0x01, 0x2a, 0x01, 0, 0x01, 0,
     ]);
-    const fetchMock = vi.fn().mockResolvedValue(
-      new globalThis.Response(webp, { headers: { "content-type": "image/webp" } })
+    const fetchMock = pinnedFetchMock.mockResolvedValue(
+      pinnedResult(webp, { headers: { "content-type": "image/webp" } })
     );
-    vi.stubGlobal("fetch", fetchMock);
-    const res = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
+        const res = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
     await createController().proxyCover(
       "https://image-comic.pstatic.net/cover.webp", res as unknown as Response, "320", undefined
     );
@@ -377,15 +340,10 @@ describe("CatalogController cover server transcode", () => {
     "maps upstream %i hotlink/missing cover to cached 404 instead of 502 flood",
     async (status) => {
       vi.stubEnv("COVER_IMAGE_POLICY", "proxy");
-      const cancel = vi.fn().mockResolvedValue(undefined);
-      const fetchMock = vi.fn().mockResolvedValue({
-        ok: false,
-        status,
-        headers: new Headers({ "content-type": "text/html" }),
-        body: { cancel },
-      });
-      vi.stubGlobal("fetch", fetchMock);
-      const res = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
+      const fetchMock = pinnedFetchMock.mockResolvedValue(
+        pinnedResult(null, { status, headers: { "content-type": "text/html" } }),
+      );
+            const res = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
       await createController().proxyCover(
         "https://image-comic.pstatic.net/hotlink-denied.jpg",
         res as unknown as Response,
@@ -401,18 +359,16 @@ describe("CatalogController cover server transcode", () => {
         "public, max-age=60, s-maxage=300, must-revalidate",
       );
       expect(res.send).toHaveBeenCalledWith("cover unavailable");
-      expect(cancel).toHaveBeenCalledOnce();
     },
   );
 
   it("원본의 403이 해소되면 다음 요청은 정상 이미지와 성공 캐시 정책을 반환한다", async () => {
     vi.stubEnv("COVER_IMAGE_POLICY", "proxy");
     const png = Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0]);
-    const fetchMock = vi.fn<typeof fetch>()
-      .mockResolvedValueOnce(new globalThis.Response("Access Denied", { status: 403 }))
-      .mockResolvedValueOnce(new globalThis.Response(png, { headers: { "content-type": "image/png" } }));
-    vi.stubGlobal("fetch", fetchMock);
-    const controller = createController();
+    const fetchMock = pinnedFetchMock
+      .mockResolvedValueOnce(pinnedResult(null, { status: 403 }))
+      .mockResolvedValueOnce(pinnedResult(png, { headers: { "content-type": "image/png" } }));
+        const controller = createController();
     const unavailable = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
     const recovered = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
     const req = {
@@ -436,20 +392,16 @@ describe("CatalogController cover server transcode", () => {
         "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
         Accept: "image/*,*/*;q=0.8",
       });
-      expect(init?.redirect).toBe("manual");
+      expect(init?.returnRedirect).toBe(true);
     }
   });
 
   it("keeps upstream 503 transient failure as 502 upstream error", async () => {
     vi.stubEnv("COVER_IMAGE_POLICY", "proxy");
-    const fetchMock = vi.fn().mockResolvedValue({
-      ok: false,
-      status: 503,
-      headers: new Headers(),
-      body: { cancel: vi.fn().mockResolvedValue(undefined) },
-    });
-    vi.stubGlobal("fetch", fetchMock);
-    const res = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
+    const fetchMock = pinnedFetchMock.mockResolvedValue(
+      pinnedResult(null, { status: 503 }),
+    );
+        const res = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
     await createController().proxyCover(
       "https://image-comic.pstatic.net/transient.jpg",
       res as unknown as Response,
@@ -463,7 +415,7 @@ describe("CatalogController cover server transcode", () => {
 
 describe("CatalogController cover byte optimize (separate opt-in)", () => {
   afterEach(() => {
-    vi.unstubAllGlobals();
+    pinnedFetchMock.mockReset();
     vi.unstubAllEnvs();
   });
 
@@ -492,11 +444,10 @@ describe("CatalogController cover byte optimize (separate opt-in)", () => {
       }
     }
     const png = encodePng(new Image(320, 480, { data, colorModel: "RGBA" }));
-    const fetchMock = vi.fn().mockResolvedValue(
-      new globalThis.Response(png, { headers: { "content-type": "image/png" } })
+    const fetchMock = pinnedFetchMock.mockResolvedValue(
+      pinnedResult(png, { headers: { "content-type": "image/png" } })
     );
-    vi.stubGlobal("fetch", fetchMock);
-    const res = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
+        const res = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
     await createController().proxyCover(
       "https://image-comic.pstatic.net/cover.png", res as unknown as Response, undefined, undefined
     );
@@ -523,11 +474,10 @@ describe("CatalogController cover byte optimize (separate opt-in)", () => {
     const data = new Uint8Array(800 * 1200 * 4);
     for (let i = 0; i < data.length; i++) data[i] = i % 4 === 3 ? 255 : (i >> 2) % 251;
     const jpeg = encode(new Image(800, 1200, { data, colorModel: "RGBA" }), { format: "jpeg" });
-    const fetchMock = vi.fn().mockResolvedValue(
-      new globalThis.Response(jpeg, { headers: { "content-type": "image/jpeg" } })
+    const fetchMock = pinnedFetchMock.mockResolvedValue(
+      pinnedResult(jpeg, { headers: { "content-type": "image/jpeg" } })
     );
-    vi.stubGlobal("fetch", fetchMock);
-    const res = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
+        const res = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
     await createController().proxyCover(
       "https://image-comic.pstatic.net/cover.jpg", res as unknown as Response, "320", undefined
     );
@@ -553,11 +503,10 @@ describe("CatalogController cover byte optimize (separate opt-in)", () => {
     const data = new Uint8Array(320 * 480 * 4);
     for (let i = 0; i < data.length; i++) data[i] = i % 4 === 3 ? 255 : (i >> 2) % 251;
     const png = encodePng(new Image(320, 480, { data, colorModel: "RGBA" }));
-    const fetchMock = vi.fn().mockResolvedValue(
-      new globalThis.Response(png, { headers: { "content-type": "image/png" } })
+    const fetchMock = pinnedFetchMock.mockResolvedValue(
+      pinnedResult(png, { headers: { "content-type": "image/png" } })
     );
-    vi.stubGlobal("fetch", fetchMock);
-    const res = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
+        const res = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
     await createController().proxyCover(
       "https://image-comic.pstatic.net/cover.png", res as unknown as Response, undefined, undefined
     );
@@ -584,11 +533,10 @@ describe("CatalogController cover byte optimize (separate opt-in)", () => {
     const jpeg = encode(new Image(800, 1200, { data, colorModel: "RGBA" }), { format: "jpeg" });
     const expected = transcodeCoverToWidth(Buffer.from(jpeg), "image/jpeg", 320);
     expect(expected).not.toBeNull();
-    const fetchMock = vi.fn().mockResolvedValue(
-      new globalThis.Response(jpeg, { headers: { "content-type": "image/jpeg" } })
+    const fetchMock = pinnedFetchMock.mockResolvedValue(
+      pinnedResult(jpeg, { headers: { "content-type": "image/jpeg" } })
     );
-    vi.stubGlobal("fetch", fetchMock);
-    const res = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
+        const res = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
     await createController().proxyCover(
       "https://image-comic.pstatic.net/cover.jpg", res as unknown as Response, "320", undefined
     );
@@ -603,11 +551,10 @@ describe("CatalogController cover byte optimize (separate opt-in)", () => {
       0x52, 0x49, 0x46, 0x46, 0x1a, 0, 0, 0, 0x57, 0x45, 0x42, 0x50,
       0x56, 0x50, 0x38, 0x20, 0x0e, 0, 0, 0, 0x90, 0x01, 0, 0x9d, 0x01, 0x2a, 0x01, 0, 0x01, 0,
     ]);
-    const fetchMock = vi.fn().mockResolvedValue(
-      new globalThis.Response(webp, { headers: { "content-type": "image/webp" } })
+    const fetchMock = pinnedFetchMock.mockResolvedValue(
+      pinnedResult(webp, { headers: { "content-type": "image/webp" } })
     );
-    vi.stubGlobal("fetch", fetchMock);
-    const res = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
+        const res = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
     await createController().proxyCover(
       "https://image-comic.pstatic.net/cover.webp", res as unknown as Response, "320", undefined
     );
@@ -685,18 +632,10 @@ describe("CatalogController proxyCover User-Agent and fallback headers", () => {
 
   it("relays Naver CDN covers with a standard browser User-Agent and no spoofed Referer", async () => {
     const jpegBytes = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]);
-    const fetchMock = vi.fn(async (_input: unknown, _init?: RequestInit) => ({
-      ok: true,
-      status: 200,
-      headers: new Headers({
-        "content-type": "image/jpeg",
-        "content-length": String(jpegBytes.byteLength),
-      }),
-      arrayBuffer: async () => jpegBytes.buffer.slice(0),
-      body: null,
-    }));
-    vi.stubGlobal("fetch", fetchMock);
-
+    const fetchMock = pinnedFetchMock.mockResolvedValue(
+      pinnedResult(jpegBytes, { headers: { "content-type": "image/jpeg" } }),
+    );
+    
     const headers = new Map<string, string>();
     const res = {
       statusCode: 200,
@@ -736,15 +675,8 @@ describe("CatalogController proxyCover User-Agent and fallback headers", () => {
   });
 
   it("returns 404 upstream-unavailable when the upstream CDN rejects with 403 or 404", async () => {
-    const cancel = vi.fn(async () => undefined);
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => ({
-        ok: false,
-        status: 404,
-        headers: new Headers({ "content-type": "text/html" }),
-        body: { cancel },
-      })),
+    pinnedFetchMock.mockResolvedValue(
+      pinnedResult(null, { status: 404, headers: { "content-type": "text/html" } }),
     );
 
     const headers = new Map<string, string>();
@@ -779,6 +711,5 @@ describe("CatalogController proxyCover User-Agent and fallback headers", () => {
     expect(res.statusCode).toBe(404);
     expect(headers.get("x-toonstudio-cover-status")).toBe("upstream-unavailable");
     expect(sentBody).toBe("cover unavailable");
-    expect(cancel).toHaveBeenCalledOnce();
   });
 });
