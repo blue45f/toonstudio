@@ -169,3 +169,15 @@ test("필터 정본 검사와 정적 빌드는 실제 Automerge 오프라인 분
   // 정적 번들은 정본 origin 없이 배포 산출물 재현성만 확인한다.
   assert.equal(staticBuild.env.VITE_STUDIO_LIVE_ORIGIN, undefined);
 });
+
+test("모바일 그리기 터치 중 합성 회귀는 기존 브라우저 모바일 lane에서 실제 production 번들을 검증한다", () => {
+  const workflow = parse(suiteSource("studio-brush-filter-stability"));
+  assert.ok(workflow.on.pull_request.paths.includes("e2e/studio-drawing-mobile-workspace.spec.mts"));
+  const activeTouch = workflow.jobs.browser.steps.find(step => step.run?.includes("--grep '모바일 터치 획을'"));
+  assert.ok(activeTouch, "실제 Playwright 실행이 필요합니다.");
+  assert.match(activeTouch.if, /matrix\.suite == 'mobile'/);
+  assert.equal(activeTouch.env.TOONSTUDIO_E2E_PREVIEW, "1");
+  assert.equal(activeTouch.env.PLAYWRIGHT_CHANNEL, "");
+  assert.match(activeTouch.run, /--retries=0/);
+  assert.match(activeTouch.run, /--trace=retain-on-failure/);
+});
