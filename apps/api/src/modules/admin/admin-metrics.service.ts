@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Injectable } from "@nestjs/common";
+import { BadRequestException, ForbiddenException, Injectable, ServiceUnavailableException } from "@nestjs/common";
 import { eq, sql } from "drizzle-orm";
 
 import {
@@ -26,8 +26,8 @@ import {
 @Injectable()
 export class AdminMetricsService {
 async getDashboard(userId: string, periodDays: number): Promise<DashboardResponse> {
-    await ensureAdminSchema();
     await requireAdminUser(userId);
+    await ensureAdminSchema();
 
     const now = Date.now();
     const normalizedDays = parsePositiveInt(periodDays, 30, 1, 365);
@@ -146,10 +146,10 @@ async getAdminMe(userId: string) {
       };
     } catch (error) {
       if (error instanceof ForbiddenException) throw error;
-      // DB 일시 장애(예: 무료 DB 데이터전송 쿼터 초과)면 관리자 확인 불가 → 500 대신 403(관리자 아님)으로
-      // 안전 처리. 프론트(auth-menu)는 비-2xx를 "관리자 아님"으로 우아하게 처리하므로 콘솔 500이 사라진다.
-      console.error(`[admin/me] check failed, treating as non-admin: ${(error as Error)?.message ?? error}`);
-      throw new ForbiddenException("관리자 권한을 확인할 수 없어요.");
+      // 인프라 장애에도 권한은 부여하지 않되, 실제 권한 거절(403)과 달리 재시도 가능한 상태로 응답한다.
+      // 내부 데이터베이스 오류 메시지는 응답에 노출하지 않는다.
+      console.error("[admin/me] identity check unavailable");
+      throw new ServiceUnavailableException("관리자 권한을 확인할 수 없어요. 잠시 후 다시 시도해 주세요.", { cause: error });
     }
   }
 
