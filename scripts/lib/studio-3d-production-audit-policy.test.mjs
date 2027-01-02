@@ -32,7 +32,7 @@ test("닫힌 details의 양수 이미지 사각형과 실제 summary 그림을 �
   const nested = img(inner, false, 0);
   const paintedSummary = img(summary, false, 0);
   const paintedBroken = img(null, true, 0);
-  // Below-the-fold lazy art is painted in layout but not visible; it must not block.
+  // Offscreen placement is diagnostic only; painted and reachable art still blocks on failure.
   const belowFoldLazy = img(null, false, 0, 4_000);
   const document = { images: [collapsed, nested, paintedSummary, paintedBroken, belowFoldLazy] };
   const sample = () => JSON.parse(JSON.stringify(runInNewContext(
@@ -44,15 +44,45 @@ test("닫힌 details의 양수 이미지 사각형과 실제 summary 그림을 �
     },
   )));
   const before = sample().map(classifyStudio3dImage);
-  assert.deepEqual(before.map(item => item.visible), [false, false, true, true, false]);
-  assert.deepEqual(before.map(item => item.incomplete), [false, false, true, false, false]);
-  assert.equal(before[4].relevant, false);
+  assert.deepEqual(before.map(item => item.visible), [false, false, true, true, true]);
+  assert.deepEqual(before.map(item => item.incomplete), [false, false, true, false, true]);
+  assert.equal(before[4].inViewport, false);
+  assert.equal(before[4].relevant, true);
   assert.equal(before[3].broken, true);
   details.open = true;
   const opened = sample().map(classifyStudio3dImage);
   assert.equal(opened[0].incomplete, true);
   assert.equal(opened[2].incomplete, true);
   assert.equal(opened[3].broken, true);
+});
+
+test("긴 도구 모음에서 이미 스크롤을 지나간 깨진 이미지와 미완료 이미지를 차단한다", () => {
+  const details = { tagName: "DETAILS", open: true, parentElement: null };
+  const nav = { tagName: "NAV", parentElement: details, contains: image => image.parentElement === nav };
+  const img = (top, complete, naturalWidth, parentElement = nav) => ({
+    tagName: "IMG", parentElement, complete, naturalWidth, naturalHeight: naturalWidth,
+    currentSrc: "", src: "/fixture.webp", alt: "",
+    getBoundingClientRect: () => ({ width: 128, height: 128, top, left: 0, bottom: top + 128, right: 128 }),
+  });
+  const document = {
+    querySelector: () => nav,
+    images: [img(-3_800, true, 0), img(-1_900, false, 0), img(0, true, 128), img(-100, true, 0, null)],
+  };
+  const samples = JSON.parse(JSON.stringify(runInNewContext(
+    `(${sampleStudio3dAuditImages.toString()})({deviceScaleFactor: 1, scopeSelector: "nav"})`,
+    { document, window: { innerWidth: 375, innerHeight: 812 },
+      getComputedStyle: () => ({ visibility: "visible", display: "block", opacity: "1" }) },
+  ))).map(classifyStudio3dImage);
+  assert.deepEqual(samples.map(item => item.inViewport), [false, false, true]);
+  assert.deepEqual(samples.map(item => item.relevant), [true, true, true]);
+  assert.deepEqual(samples.map(item => item.broken), [true, false, false]);
+  assert.deepEqual(samples.map(item => item.incomplete), [false, true, false]);
+  const summary = summarizeStudio3dProductionAudit([{
+    images: samples, webgl: { available: true }, canvases: [{ relevant: true, potentiallyBlurry: false }],
+  }]);
+  assert.deepEqual(studio3dProductionAuditFailures(summary), [
+    "1 broken visible image(s)", "1 incomplete visible image(s)",
+  ]);
 });
 
 test("도구 모음 표본이 열렸지만 이미지가 실패하거나 도구를 열지 못하면 감사를 차단한다", () => {
