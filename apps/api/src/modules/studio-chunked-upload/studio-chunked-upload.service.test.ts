@@ -338,6 +338,29 @@ describe("StudioChunkedUploadService", () => {
     expect(after.receivedChunkIndexes).toEqual([]);
   });
 
+  it.each([8, 12])("기록된 청크 합계가 세션 10바이트와 다른 %i바이트이면 최종 저장을 거부한다", async (length) => {
+    const session = await service.createSession(OWNER, {
+      fileName: "inconsistent.bin",
+      contentType: "application/octet-stream",
+      totalBytes: 10,
+    });
+    // Inject an inconsistent historical row while keeping the stored bytes and
+    // chunk digest exact. Neither a zero-padded tail nor a truncated prefix can
+    // be published as the final object.
+    const bytes = Buffer.alloc(length, 7);
+    const sha256 = createHash("sha256").update(bytes).digest("hex");
+    await store.recordChunk({
+      sessionId: session.sessionId, chunkIndex: 0, byteLength: length,
+      sha256, providerId: "cloudflare-r2",
+    });
+    storedObjects.set(`sha256:${sha256}`, bytes);
+    await expect(service.completeSession(OWNER, session.sessionId)).rejects.toThrowError(/조립한 파일 크기/);
+    expect(storage.uploadImmutable).not.toHaveBeenCalled();
+    expect(store.registeredSourceObjects).toHaveLength(0);
+    expect(deletedObjects).toEqual([]);
+    expect((await service.getSession(OWNER, session.sessionId)).state).toBe("uploading");
+  });
+
   it("빠진 청크가 있으면 complete는 409와 빠진 목록을 반환한다", async () => {
     const session = await service.createSession(OWNER, {
       fileName: "a.bin",

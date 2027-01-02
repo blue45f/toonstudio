@@ -82,7 +82,9 @@ test("Vello 실패는 기존 core를 차단하고 읽기 권한과 40분 예산�
   assert.match(lane, /persist-credentials: false/u);
   assert.match(lane, /fetch-depth: 0\n/u);
   assert.match(lane, /filter: blob:none/u);
-  assert.doesNotMatch(lane, /continue-on-error|set \+e|\|\| true|permissions:|pnpm install/u);
+  assert.doesNotMatch(lane, /continue-on-error|set \+e|\|\| true|pnpm install/u);
+  assert.match(lane, /permissions:\n {6}contents: read\n {6}pull-requests: read\n {6}actions: read/u);
+  assert.doesNotMatch(lane, /:\s*write(?:\s|$)/u);
   assert.match(workflow, /permissions:\n {2}contents: read\n {2}pull-requests: read/u);
   assert.ok(job("typecheck").includes("scripts/ci-vello-gate.test.mjs"));
 });
@@ -110,6 +112,7 @@ test("출처 확인은 항상 실행하고 Rust 설치·회귀는 관련 변경�
     "/crates/vendor/wgpu-toon/", "/crates/vendor/vello-hybrid/", "/crates/vendor/velato/", "/crates/vendor/vello-svg/",
     "/scripts/build-wasm64-scene3d-kernels.mjs", "/scripts/build-wasm64-scene3d-kernels.test.mjs", "/scripts/lib/wasm64-scene3d-kernels-smoke.mjs",
     "/scripts/build-vello-artifacts.mjs", "/scripts/build-vello-artifacts.test.mjs", "/scripts/vello-artifact-contract.mjs",
+    "/scripts/ci-native-lane-anchor.mjs",
     "/scripts/prepare-vello-text-font.mjs", "/scripts/compare-vello-text-output.mjs", "/scripts/vello-text-compatibility.test.mjs",
   ]) assert.ok(patterns.includes(path), `Rust/출처 검증의 checkout 입력이 빠졌습니다: ${path}`);
 });
@@ -127,7 +130,7 @@ test("실제 Git 변경으로 의존성·소스·vendor·폰트·산출물·검�
       "scripts/build-vello-artifacts.mjs", "scripts/build-vello-artifacts.test.mjs",
       "scripts/vello-artifact-contract.mjs", "scripts/prepare-vello-text-font.mjs",
       "scripts/compare-vello-text-output.mjs", "scripts/vello-text-compatibility.test.mjs",
-      "scripts/ci-vello-gate.test.mjs", ".github/workflows/ci.yml",
+      "scripts/ci-vello-gate.test.mjs", "scripts/ci-native-lane-anchor.mjs", "scripts/ci-native-lane-anchor.test.mjs", ".github/workflows/ci.yml",
       ".cargo/config.toml", "Cargo.toml", "Cargo.lock", "rust-toolchain", "rust-toolchain.toml",
     ];
     for (const path of paths) {
@@ -212,6 +215,24 @@ test("Rust 형식·Clippy·잠긴 회귀를 순서대로 실행하고 어느 단
         expectedCommands.slice(0, commandCount).flatMap((args) => [...args, "--command-end--"]),
         `${failAt || "success"}: 실패한 뒤 다음 Rust 검사를 실행하면 안 됩니다.`,
       );
+    }
+  });
+});
+
+
+test("main push uses the trusted older ancestor and falls back on unknown evidence", () => {
+  assert.match(step("Resolve successful Vello main anchor"), /if: github\.event_name == 'push'/u);
+  assert.match(step("Resolve successful Vello main anchor"), /node scripts\/ci-native-lane-anchor\.mjs vello/u);
+  assert.match(workflow, /VELLO_PUSH_BASE_SHA: \$\{\{ steps\.vello-anchor\.outputs\.vello \}\}/u);
+  withRepository((fixture) => {
+    fixture.write("crates/studio-engine-vello/src/text.rs");
+    const relevant = fixture.commit();
+    fixture.write("apps/web/src/fixture.css");
+    const current = fixture.commit();
+    assert.equal(detect(fixture, { event: "push", base: fixture.base }).output, "required=true\n");
+    assert.equal(detect(fixture, { event: "push", base: relevant }).output, "required=false\n");
+    for (const base of ["", "bad", "a".repeat(40), current]) {
+      assert.equal(detect(fixture, { event: "push", base }).output, "required=true\n");
     }
   });
 });

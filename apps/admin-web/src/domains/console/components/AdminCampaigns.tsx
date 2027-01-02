@@ -14,6 +14,7 @@ import {
   type AdminApiError,
   type Campaign,
 } from "../../../platform/http/admin-console-client";
+import { useAdminMutationEpoch } from "../../../platform/http/admin-gate-state";
 import { useT } from "../../../shared/lib/i18n";
 import { translateBilingualValueForActiveLocale } from "../../../shared/lib/i18n-bilingual-copy";
 
@@ -83,6 +84,7 @@ export function AdminCampaigns({ uid }: { uid: string }) {
   const [deleting, setDeleting] = useState(false);
   const cancelDeleteRef = useRef<HTMLButtonElement>(null);
   const t = useT();
+  const { canWrite, epoch } = useAdminMutationEpoch(uid);
 
   // Move keyboard focus to the safe (cancel) action and allow Escape to
   // dismiss the inline confirmation.
@@ -106,6 +108,10 @@ export function AdminCampaigns({ uid }: { uid: string }) {
     defaultValues: emptyDraft,
   });
 
+  useEffect(() => {
+    setEditing(null); setConfirmingDeleteId(null); setDeleting(false); setFormError(null); reset(emptyDraft);
+  }, [canWrite, uid, reset]);
+
   const load = useCallback(() => {
     setError(null);
     adminFetch<{ items: Campaign[] }>("/campaigns", uid)
@@ -119,12 +125,14 @@ export function AdminCampaigns({ uid }: { uid: string }) {
   }, [load]);
 
   const openNew = () => {
+    if (!canWrite) return;
     setFormError(null);
     reset(emptyDraft);
     setEditing({});
   };
 
   const openEdit = (campaign: Campaign) => {
+    if (!canWrite) return;
     setFormError(null);
     reset(toDraft(campaign));
     setEditing({ id: campaign.id });
@@ -135,7 +143,11 @@ export function AdminCampaigns({ uid }: { uid: string }) {
     setFormError(null);
   };
 
-  const submit = handleSubmit(async (values) => {
+  const submit = (event: React.FormEvent<HTMLFormElement>) => {
+    const authority = epoch.current;
+    if (!authority || !editing) { event.preventDefault(); return; }
+    return handleSubmit(async (values) => {
+      if (epoch.current !== authority) return;
     setFormError(null);
     try {
       await adminFetch("/campaigns", uid, {
@@ -158,14 +170,18 @@ export function AdminCampaigns({ uid }: { uid: string }) {
             : undefined,
         }),
       });
+      if (epoch.current !== authority) return;
       setEditing(null);
       load();
     } catch (requestError) {
-      setFormError((requestError as AdminApiError).message);
+      if (epoch.current === authority) setFormError((requestError as AdminApiError).message);
     }
-  });
+    })(event);
+  };
 
   const remove = async (id: string) => {
+    const authority = epoch.current;
+    if (!authority) return;
     try {
       setDeleting(true);
       await adminFetch(
@@ -173,12 +189,13 @@ export function AdminCampaigns({ uid }: { uid: string }) {
         uid,
         { method: "DELETE" },
       );
+      if (epoch.current !== authority) return;
       setConfirmingDeleteId(null);
       load();
     } catch (requestError) {
-      setError((requestError as AdminApiError).message);
+      if (epoch.current === authority) setError((requestError as AdminApiError).message);
     } finally {
-      setDeleting(false);
+      if (epoch.current === authority) setDeleting(false);
     }
   };
 
@@ -206,7 +223,7 @@ export function AdminCampaigns({ uid }: { uid: string }) {
             formatNum(items.length),
           )}
         </h2>
-        {!editing ? (
+        {canWrite && !editing ? (
           <button
             type="button"
             className={adminButtonClass("accent")}
@@ -217,7 +234,8 @@ export function AdminCampaigns({ uid }: { uid: string }) {
         ) : null}
       </div>
 
-      {editing ? (
+      {!canWrite && <p role="status" className="rounded-xl border border-line bg-panel px-4 py-3 text-sm text-fg-2">{bi("읽기 전용: 펀딩 캠페인은 조회할 수 있으며 변경은 관리자만 할 수 있어요.", "Read-only: funding campaigns are visible; only administrators can change them.")}</p>}
+      {canWrite && editing ? (
         <form
           className="grid grid-cols-1 gap-3 rounded-2xl border border-line-strong bg-panel p-5 sm:grid-cols-2"
           onSubmit={submit}
@@ -339,13 +357,13 @@ export function AdminCampaigns({ uid }: { uid: string }) {
       <div className="flex flex-col gap-3">
         {items.length === 0 ? (
           <AdminEmptyState title={t("admin.campaigns.empty")}>
-            <button
+            {canWrite && <button
               type="button"
               className={adminButtonClass("accent")}
               onClick={openNew}
             >
               <Plus size={15} /> {t("admin.campaigns.new")}
-            </button>
+            </button>}
           </AdminEmptyState>
         ) : null}
         {items.map((campaign) => {
@@ -389,7 +407,7 @@ export function AdminCampaigns({ uid }: { uid: string }) {
                     {campaign.titleId ? ` · ${campaign.titleId}` : ""}
                   </p>
                 </div>
-                <div className="flex shrink-0 gap-2">
+                {canWrite && <div className="flex shrink-0 gap-2">
                   <button
                     type="button"
                     className={adminButtonClass("ghost")}
@@ -434,7 +452,7 @@ export function AdminCampaigns({ uid }: { uid: string }) {
                       <Trash2 size={13} />
                     </button>
                   )}
-                </div>
+                </div>}
               </div>
               {campaign.description ? (
                 <p className="mt-2 line-clamp-2 text-sm text-fg-2">

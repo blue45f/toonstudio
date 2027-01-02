@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { AdminGateOverrideProvider } from "../../../platform/http/admin-gate-state";
 
 import { AdminMarketplaceSettlements } from "./AdminMarketplaceSettlements";
 import "../admin-i18n-loader";
@@ -18,6 +20,17 @@ vi.mock("../../../platform/http/admin-console-client", async (original) => ({
   ...(await original<typeof import("../../../platform/http/admin-console-client")>()),
   adminFetch: adminFetchMock,
 }));
+
+vi.mock("../../../platform/auth/admin-session", async (original) => ({
+  ...await original<typeof import("../../../platform/auth/admin-session")>(),
+  useSession: () => ({ data: null, ready: true, error: null, status: "unauthenticated" }),
+}));
+
+function viewFor(role: string) {
+  return <AdminGateOverrideProvider value={{ uid: "admin-1", gate: { kind: "admin", me: { id: "admin-1", role, name: null, email: null } } }}>
+    <AdminMarketplaceSettlements uid="admin-1" />
+  </AdminGateOverrideProvider>;
+}
 
 function makeSettlement(overrides: Partial<AdminMarketplaceSettlement> = {}): AdminMarketplaceSettlement {
   return {
@@ -127,7 +140,7 @@ describe("AdminMarketplaceSettlements", () => {
       return Promise.reject(new Error(`Unexpected call: ${path}`));
     });
 
-    render(<AdminMarketplaceSettlements uid="admin-1" />);
+    render(viewFor("admin"));
     expect(await screen.findByText("seller-alpha")).toBeTruthy();
 
     // 1. 월 정산 생성
@@ -222,7 +235,7 @@ describe("AdminMarketplaceSettlements", () => {
       return Promise.reject(new Error(`Unexpected: ${path}`));
     });
 
-    render(<AdminMarketplaceSettlements uid="admin-1" />);
+    render(viewFor("admin"));
     const row = (await screen.findByText("seller-alpha")).closest("tr")!;
     fireEvent.click(within(row).getByRole("button", { name: "반려" }));
     const dialog = await screen.findByRole("dialog");
@@ -239,4 +252,34 @@ describe("AdminMarketplaceSettlements", () => {
       );
     });
   });
+});
+
+it("operator retains row details, but pending admin action closes and late generation does not reload or notify", async () => {
+  const row = makeSettlement();
+  const pending = Promise.withResolvers<unknown>();
+  adminFetchMock.mockImplementation((path, _uid, options) => {
+    if (options?.method === "POST") return pending.promise;
+    if (path.endsWith("/stl-1")) return Promise.resolve(makeDetail(row, false));
+    return Promise.resolve({ items: [row] });
+  });
+  const view = render(viewFor("admin"));
+  await screen.findByText("seller-alpha");
+  fireEvent.click(screen.getByRole("button", { name: "승인" }));
+  expect(screen.getByRole("dialog")).toBeTruthy();
+  view.rerender(viewFor("operator"));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  const tableRow = screen.getByText("seller-alpha").closest("tr")!;
+  for (const name of ["승인", "반려", "보류"]) expect(within(tableRow).queryByRole("button", { name })).toBeNull();
+  expect(screen.queryByRole("button", { name: "월 정산 생성" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "상세 보기" }));
+  expect(await screen.findByText("잉크 펜 팩")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "닫기" }));
+  view.rerender(viewFor("admin"));
+  fireEvent.click(screen.getByRole("button", { name: "월 정산 생성" }));
+  await waitFor(() => expect(adminFetchMock.mock.calls.filter(([, , options]) => options?.method === "POST")).toHaveLength(1));
+  const callCount = adminFetchMock.mock.calls.length;
+  view.rerender(viewFor("operator"));
+  await act(async () => pending.resolve({ period: "2026-10", created: [row], skipped: [] }));
+  expect(adminFetchMock.mock.calls).toHaveLength(callCount);
+  expect(screen.queryByText(/월 정산 생성 완료/)).toBeNull();
 });

@@ -399,9 +399,16 @@ export const SESSION_USER_CACHE_MAX_ENTRIES = 500;
 type SessionUserCacheEntry = { value: unknown; cachedAt: number; expiresAt: number };
 const SESSION_USER_CACHE = new Map<string, SessionUserCacheEntry>();
 
+// Only retain generations while requests are in flight; invalidating arbitrary IDs must not grow a second cache.
+type SessionUserLoadGeneration = { revision: number; active: number };
+const SESSION_USER_LOAD_GENERATIONS = new Map<string, SessionUserLoadGeneration>();
+
+function sessionUserBaseId(userId: string): string {
+  return userId.includes(":") ? userId.slice(0, userId.indexOf(":")) : userId;
+}
+
 function sessionUserRevocationKey(userId: string): string {
-  const baseId = userId.includes(":") ? userId.slice(0, userId.indexOf(":")) : userId;
-  return `toonstudio:session-rev:${baseId}`;
+  return `toonstudio:session-rev:${sessionUserBaseId(userId)}`;
 }
 
 // 가득 찼을 때: 만료 항목 → 가장 오래 사용되지 않은 항목(Map 앞쪽) 순으로 정리(LRU성).
@@ -424,37 +431,54 @@ export async function getSessionUserCached<T>(
   loader: (userId: string) => Promise<T>,
   ttlMs: number = SESSION_USER_CACHE_TTL_MS
 ): Promise<T> {
-  const now = Date.now();
-  const hit = SESSION_USER_CACHE.get(userId);
-  if (hit && hit.expiresAt > now) {
-    if (isUpstashRestConfigured()) {
-      const revoked = await upstashGet(sessionUserRevocationKey(userId));
-      const revokedAt = revoked.ok && revoked.value ? Number(revoked.value) : 0;
-      if (!revoked.ok || (Number.isFinite(revokedAt) && revokedAt >= hit.cachedAt)) {
-        SESSION_USER_CACHE.delete(userId);
-      } else {
-        SESSION_USER_CACHE.delete(userId);
-        SESSION_USER_CACHE.set(userId, hit);
-        return hit.value as T;
+  const baseId = sessionUserBaseId(userId);
+  const generation = SESSION_USER_LOAD_GENERATIONS.get(baseId) ?? { revision: 0, active: 0 };
+  SESSION_USER_LOAD_GENERATIONS.set(baseId, generation);
+  generation.active += 1;
+  try {
+    // Re-read once if permissions changed during either the shared watermark check or the database load.
+    // A second invalidation fails closed instead of delivering a stale authority snapshot.
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const revision = generation.revision;
+      const now = Date.now();
+      const hit = SESSION_USER_CACHE.get(userId);
+      if (hit && hit.expiresAt > now) {
+        if (isUpstashRestConfigured()) {
+          const revoked = await upstashGet(sessionUserRevocationKey(userId));
+          if (generation.revision !== revision) continue;
+          const revokedAt = revoked.ok && revoked.value ? Number(revoked.value) : 0;
+          if (!revoked.ok || (Number.isFinite(revokedAt) && revokedAt >= hit.cachedAt)) {
+            SESSION_USER_CACHE.delete(userId);
+          } else {
+            SESSION_USER_CACHE.delete(userId);
+            SESSION_USER_CACHE.set(userId, hit);
+            return hit.value as T;
+          }
+        } else {
+          SESSION_USER_CACHE.delete(userId);
+          SESSION_USER_CACHE.set(userId, hit);
+          return hit.value as T;
+        }
       }
-    } else {
-      // LRU 터치: 최근 사용 항목을 Map 뒤로 보내 정리 시 오래된 항목부터 빠지게 한다.
-      SESSION_USER_CACHE.delete(userId);
-      SESSION_USER_CACHE.set(userId, hit);
-      return hit.value as T;
+      const value = await loader(userId);
+      if (generation.revision !== revision) continue;
+      pruneSessionUserCache(now);
+      // The shared revocation watermark is compared against when the loader started.
+      SESSION_USER_CACHE.set(userId, { value, cachedAt: now, expiresAt: now + ttlMs });
+      return value;
     }
+    throw new Error("Session user changed during authorization");
+  } finally {
+    generation.active -= 1;
+    if (generation.active === 0) SESSION_USER_LOAD_GENERATIONS.delete(baseId);
   }
-  const value = await loader(userId);
-  pruneSessionUserCache(now);
-  // cachedAt은 로더 시작 시각이다. 로딩 중 무효화가 끼어들면 워터마크가
-  // 이 시각 이후라 다음 조회에서 폐기된 권한이 되살아나지 않는다.
-  SESSION_USER_CACHE.set(userId, { value, cachedAt: now, expiresAt: now + ttlMs });
-  return value;
 }
 
 // 해당 사용자의 캐시 무효화 — 로그아웃·프로필 갱신·역할(권한) 변경 직후 호출해 즉시 반영한다.
 export function invalidateSessionUser(userId: string | null | undefined): void {
   if (!userId) return;
+  const generation = SESSION_USER_LOAD_GENERATIONS.get(sessionUserBaseId(userId));
+  if (generation) generation.revision += 1;
   SESSION_USER_CACHE.delete(userId);
   for (const key of SESSION_USER_CACHE.keys()) {
     if (key.startsWith(`${userId}:`)) SESSION_USER_CACHE.delete(key);
@@ -466,6 +490,7 @@ export function invalidateSessionUser(userId: string | null | undefined): void {
 
 // 전체 무효화(테스트·비상 운영용).
 export function clearSessionUserCache(): void {
+  for (const generation of SESSION_USER_LOAD_GENERATIONS.values()) generation.revision += 1;
   SESSION_USER_CACHE.clear();
 }
 
