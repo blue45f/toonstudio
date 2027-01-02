@@ -336,7 +336,7 @@ export function solveCollisionFreeBreakoutLayout(
     if (!panel) continue;
     for (let sIdx = 0; sIdx < panel.breakoutSubjects.length; sIdx += 1) {
       const sub = panel.breakoutSubjects[sIdx];
-      if (!sub || sub.breakoutMode === "clipped-inside" || sub.polygon.length < 3) continue;
+      if (!sub || sub.allowHorizontalClamp === false || sub.breakoutMode === "clipped-inside" || sub.polygon.length < 3) continue;
       const totalArea = computePolygonArea(sub.polygon);
       if (totalArea <= 1e-4) continue;
       const insideBefore = computePolygonArea(

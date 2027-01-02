@@ -75,12 +75,15 @@ export type StudioVersionIssueCode =
   | "local-base-revision-invalid"
   | "local-base-without-server"
   | "local-base-ahead-of-server"
+  | "review-snapshot-id-missing"
   | "review-without-server"
   | "review-source-revision-invalid"
   | "review-source-ahead-of-server"
   | "review-source-digest-missing"
   | "review-server-digest-mismatch"
   | "server-content-digest-missing"
+  | "approval-id-missing"
+  | "approval-review-snapshot-id-missing"
   | "approval-without-review"
   | "approval-review-not-approved"
   | "approval-source-revision-invalid"
@@ -98,16 +101,16 @@ export interface StudioVersionIssue {
   readonly message: string;
 }
 
-function hasDigest(value: string | null): value is string {
-  return value !== null && value.trim().length > 0;
+function hasNonEmptyString(value: string | null): value is string {
+  return typeof value === "string" && value.trim().length > 0;
 }
 
 function exactDigestMatch(left: string | null, right: string | null): boolean {
-  return hasDigest(left) && hasDigest(right) && left === right;
+  return hasNonEmptyString(left) && hasNonEmptyString(right) && left === right;
 }
 
 function observedDigestMismatch(left: string | null, right: string | null): boolean {
-  return hasDigest(left) && hasDigest(right) && left !== right;
+  return hasNonEmptyString(left) && hasNonEmptyString(right) && left !== right;
 }
 
 function validRevision(value: number): boolean {
@@ -186,13 +189,19 @@ export function validateStudioVersionCoordinates(
 
   const review = coordinates.review;
   if (review !== null) {
+    if (!hasNonEmptyString(review.snapshotId)) {
+      issues.push({
+        code: "review-snapshot-id-missing",
+        message: "A review must identify a non-empty snapshot.",
+      });
+    }
     if (!validRevision(review.sourceRevision)) {
       issues.push({
         code: "review-source-revision-invalid",
         message: "Review source revision must be a positive safe integer.",
       });
     }
-    if (!hasDigest(review.sourceDigest)) {
+    if (!hasNonEmptyString(review.sourceDigest)) {
       issues.push({
         code: "review-source-digest-missing",
         message: "A review snapshot must pin a non-empty source digest.",
@@ -210,13 +219,13 @@ export function validateStudioVersionCoordinates(
           message: "A review cannot target a revision ahead of the server head.",
         });
       } else if (review.sourceRevision === server.revision) {
-        if (!hasDigest(server.contentDigest)) {
+        if (!hasNonEmptyString(server.contentDigest)) {
           issues.push({
             code: "server-content-digest-missing",
             message: "The current server revision must expose a content digest before review or approval.",
           });
         } else if (
-          hasDigest(review.sourceDigest)
+          hasNonEmptyString(review.sourceDigest)
           && review.sourceDigest !== server.contentDigest
         ) {
           issues.push({
@@ -230,13 +239,25 @@ export function validateStudioVersionCoordinates(
 
   const approval = coordinates.approval;
   if (approval !== null) {
+    if (!hasNonEmptyString(approval.approvalId)) {
+      issues.push({
+        code: "approval-id-missing",
+        message: "An approval must have a non-empty identifier.",
+      });
+    }
+    if (!hasNonEmptyString(approval.reviewSnapshotId)) {
+      issues.push({
+        code: "approval-review-snapshot-id-missing",
+        message: "An approval must identify a non-empty review snapshot.",
+      });
+    }
     if (!validRevision(approval.sourceRevision)) {
       issues.push({
         code: "approval-source-revision-invalid",
         message: "Approval source revision must be a positive safe integer.",
       });
     }
-    if (!hasDigest(approval.sourceDigest)) {
+    if (!hasNonEmptyString(approval.sourceDigest)) {
       issues.push({
         code: "approval-source-digest-missing",
         message: "An approval must pin a non-empty source digest.",
@@ -263,8 +284,8 @@ export function validateStudioVersionCoordinates(
       if (
         approval.sourceRevision !== review.sourceRevision
         || (
-          hasDigest(approval.sourceDigest)
-          && hasDigest(review.sourceDigest)
+          hasNonEmptyString(approval.sourceDigest)
+          && hasNonEmptyString(review.sourceDigest)
           && approval.sourceDigest !== review.sourceDigest
         )
       ) {
@@ -322,17 +343,19 @@ export function resolveStudioVersionProjection(
   const local = coordinates.local;
 
   const localRevisionInvalid = issues.some((issue) =>
-    issue.code === "server-revision-invalid"
+    issue.code === "local-sequence-invalid"
+    || issue.code === "pending-mutation-count-invalid"
+    || issue.code === "server-revision-invalid"
     || issue.code === "local-base-revision-invalid"
     || issue.code === "local-base-without-server"
     || issue.code === "local-base-ahead-of-server"
   );
 
   let serverSyncState: StudioServerSyncState;
-  if (server === null) {
-    serverSyncState = local.baseServerRevision === null ? "local-only" : "conflict";
-  } else if (localRevisionInvalid) {
+  if (localRevisionInvalid) {
     serverSyncState = "conflict";
+  } else if (server === null) {
+    serverSyncState = "local-only";
   } else if (local.pendingServerMutations > 0) {
     serverSyncState = "queued";
   } else if (
@@ -351,6 +374,9 @@ export function resolveStudioVersionProjection(
   if (approval !== null) {
     const structurallyInvalid = issues.some((issue) =>
       issue.code === "server-revision-invalid"
+      || issue.code === "review-snapshot-id-missing"
+      || issue.code === "approval-id-missing"
+      || issue.code === "approval-review-snapshot-id-missing"
       || issue.code === "review-without-server"
       || issue.code === "review-source-revision-invalid"
       || issue.code === "review-source-ahead-of-server"

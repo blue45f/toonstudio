@@ -714,3 +714,32 @@ describe("Wave 123 — 웹툰 연재 의상·소품 인과 연속성 감사 및 
     });
   });
 });
+
+describe("유효하지 않은 의상 교체는 인과를 초기화하지 않는다", () => {
+  it.each(["ghost-tuxedo", ""])("미등록 착장 %s 요청과 동일 의상 손상 복구의 blocker를 함께 기록한다", (nextOutfitId) => {
+    const bible = createDefaultEpisodeWardrobeBible();
+    const audit = auditEpisodeWardrobeContinuity(bible, [
+      cut("C01", 1, "seo-jin", seojinSlots({ "trench-coat": { condition: "damage-torn" } }), [{ kind: "damage-torn", characterId: "seo-jin", slotId: "trench-coat" }]),
+      cut("C02", 2, "seo-jin", seojinSlots(), [{ kind: "wardrobe-change", characterId: "seo-jin", nextOutfitId }]),
+    ]);
+    expect(audit.countsByCode["unknown-outfit-change"]).toBe(1);
+    expect(audit.countsByCode["spontaneous-damage-healing"]).toBe(1);
+    expect(audit.passStatus).toBe("block");
+    expect(audit.cutRows[1]?.activeOutfitId).toBe(audit.cutRows[0]?.activeOutfitId);
+    expect(audit.cutRows[1]?.eventsApplied).not.toContain("wardrobe-change");
+  });
+  it("거부한 교체는 합법적인 분실 추적과 획득 소품의 후속 누락도 보존한다", () => {
+    const audit = auditEpisodeWardrobeContinuity(createDefaultEpisodeWardrobeBible(), [
+      cut("C01", 1, "seo-jin", seojinSlots({ "tactical-blade": { present: false } }, undefined, [
+        { slotId: "evidence-pouch", present: true, condition: "intact", observedHandedness: "right", observedSrgb: [112, 74, 48] },
+      ]), [
+        { kind: "prop-dropped", characterId: "seo-jin", slotId: "tactical-blade" },
+        { kind: "prop-acquired", characterId: "seo-jin", slotId: "evidence-pouch" },
+      ]),
+      cut("C02", 2, "seo-jin", seojinSlots({ "tactical-blade": { present: false } }), [{ kind: "wardrobe-change", characterId: "seo-jin", nextOutfitId: "ghost-tuxedo" }]),
+    ]);
+    expect(audit.cutRows[1]?.cells.find(c => c.slotId === "tactical-blade")?.badgeText).toBe("DROP");
+    expect(audit.findings.some(f => f.code === "missing-signature-prop" && f.slotId === "evidence-pouch" && f.originCutId === "C01")).toBe(true);
+    expect(audit.findings.some(f => f.code === "missing-signature-prop" && f.slotId === "tactical-blade")).toBe(false);
+  });
+});

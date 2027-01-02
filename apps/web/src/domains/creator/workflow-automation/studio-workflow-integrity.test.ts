@@ -259,6 +259,29 @@ describe("Studio workflow integrity", () => {
     expect(report.blockingIssueIds.publish).toEqual([]);
   });
 
+  it("rejects invalid coordinate counters and missing approved identifiers", () => {
+    const original = approvedCoordinates();
+    if (!original.review || !original.approval) throw new Error("missing approved fixture");
+    const cases = [
+      [{ ...original, local: { ...original.local, sequence: -1 } }, "local-sequence-invalid"],
+      [{ ...original, local: { ...original.local, pendingServerMutations: Number.NaN } }, "pending-mutation-count-invalid"],
+      [{ ...original, approval: { ...original.approval, approvalId: " " } }, "approval-id-missing"],
+    ] as const;
+    for (const [versionCoordinates, code] of cases) {
+      const report = evaluateStudioWorkflowIntegrity({
+        versionCoordinates,
+        identityIndex: identity(),
+        characterBible: characterBible(),
+        review: reviewBundle(),
+        publishSource: { serverRevision: 42, contentDigest: "digest-r42" },
+      });
+      expect(report.canPublish).toBe(false);
+      expect(report.issues).toEqual(expect.arrayContaining([
+        expect.objectContaining({ id: `version:${code}:versionCoordinates`, category: "version", severity: "blocker" }),
+      ]));
+    }
+  });
+
   it.each(["commercialUse", "modification", "aiInput", "redistribution"] as const)(
     "blocks an otherwise approved workflow with malformed %s license evidence", (field) => {
       const untrusted = { ...license(), [field]: "allowed-ish" } as unknown as StudioAssetLicenseRevisionV2;

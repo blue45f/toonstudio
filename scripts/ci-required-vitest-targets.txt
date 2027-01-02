@@ -1361,6 +1361,7 @@ apps/web/src/domains/creator/filter/studio-filter-mask-surface-hydrator.test.ts
 apps/web/src/domains/creator/filter/studio-wasm64-filter-bridge.test.ts
 apps/web/src/domains/creator/filter/useStudioAdjustmentLayerCommands.test.tsx
 apps/web/src/domains/creator/forensic-watermark-blur/illustration-watermark-velocity.test.tsx
+apps/web/src/domains/creator/foundation/studio-version-coordinates.test.ts
 apps/web/src/domains/creator/generative/CreativeRegionEditor.test.tsx
 apps/web/src/domains/creator/generative/CreativeShotPlanner.test.tsx
 apps/web/src/domains/creator/generative/GeneratedClipEditor.test.tsx
@@ -2282,6 +2283,8 @@ apps/web/src/domains/creator/vrm/use-studio-vrm-webcam-session.test.tsx
 apps/web/src/domains/creator/vrm/useStudioVrmPoserPoseLibrary.test.tsx
 apps/web/src/domains/creator/vrm/vrm-action-silhouette-presets.test.ts
 apps/web/src/domains/creator/vrm/vrm-rights-derived-assets.test.ts
+apps/web/src/domains/creator/wasm64/8k-tile-streaming-prefetch-frame-budget-guard/8k-tile-streaming-prefetch-and-frame-budget-guard.test.ts
+apps/web/src/domains/creator/wasm64/anti-scrape-watermark-forensic-shield-kernel/anti-scrape-watermark-and-forensic-shield-kernel.test.ts
 apps/web/src/domains/creator/wasm64/asset-version-ai-assist/wasm64-asset-version-ai-assist.test.ts
 apps/web/src/domains/creator/wasm64/autonomous-director-orchestrator/autonomous-studio-director-orchestrator.test.ts
 apps/web/src/domains/creator/wasm64/autonomous-overnight-finishing-qa/autonomous-overnight-finishing-qa.test.ts
@@ -2297,6 +2300,7 @@ apps/web/src/domains/creator/wasm64/drawing-runtime/wasm64-drawing-engine.test.t
 apps/web/src/domains/creator/wasm64/episode-deadline-cpm-assistant-load-balancer/episode-deadline-cpm-and-assistant-load-balancer.test.ts
 apps/web/src/domains/creator/wasm64/episode-end-to-end-preflight-dag-orchestrator/episode-end-to-end-preflight-dag-orchestrator.test.ts
 apps/web/src/domains/creator/wasm64/federated-style-delta/federated-studio-style-delta.test.ts
+apps/web/src/domains/creator/wasm64/gap-closing-flat-fill-underbleed-solver/gap-closing-flat-fill-and-underbleed-solver.test.ts
 apps/web/src/domains/creator/wasm64/hdr-ribbon-spline-opfs-merkle/wasm64-capability.test.ts
 apps/web/src/domains/creator/wasm64/ip-merch-diecut-emoticon/ip-merch-diecut-emoticon-pack.test.ts
 apps/web/src/domains/creator/wasm64/kinematic-pen-dynamics-twin-cleanup/kinematic-pen-dynamics-twin-cleanup.test.ts
@@ -2313,6 +2317,7 @@ apps/web/src/domains/creator/wasm64/neural-distill-adaptive-merkle-sync/neural-d
 apps/web/src/domains/creator/wasm64/oled-darkmode-viewer-contrast-haloing-auditor/oled-darkmode-viewer-contrast-and-haloing-auditor.test.ts
 apps/web/src/domains/creator/wasm64/ondevice-ai-svt/wasm64-ondevice-ai-svt.test.ts
 apps/web/src/domains/creator/wasm64/onnx-generative-off.test.ts
+apps/web/src/domains/creator/wasm64/panel-breakout-dynamic-gutter-compositor/panel-breakout-and-dynamic-gutter-compositor.test.ts
 apps/web/src/domains/creator/wasm64/panel-gaze-flow-cut-handoff-solver/panel-gaze-flow-and-cut-handoff-solver.test.ts
 apps/web/src/domains/creator/wasm64/parallax-sfx-storyboard-sync/wasm64-parallax-sfx-storyboard-sync.test.ts
 apps/web/src/domains/creator/wasm64/procedural-cityscape-night-window-neon-harmony/procedural-cityscape-night-window-and-neon-harmony.test.ts
@@ -2330,18 +2335,22 @@ apps/web/src/domains/creator/wasm64/runtime-bridge/wasm64-tile-scratch-pool.test
 apps/web/src/domains/creator/wasm64/runtime-bridge/wasm64-watercolor-edge-bridge.test.ts
 apps/web/src/domains/creator/wasm64/runtime-bridge/wasm64-wet-mix-bridge.test.ts
 apps/web/src/domains/creator/wasm64/scene3d-accelerator/scene3d-wasm64-lift3d-ops.test.ts
+apps/web/src/domains/creator/wasm64/scroll-sync-bgm-cue-crossfade-compiler/scroll-sync-bgm-cue-and-crossfade-compiler.test.ts
 apps/web/src/domains/creator/wasm64/shallow-water-fluid-paint/shallow-water-fluid-paint.test.ts
 apps/web/src/domains/creator/wasm64/sketch-to-parametric-scene-lift/sketch-to-parametric-scene-lift.test.ts
 apps/web/src/domains/creator/wasm64/slang-neural-seethrough-manganinja/slang-neural-seethrough-manganinja.test.ts
 apps/web/src/domains/creator/wasm64/stroke-vectorizer-selfheal-lan-mesh/stroke-vectorizer-selfheal-lan-mesh.test.ts
 apps/web/src/domains/creator/wasm64/tactile-impasto-granulation/tactile-impasto-granulation-engine.test.ts
+apps/web/src/domains/creator/wasm64/vector-ink-reeditable-width-4k-rerender-kernel/vector-ink-reeditable-width-and-4k-rerender-kernel.test.ts
 apps/web/src/domains/creator/wasm64/voice-lipsync-viseme-cut-rig/voice-lipsync-viseme-cut-rig.test.ts
+apps/web/src/domains/creator/wasm64/wardrobe-prop-continuity-bible-compiler/wardrobe-prop-continuity-bible-compiler.test.ts
 apps/web/src/domains/creator/wasm64/webgpu-crdt-layout/smart-cut-layout-reflow-solver.test.ts
 apps/web/src/domains/creator/work-session
 apps/web/src/domains/creator/work-session/StudioSessionEvidencePanel.test.tsx
 apps/web/src/domains/creator/work-session/studio-session-evidence-client.test.ts
 apps/web/src/domains/creator/work-session/use-session-evidence.test.tsx
 apps/web/src/domains/creator/workflow-automation/studio-asset-reference.test.ts
+apps/web/src/domains/creator/workflow-automation/studio-project-archive.test.ts
 apps/web/src/domains/creator/workflow-automation/studio-workflow-integrity.test.ts
 apps/web/src/domains/creator/workspace/BlendIsolationGroup.test.tsx
 apps/web/src/domains/creator/workspace/CreateWorkPage.reader-focus.test.ts

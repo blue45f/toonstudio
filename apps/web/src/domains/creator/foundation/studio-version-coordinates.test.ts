@@ -93,6 +93,45 @@ describe("studio version coordinates", () => {
     expect(canCreateStudioPublishPackage(coordinates, 7)).toBe(true);
   });
 
+  it.each(["sequence", "pendingServerMutations"] as const)(
+    "projects invalid %s as a conflict even for a local-only document",
+    (field) => {
+      for (const value of [-1, Number.NaN, Infinity, 0.5, Number.MAX_SAFE_INTEGER + 1]) {
+        for (const original of [createEmptyStudioVersionCoordinates(), approvedCoordinates()]) {
+          const coordinates: StudioVersionCoordinates = {
+            ...original,
+            local: { ...original.local, [field]: value },
+          };
+          expect(validateStudioVersionCoordinates(coordinates)).not.toEqual([]);
+          expect(resolveStudioVersionProjection(coordinates).serverSyncState).toBe("conflict");
+          // A malformed working-copy counter does not alter an independent approved snapshot.
+          if (original.approval !== null) {
+            expect(canCreateStudioPublishPackage(coordinates, 7)).toBe(true);
+          }
+        }
+      }
+    },
+  );
+
+  it.each(["", "   "])("rejects blank workflow identity %j", (id) => {
+    const original = approvedCoordinates();
+    if (!original.review || !original.approval) throw new Error("missing approved fixture");
+    const variants: StudioVersionCoordinates[] = [
+      { ...original, review: { ...original.review, snapshotId: id },
+        approval: { ...original.approval, reviewSnapshotId: id } },
+      { ...original, approval: { ...original.approval, approvalId: id } },
+      { ...original, approval: { ...original.approval, reviewSnapshotId: id } },
+    ];
+    for (const coordinates of variants) {
+      expect(validateStudioVersionCoordinates(coordinates)).not.toEqual([]);
+      expect(resolveStudioVersionProjection(coordinates)).toMatchObject({
+        approvalState: "invalid",
+        publishableRevision: null,
+      });
+      expect(canCreateStudioPublishPackage(coordinates, 7)).toBe(false);
+    }
+  });
+
   it("starts as a local-only memory document", () => {
     const coordinates = createEmptyStudioVersionCoordinates();
     expect(validateStudioVersionCoordinates(coordinates)).toEqual([]);
