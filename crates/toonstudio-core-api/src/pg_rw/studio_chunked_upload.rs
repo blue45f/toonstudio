@@ -8,11 +8,26 @@
 use std::collections::{BTreeMap, BTreeSet};
 use deadpool_postgres::Transaction;
 use serde::{Deserialize, Serialize};
-use serde_json::json;
 use tokio_postgres::Row;
 use super::membership_wallet::{decode_err, map_pg_error, require_admin_mutation_tx};
 use crate::crypto::{format_iso8601_utc, random_uuid_v4, unix_timestamp_ms};
 use crate::pg_rw::{PgRwClient, PgRwError, PgRwPool};
+
+#[path = "studio_chunked_upload_validation.rs"]
+mod validation;
+
+pub use self::validation::{
+    derive_object_path, derive_object_path_from_digest, effective_session_state,
+    expected_chunk_byte_length, is_valid_content_type, is_valid_contract_version,
+    is_valid_prefixed_sha256, is_valid_provider_id, is_valid_raw_sha256, validate_file_name,
+    validate_total_bytes,
+};
+use self::validation::{
+    build_session_dto, ensure_complete_chunks, ensure_owned, ensure_uploading, to_chunk_outcome,
+    ttl_expiry_iso, validate_chunk_index_and_size, validate_create_input, validate_owner_user_id,
+    validate_provider_param, validate_raw_sha256_param, validate_session_id,
+    validate_storage_object_ref,
+};
 
 pub const STUDIO_CHUNK_SIZE_BYTES: u64 = 8 * 1024 * 1024;
 pub const STUDIO_CHUNKED_UPLOAD_MAX_TOTAL_BYTES: u64 = 512 * 1024 * 1024;
@@ -171,223 +186,6 @@ impl ChunkRow {
             provider_id: row.try_get(3).map_err(decode_err)?,
         })
     }
-}
-
-fn is_valid_mime_part(part: &str) -> bool {
-    let bytes = part.as_bytes();
-    bytes.first().is_some_and(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
-        && bytes[1..].iter().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'!' | b'#' | b'$' | b'&' | b'^' | b'_' | b'.' | b'+' | b'-'))
-}
-
-/// `0139`/`0048` CHECK 정규식(`^[a-z0-9][a-z0-9!#$&^_.+-]*/[a-z0-9][a-z0-9!#$&^_.+-]*$`, 길이 3..=160).
-pub fn is_valid_content_type(ct: &str) -> bool {
-    ct.is_ascii()
-        && (MIN_CONTENT_TYPE_LEN..=MAX_CONTENT_TYPE_LEN).contains(&ct.len())
-        && ct.split_once('/').is_some_and(|(top, sub)| is_valid_mime_part(top) && is_valid_mime_part(sub))
-}
-
-/// `studio_upload_session_chunk.sha256`용 순수 소문자 64-hex 검증.
-pub fn is_valid_raw_sha256(val: &str) -> bool {
-    val.len() == 64 && val.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
-}
-
-/// `expectedSha256`·`creator_asset_storage_object.digest`용 `sha256:<64 lower hex>` 검증.
-pub fn is_valid_prefixed_sha256(val: &str) -> bool {
-    val.strip_prefix("sha256:").is_some_and(is_valid_raw_sha256)
-}
-
-pub fn is_valid_provider_id(val: &str) -> bool { ALLOWED_STORAGE_PROVIDERS.contains(&val) }
-pub fn is_valid_contract_version(val: &str) -> bool { val == PRIVATE_OBJECT_STORAGE_CONTRACT_VERSION }
-
-/// 순수 소문자 64-hex로부터 `sha256/<hh>/<raw64hex>` 경로를 파생한다.
-pub fn derive_object_path(raw_sha256: &str) -> Result<String, PgRwError> {
-    if !is_valid_raw_sha256(raw_sha256) { return Err(invalid_hash_err()); }
-    Ok(format!("sha256/{}/{}", &raw_sha256[..2], raw_sha256))
-}
-
-/// `sha256:<64 lower hex>` digest로부터 `sha256/<hh>/<raw64hex>` 경로를 파생한다.
-pub fn derive_object_path_from_digest(digest: &str) -> Result<String, PgRwError> {
-    derive_object_path(digest.strip_prefix("sha256:").ok_or_else(invalid_hash_err)?)
-}
-
-fn validate_owner_user_id(raw: &str) -> Result<String, PgRwError> {
-    let trimmed = raw.trim();
-    if trimmed.is_empty() || raw.contains('\0') || trimmed.chars().any(char::is_control) {
-        return Err(PgRwError::Forbidden("로그인이 필요해요.".into()));
-    }
-    Ok(trimmed.to_string())
-}
-
-fn validate_session_id(raw: &str) -> Result<String, PgRwError> {
-    let trimmed = raw.trim();
-    let count = trimmed.chars().count();
-    if count == 0 || count > MAX_SESSION_ID_CHARS || raw.contains('\0') || trimmed.chars().any(char::is_control) {
-        return Err(PgRwError::BadRequest("업로드 세션 식별자가 올바르지 않아요.".into()));
-    }
-    Ok(trimmed.to_string())
-}
-
-/// `0139` CHECK: PostgreSQL `length()`는 문자 수 기준이며 제어문자(`[[:cntrl:]]`)를 금지한다.
-pub fn validate_file_name(raw: &str) -> Result<String, PgRwError> {
-    let trimmed = raw.trim();
-    let count = trimmed.chars().count();
-    if raw.contains('\0') || count == 0 || count > MAX_FILE_NAME_CHARS || trimmed.chars().any(char::is_control) {
-        return Err(PgRwError::BadRequest("파일 이름이 올바르지 않아요.".into()));
-    }
-    Ok(trimmed.to_string())
-}
-
-pub fn validate_total_bytes(total_bytes: u64) -> Result<u32, PgRwError> {
-    if total_bytes == 0 || total_bytes > STUDIO_CHUNKED_UPLOAD_MAX_TOTAL_BYTES {
-        return Err(PgRwError::BadRequest("이어 올리기는 1바이트 이상 512MB까지 지원해요.".into()));
-    }
-    let total_chunks = total_bytes.div_ceil(STUDIO_CHUNK_SIZE_BYTES);
-    if total_chunks == 0 || total_chunks > u64::from(STUDIO_CHUNKED_UPLOAD_MAX_CHUNKS) {
-        return Err(PgRwError::BadRequest("청크 수가 상한을 넘었어요.".into()));
-    }
-    u32::try_from(total_chunks).map_err(|_| PgRwError::BadRequest("청크 수가 상한을 넘었어요.".into()))
-}
-
-pub fn expected_chunk_byte_length(total_bytes: u64, total_chunks: u32, chunk_index: u32) -> Result<u64, PgRwError> {
-    if validate_total_bytes(total_bytes)? != total_chunks || chunk_index >= total_chunks {
-        return Err(invalid_idx_err());
-    }
-    if chunk_index + 1 == total_chunks {
-        let offset = u64::from(chunk_index) * STUDIO_CHUNK_SIZE_BYTES;
-        total_bytes.checked_sub(offset).filter(|&len| (1..=STUDIO_CHUNK_SIZE_BYTES).contains(&len)).ok_or_else(invalid_idx_err)
-    } else {
-        Ok(STUDIO_CHUNK_SIZE_BYTES)
-    }
-}
-
-fn validate_chunk_index_and_size(session: &SessionRow, chunk_index: u32, byte_length: u64) -> Result<u64, PgRwError> {
-    if session.chunk_size_bytes != STUDIO_CHUNK_SIZE_BYTES { return Err(metadata_err()); }
-    let expected = expected_chunk_byte_length(session.total_bytes, session.total_chunks, chunk_index)?;
-    if byte_length != expected {
-        return Err(PgRwError::BadRequest(format!("청크 {chunk_index}번 크기가 올바르지 않아요. {expected}바이트여야 해요.")));
-    }
-    Ok(expected)
-}
-
-fn validate_raw_sha256_param(raw_sha256: &str) -> Result<String, PgRwError> {
-    if !is_valid_raw_sha256(raw_sha256) { return Err(invalid_hash_err()); }
-    Ok(raw_sha256.to_string())
-}
-
-fn validate_provider_param(provider_id: &str) -> Result<String, PgRwError> {
-    if !is_valid_provider_id(provider_id) { return Err(invalid_ref_err()); }
-    Ok(provider_id.to_string())
-}
-
-fn validate_create_input(input: &CreateUploadSessionInput) -> Result<(CreateUploadSessionInput, u32), PgRwError> {
-    let file_name = validate_file_name(&input.file_name)?;
-    if !is_valid_content_type(&input.content_type) {
-        return Err(PgRwError::BadRequest("Content-Type 형식이 올바르지 않아요.".into()));
-    }
-    let total_chunks = validate_total_bytes(input.total_bytes)?;
-    let expected_sha256 = match input.expected_sha256.as_deref() {
-        Some(exp) if is_valid_prefixed_sha256(exp) => Some(exp.to_string()),
-        Some(_) => return Err(PgRwError::BadRequest("expectedSha256 형식이 올바르지 않아요.".into())),
-        None => None,
-    };
-    Ok((CreateUploadSessionInput { file_name, content_type: input.content_type.clone(), total_bytes: input.total_bytes, expected_sha256 }, total_chunks))
-}
-
-fn validate_storage_object_ref(session: &SessionRow, storage_ref: &StorageObjectRef) -> Result<(), PgRwError> {
-    let valid_shape = storage_ref.purpose == STUDIO_CHUNKED_UPLOAD_FINAL_PURPOSE
-        && is_valid_contract_version(&storage_ref.contract_version)
-        && is_valid_provider_id(&storage_ref.provider_id)
-        && is_valid_prefixed_sha256(&storage_ref.digest)
-        && is_valid_content_type(&storage_ref.content_type)
-        && storage_ref.byte_length == session.total_bytes
-        && storage_ref.content_type == session.content_type;
-    if !valid_shape || storage_ref.object_path != derive_object_path_from_digest(&storage_ref.digest)? {
-        return Err(invalid_ref_err());
-    }
-    if let Some(expected) = session.expected_sha256.as_deref().filter(|&exp| exp != storage_ref.digest) {
-        return Err(PgRwError::Conflict {
-            code: Some("digest_mismatch".into()),
-            message: "조립한 파일 해시가 세션 생성 시 알린 해시와 달라요. 파일을 확인한 뒤 다시 올려주세요.".into(),
-            details: Some(json!({ "expectedSha256": expected, "actualSha256": storage_ref.digest })),
-        });
-    }
-    Ok(())
-}
-
-/// 읽기 시점 계산 만료 상태(`with_query_client`에서 DB 쓰기 없이 만료를 표현).
-pub fn effective_session_state(stored_state: &str, expires_at_ms: u64, now_ms: u64) -> &'static str {
-    match stored_state {
-        "uploading" if expires_at_ms <= now_ms => "expired",
-        "uploading" => "uploading",
-        "completed" => "completed",
-        "aborted" => "aborted",
-        _ => "expired",
-    }
-}
-
-fn ensure_owned(session: &SessionRow, owner_user_id: &str) -> Result<(), PgRwError> {
-    if session.owner_user_id != owner_user_id {
-        return Err(PgRwError::Forbidden("본인의 업로드 세션만 이용할 수 있어요.".into()));
-    }
-    Ok(())
-}
-
-fn ensure_uploading(session: &SessionRow, now_ms: u64) -> Result<(), PgRwError> {
-    match effective_session_state(&session.state, session.expires_at_ms, now_ms) {
-        "uploading" => Ok(()),
-        "expired" => Err(conflict_msg("업로드 세션이 만료됐어요. 새로 만들어 다시 올려주세요.")),
-        _ => Err(conflict_msg("이미 완료·중단된 업로드 세션이에요. 새로 만들어 다시 올려주세요.")),
-    }
-}
-
-fn ensure_complete_chunks(session: &SessionRow, chunks: &[ChunkRow]) -> Result<(), PgRwError> {
-    let present: BTreeSet<u32> = chunks.iter().map(|c| c.chunk_index).collect();
-    let missing: Vec<u32> = (0..session.total_chunks).filter(|idx| !present.contains(idx)).collect();
-    if !missing.is_empty() {
-        let joined = missing.iter().map(u32::to_string).collect::<Vec<_>>().join(", ");
-        return Err(PgRwError::Conflict {
-            code: Some("chunks_missing".into()),
-            message: format!("아직 안 받은 청크가 있어요. {joined}번 청크를 먼저 올려주세요."),
-            details: Some(json!({ "missingChunkIndexes": missing })),
-        });
-    }
-    let mut summed = 0_u64;
-    for chunk in chunks {
-        let expected = expected_chunk_byte_length(session.total_bytes, session.total_chunks, chunk.chunk_index)?;
-        if chunk.byte_length != expected || !is_valid_raw_sha256(&chunk.sha256) || !is_valid_provider_id(&chunk.provider_id) {
-            return Err(metadata_err());
-        }
-        summed = summed.saturating_add(chunk.byte_length);
-    }
-    if summed != session.total_bytes { return Err(metadata_err()); }
-    Ok(())
-}
-
-fn build_session_dto(session: &SessionRow, chunks: &[ChunkRow], now_ms: u64) -> UploadSessionDto {
-    let received_chunk_indexes: Vec<u32> = chunks.iter().map(|c| c.chunk_index).collect();
-    let received_bytes = chunks.iter().fold(0_u64, |acc, c| acc.saturating_add(c.byte_length));
-    let percent = received_bytes.saturating_mul(100).checked_div(session.total_bytes).unwrap_or(0).min(100);
-    let next_missing_chunk_index = (0..session.total_chunks).find(|idx| received_chunk_indexes.binary_search(idx).is_err());
-    UploadSessionDto {
-        session_id: session.id.clone(), file_name: session.file_name.clone(), content_type: session.content_type.clone(),
-        total_bytes: session.total_bytes, chunk_size_bytes: session.chunk_size_bytes, total_chunks: session.total_chunks,
-        received_chunk_indexes, received_bytes, percent, next_missing_chunk_index,
-        state: effective_session_state(&session.state, session.expires_at_ms, now_ms).to_string(),
-        expires_at: format_iso8601_utc(session.expires_at_ms),
-    }
-}
-
-fn to_chunk_outcome(session: &SessionRow, chunk: &ChunkRow, already_received: bool, count: usize) -> PutChunkOutcome {
-    PutChunkOutcome {
-        session_id: session.id.clone(), chunk_index: chunk.chunk_index, byte_length: chunk.byte_length,
-        sha256: chunk.sha256.clone(), already_received,
-        received_chunks: u32::try_from(count).unwrap_or(session.total_chunks), total_chunks: session.total_chunks,
-    }
-}
-
-fn ttl_expiry_iso(now_ms: u64) -> Result<(String, String), PgRwError> {
-    let expires_ms = now_ms.checked_add(STUDIO_CHUNKED_UPLOAD_TTL_MS).ok_or_else(metadata_err)?;
-    Ok((format_iso8601_utc(now_ms), format_iso8601_utc(expires_ms)))
 }
 
 async fn select_owned_session_ro(client: &PgRwClient<'_>, owner: &str, sid: &str) -> Result<SessionRow, PgRwError> {
@@ -680,116 +478,5 @@ pub fn count_active_chunk_references(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    const SAMPLE_HEX: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
-
-    #[test]
-    fn sql_constants_have_zero_ddl_and_ro_paths_have_zero_locks_or_writes() {
-        let ro_sql = [SELECT_SESSION_SQL, SELECT_CHUNKS_SQL, SELECT_CHUNK_SQL, COUNT_ACTIVE_CHUNK_REFS_SQL, SELECT_ORPHANED_CHUNK_REFS_SQL];
-        let all_sql = [
-            SELECT_SESSION_SQL, SELECT_CHUNKS_SQL, SELECT_CHUNK_SQL, COUNT_ACTIVE_CHUNK_REFS_SQL, SELECT_ORPHANED_CHUNK_REFS_SQL,
-            INSERT_SESSION_SQL, LOCK_SESSION_FOR_UPDATE_SQL, INSERT_CHUNK_SQL, TOUCH_SESSION_EXPIRY_SQL, UPDATE_SESSION_STATE_SQL,
-            DELETE_SESSION_CHUNKS_SQL, LOCK_EXPIRED_SESSIONS_FOR_UPDATE_SQL, SELECT_CHUNKS_FOR_SESSIONS_SQL,
-            DELETE_SESSIONS_CHUNKS_BATCH_SQL, UPDATE_SESSIONS_EXPIRED_BATCH_SQL, INSERT_STORAGE_OBJECT_SQL, LOCK_CHUNK_REF_ADVISORY_SQL,
-        ];
-        for sql in all_sql {
-            let upper = sql.to_ascii_uppercase();
-            for forbidden in ["CREATE ", "ALTER ", "DROP ", "TRUNCATE ", "GRANT ", "REVOKE "] {
-                assert!(!upper.contains(forbidden), "unexpected DDL {forbidden} in {sql}");
-            }
-        }
-        for sql in ro_sql {
-            let upper = sql.to_ascii_uppercase();
-            for forbidden in ["FOR SHARE", "FOR UPDATE", "INSERT ", "UPDATE ", "DELETE "] {
-                assert!(!upper.contains(forbidden), "non-RO clause {forbidden} in {sql}");
-            }
-        }
-        assert!(INSERT_STORAGE_OBJECT_SQL.contains(r#"("purpose", "digest", "contractVersion", "providerId", "objectPath", "byteLength", "contentType")"#));
-        assert!(INSERT_STORAGE_OBJECT_SQL.contains("ON CONFLICT DO NOTHING"));
-        assert!(!INSERT_STORAGE_OBJECT_SQL.contains("deleteToken"));
-        assert!(LOCK_SESSION_FOR_UPDATE_SQL.contains("FOR UPDATE"));
-        assert!(COUNT_ACTIVE_CHUNK_REFS_SQL.contains("s.\"state\" = 'uploading'"));
-        assert!(SELECT_ORPHANED_CHUNK_REFS_SQL.contains("s.\"state\" = 'uploading'") && SELECT_ORPHANED_CHUNK_REFS_SQL.contains("p.byte_length > 0"));
-        assert!(SELECT_CHUNKS_FOR_SESSIONS_SQL.contains("\"byteLength\"::integer"));
-        assert!(LOCK_CHUNK_REF_ADVISORY_SQL.contains("pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('studio-chunk-ref:' || $1::text || ':' || $2::text, 0))"));
-    }
-
-    #[test]
-    fn sorts_dedups_chunk_refs_and_tracks_max_db_byte_length() {
-        let other = "f".repeat(64);
-        let raw = vec![
-            ("cloudflare-r2".into(), other.clone(), 512), ("backblaze-b2".into(), SAMPLE_HEX.into(), 2048),
-            ("cloudflare-r2".into(), other.clone(), 4096), ("backblaze-b2".into(), SAMPLE_HEX.into(), 1024),
-        ];
-        let candidates = collect_chunk_candidates(raw);
-        let sorted = sorted_unique_chunk_refs(candidates.keys().cloned());
-        assert_eq!(sorted, vec![(String::from("backblaze-b2"), String::from(SAMPLE_HEX)), (String::from("cloudflare-r2"), other.clone())]);
-        assert_eq!(candidates.get(&(String::from("backblaze-b2"), String::from(SAMPLE_HEX))), Some(&2048));
-        assert_eq!(candidates.get(&(String::from("cloudflare-r2"), other)), Some(&4096));
-    }
-
-    #[test]
-    fn validates_hashes_object_path_provider_and_v2_contract() {
-        let (digest, upper_hex) = (format!("sha256:{SAMPLE_HEX}"), SAMPLE_HEX.to_ascii_uppercase());
-        assert!(is_valid_raw_sha256(SAMPLE_HEX) && !is_valid_raw_sha256(&upper_hex) && !is_valid_raw_sha256(&digest) && !is_valid_raw_sha256(&SAMPLE_HEX[..63]));
-        assert!(is_valid_prefixed_sha256(&digest) && !is_valid_prefixed_sha256(SAMPLE_HEX) && !is_valid_prefixed_sha256(&format!("SHA256:{SAMPLE_HEX}")) && !is_valid_prefixed_sha256(&format!("sha256:{upper_hex}")));
-        let expected_path = format!("sha256/01/{SAMPLE_HEX}");
-        assert_eq!(derive_object_path(SAMPLE_HEX).unwrap(), expected_path);
-        assert_eq!(derive_object_path_from_digest(&digest).unwrap(), expected_path);
-        assert!(derive_object_path(&digest).is_err() && derive_object_path_from_digest(SAMPLE_HEX).is_err());
-        for provider in ["supabase", "cloudflare-r2", "backblaze-b2"] { assert!(is_valid_provider_id(provider)); }
-        for bad in ["", "s3", "r2", "SUPABASE", "cloudflare_r2"] { assert!(!is_valid_provider_id(bad)); }
-        assert!(is_valid_contract_version("toonspectrum.private-object-storage.v2"));
-        assert!(!is_valid_contract_version("toonspectrum.supabase-object-storage.v1") && !is_valid_contract_version("toonstudio.private-object-storage.v2"));
-    }
-
-    #[test]
-    fn validates_mime_file_name_sizes_and_chunk_bounds() {
-        for ok in ["a/b", "image/png", "application/vnd.toon+json", "x-a/b_c.d!#$&^+-"] { assert!(is_valid_content_type(ok), "{ok}"); }
-        assert!(is_valid_content_type(&format!("a/{}", "b".repeat(158))) && !is_valid_content_type(&format!("a/{}", "b".repeat(159))));
-        for bad in ["a/", "/b", "ab", "Image/png", "image/PNG", "image/png; charset=utf-8", "image/ png", "-a/b", "a/+b", "a/b/c", "그림/png"] {
-            assert!(!is_valid_content_type(bad), "{bad}");
-        }
-        assert_eq!(validate_file_name("  원고_01화.psd  ").unwrap(), "원고_01화.psd");
-        assert_eq!(validate_file_name(&"가".repeat(255)).unwrap().chars().count(), 255);
-        for bad in [" ".repeat(3), "가".repeat(256), "bad\0name".into(), "bad\nname".into(), "bad\x7fname".into(), "bad\u{0085}name".into()] {
-            assert!(validate_file_name(&bad).is_err(), "{bad:?}");
-        }
-        assert_eq!((validate_total_bytes(1).unwrap(), validate_total_bytes(STUDIO_CHUNK_SIZE_BYTES).unwrap(), validate_total_bytes(STUDIO_CHUNK_SIZE_BYTES + 1).unwrap(), validate_total_bytes(STUDIO_CHUNKED_UPLOAD_MAX_TOTAL_BYTES).unwrap()), (1, 1, 2, 64));
-        assert!(validate_total_bytes(0).is_err() && validate_total_bytes(STUDIO_CHUNKED_UPLOAD_MAX_TOTAL_BYTES + 1).is_err());
-        assert_eq!((expected_chunk_byte_length(STUDIO_CHUNK_SIZE_BYTES + 5, 2, 0).unwrap(), expected_chunk_byte_length(STUDIO_CHUNK_SIZE_BYTES + 5, 2, 1).unwrap()), (STUDIO_CHUNK_SIZE_BYTES, 5));
-        assert!(expected_chunk_byte_length(STUDIO_CHUNK_SIZE_BYTES + 5, 2, 2).is_err() && expected_chunk_byte_length(STUDIO_CHUNK_SIZE_BYTES + 5, 3, 0).is_err());
-    }
-
-    #[test]
-    fn enforces_computed_expiry_storage_ref_validation_and_redacted_dtos() {
-        assert_eq!((effective_session_state("uploading", 1_000, 999), effective_session_state("uploading", 1_000, 1_000), effective_session_state("completed", 1_000, 9_999), effective_session_state("aborted", 1_000, 9_999), effective_session_state("unknown", 9_999, 1)), ("uploading", "expired", "completed", "aborted", "expired"));
-        let digest = format!("sha256:{SAMPLE_HEX}");
-        let session = SessionRow {
-            id: "sess-1".into(), owner_user_id: "user-1".into(), file_name: "page.psd".into(), content_type: "application/octet-stream".into(),
-            total_bytes: STUDIO_CHUNK_SIZE_BYTES + 10, chunk_size_bytes: STUDIO_CHUNK_SIZE_BYTES, total_chunks: 2,
-            expected_sha256: Some(digest.clone()), state: "uploading".into(), expires_at_ms: 5_000,
-        };
-        let chunk = ChunkRow { chunk_index: 0, byte_length: STUDIO_CHUNK_SIZE_BYTES, sha256: SAMPLE_HEX.into(), provider_id: "cloudflare-r2".into() };
-        let dto = build_session_dto(&session, &[chunk], 5_000);
-        assert_eq!((dto.state.as_str(), dto.next_missing_chunk_index, dto.received_bytes, dto.percent), ("expired", Some(1), STUDIO_CHUNK_SIZE_BYTES, 99));
-        let chunk_dto = PutChunkOutcome { session_id: "sess-1".into(), chunk_index: 0, byte_length: 10, sha256: SAMPLE_HEX.into(), already_received: false, received_chunks: 1, total_chunks: 2 };
-        let complete_dto = CompleteSessionDto { session_id: "sess-1".into(), file_name: "page.psd".into(), content_type: "application/octet-stream".into(), digest: digest.clone(), byte_length: session.total_bytes };
-        for payload in [serde_json::to_string(&dto).unwrap(), serde_json::to_string(&chunk_dto).unwrap(), serde_json::to_string(&complete_dto).unwrap()] {
-            for leaked in ["providerId", "objectPath", "ownerUserId", "cloudflare-r2", "expectedSha256"] { assert!(!payload.contains(leaked), "leaked {leaked}"); }
-        }
-        let good_ref = StorageObjectRef {
-            purpose: "source".into(), digest, contract_version: PRIVATE_OBJECT_STORAGE_CONTRACT_VERSION.into(),
-            provider_id: "backblaze-b2".into(), object_path: format!("sha256/01/{SAMPLE_HEX}"), byte_length: session.total_bytes, content_type: session.content_type.clone(),
-        };
-        assert!(validate_storage_object_ref(&session, &good_ref).is_ok());
-        let mut v1_ref = good_ref.clone(); v1_ref.contract_version = "toonspectrum.supabase-object-storage.v1".into();
-        let mut bad_path = good_ref.clone(); bad_path.object_path = format!("sha256/02/{SAMPLE_HEX}");
-        assert!(validate_storage_object_ref(&session, &v1_ref).is_err() && validate_storage_object_ref(&session, &bad_path).is_err());
-        let mut mismatch = good_ref;
-        let other_hex = "f".repeat(64);
-        mismatch.digest = format!("sha256:{other_hex}"); mismatch.object_path = format!("sha256/ff/{other_hex}");
-        assert!(matches!(validate_storage_object_ref(&session, &mismatch), Err(PgRwError::Conflict { code: Some(ref c), .. }) if c == "digest_mismatch"));
-    }
-}
+#[path = "studio_chunked_upload_tests.rs"]
+mod tests;
