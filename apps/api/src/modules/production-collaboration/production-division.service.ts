@@ -503,9 +503,7 @@ export class ProductionDivisionOsService {
 
     const nextSliceStatus: DivisionSliceStatus =
       verdict === "approved"
-        ? slice.status === "stitched"
-          ? "stitched"
-          : "approved"
+        ? "approved"
         : verdict === "conditional"
           ? "in_qa"
           : "retake";

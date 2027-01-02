@@ -10,9 +10,9 @@ import { db } from "../../platform/database";
 import {
   educationCanvasConnections,
   educationCanvasFeedbackDeliveries,
-  educationCanvasRubricMappings,
   educationPortfolioExports,
 } from "../../platform/database/schema/education.schema";
+import { educationCanvasRubricMappings } from "../../platform/database/schema/education-canvas-rubric.schema";
 import type {
   EducationCanvasConnectionStatus,
   EducationCanvasFeedbackDeliveryStatus,

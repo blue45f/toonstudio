@@ -51,7 +51,6 @@ import { confirmAuthEmailPassword } from "./auth-email-verification";
 import { getSessionAuthenticationPrincipal } from "../../session-middleware";
 import { requireRecentAuthentication } from "./step-up";
 import {
-  AGE_CONFIRMATION_POLICY_VERSION,
   ageConfirmationRequiredBody,
 } from "./age-confirmation";
 import {
@@ -130,15 +129,13 @@ import {
   type MembershipRewardService,
 } from "../membership-wallet/membership-wallet.tokens";
 
+import { enforceAuthRateLimit, reauthenticateWithPassword } from "./auth-reauth-verification";
 import { AGE_POLICY_VERSION, assertAgeConfirmed, type AuthPayload } from "./auth-age-confirmation";
-import { AuthClientIpPolicy, resolveAuthClientIp } from "./auth-client-ip";
+import { AuthClientIpPolicy } from "./auth-client-ip";
 import { assertSsoPasswordLoginAllowed } from "./auth-sso-password-guard";
 import { ORGANIZATION_SSO_PASSWORD_GUARD } from "../organization-sso/organization-sso.module";
 import { isAllowedAuthRequestOrigin } from "./auth-origin";
 import {
-  AUTH_RATE_LIMIT_POLICIES,
-  AUTH_RATE_LIMIT_WINDOW_MS,
-  createAuthRateLimitSubjectFingerprint,
   LocalAuthRateLimiter,
   type AuthRateLimitAction,
   type AuthRateLimitSubjectKind,
@@ -149,7 +146,6 @@ import {
 } from "./auth-rate-limit.config";
 import { resolveAuthSessionUser } from "./auth-session-profile";
 import {
-  authRateLimitExceeded,
   buildAccountMergePreviewResponse,
   genericEmailDispatchResponse,
   isValidOAuthAuthorizationCode,
@@ -923,56 +919,12 @@ export class AuthController {
     }
     const password = String(body.password ?? "");
     await this.enforceRateLimit("reauthenticate", req, userId);
-    await ensureUserLifecycleSchema();
-    if (!isPasswordVerificationInputBounded(password)) {
-      throw new BadRequestException({ error: "비밀번호를 확인해 주세요." });
-    }
-    const [user] = await db
-      .select()
-      .from(users)
-      .where(eq(users.id, userId))
-      .limit(1);
-    if (!user) {
-      throw new UnauthorizedException({ error: "다시 로그인해 주세요." });
-    }
-    const block = getUserAuthBlock(user);
-    if (block) throw new HttpException({ error: block }, HttpStatus.FORBIDDEN);
-    if (!user.passwordHash) {
-      throw new HttpException(
-        {
-          code: "password_not_set",
-          error: "비밀번호가 없는 계정이에요. 로그인 제공자로 다시 로그인해 주세요.",
-        },
-        HttpStatus.CONFLICT,
-      );
-    }
-    await assertSsoPasswordLoginAllowed(user.id, this.ssoPasswordGuard);
-    const credential = await verifyPassword(password, user.passwordHash);
-    if (!credential.valid) {
-      throw new HttpException(
-        { error: "비밀번호를 확인해 주세요." },
-        HttpStatus.UNAUTHORIZED,
-      );
-    }
-    if (credential.needsRehash) {
-      const upgradedHash = await hashPassword(password);
-      await db
-        .update(users)
-        .set({ passwordHash: upgradedHash })
-        .where(and(
-          eq(users.id, user.id),
-          eq(users.passwordHash, user.passwordHash),
-        ));
-    }
-    const authenticatedAt = Date.now();
-    const token = signSession(
-      user.id,
-      normalizeSessionVersion(user.sessionVersion),
-      authenticatedAt,
-      { authenticatedAt },
-    );
-    applyAuthSessionCookie(response, token);
-    return { ok: true, authenticatedAt: new Date(authenticatedAt).toISOString() };
+    return reauthenticateWithPassword({
+      userId,
+      password,
+      response,
+      ssoPasswordGuard: this.ssoPasswordGuard,
+    });
   }
 
   @Post("email/verify")
@@ -1427,19 +1379,10 @@ export class AuthController {
     phase: "code" | "preview" | "confirm",
   ): never {
     if (error instanceof AccountMergeError) {
-      throw new HttpException(
-        { code: error.code, error: error.publicMessage },
-        error.status,
-      );
+      throw new HttpException({ code: error.code, error: error.publicMessage }, error.status);
     }
-    this.logger.error({
-      event: "auth.account-merge.failure",
-      phase,
-      reasonCode: "unexpected",
-    });
-    throw new ServiceUnavailableException({
-      error: "계정 통합을 처리하지 못했어요. 잠시 후 다시 시도해 주세요.",
-    });
+    this.logger.error({ event: "auth.account-merge.failure", phase, reasonCode: "unexpected" });
+    throw new ServiceUnavailableException({ error: "계정 통합을 처리하지 못했어요. 잠시 후 다시 시도해 주세요." });
   }
 
   private async enforceRateLimit(
@@ -1448,56 +1391,15 @@ export class AuthController {
     secondarySubject?: string,
     secondaryKind: Exclude<AuthRateLimitSubjectKind, "ip"> = "account",
   ): Promise<void> {
-    const policy = AUTH_RATE_LIMIT_POLICIES[action];
-    const sourceIp = resolveAuthClientIp(req, this.clientIpPolicy);
-    const subjects: Array<{
-      kind: AuthRateLimitSubjectKind;
-      value: string;
-    }> = [{ kind: "ip", value: sourceIp }];
-    if (secondarySubject?.trim()) {
-      subjects.push({ kind: secondaryKind, value: secondarySubject.trim() });
-    }
-
-    for (const subject of subjects) {
-      const fingerprint = createAuthRateLimitSubjectFingerprint(
-        action,
-        subject.value,
-        subject.kind,
-      );
-      if (!this.rateLimitDistributed) {
-        const decision = AUTH_RATE_LIMIT_LOCAL_LIMITER.consume(
-          fingerprint,
-          policy.limit,
-          AUTH_RATE_LIMIT_WINDOW_MS,
-        );
-        if (decision.status === "rate-limited") throw authRateLimitExceeded();
-        if (decision.status === "saturated") {
-          throw new ServiceUnavailableException({
-            error: "인증 요청 한도 검증 용량이 일시적으로 부족해요.",
-          });
-        }
-        continue;
-      }
-
-      if (!this.coordination) {
-        throw new ServiceUnavailableException({
-          error: "인증 요청 한도 검증 인프라가 준비되지 않았어요. 잠시 후 다시 시도해 주세요.",
-        });
-      }
-      try {
-        const decision = await this.coordination.consumeRateLimit({
-          scope: "auth",
-          subjectFingerprint: fingerprint,
-          maximumRequests: policy.limit,
-          windowMs: AUTH_RATE_LIMIT_WINDOW_MS,
-        });
-        if (!decision.accepted) throw authRateLimitExceeded();
-      } catch (error: unknown) {
-        if (error instanceof HttpException) throw error;
-        throw new ServiceUnavailableException({
-          error: "인증 요청 한도 검증 인프라가 일시적으로 응답하지 않아요.",
-        });
-      }
-    }
+    await enforceAuthRateLimit({
+      action,
+      req,
+      clientIpPolicy: this.clientIpPolicy,
+      rateLimitDistributed: this.rateLimitDistributed,
+      localLimiter: AUTH_RATE_LIMIT_LOCAL_LIMITER,
+      coordination: this.coordination,
+      secondarySubject,
+      secondaryKind,
+    });
   }
 }
