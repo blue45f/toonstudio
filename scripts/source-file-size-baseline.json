@@ -196,7 +196,6 @@
     "apps/web/src/domains/creator/render/studio-vello-hub.ts": 1214,
     "apps/web/src/domains/creator/render/studio-webgpu-dab-planner.ts": 1025,
     "apps/web/src/domains/creator/render/studio-webgpu-dab-tile-binning-compute.ts": 1145,
-    "apps/web/src/domains/creator/render/studio-webgpu-engine.ts": 2531,
     "apps/web/src/domains/creator/render/studio-webgpu-stroke-feed.ts": 1516,
     "apps/web/src/domains/creator/review/comments.ts": 1156,
     "apps/web/src/domains/creator/scene-3d/StudioMagicPoserPanel.tsx": 1039,
