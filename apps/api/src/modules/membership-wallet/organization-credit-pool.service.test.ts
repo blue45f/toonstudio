@@ -111,18 +111,22 @@ class FakePool {
       lot.reserved += Number(params[1]);
       return rows([]);
     }
-    if (sql.includes("UPDATE organization_credit_lot lot SET reserved_amount")) {
-      for (const allocation of this.reservationLots.filter((item) => item.reservationId === params[0])) {
-        const lot = this.lots.find((item) => item.id === allocation.lotId)!;
-        lot.reserved -= allocation.amount;
-      }
+    if (sql.includes("SELECT allocation.lot_id, allocation.amount, lot.expires_at")) {
+      return rows(this.reservationLots
+        .filter((item) => item.reservationId === params[0])
+        .map((item) => ({ lot_id: item.lotId, amount: item.amount, expires_at: null })));
+    }
+    if (sql.includes("UPDATE organization_credit_lot SET reserved_amount = reserved_amount -")) {
+      const lot = this.lots.find((item) => item.id === params[0])!;
+      lot.reserved -= Number(params[1]);
+      lot.remaining += Number(params[2]);
       return rows([]);
     }
     if (sql.includes("UPDATE organization_credit_reservation_lot")) return rows([]);
     if (sql.includes("UPDATE organization_credit_reservation SET status = 'captured'")) {
       const row = this.reservations.get(String(params[0]))!;
       row.status = "captured";
-      row.captured_amount = row.amount;
+      row.captured_amount = Number(params[1]);
       return rows([]);
     }
     if (sql.includes("INSERT INTO organization_credit_ledger")) {
@@ -229,5 +233,25 @@ describe("OrganizationCreditPoolService", () => {
     });
     expect(again.status).toBe("captured");
     expect(pool.account.available).toBe(460);
+  });
+
+  it("부분 확정하면 나머지를 풀 잔액으로 돌린다", async () => {
+    const pool = new FakePool();
+    pool.account.available = 500;
+    pool.account.granted = 500;
+    pool.allocations.set("member-1", 100);
+    pool.lots.push({
+      id: "lot-1", source: "admin_grant", source_key: "admin:pilot",
+      granted_amount: 500, remaining: 500, reserved: 0,
+    });
+    const svc = service(pool);
+    const reservation = await svc.reserve({
+      organizationId: "org-1", userId: "member-1", amount: 40,
+      featureKey: "ai.text.generate", idempotencyKey: "req-partial",
+    });
+    const captured = await svc.capture(reservation.id, new Date(), 15);
+    expect(captured).toMatchObject({ status: "captured", capturedAmount: 15 });
+    expect(pool.account).toMatchObject({ available: 485, reserved: 0, spent: 15 });
+    expect(pool.lots[0]).toMatchObject({ remaining: 485, reserved: 0 });
   });
 });

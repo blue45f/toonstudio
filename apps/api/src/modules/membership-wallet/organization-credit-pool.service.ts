@@ -370,6 +370,7 @@ export class OrganizationCreditPoolService {
   async capture(
     reservationIdValue: unknown,
     now = new Date(),
+    actualAmount?: number,
   ): Promise<OrganizationCreditReservation> {
     const reservationId = requiredId(reservationIdValue, "예약");
     return this.transaction(async (client) => {
@@ -384,32 +385,64 @@ export class OrganizationCreditPoolService {
         throw poolError(409, "organization_pool_reservation_expired", "조직 풀 예약이 만료됐어요. 새 요청으로 다시 시도해 주세요.");
       }
       const amount = asInt(row.amount);
-      await client.query(
-        `UPDATE organization_credit_lot lot
-         SET reserved_amount = lot.reserved_amount - allocation.amount
-         FROM organization_credit_reservation_lot allocation
-         WHERE allocation.reservation_id = $1 AND allocation.lot_id = lot.id`,
+      const captured = actualAmount === undefined ? amount : actualAmount;
+      if (!Number.isSafeInteger(captured) || captured < 0 || captured > amount) {
+        throw poolError(400, "organization_pool_capture_amount_invalid", "확정할 크레딧을 확인해 주세요.");
+      }
+      const allocations = await client.query<{
+        lot_id: string;
+        amount: string | number;
+        expires_at: Date | string | null;
+      }>(
+        `SELECT allocation.lot_id, allocation.amount, lot.expires_at
+           FROM organization_credit_reservation_lot allocation
+           JOIN organization_credit_lot lot ON lot.id = allocation.lot_id
+          WHERE allocation.reservation_id = $1
+          ORDER BY lot.expires_at NULLS LAST, lot.created_at, lot.id
+          FOR UPDATE OF lot`,
         [reservationId],
       );
-      await client.query(
-        `UPDATE organization_credit_reservation_lot
-         SET captured_amount = amount WHERE reservation_id = $1`,
-        [reservationId],
-      );
+      let remainingCapture = captured;
+      let returned = 0;
+      let expired = 0;
+      for (const allocation of allocations.rows) {
+        const allocated = asInt(allocation.amount);
+        const capturedHere = Math.min(allocated, remainingCapture);
+        remainingCapture -= capturedHere;
+        const releasedHere = allocated - capturedHere;
+        const lotExpired = allocation.expires_at !== null
+          && new Date(allocation.expires_at).getTime() <= now.getTime();
+        await client.query(
+          `UPDATE organization_credit_lot
+              SET reserved_amount = reserved_amount - $2,
+                  remaining_amount = remaining_amount + $3
+            WHERE id = $1`,
+          [allocation.lot_id, allocated, lotExpired ? 0 : releasedHere],
+        );
+        await client.query(
+          `UPDATE organization_credit_reservation_lot
+              SET captured_amount = $3
+            WHERE reservation_id = $1 AND lot_id = $2`,
+          [reservationId, allocation.lot_id, capturedHere],
+        );
+        if (lotExpired) expired += releasedHere;
+        else returned += releasedHere;
+      }
       await client.query(
         `UPDATE organization_credit_reservation
-         SET status = 'captured', captured_amount = amount, settled_at = $2
-         WHERE id = $1`,
-        [reservationId, now],
+            SET status = 'captured', captured_amount = $2, settled_at = $3
+          WHERE id = $1`,
+        [reservationId, captured, now],
       );
       account.reserved -= amount;
-      account.lifetimeSpent += amount;
+      account.available += returned;
+      account.lifetimeSpent += captured;
       await this.saveAccount(client, row.organization_id, account, now);
       await this.writeLedger(client, row.organization_id, account, {
-        kind: "capture", amount: -amount, userId: row.user_id, reference: reservationId,
-        metadata: { featureKey: row.feature_key },
+        kind: "capture", amount: -captured, userId: row.user_id, reference: reservationId,
+        metadata: { featureKey: row.feature_key, releasedAmount: returned, expiredAmount: expired },
       });
-      return { ...this.toReservation(row), capturedAmount: amount, status: "captured" as const };
+      return { ...this.toReservation(row), capturedAmount: captured, status: "captured" as const };
     });
   }
 

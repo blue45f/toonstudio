@@ -64,6 +64,7 @@ export interface StudioAiCreditWallet {
     idempotencyKey: string;
     metadata?: Record<string, unknown>;
     maxCredits?: number;
+    organizationId?: string;
   }): Promise<{ id: string; status: string; requestedAmount?: number }>;
   captureCreditReservation(reservationId: string): Promise<unknown>;
   releaseCreditReservation(reservationId: string): Promise<unknown>;
@@ -132,6 +133,7 @@ export async function beginStudioAiCreditCharge(
     idempotencyKey: string;
     providers: readonly StudioAiCreditProviderLike[];
     maxCredits?: number;
+    organizationId?: string;
   },
   paidOperations?: PaidOperationsSettingStore,
 ): Promise<StudioAiCreditCharge> {
@@ -149,7 +151,7 @@ export async function beginStudioAiCreditCharge(
   // 스토어 미주입·미설정 시 false이므로 기본 OFF에서 예약하지 않는다.
   // 무료 풀만인 경로는 위에서 이미 { charged: false }로 빠져나갔으므로
   // 게이트 검사를 받지 않는다.
-  if (!(await resolvePaidOperationsEnabled(paidOperations))) {
+  if (!input.organizationId && !(await resolvePaidOperationsEnabled(paidOperations))) {
     throw new StudioAiCreditError(
       PAID_OPERATIONS_DISABLED,
       403,
@@ -164,6 +166,7 @@ export async function beginStudioAiCreditCharge(
     units: 1,
     idempotencyKey: studioAiCreditIdempotencyKey(input.idempotencyKey),
     ...(input.maxCredits === undefined ? {} : { maxCredits: input.maxCredits }),
+    ...(input.organizationId === undefined ? {} : { organizationId: input.organizationId }),
     metadata: {
       task: input.task,
       studioAiIdempotencyKey: input.idempotencyKey,

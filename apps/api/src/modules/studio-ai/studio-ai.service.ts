@@ -712,7 +712,7 @@ export class StudioAiService {
     // 예약 없이 진행하고, 예약 실패(잔액·한도)는 AI 호출 전에 차단한다.
     let creditCharge: StudioAiCreditCharge;
     try {
-      creditCharge = await beginStudioAiCreditCharge(this.creditWallet, { userId, task: exchange.task, idempotencyKey, providers, maxCredits: exchange.maxCredits }, this.paidOperationsStore ?? undefined);
+      creditCharge = await beginStudioAiCreditCharge(this.creditWallet, { userId, task: exchange.task, idempotencyKey, providers, maxCredits: exchange.maxCredits, organizationId: exchange.organizationId }, this.paidOperationsStore ?? undefined);
     } catch (error) {
       if (!(await releaseBeforeSend())) throw usageLedgerUnavailableException();
       throw studioAiCreditHttpError(error);
