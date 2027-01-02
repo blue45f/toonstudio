@@ -57,15 +57,10 @@ describe("catalog destination security", () => {
     expect(resolveAffiliateDestination(platform, url)).toBeNull();
   });
 
-  it("accepts the KMAS attachment download origin and normalizes its explicit default port", () => {
-    const result = resolveCoverFetchUrl(
-      "https://www.kmas.or.kr:443/common/file/atchmnflDownload.ajax?fileImageId=58ff2761"
-    );
-    expect(result?.origin).toBe("https://www.kmas.or.kr");
-    expect(result?.port).toBe("");
-    expect(result?.href).toBe(
-      "https://www.kmas.or.kr/common/file/atchmnflDownload.ajax?fileImageId=58ff2761"
-    );
+  it("rejects the KMAS attachment download origin (no server relay)", () => {
+    expect(resolveCoverFetchUrl(
+      "https://www.kmas.or.kr/common/file/atchmnflDownload.ajax?fileImageId=58ff2761",
+    )).toBeNull();
   });
 
   it.each([
