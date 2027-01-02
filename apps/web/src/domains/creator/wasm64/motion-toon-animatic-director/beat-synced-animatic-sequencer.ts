@@ -394,16 +394,17 @@ export function compileMotionToonAnimaticTimeline(
     const leadInMs = Math.min(240, Math.max(transitionInDurationMs * 0.5, 80));
     const availableDialogueWindowMs = Math.max(250, durationMs - leadInMs - 140);
     let rawWindowTotal = 0;
-    const rawBlocks: { readonly chars: readonly string[]; readonly cue: AnimaticDialogueCueInput; readonly popMs: number; readonly typingMs: number }[] = [];
+    const rawBlocks: { readonly chars: readonly string[]; readonly cue: AnimaticDialogueCueInput; readonly revealStyle: BalloonRevealStyle; readonly popMs: number; readonly typingMs: number }[] = [];
 
     for (let d = 0; d < cut.dialogues.length; d += 1) {
       const cue = cut.dialogues[d];
       if (!cue) continue;
       const chars = Array.from(cue.text);
       const cps = clamp(cue.readingSpeedCharsPerSec ?? DEFAULT_READING_CHARS_PER_SEC, 4, 24);
-      const popMs = cue.revealStyle === "typewriter" ? 40 : BALLOON_POP_IN_MS;
-      const typingMs = cue.revealStyle === "pop-in" ? 0 : Math.max(120, (chars.length / cps) * 1000);
-      rawBlocks.push({ chars, cue, popMs, typingMs });
+      const revealStyle = cue.revealStyle ?? "pop-then-type";
+      const popMs = revealStyle === "typewriter" ? 40 : BALLOON_POP_IN_MS;
+      const typingMs = revealStyle === "pop-in" ? 0 : Math.max(120, (chars.length / cps) * 1000);
+      rawBlocks.push({ chars, cue, revealStyle, popMs, typingMs });
       rawWindowTotal += popMs + typingMs + (d > 0 ? BALLOON_GAP_MS : 0);
     }
 
@@ -418,7 +419,7 @@ export function compileMotionToonAnimaticTimeline(
       if (d > 0) dialogueCursorMs += BALLOON_GAP_MS * compression;
       const popInStartMs = dialogueCursorMs;
       const popInEndMs = popInStartMs + block.popMs * compression;
-      const typingStartMs = block.cue.revealStyle === "pop-then-type" ? popInEndMs : popInStartMs;
+      const typingStartMs = block.revealStyle === "pop-then-type" ? popInEndMs : popInStartMs;
       const typingEndMs = typingStartMs + block.typingMs * compression;
       dialogueCursorMs = Math.max(popInEndMs, typingEndMs);
       balloons.push({
@@ -428,7 +429,7 @@ export function compileMotionToonAnimaticTimeline(
         holdEndMs: endTimeMs,
         popInEndMs,
         popInStartMs,
-        revealStyle: block.cue.revealStyle ?? "pop-then-type",
+        revealStyle: block.revealStyle,
         speakerId: block.cue.speakerId ?? null,
         text: block.cue.text,
         totalChars: block.chars.length,

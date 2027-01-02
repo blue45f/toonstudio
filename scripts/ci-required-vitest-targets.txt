@@ -2246,6 +2246,7 @@ apps/web/src/domains/creator/wasm64/federated-style-delta/federated-studio-style
 apps/web/src/domains/creator/wasm64/ip-merch-diecut-emoticon/ip-merch-diecut-emoticon-pack.test.ts
 apps/web/src/domains/creator/wasm64/kinematic-pen-dynamics-twin-cleanup/kinematic-pen-dynamics-twin-cleanup.test.ts
 apps/web/src/domains/creator/wasm64/localization-expansion-budget-typeset-bridge/localization-expansion-budget-and-typeset-bridge.test.ts
+apps/web/src/domains/creator/wasm64/motion-toon-animatic-director/motion-toon-animatic-director.test.ts
 apps/web/src/domains/creator/wasm64/multiverse-branching-canon-compiler/multiverse-branching-canon-compiler.test.ts
 apps/web/src/domains/creator/wasm64/native-gpu-npu-bridge/browser-accelerator.test.ts
 apps/web/src/domains/creator/wasm64/native-gpu-npu-bridge/onnx-provider-session-options.test.ts
