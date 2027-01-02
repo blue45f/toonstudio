@@ -1,3 +1,4 @@
+import { readdirSync } from "node:fs";
 import { expect, test } from "vitest";
 import { loadMigrationManifest } from "./run-production-database-migrations.mjs";
 import { buildStoryAuthoringCapabilitySql, buildStoryAuthoringRuntimeAclSql } from "./story-authoring-database-contract.mjs";
@@ -30,13 +31,16 @@ test("회원·반·기관의 FOR SHARE는 updatedAt 한 열의 UPDATE 권한으�
 
 test("manifest lists every numbered SQL migration exactly once in order", () => {
   const manifest = loadMigrationManifest();
-  expect(manifest).toHaveLength(174);
+  const diskFiles = readdirSync(new URL("../apps/api/src/platform/database/migrations/", import.meta.url))
+    .filter((name) => /^\d{4}_[a-z0-9_]+\.sql$/u.test(name)).sort();
+  expect(manifest.map(({ id }) => id + ".sql")).toEqual(diskFiles);
+  expect(manifest.length).toBeGreaterThanOrEqual(174);
   expect(manifest[0].id).toBe("0001_studio_ai_usage_ledger");
   expect(manifest[130].id).toBe("0131_studio_space_poll");
   expect(manifest[132].id).toBe("0133_production_division_os");
   expect(manifest[134].id).toBe("0135_studio_ai_image_generation_ledger");
   expect(manifest[152].id).toBe("0153_studio_ai_monthly_credits_ledger");
-  expect(manifest.slice(153).map(({ id }) => id)).toEqual([
+  expect(manifest.slice(153, 174).map(({ id }) => id)).toEqual([
     "0154_ip_governance_persistence",
     "0155_studio_layered_stage_job",
     "0156_studio_scenario_project",

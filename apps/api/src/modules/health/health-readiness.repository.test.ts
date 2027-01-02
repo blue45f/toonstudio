@@ -542,6 +542,8 @@ describe("PostgresHealthReadinessRepository", () => {
       "../../platform/database/migrations/0167_studio_project_member.sql",
       "../../platform/database/migrations/0168_studio_pinned_review_decision.sql",
       "../../platform/database/migrations/0176_character_chat_profile.sql",
+      "../../platform/database/migrations/0180_cuts_clip_reaction.sql",
+      "../../platform/database/migrations/0181_studio_story_conti_document.sql",
     ].flatMap((path) => [
       ...readFileSync(new URL(path, import.meta.url), "utf8").matchAll(
         /\bCREATE TABLE(?: IF NOT EXISTS)? public\.([a-z_]+)/gu,
@@ -579,6 +581,8 @@ describe("PostgresHealthReadinessRepository", () => {
       "customer_support_ai_attempt",
       "customer_support_conversation",
       "customer_support_message",
+      "cuts_clip_like",
+      "cuts_clip_view",
       "education_conversation_share",
       "ip_governance_issued_trust_seals",
       "ip_governance_title_revocations",
@@ -597,6 +601,7 @@ describe("PostgresHealthReadinessRepository", () => {
       "studio_scene_card_document",
       "studio_scenario_dispatch",
       "studio_scenario_project",
+      "studio_story_conti_document",
       "studio_story_stage_pipeline",
       "studio_story_structure_map",
       "traffic_page_view",

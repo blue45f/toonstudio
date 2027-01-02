@@ -11,6 +11,8 @@ import { StudioProjectMoodboard } from "../StudioProjectMoodboard";
 import { createInitialStudioProjectPlanning } from "../studio-planning-store";
 import { defaultPlotlineTracks } from "../studio-plotline-timeline";
 import { clearPlotrMemoryStoreForTest, createPlotrDocumentFromTemplate, loadPlotrDocumentSync, savePlotrDocument } from "./story-beat-device-store";
+import * as storyDevice from "./story-beat-device-store";
+import * as contiClient from "../../project/studio-project-persistence-client";
 import * as authSession from "@/domains/auth/public/session/auth-session-state";
 import { storyImageTrashRepository } from "./story-image-trash-storage";
 import type { StoryImageTrashListing } from "./story-image-trash";
@@ -56,6 +58,32 @@ async function mountGeneratedOriginal(projectId: string) {
   await waitFor(() => expect(screen.getByTestId("story-save-state").getAttribute("data-state")).toBe("saved"));
   return original;
 }
+
+describe("기기 콘티 복원 후 서버 비교", () => {
+  it("기기 저장소 복원 완료 전에는 서버 문서를 읽지 않는다", async () => {
+    const projectId = "conti-hydration-before-server";
+    const blank = storyDevice.createEmptyPlotrDocument(projectId);
+    const local = { ...blank, title: "기기 원고", scenes: [{ id: "s", episodeId: "ep-1", title: "장면", body: "원본", cutNotes: "", orderIndex: 0 }] };
+    let finishLoad: (value: typeof local) => void = () => { throw new Error("기기 로드 미시작"); };
+    vi.spyOn(storyDevice, "loadPlotrDocument").mockImplementation(() => new Promise((resolve) => { finishLoad = resolve; }));
+    vi.spyOn(authSession, "getAuthUserId").mockReturnValue("fixture-owner");
+    const load = vi.fn(async () => ({
+      ownerId: "fixture-owner", projectId, revision: 2, document: { ...blank, title: "서버 원고" },
+      role: "owner", updatedAt: blank.updatedAtIso,
+      permissions: { read: true, writeDocuments: true, comment: true, decideReview: true, manageMembers: true, createShareLink: true },
+    }));
+    const save = vi.fn();
+    vi.spyOn(contiClient, "createStudioProjectPersistenceClient").mockReturnValue({ load, save } as unknown as contiClient.StudioProjectPersistenceClient);
+    render(<MemoryRouter><PlotrStoryAtelierWorkbench projectId={projectId} /></MemoryRouter>);
+    expect(screen.getByTestId("story-save-state").getAttribute("data-state")).toBe("loading");
+    expect(load).not.toHaveBeenCalled();
+    await act(async () => { finishLoad(local); });
+    await waitFor(() => expect(load).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByTestId("story-save-state").getAttribute("data-state")).toBe("saved"));
+    await waitFor(() => expect(screen.getByRole("button", { name: "내 버전 보관" })).toBeTruthy());
+    expect(save).not.toHaveBeenCalled();
+  });
+});
 
 describe("실제 워크벤치의 원본 보관 후 교체", () => {
   it("30일 원본 보관 응답을 기다린 뒤에만 장르 샘플을 교체한다", async () => {

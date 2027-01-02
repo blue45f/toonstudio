@@ -176,12 +176,10 @@ export function PlotrStoryAtelierWorkbench({
   );
   const contiSync = useStudioProjectDocumentSync({
     kind: "story-conti",
-    ownerId: contiTooLargeForServer ? null : actorId,
+    ownerId: contiTooLargeForServer || story.readOnly || doc.projectId !== (projectId.trim() || "default") ? null : actorId,
     projectId: doc.projectId,
     document: doc as unknown as StudioStoryContiDocument,
-    onRemoteDocument: (remote) => {
-      commit(() => remote as unknown as PlotrDocumentState);
-    },
+    onRemoteDocument: (remote) => commit(() => remote as unknown as PlotrDocumentState),
   });
   const scriptAi = useStoryScriptAssistance(doc);
   const [expertMode, setExpertMode] = useState(false);

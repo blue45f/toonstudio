@@ -3,6 +3,7 @@ import { buildCustomerSupportRuntimeAclSql, buildCustomerSupportCapabilitySql } 
 import { buildIpGovernanceRuntimeAclSql, buildIpGovernanceCapabilitySql } from "./ip-governance-database-contract.mjs";
 import { buildCharacterCanonRuntimeAclSql, buildCharacterCanonCapabilitySql } from "./character-canon-database-contract.mjs";
 import { buildCharacterChatProfileRuntimeAclSql, buildCharacterChatProfileCapabilitySql } from "./character-chat-profile-database-contract.mjs";
+import { buildCutsReactionRuntimeAclSql, buildCutsReactionCapabilitySql } from "./cuts-reaction-database-contract.mjs";
 import { buildComicWorldRuntimeAclSql, buildComicWorldCapabilitySql } from "./comic-world-database-contract.mjs";
 import { buildStoryAuthoringRuntimeAclSql, buildStoryAuthoringCapabilitySql } from "./story-authoring-database-contract.mjs";
 import { buildStudioProjectPersistenceRuntimeAclSql, buildStudioProjectPersistenceCapabilitySql } from "./studio-project-persistence-database-contract.mjs";
@@ -14,6 +15,7 @@ const contracts = [
   [buildIpGovernanceRuntimeAclSql, buildIpGovernanceCapabilitySql],
   [buildCharacterCanonRuntimeAclSql, buildCharacterCanonCapabilitySql],
   [buildCharacterChatProfileRuntimeAclSql, buildCharacterChatProfileCapabilitySql],
+  [buildCutsReactionRuntimeAclSql, buildCutsReactionCapabilitySql],
   [buildComicWorldRuntimeAclSql, buildComicWorldCapabilitySql],
   [buildStoryAuthoringRuntimeAclSql, buildStoryAuthoringCapabilitySql],
   [buildStudioProjectPersistenceRuntimeAclSql, buildStudioProjectPersistenceCapabilitySql],

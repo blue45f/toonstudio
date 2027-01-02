@@ -267,6 +267,7 @@ export function CutsFeedPage() {
   const recordView = useCutsStore((state) => state.recordView);
   const recordViewEvent = useCutsStore((state) => state.recordViewEvent);
   const flushSyncQueue = useCutsStore((state) => state.flushSyncQueue);
+  const syncEnqueueVersion = useCutsStore((state) => state.syncEnqueueVersion);
   const remixPolicyOverrides = useCutsStore((state) => state.remixPolicyOverrides);
   const bindCutsOwner = useCutsStore((state) => state.bindCutsOwner);
   const actorId = useAuthActorId();
@@ -385,10 +386,15 @@ export function CutsFeedPage() {
 
   // 로그인하면 쌓인 전송 큐를 서버로 보낸다.
   useEffect(() => {
-    if (actorId) {
-      void flushSyncQueue();
-    }
-  }, [actorId, flushSyncQueue]);
+    if (!actorId || !cutsHydrated) return;
+    void flushSyncQueue();
+  }, [actorId, cutsHydrated, flushSyncQueue, syncEnqueueVersion]);
+  useEffect(() => {
+    if (!actorId || !cutsHydrated) return;
+    const retryOnReconnect = () => { void flushSyncQueue(); };
+    window.addEventListener("online", retryOnReconnect);
+    return () => window.removeEventListener("online", retryOnReconnect);
+  }, [actorId, cutsHydrated, flushSyncQueue]);
 
   // 화면에 들어온 클립 감지 — 가장 많이 보이는 아이템을 활성화한다.
   useEffect(() => {

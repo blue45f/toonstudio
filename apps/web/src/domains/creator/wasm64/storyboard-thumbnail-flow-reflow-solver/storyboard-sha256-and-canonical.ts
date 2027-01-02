@@ -5,7 +5,7 @@
  * BigInt 리터럴 없이 32비트 부호 없는 산술(`>>> 0`)만 사용한다.
  */
 
-import type { NormalizedStoryboardCut, StoryboardCutInput } from "./storyboard-board-types";
+import { MAX_STORYBOARD_CUT_HEIGHT_PX, MAX_STORYBOARD_CUT_DIALOGUE_CHARS, type NormalizedStoryboardCut, type StoryboardCutInput } from "./storyboard-board-types";
 
 const SHA256_K = new Uint32Array([
   0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
@@ -206,9 +206,9 @@ export function canonicalizeStoryboardCutsJson(
     act: cut.act,
     continuityTargetCutIds: dedupeIds(cut.continuityTargetCutIds),
     cutId: cut.cutId.trim(),
-    dialogueCharCount: Math.round(sanitizeFiniteNumber(cut.dialogueCharCount, 0, 0, 20000)),
+    dialogueCharCount: Math.round(sanitizeFiniteNumber(cut.dialogueCharCount, 0, 0, MAX_STORYBOARD_CUT_DIALOGUE_CHARS)),
     gutterBeforePx: Math.round(sanitizeFiniteNumber(cut.gutterBeforePx, 0, 0, 5000)),
-    heightPx: Math.round(sanitizeFiniteNumber(cut.heightPx, 640, 80, 12000)),
+    heightPx: Math.round(sanitizeFiniteNumber(cut.heightPx, 640, 80, MAX_STORYBOARD_CUT_HEIGHT_PX)),
     lockedAnchor: Boolean(cut.lockedAnchor),
     sceneId: cut.sceneId.trim(),
     sceneTitleKo: (cut.sceneTitleKo ?? cut.sceneId).trim(),

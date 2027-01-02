@@ -1,4 +1,6 @@
 /** 기존 앱 연결로 공개 가능한 메타데이터만 읽는다. migration 실행·TLS 승인 증거로 사용하지 않는다. */
+import { validateMigrationSequenceContinuity } from "./lib/production-migration-sequence.mjs";
+
 export const ONPOD_ADMIN_DB_AUDIT_PREFIX = "TOONSTUDIO_ADMIN_DB_AUDIT_JSON:";
 
 const COLUMNS = Object.freeze({
@@ -59,13 +61,16 @@ function auditConfiguration({ expectedMigrations, expectedRelations } = {}) {
   if (!Array.isArray(expectedMigrations) || expectedMigrations.length < 1 || expectedMigrations.length > 512) {
     throw new Error("진단에는 정본 migration 목록 1~512개가 필요합니다.");
   }
-  const migrations = expectedMigrations.map((entry, index) => {
+  const entries = expectedMigrations.map((entry) => {
     if (!entry || !/^\d{4}_[a-z0-9_]{1,110}$/u.test(entry.id)
-      || Number(entry.id.slice(0, 4)) !== index + 1 || !/^[a-f0-9]{64}$/u.test(entry.checksum)) {
+      || !/^[a-f0-9]{64}$/u.test(entry.checksum)) {
       throw new Error("정본 migration 번호·순서·체크섬이 올바르지 않습니다.");
     }
-    return { id: entry.id, checksum: entry.checksum };
+    return { id: entry.id, sequence: Number(entry.id.slice(0, 4)), checksum: entry.checksum };
   });
+  try { validateMigrationSequenceContinuity(entries); }
+  catch { throw new Error("정본 migration 번호·순서·체크섬이 올바르지 않습니다."); }
+  const migrations = entries.map(({ id, checksum }) => ({ id, checksum }));
   if (!Array.isArray(expectedRelations) || expectedRelations.length < 1
     || expectedRelations.length > ADMIN_BOARD_RELATIONS.length
     || new Set(expectedRelations).size !== expectedRelations.length

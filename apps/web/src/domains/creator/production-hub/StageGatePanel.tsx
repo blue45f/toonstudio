@@ -6,13 +6,14 @@
  * revision이 어긋나면 번들을 다시 읽어 맞추고 그 사실을 알린다.
  * 조용히 덮지 않는다.
  */
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type {
   StageGateBundle,
   StageGateDecisionValue,
 } from "@toonstudio/contracts/production-stage-gate";
 
+import { AppApiError } from "@/platform/api-error";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { executeStageGateCommand, listStageGates } from "./production-api";
@@ -45,15 +46,24 @@ const buttonClass =
 const inputClass =
   "min-h-11 w-full rounded-lg border border-line bg-panel px-3 text-base text-fg";
 
-export function StageGatePanel(props: {
+interface StageGatePanelProps {
   readonly projectId: string;
   readonly episodeId: string;
   readonly members: readonly StageGatePanelMember[];
   readonly canEdit: boolean;
-}) {
+}
+
+export function StageGatePanel(props: StageGatePanelProps) {
+  return <EpisodeStageGatePanel key={JSON.stringify([props.projectId, props.episodeId])} {...props} />;
+}
+
+function EpisodeStageGatePanel(props: StageGatePanelProps) {
   const { projectId, episodeId, members, canEdit } = props;
   const bt = useBilingual("production.stageGate");
   const [bundle, setBundle] = useState<StageGateBundle | null>(null);
+  const [fresh, setFresh] = useState(false);
+  const loadSequence = useRef(0);
+  const running = useRef(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [busyStage, setBusyStage] = useState<StageGateStageId | null>(null);
   const [leadChoice, setLeadChoice] = useState<Record<string, string>>({});
@@ -62,21 +72,30 @@ export function StageGatePanel(props: {
   >({});
 
   const load = useCallback(async () => {
+    const sequence = ++loadSequence.current;
+    setFresh(false);
     try {
-      setBundle(await listStageGates(projectId, episodeId));
+      const next = await listStageGates(projectId, episodeId);
+      if (sequence !== loadSequence.current) return false;
+      if (next.projectId !== projectId || next.episodeId !== episodeId) throw new Error("stage_gate_scope_mismatch");
+      setBundle(next);
+      setFresh(true);
+      setNotice(null);
+      return true;
     } catch {
-      setNotice(
-        bt(
-          "합의 게이트를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.",
-          "Could not load the consensus gates. Try again shortly.",
-        ),
-      );
+      if (sequence === loadSequence.current) setNotice(bt(
+        "합의 게이트를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.",
+        "Could not load the consensus gates. Try again shortly.",
+      ));
+      return false;
     }
   }, [bt, episodeId, projectId]);
 
+  const invalidateLoad = useCallback(() => { ++loadSequence.current; }, []);
   useEffect(() => {
     void load();
-  }, [load]);
+    return invalidateLoad;
+  }, [invalidateLoad, load]);
 
   const merged = useMemo(
     () => (bundle ? mergeStageGateBundle([], bundle) : null),
@@ -89,37 +108,35 @@ export function StageGatePanel(props: {
       expectedRevision: number,
       command: Parameters<typeof executeStageGateCommand>[4],
     ) => {
+      if (running.current || !fresh) return;
+      running.current = true;
       setBusyStage(stageId);
       setNotice(null);
       try {
-        await executeStageGateCommand(
-          projectId,
-          episodeId,
-          stageId,
-          expectedRevision,
-          command,
-        );
-        await load();
-      } catch {
-        await load();
-        setNotice(
-          bt(
-            "다른 화면에서 먼저 바뀌어 최신 상태로 맞췄어요. 내용을 확인하고 다시 시도해 주세요.",
-            "Another screen changed this first, so it was refreshed. Check and try again.",
-          ),
-        );
+        await executeStageGateCommand(projectId, episodeId, stageId, expectedRevision, command);
+        if (!(await load())) setNotice(bt("변경은 접수됐지만 최신 상태를 확인하지 못했어요.", "Change accepted, but the latest state could not be verified."));
+      } catch (error) {
+        const refreshed = await load();
+        if (error instanceof AppApiError && error.kind === "conflict" && refreshed) {
+          setNotice(bt("다른 화면에서 먼저 바뀌어 최신 상태로 맞췄어요. 내용을 확인하고 다시 시도해 주세요.",
+            "Another screen changed this first, so it was refreshed. Check and try again."));
+        } else {
+          setNotice(bt("변경 결과를 확인하지 못했어요. 상태를 확인하고 다시 시도해 주세요.",
+            "Could not confirm the change. Check the state and try again."));
+        }
       } finally {
+        running.current = false;
         setBusyStage(null);
       }
     },
-    [bt, episodeId, load, projectId],
+    [bt, episodeId, fresh, load, projectId],
   );
 
   if (!bundle || !merged) {
     return (
-      <p className="text-sm text-fg-2">
+      <div className="space-y-2"><p className="text-sm text-fg-2">
         {notice ?? bt("합의 게이트 확인 중…", "Loading consensus gates…")}
-      </p>
+      </p>{notice ? <button type="button" className={buttonClass} onClick={() => void load()}>{bt("다시 불러오기", "Reload")}</button> : null}</div>
     );
   }
 
@@ -133,6 +150,7 @@ export function StageGatePanel(props: {
           {notice}
         </p>
       ) : null}
+      {!fresh && notice && busyStage === null ? <button type="button" className={buttonClass} onClick={() => void load()}>{bt("다시 불러오기", "Reload")}</button> : null}
       {STAGE_GATE_DEFINITIONS.map((definition) => {
         const record = bundle.gates.find(
           (gate) => gate.stageId === definition.stageId,
@@ -142,7 +160,7 @@ export function StageGatePanel(props: {
         );
         const view = snapshot ? buildStageGateView(snapshot.gate) : null;
         const revision = record?.revision ?? 0;
-        const busy = busyStage === definition.stageId;
+        const busy = busyStage !== null || !fresh;
         const draft = decision[definition.stageId] ?? {
           value: "approve" as StageGateDecisionValue,
           reason: "",

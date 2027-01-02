@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { emptyStudioStoryContiDocument } from "@toonstudio/contracts/studio-story-conti-persistence";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -195,5 +196,53 @@ describe("패널 문서 서버 동기화", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("콘티 기기 문서 보존", () => {
+  const blank = emptyStudioStoryContiDocument("project-1");
+  const local = { ...blank, scenes: [{ id: "s", episodeId: "ep-1", title: "로컬", body: "원고", cutNotes: "", orderIndex: 0 }] };
+  const remote = { ...blank, title: "서버" };
+  const contiSnapshot = (revision: number, document = remote) => ({
+    ...snapshot(revision, mapWith("unused")), document,
+  });
+  function setup(revision: number, document = local, apply: () => boolean | void = () => true) {
+    const load = vi.fn(async () => contiSnapshot(revision));
+    const save = vi.fn(async () => contiSnapshot(revision + 1));
+    const client = { load, save } as unknown as StudioProjectPersistenceClient;
+    const onRemoteDocument = vi.fn(apply);
+    return { load, save, onRemoteDocument, ...renderHook(() =>
+      useStudioProjectDocumentSync({ kind: "story-conti", ownerId: "owner-a", projectId: "project-1", document, client, onRemoteDocument }),
+    ) };
+  }
+
+  it("장면만 작성한 기기 문서는 기존 서버 문서와 충돌로 보존한다", async () => {
+    const { result, onRemoteDocument, save } = setup(2);
+    await waitFor(() => expect(result.current.status).toBe("conflict"));
+    expect(onRemoteDocument).not.toHaveBeenCalled();
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("장면만 작성한 기기 문서는 서버 첫 저장에서 올린다", async () => {
+    const { result, save } = setup(0);
+    await waitFor(() => expect(result.current.status).toBe("synced"));
+    expect(save).toHaveBeenCalledWith("story-conti", 0, local);
+  });
+
+  it("기기 적용이 거절되면 서버 동기화 완료로 표시하지 않는다", async () => {
+    const { result, onRemoteDocument, save } = setup(2, blank, () => false);
+    await waitFor(() => expect(result.current.status).toBe("error"));
+    expect(onRemoteDocument).toHaveBeenCalledWith(remote);
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("서버 선택의 기기 적용이 거절되어도 충돌을 유지한다", async () => {
+    const { result, onRemoteDocument, save } = setup(2, local, () => false);
+    await waitFor(() => expect(result.current.status).toBe("conflict"));
+    act(() => result.current.resolveConflict("server"));
+    expect(onRemoteDocument).toHaveBeenCalledWith(remote);
+    expect(result.current.status).toBe("conflict");
+    expect(result.current.conflict?.mine).toEqual(local);
+    expect(save).not.toHaveBeenCalled();
   });
 });

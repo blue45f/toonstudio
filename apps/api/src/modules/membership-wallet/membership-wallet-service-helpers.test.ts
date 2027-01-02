@@ -2,6 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import { addUtcMonths } from "./membership-wallet-service-helpers";
 
+import {
+  assertWalletReservationMatches,
+  canonicalWalletMetadata,
+  type ReservationRow,
+} from "./membership-wallet-service-helpers";
+
 describe("addUtcMonths", () => {
   it("목표 달에 없는 말일은 그 달의 마지막 날로 클램프한다", () => {
     expect(addUtcMonths(new Date("2026-01-31T12:34:56.789Z"), 1).toISOString())
@@ -24,12 +30,6 @@ describe("addUtcMonths", () => {
     expect(date.toISOString()).toBe("2026-12-15T01:02:03.004Z");
   });
 });
-
-import {
-  assertWalletReservationMatches,
-  canonicalWalletMetadata,
-  type ReservationRow,
-} from "./membership-wallet-service-helpers";
 
 describe("지갑 예약 멱등키 결합", () => {
   const existing: ReservationRow = {

@@ -2,6 +2,7 @@ import { validateRuntimeDatabaseRole } from "./validate-production-database-url.
 
 const STUDIO_PROJECT_PERSISTENCE_TABLES = Object.freeze([
   "studio_story_structure_map",
+  "studio_story_conti_document",
   "studio_scene_card_document",
   "studio_story_stage_pipeline",
   "studio_candidate_decision_document",

@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { appendFileSync, readFileSync, readdirSync, realpathSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { validateMigrationSequenceContinuity } from "./lib/production-migration-sequence.mjs";
 
 import {
   ADMIN_BOARD_AUDIT_NAMES,
@@ -82,11 +83,13 @@ export function readAuditManifest(root = ROOT) {
       .split(/\r?\n/u).map((line) => line.trim()).filter((line) => line && !line.startsWith("#"));
     const files = readdirSync(resolve(root, MIGRATION_DIRECTORY)).filter((name) => /^\d{4}_[a-z0-9_]+\.sql$/u.test(name)).sort();
     if (paths.length < 128 || paths.length > 512 || paths.length !== files.length) throw new Error();
-    return paths.map((path, index) => {
-      if (path !== `${MIGRATION_DIRECTORY}/${files[index]}` || Number(files[index].slice(0, 4)) !== index + 1) throw new Error();
+    const entries = paths.map((path, index) => {
+      if (path !== `${MIGRATION_DIRECTORY}/${files[index]}`) throw new Error();
       const contents = readFileSync(resolve(root, path), "utf8");
-      return { id: files[index].slice(0, -4), checksum: createHash("sha256").update(contents).digest("hex") };
+      return { id: files[index].slice(0, -4), sequence: Number(files[index].slice(0, 4)), checksum: createHash("sha256").update(contents).digest("hex") };
     });
+    validateMigrationSequenceContinuity(entries);
+    return entries.map(({ id, checksum }) => ({ id, checksum }));
   } catch {
     throw new Error("MANIFEST_INVALID");
   }

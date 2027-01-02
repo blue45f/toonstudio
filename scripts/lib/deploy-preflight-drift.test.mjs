@@ -2,7 +2,7 @@ const { afterEach, describe, test } = process.env.VITEST
   ? await import("vitest")
   : await import("node:test");
 import assert from "node:assert/strict";
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -170,6 +170,29 @@ describe("deploy-preflight-drift", () => {
         "apps/api/src/platform/database/migrations/0002_second.sql",
       );
       assert.ok(report.sequenceGaps.some((gap) => gap.expectedSequence === 3 && gap.actualSequence === 4));
+    });
+
+    test("정확한 0179 예약 이력만 인정하고 체크섬·다른 번호 누락은 계속 드리프트로 보고한다", () => {
+      const root = createTempRepo();
+      const prefix = "apps/api/src/platform/database/migrations/";
+      const anchors = [
+        "0178_creator_asset_contract_transition_integrity.sql",
+        "0180_cuts_clip_reaction.sql",
+        "0181_studio_story_conti_document.sql",
+        "0182_user_age_confirmation.sql",
+      ];
+      const names = [...Array.from({ length: 177 }, (_, i) => String(i + 1).padStart(4, "0") + "_fixture.sql"), ...anchors];
+      writeMigrations(root, names, names.map((name) => prefix + name));
+      anchors.forEach((name) => copyFileSync(join(DEFAULT_REPOSITORY_ROOT, prefix, name), join(root, prefix, name)));
+      assert.equal(checkMigrationManifestDrift({ rootDir: root }).ok, true);
+      writeFileSync(join(root, prefix, anchors[1]), "-- changed anchor\nSELECT 1;\n");
+      assert.equal(checkMigrationManifestDrift({ rootDir: root }).ok, false);
+      copyFileSync(join(DEFAULT_REPOSITORY_ROOT, prefix, anchors[1]), join(root, prefix, anchors[1]));
+      const inserted = [...names];
+      inserted.splice(178, 0, "0179_not_a_migration.sql");
+      writeFileSync(join(root, prefix, inserted[178]), "-- not reserved\n");
+      writeFileSync(join(root, "scripts/production-database-migrations.manifest"), inserted.map((name) => prefix + name).join("\n"));
+      assert.equal(checkMigrationManifestDrift({ rootDir: root }).ok, false);
     });
 
     test("중복 항목, 경로 탈출, 비정규 SQL 파일명을 차단한다", () => {

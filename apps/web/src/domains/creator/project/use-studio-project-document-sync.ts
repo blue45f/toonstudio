@@ -8,6 +8,7 @@
  *   저장했으면 409 최신본을 받아 같은 충돌 선택으로 넘긴다.
  * - 권한이 없거나 로그인하지 않았으면 기기 문서만으로 계속 작업한다.
  */
+import { isEmptyStudioStoryContiDocument, studioStoryContiCompareJson } from "@toonstudio/contracts/studio-story-conti-persistence";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
@@ -93,11 +94,7 @@ export function isEmptyStudioProjectDocument(
       );
     case "story-conti": {
       const conti = document as StudioProjectDocuments["story-conti"];
-      return (
-        conti.cuts.length === 0 &&
-        conti.assets.length === 0 &&
-        conti.rawScript.trim() === ""
-      );
+      return isEmptyStudioStoryContiDocument(conti);
     }
   }
 }
@@ -111,9 +108,7 @@ export function studioProjectDocumentCompareJson(
   document: StudioProjectDocuments[StudioProjectDocumentKind],
 ): string {
   if (kind !== "story-conti") return JSON.stringify(document);
-  const { updatedAtIso: _ignored, ...rest } =
-    document as StudioProjectDocuments["story-conti"];
-  return JSON.stringify(rest);
+  return studioStoryContiCompareJson(document as StudioProjectDocuments["story-conti"]);
 }
 
 export function summarizeStudioProjectDocument(
@@ -180,7 +175,7 @@ export function useStudioProjectDocumentSync<
   readonly ownerId?: string | null;
   readonly projectId: string;
   readonly document: StudioProjectDocuments[Kind];
-  readonly onRemoteDocument: (document: StudioProjectDocuments[Kind]) => void;
+  readonly onRemoteDocument: (document: StudioProjectDocuments[Kind]) => void | boolean;
   readonly client?: StudioProjectPersistenceClient | null;
 }): StudioProjectDocumentSync<Kind> {
   const { kind, ownerId, projectId } = input;
@@ -295,8 +290,13 @@ export function useStudioProjectDocumentSync<
           return;
         }
         if (localJson === serverJson || isEmptyStudioProjectDocument(kind, local)) {
+          if (localJson !== serverJson && onRemoteRef.current(snapshot.document) === false) {
+            revisionRef.current = null;
+            syncedJsonRef.current = null;
+            setStatus("error");
+            return;
+          }
           syncedJsonRef.current = serverJson;
-          if (localJson !== serverJson) onRemoteRef.current(snapshot.document);
           setStatus("synced");
           return;
         }
@@ -345,17 +345,18 @@ export function useStudioProjectDocumentSync<
     (choice: "mine" | "server") => {
       const current = conflictRef.current;
       if (!current) return;
-      setConflict(null);
       if (choice === "server") {
+        if (onRemoteRef.current(current.server) === false) return;
         revisionRef.current = current.serverRevision;
-        syncedJsonRef.current = JSON.stringify(current.server);
-        onRemoteRef.current(current.server);
+        syncedJsonRef.current = studioProjectDocumentCompareJson(kind, current.server);
+        setConflict(null);
         setStatus("synced");
         return;
       }
+      setConflict(null);
       void saveNow(current.mine, current.serverRevision);
     },
-    [saveNow],
+    [kind, saveNow],
   );
 
   return {
