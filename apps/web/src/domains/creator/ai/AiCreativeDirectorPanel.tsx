@@ -425,7 +425,7 @@ export function AiCreativeDirectorPanel({ className }: { readonly className?: st
               width={480}
               height={480}
               decoding="async"
-              fetchPriority="high"
+              loading="lazy"
               alt={bt("콘티를 벽에 붙여 보는 AI 창작 디렉터 루나", "Luna, the AI creative director, pinning storyboards to a wall")}
               className="size-full object-cover object-[center_24%]"
             />

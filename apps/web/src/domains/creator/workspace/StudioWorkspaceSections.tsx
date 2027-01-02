@@ -198,7 +198,7 @@ function ExploreStageArt({ src, alt }: { readonly src: string; readonly alt: str
       {failed ? (
         <div className="workspace-explore-art-fallback" aria-hidden="true"><ImageOff size={28} /></div>
       ) : (
-        <img src={src} alt={alt} width={640} height={360} loading="eager" decoding="async" onError={() => setFailed(true)} />
+        <img src={src} alt={alt} width={640} height={360} loading="lazy" decoding="async" onError={() => setFailed(true)} />
       )}
     </figure>
   );

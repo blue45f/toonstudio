@@ -131,7 +131,9 @@ export function StudioStockImagePanel({ onInsert, onOpenSettings }: StudioStockI
         <div className="relative flex-1">
           <Search className="absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-fg-3" />
           <input
-            type="text"
+            type="search"
+            aria-label="스톡 이미지 검색"
+            enterKeyHint="search"
             value={query}
             onChange={(e) => setQuery(e.target.value.slice(0, 200))}
             onKeyDown={(e) => {

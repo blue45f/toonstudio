@@ -88,9 +88,9 @@ describe("페이지 역할 · 작업실 위치와 바로가기", () => {
     ]);
     expect(CREATOR_JOURNEY_STAGES.map((stage) => stage.primaryHref)).toEqual([
       "/create",
-      "/studio/bg3d",
+      "/studio/assets",
       "/studio",
-      "/production",
+      "/studio/review",
       "/studio/publish",
     ]);
     for (const stage of CREATOR_JOURNEY_STAGES) {

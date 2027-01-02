@@ -204,7 +204,7 @@ export function ExploreSpectrumVisualStrip({
             alt={bt("장르 스펙트럼 탐색 디오라마 아트워크", "Genre spectrum exploration diorama artwork")}
             width={640}
             height={360}
-            loading="eager"
+            loading="lazy"
             decoding="async"
             onError={() => setArtFailed(true)}
             className="h-full w-full object-cover"

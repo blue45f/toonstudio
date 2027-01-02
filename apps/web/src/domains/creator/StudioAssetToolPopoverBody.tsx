@@ -382,7 +382,9 @@ export function StudioAssetToolPopoverBody({
                       <div className="relative mb-2">
                         <Search className="absolute left-2.5 top-1/2 h-3 w-3 -translate-y-1/2 text-fg-3" />
                         <input
-                          type="text"
+                          type="search"
+                          aria-label="이메레스 검색"
+                          enterKeyHint="search"
                           placeholder="이메레스 검색..."
                           value={emeresSearchQuery}
                           onChange={(e) => setEmeresSearchQuery(e.target.value)}
@@ -541,7 +543,9 @@ export function StudioAssetToolPopoverBody({
                   <div className="relative mb-2">
                     <Search className="absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-fg-3" />
                     <input
-                      type="text"
+                      type="search"
+                      aria-label="효과 검색"
+                      enterKeyHint="search"
                       placeholder="효과 검색..."
                       value={fxSearchQuery}
                       onChange={(e) => setFxSearchQuery(e.target.value)}
