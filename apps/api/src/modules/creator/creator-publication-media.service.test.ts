@@ -193,6 +193,43 @@ describe("creator publication media service", () => {
     )).rejects.toMatchObject({ reason: "digest" });
   });
 
+  it("aborts slow signed response headers and streamed body within the read deadline", async () => {
+    const bytes = Buffer.from("stored-image");
+    const digest = createHash("sha256").update(bytes).digest("hex");
+    const expected = { digest, mediaType: "image/png", byteLength: bytes.byteLength };
+    for (const phase of ["headers", "body"]) {
+      const controller = new AbortController();
+      const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(controller.signal);
+      try {
+        const fetcher = vi.fn<typeof fetch>(async (_input, init) => {
+          const signal = init?.signal;
+          if (!signal) throw new Error("missing deadline");
+          if (phase === "headers") {
+            controller.abort(new DOMException("deadline", "TimeoutError"));
+            throw signal.reason;
+          }
+          return new Response(new ReadableStream<Uint8Array>({
+            start(stream) {
+              signal.addEventListener("abort", () => stream.error(signal.reason), { once: true });
+              stream.enqueue(bytes.subarray(0, 1));
+              queueMicrotask(() => controller.abort(new DOMException("deadline", "TimeoutError")));
+            },
+          }), { status: 200, headers: { "content-type": "image/png" } });
+        });
+        await expect(fetchCreatorPublicationMediaObject(
+          "https://storage.invalid/object", expected, fetcher,
+        )).rejects.toBeInstanceOf(CreatorPublicationMediaStorageUnavailableError);
+        expect(timeout).toHaveBeenCalledWith(30_000);
+        expect(fetcher).toHaveBeenCalledWith(
+          expect.any(URL),
+          expect.objectContaining({ signal: controller.signal, redirect: "error" }),
+        );
+      } finally {
+        timeout.mockRestore();
+      }
+    }
+  });
+
   it("returns a bounded unavailable error when a referenced object cannot be read", async () => {
     const bytes = Buffer.from("stored-image");
     const object = locatedObject(bytes);

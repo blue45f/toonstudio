@@ -101,11 +101,18 @@ export async function fetchCreatorPublicationMediaObject(
   if (url.protocol !== "https:") {
     throw new CreatorPublicationMediaIntegrityError("signed-url-protocol");
   }
-  const response = await fetcher(url, {
-    method: "GET",
-    redirect: "error",
-    headers: { accept: expected.mediaType },
-  });
+  const signal = AbortSignal.timeout(30_000);
+  let response: Response;
+  try {
+    response = await fetcher(url, {
+      method: "GET",
+      redirect: "error",
+      signal,
+      headers: { accept: expected.mediaType },
+    });
+  } catch {
+    throw new CreatorPublicationMediaStorageUnavailableError("read-failed");
+  }
   if (!response.ok || response.status !== 200) {
     throw new CreatorPublicationMediaStorageUnavailableError("read-failed");
   }
@@ -127,6 +134,9 @@ export async function fetchCreatorPublicationMediaObject(
   try {
     bytes = Buffer.from(await readBoundedResponseBytes(response, expected.byteLength));
   } catch {
+    if (signal.aborted) {
+      throw new CreatorPublicationMediaStorageUnavailableError("read-failed");
+    }
     throw new CreatorPublicationMediaIntegrityError("byte-length");
   }
   if (bytes.byteLength !== expected.byteLength) {
