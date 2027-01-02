@@ -28,7 +28,10 @@ function CutBody({ cut }: { readonly cut: HomeStoryCut }) {
         <ScenePanel scene={cut.scene} ratio="banner" playback="hover" decorative />
       </span>
       <span className="home-cut__tag">
-        <span>{bi(cut.label.ko, cut.label.en)}</span>
+        <span className="home-cut__copy">
+          <span className="home-cut__title">{bi(cut.label.ko, cut.label.en)}</span>{" "}
+          <span className="home-cut__detail">{bi(cut.detail.ko, cut.detail.en)}</span>
+        </span>
         <Arrow size={20} strokeWidth={2.6} aria-hidden="true" />
       </span>
     </>
@@ -56,13 +59,12 @@ export function HomeStartBand({ motionAllowed }: { readonly motionAllowed: boole
               <a
                 className="home-cut__link"
                 href={cut.href}
-                aria-label={bi(cut.name.ko, cut.name.en)}
                 onClick={(event) => scrollToAnchor(event, HOME_TRY_ANCHOR)}
               >
                 <CutBody cut={cut} />
               </a>
             ) : (
-              <Link className="home-cut__link" href={cut.href} prefetch={false} aria-label={bi(cut.name.ko, cut.name.en)}>
+              <Link className="home-cut__link" href={cut.href} prefetch={false}>
                 <CutBody cut={cut} />
               </Link>
             )}

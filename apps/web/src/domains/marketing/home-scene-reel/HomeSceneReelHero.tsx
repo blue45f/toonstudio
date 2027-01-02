@@ -64,7 +64,7 @@ export function HomeSceneReelHero() {
           {headline.endsWith(".") ? <>{headline.slice(0, -1)}<span>.</span></> : headline}
         </h1>
         <p className="home-cover__detail">
-          {bi("웹툰을 그리고, 함께 고치고, 마감을 챙겨요.", "Draw your webtoon, review it together and plan the next deadline.")}
+          {bi("콘티, 2D 작화, 3D 배경부터 팀 검수와 연재 관리까지 한곳에서.", "Plan panels, draw in 2D, build 3D backgrounds, review with your team and manage your series.")}
         </p>
       </div>
       <div className="home-cover__context"><HomeNowCard /></div>

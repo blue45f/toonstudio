@@ -75,9 +75,10 @@ describe("공개 홈 = 한 편의 짧은 웹툰", () => {
       expect(cut.label.ko, cut.id).toMatch(/(?:보기|하기)$/u);
       expect([...cut.label.ko].length, cut.id).toBeLessThanOrEqual(10);
       expect(cut.label.en).not.toMatch(/[가-힣]/u);
-      // 접근성 이름은 보이는 이름표로 시작한다(보이는 글과 읽는 이름이 어긋나지 않게).
-      expect(cut.name.ko.startsWith(cut.label.ko), cut.id).toBe(true);
-      expect(cut.name.en.startsWith(cut.label.en), cut.id).toBe(true);
+      // 각 컷의 보이는 이름과 기능 설명은 링크의 자체 접근성 이름을 이룬다.
+      expect(cut.detail.ko.trim(), cut.id).not.toBe("");
+      expect(cut.detail.en.trim(), cut.id).not.toBe("");
+      expect(cut.detail.en, cut.id).not.toMatch(/[가-힣]/u);
     }
     expect(HOME_STORY_CUTS[0]?.href).toBe(`#${HOME_TRY_ANCHOR}`);
     // 사선 거터는 이웃한 컷이 같은 기울기를 나눠 갖는다.

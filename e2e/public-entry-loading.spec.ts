@@ -95,6 +95,8 @@ for (const { width, locale, theme, motion } of environments) {
     // 첫 컷: 장면 위의 주 행동 하나.
     const hero = page.locator('[data-home-band="hero"]');
     await expect(hero).toBeVisible();
+    await expect(hero.locator(".home-cover__category")).toBeVisible();
+    await expect(hero.locator(".home-cover__detail")).toContainText("3D");
     await settleVisibleContent(page);
     await assertPublicLabels(page, '[data-home-band="hero"] a.home-cover__start');
 
@@ -107,6 +109,9 @@ for (const { width, locale, theme, motion } of environments) {
       await link.scrollIntoViewIfNeeded();
       await settleVisibleContent(page);
       await expect(link).toBeInViewport();
+      await expect(link.locator(".home-cut__detail")).toBeVisible();
+      const artHeight = await link.evaluate((element) => (element.querySelector(".home-cut__tag")?.getBoundingClientRect().top ?? 0) - element.getBoundingClientRect().top);
+      expect(artHeight).toBeGreaterThan(35);
       await assertPublicLabels(page, selector);
     }
 

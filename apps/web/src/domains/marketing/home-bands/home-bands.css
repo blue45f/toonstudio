@@ -45,7 +45,7 @@
   --bl: 100%;
   --br: 100%;
   position: relative;
-  block-size: clamp(8rem, 16svh, 12rem);
+  block-size: clamp(10rem, 21svh, 14rem);
   margin-block-start: calc(var(--home-gutter) - var(--home-slant));
   clip-path: polygon(0 var(--tl), 100% var(--tr), 100% var(--br), 0 var(--bl));
 }
@@ -81,8 +81,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 2.5rem 1.25rem calc(var(--home-slant) + 0.875rem);
-  background: linear-gradient(transparent, color-mix(in oklch, var(--color-scrim) 76%, transparent) 43%, var(--color-scrim));
+  padding: 0.75rem 1rem calc(var(--home-slant) + 0.875rem);
+  background: var(--color-scrim);
+  border-block-start: 1px solid color-mix(in oklch, var(--color-on-scrim) 25%, transparent);
   color: var(--color-on-scrim);
   font-size: clamp(1.125rem, 1.5vw, 1.5rem);
   font-weight: 700;
@@ -90,6 +91,9 @@
   letter-spacing: -0.02em;
   word-break: keep-all;
 }
+.home-cut__copy { display: grid; min-inline-size: 0; gap: 0.25rem; }
+.home-cut__title { font-weight: 800; }
+.home-cut__detail { font-size: clamp(0.875rem, 1vw, 1rem); font-weight: 500; line-height: 1.4; letter-spacing: normal; overflow-wrap: anywhere; }
 .home-cut__tag > svg { flex: none; }
 .home-cut__link:focus-visible { outline: none; }
 .home-cut__link:focus-visible .home-cut__tag > span { outline: 3px solid currentColor; outline-offset: 4px; }
@@ -174,7 +178,7 @@
   .home-cuts__list { grid-template-columns: 1fr 1.14fr 1fr; gap: var(--home-gutter); }
   .home-cut { margin: 0; block-size: clamp(10rem, 24svh, 19rem); clip-path: none; overflow: hidden; }
   .home-cut .home-cut__scene { inset: 0; animation: none; }
-  .home-cut__tag { padding: 3.5rem clamp(1rem, 2.1vw, 2.5rem) 1.5rem; }
+  .home-cut__tag { padding: 0.875rem clamp(1rem, 2.1vw, 2.5rem) 1.125rem; }
   .home-try { justify-items: center; }
   .home-try__tag { justify-self: center; }
   .home-try__stage { max-inline-size: min(52rem, calc((100svh - var(--site-header-height, 60px) - 16rem) * 4 / 3)); }
