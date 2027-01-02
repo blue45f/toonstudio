@@ -17,19 +17,32 @@
   --library-thumb-outline: var(--color-line-strong);
 }
 
-/* 로그인 전 저장 위치 표식. 도식은 더보기의 저장 위치에서 연다. */
+/* 로그인 전 보관 범위를 글로 설명하고 누르면 기존 저장 도식을 연다. */
 .library-head__mark {
-  display: inline-grid;
-  place-items: center;
-  inline-size: 2.75rem;
-  block-size: 2.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
   min-inline-size: 2.75rem;
   min-block-size: 2.75rem;
-  border: 1px solid var(--color-line);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--color-fg-2);
+  max-inline-size: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 0.75rem;
+  background: var(--color-panel);
+  color: var(--color-fg);
+  font-size: 0.875rem;
+  font-weight: 650;
+  line-height: 1.35;
+  text-align: start;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  cursor: pointer;
 }
+.library-head__mark > svg { flex: none; }
+.library-head__mark > svg:first-child { color: var(--color-accent); }
+.library-head__mark:hover, .library-head__mark[aria-expanded="true"] { background: var(--color-raised); border-color: var(--color-accent); }
+.library-head__mark:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
 
 .library-head__storage {
   display: grid;
@@ -199,6 +212,9 @@
 }
 
 @media (forced-colors: active) {
+  .library-head__mark { border-color: ButtonText; background: ButtonFace; color: ButtonText; }
+  .library-head__mark > svg:first-child { color: ButtonText; }
+  .library-head__mark:focus-visible { outline-color: Highlight; }
   .library-page-layout {
     --library-thumb-outline: CanvasText;
   }

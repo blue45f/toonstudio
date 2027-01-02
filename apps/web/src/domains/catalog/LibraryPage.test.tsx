@@ -65,19 +65,26 @@ beforeEach(() => { vi.clearAllMocks(); mocks.userId = null; mocks.locale = "ko";
 afterEach(cleanup);
 
 describe("콘텐츠 우선 개인 서재", () => {
-  it("한 개의 짧은 제목과 작은 저장 표식 다음에 기존 콘텐츠를 놓는다", () => {
+  it("한 개의 짧은 제목과 보관 범위 단추 다음에 기존 콘텐츠를 놓는다", () => {
     renderPage();
     const heading = screen.getByRole("heading", { level: 1, name: "내 서재" });
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     const content = screen.getByRole("region", { name: "기존 서재 콘텐츠" });
     expect(content.closest("details")).toBeNull();
     expect(heading.compareDocumentPosition(content) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // 로그인 전 저장 경고는 문단 대신 표식 하나에 담고, 이름·툴팁으로 전문을 들려준다.
-    const mark = screen.getByTestId("library-device-mark");
-    expect(mark.getAttribute("aria-label")).toMatch(/비로그인 상태에서는 서재와 감상 기록이 이 브라우저에 저장/);
-    expect(mark.getAttribute("title")).toBe(mark.getAttribute("aria-label"));
-    expect(mark.textContent).toBe("");
-    expect(mark.querySelector("svg")).not.toBeNull();
+    // 모바일에서도 보이는 보관 범위 안내는 같은 도식을 직접 열 수 있다.
+    const mark = screen.getByRole("button", { name: "이 브라우저에만 저장" });
+    expect(mark).toBe(screen.getByTestId("library-device-mark"));
+    expect(mark.getAttribute("title")).toMatch(/비로그인 상태에서는 서재와 감상 기록이 이 브라우저에 저장/);
+    expect(mark.textContent).toBe("이 브라우저에만 저장");
+    expect(mark.getAttribute("aria-expanded")).toBe("false");
+    expect(mark.querySelectorAll("svg")).toHaveLength(2);
+    fireEvent.click(mark);
+    expect(mark.getAttribute("aria-expanded")).toBe("true");
+    expect(document.getElementById(mark.getAttribute("aria-controls") ?? "")?.contains(screen.getByRole("figure", { name: "저장 위치" }))).toBe(true);
+    fireEvent.click(mark);
+    expect(mark.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("figure", { name: "저장 위치" })).toBeNull();
     expect(heading.compareDocumentPosition(mark) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // 안내 접기·3단계 여정 줄은 두지 않는다.
     expect(screen.queryByText("서재 사용법")).toBeNull();
@@ -130,11 +137,16 @@ describe("콘텐츠 우선 개인 서재", () => {
     expect(within(diagram).getByText("서재 · 평가 · 컬렉션 · 감상 일기 · 기기 기록")).toBeTruthy();
     expect(screen.getByText(/비로그인 상태에서는 서재와 감상 기록이 이 브라우저에 저장/, { selector: "p" })).toBeTruthy();
     expect(screen.queryByText(/^감상 일기와 이 기기 관찰 이력은/)).toBeNull();
-    // 표식은 상태만 알리고, 도식은 연 자리(더보기)에서 접는다.
-    expect(screen.getByTestId("library-device-mark").getAttribute("role")).toBe("img");
-    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
-    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "저장 위치" }));
+    // 로그인 상태에서 더보기로 연 도식은 로그아웃 뒤 보관 단추와도 같은 상태를 쓴다.
+    const mark = screen.getByRole("button", { name: "이 브라우저에만 저장" });
+    expect(mark.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(mark);
     expect(screen.queryByRole("figure", { name: "저장 위치" })).toBeNull();
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    const closed = screen.getByRole("menuitemcheckbox", { name: "저장 위치" });
+    expect(closed.getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(closed);
+    expect(mark.getAttribute("aria-expanded")).toBe("true");
   });
 
   it.each(["shelf", "rated", "diary", "alerts", "taste", "collections"])("%s 쿼리와 감상 일기 연결을 기존 LibraryView에 그대로 전달한다", (tab) => {
@@ -155,7 +167,7 @@ describe("콘텐츠 우선 개인 서재", () => {
     const heading = screen.getByRole("heading", { level: 1, name: "My library" });
     // 머리말(제목·저장 범위 안내)에 한글이 남지 않는다.
     expect(heading.closest("header")?.textContent ?? "").not.toMatch(/[가-힣]/u);
-    expect(screen.getByTestId("library-device-mark").getAttribute("aria-label")).toBe("Signed out, your shelf and notes are saved in this browser.");
+    expect(screen.getByRole("button", { name: "Saved in this browser only" }).getAttribute("title")).toBe("Signed out, your shelf and notes are saved in this browser.");
     fireEvent.keyDown(screen.getByRole("button", { name: "More" }), { key: "Enter" });
     const items = [...screen.getAllByRole("menuitem"), ...screen.getAllByRole("menuitemcheckbox")];
     expect(items.some((item) => item.getAttribute("role") === "menuitemcheckbox")).toBe(true);
