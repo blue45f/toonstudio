@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-  ACTIONS, CLOUD_WORKBOARD_JSON_LIMIT, PROJECTS, STAGES, blankTask, boardSchema, canonicalUrl,
+  ACTIONS, CLOUD_WORKBOARD_JSON_LIMIT, CLOUD_WORKBOARD_RESPONSE_JSON_LIMIT, CLOUD_WORKBOARD_STORED_JSON_LIMIT, storedCloudWorkboardSchema, PROJECTS, STAGES, blankTask, boardSchema, canonicalUrl,
   cloudWorkboardResponseSchema, cloudWorkboardSaveSchema, duplicateNotes, emptyBoard,
   evidenceSchema, formatTime, freshness, inputTime, matchingCI, olderMain,
   restricted, safeUrl, sourceComparison, stampISO, taskError, taskSchema,
@@ -455,7 +455,7 @@ describe("클라우드 작업 보드 공통 계약", () => {
   });
 
   it("기본값 확장 전의 기존 근접 상한 보드도 1.5MB 바이트 검사 때문에 거부되지 않는다", () => {
-    const legacyTasks = Array.from({ length: 300 }, (_, index) => {
+    const legacyTasks = Array.from({ length: 400 }, (_, index) => {
       const raw: Record<string, unknown> = { ...task({ id: `legacy-${index}` }) };
       for (const key of ["adminBoardUrl", "sourcePageUrl", "mergeSha", "baseBranch", "prDraft", "deployConfigKey", "migrationTarget", "migrationIds", "cleanupStatus", "worktreeCount", "unmergedBranchCount", "stashCount", "preservationNote", "preservationLink", "verificationChecks", "riskEvidenceIds"]) delete raw[key];
       return raw;
@@ -469,7 +469,52 @@ describe("클라우드 작업 보드 공통 계약", () => {
     }
     expect(remaining).toBe(0);
     const parsed = boardSchema.parse(legacyBoard);
-    expect(new TextEncoder().encode(JSON.stringify(parsed, null, 2)).byteLength).toBeGreaterThan(CLOUD_WORKBOARD_JSON_LIMIT);
+    const bytes = (value: unknown) => new TextEncoder().encode(JSON.stringify(value, null, 2)).byteLength;
+    expect(bytes(parsed)).toBeGreaterThan(CLOUD_WORKBOARD_JSON_LIMIT);
+    expect(bytes(parsed) - bytes(legacyBoard)).toBeLessThanOrEqual(400 * 1024);
+    expect(storedCloudWorkboardSchema.parse(parsed)).toEqual(parsed);
+    const audit = Array.from({ length: 200 }, (_, index) => ({
+      id: `00000000-0000-4000-8000-${String(index).padStart(12, "0")}`, at: NOW, taskId: "cloud-workboard-v1",
+      title: "개인 작업 보드 저장", detail: "작업 2147483647개를 저장했습니다. 외부 작업은 실행하지 않았습니다.",
+    }));
+    const responseBoard = { ...parsed, audit };
+    expect(bytes(responseBoard) - bytes(parsed)).toBeLessThanOrEqual(200 * 512);
+    const response = { board: responseBoard, revision: 1, storedAt: NOW };
+    expect(cloudWorkboardResponseSchema.parse(response)).toEqual(response);
+    expect(cloudWorkboardResponseSchema.parse({ ...response, board: { ...legacyBoard, audit } })).toEqual(response);
+    expect(cloudWorkboardSaveSchema.safeParse({ board: parsed, expectedRevision: 0, mutationId: MUTATION_ID }).success).toBe(false);
+    expect(cloudWorkboardSaveSchema.safeParse({ board: { ...legacyBoard, snapshotAt: NOW }, expectedRevision: 0, mutationId: MUTATION_ID }).success).toBe(false);
+  });
+
+  it("정규화 읽기 전용 한도와 엄격한 작업·감사 수를 유지한다", () => {
+    const giant = board(Array.from({ length: 400 }, (_, index) => task({ id: `large-${index}`, notes: "x".repeat(6000) })));
+    const bytes = (value: unknown) => new TextEncoder().encode(JSON.stringify(value, null, 2)).byteLength;
+    expect(bytes(giant)).toBeGreaterThan(CLOUD_WORKBOARD_RESPONSE_JSON_LIMIT);
+    expect(CLOUD_WORKBOARD_STORED_JSON_LIMIT).toBe(1909600);
+    expect(CLOUD_WORKBOARD_RESPONSE_JSON_LIMIT).toBe(2012000);
+    expect(storedCloudWorkboardSchema.safeParse(giant).success).toBe(false);
+    expect(cloudWorkboardResponseSchema.safeParse({ board: giant, revision: 1, storedAt: NOW }).success).toBe(false);
+    const many = { ...emptyBoard(), tasks: Array.from({ length: 401 }, (_, index) => task({ id: `many-${index}` })) };
+    expect(cloudWorkboardResponseSchema.safeParse({ board: many, revision: 1, storedAt: NOW }).success).toBe(false);
+    expect(cloudWorkboardResponseSchema.safeParse({ board: { ...emptyBoard(), tasks: [{ ...task(), unexpected: true }] }, revision: 1, storedAt: NOW }).success).toBe(false);
+    const audit = Array.from({ length: 201 }, (_, index) => ({ id: `audit-${index}`, taskId: "cloud-workboard-v1", at: NOW, title: "합성 이력", detail: "합성" }));
+    expect(cloudWorkboardResponseSchema.safeParse({ board: { ...emptyBoard(), audit }, revision: 1, storedAt: NOW }).success).toBe(false);
+    // 원시 응답은 한도 이하여도 기본값을 채웠을 때 한도를 넘으면 읽기 응답으로 허용하지 않는다.
+    const rawTasks = Array.from({ length: 400 }, (_, index) => {
+      const raw: Record<string, unknown> = { ...task({ id: `raw-${index}` }) };
+      delete raw.riskEvidenceIds;
+      return raw;
+    });
+    const raw = { ...emptyBoard(), tasks: rawTasks };
+    let remaining = CLOUD_WORKBOARD_RESPONSE_JSON_LIMIT - bytes(raw);
+    for (const item of rawTasks) {
+      const add = Math.min(6000, remaining);
+      item.notes = "x".repeat(add);
+      remaining -= add;
+    }
+    expect(remaining).toBe(0);
+    expect(bytes(raw)).toBe(CLOUD_WORKBOARD_RESPONSE_JSON_LIMIT);
+    expect(cloudWorkboardResponseSchema.safeParse({ board: raw, revision: 1, storedAt: NOW }).success).toBe(false);
   });
 
   it("단계의 모든 필수 검증이 충족되기 전에는 effectiveOps가 현재 확인을 보고하지 않는다", () => {

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import { BadRequestException, ForbiddenException, ServiceUnavailableException } from "@nestjs/common";
-import { blankCheck, blankTask, effectiveCI, effectiveStage, emptyBoard, type Board, type CloudWorkboardSave } from "@toonstudio/contracts/admin-cloud-workboard";
+import { CLOUD_WORKBOARD_JSON_LIMIT, boardSchema, blankCheck, blankTask, effectiveCI, effectiveStage, emptyBoard, type Board, type CloudWorkboardSave } from "@toonstudio/contracts/admin-cloud-workboard";
 import { Pool, type PoolClient } from "pg";
 import { describe, expect, it, vi } from "vitest";
 
@@ -75,7 +75,7 @@ describe("관리자 개인 작업 보드 입력 경계", () => {
 
 
 /** SQL을 실행하지 않는 저장소 경계 대역. UPDATE 전 검증과 이력 보존만 관찰한다. */
-function storedRepositoryFixture(initial: Board, revision = 1) {
+function storedRepositoryFixture(initial: Board, revision = 1, auditRows: readonly unknown[] = []) {
   let payload = initial;
   let currentRevision = revision;
   const storedAt = new Date("2026-11-18T04:00:00.000Z");
@@ -84,6 +84,7 @@ function storedRepositoryFixture(initial: Board, revision = 1) {
     calls.push(sql);
     if (sql.includes('SELECT role FROM "user"')) return { rows: [{ role: "admin" }] };
     if (sql.includes("SELECT payload,revision::text,stored_at")) return { rows: [{ payload, revision: String(currentRevision), stored_at: storedAt }] };
+    if (sql.includes("SELECT mutation_id,occurred_at,task_count")) return { rows: auditRows };
     if (sql.startsWith("UPDATE admin_cloud_workboard SET")) {
       payload = JSON.parse(String(values?.[2])) as Board;
       currentRevision += 1;
@@ -100,6 +101,38 @@ function storedRepositoryFixture(initial: Board, revision = 1) {
 function saveInput(board: Board, expectedRevision = 1): CloudWorkboardSave {
   return { board, expectedRevision, mutationId: randomUUID() };
 }
+
+describe("근접 상한 기존 보드 읽기", () => {
+  it("원래 저장된 데이터와 기본값이 확장된 데이터 모두 서버 감사 이력과 함께 읽는다", async () => {
+    const legacyTasks = Array.from({ length: 300 }, (_, index) => {
+      const raw: Record<string, unknown> = { ...blankTask(), id: `legacy-${index}`, title: "합성 작업" };
+      for (const key of ["adminBoardUrl", "sourcePageUrl", "mergeSha", "baseBranch", "prDraft", "deployConfigKey", "migrationTarget", "migrationIds", "cleanupStatus", "worktreeCount", "unmergedBranchCount", "stashCount", "preservationNote", "preservationLink", "verificationChecks", "riskEvidenceIds"]) delete raw[key];
+      return raw;
+    });
+    const raw = { ...emptyBoard(), tasks: legacyTasks };
+    const bytes = (value: unknown) => new TextEncoder().encode(JSON.stringify(value, null, 2)).byteLength;
+    let remaining = CLOUD_WORKBOARD_JSON_LIMIT - bytes(raw);
+    for (const item of legacyTasks) {
+      const add = Math.min(6000, remaining);
+      item.notes = "x".repeat(add);
+      remaining -= add;
+    }
+    expect(remaining).toBe(0);
+    const expected = boardSchema.parse(raw);
+    expect(bytes(expected)).toBeGreaterThan(CLOUD_WORKBOARD_JSON_LIMIT);
+    const auditRows = Array.from({ length: 200 }, (_, index) => ({ mutation_id: `00000000-0000-4000-8000-${String(index).padStart(12, "0")}`, occurred_at: new Date("2026-11-18T04:00:00.000Z"), task_count: 300 }));
+    for (const initial of [raw as unknown as Board, expected]) {
+      const fixture = storedRepositoryFixture(initial, 1, auditRows);
+      try {
+        const result = await fixture.repository.read("session-admin");
+        expect(result.board.tasks).toEqual(expected.tasks);
+        expect(result.board.audit).toHaveLength(200);
+        expect(result.revision).toBe(1);
+        expect(fixture.calls.some(sql => sql.startsWith("UPDATE"))).toBe(false);
+      } finally { await fixture.pool.end(); }
+    }
+  });
+});
 
 describe("작업 보드의 변경 주장 검증", () => {
   it("근거 없는 새 완료 주장은 잠긴 이전 기록과 비교한 뒤 쓰기 전에 400으로 거부한다", async () => {
