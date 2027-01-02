@@ -393,10 +393,10 @@ async function inflateRawBytes(
     await writer.close();
   })();
 
-  const reader = stream.readable.getReader();
   const chunks: Uint8Array[] = [];
   let totalLength = 0;
   try {
+    const reader = stream.readable.getReader();
     for (;;) {
       const next = await reader.read();
       if (next.done) break;

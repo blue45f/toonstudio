@@ -526,10 +526,10 @@ interface PsdImportLossMetrics {
 }
 
 function psdGroupCompositingWarnings(layers: readonly Layer[], ancestors: readonly string[] = []): PsdImportSkipEntry[] {
-  if (ancestors.length >= MAX_PSD_GROUP_DEPTH) throw new Error(`PSD 폴더 중첩 깊이가 허용 상한(${MAX_PSD_GROUP_DEPTH})을 초과했어요.`);
   const warnings: PsdImportSkipEntry[] = [];
   for (const layer of layers) {
     if (!isGroupLayer(layer)) continue;
+    if (ancestors.length >= MAX_PSD_GROUP_DEPTH) throw new Error(`PSD 폴더 중첩 깊이가 허용 상한(${MAX_PSD_GROUP_DEPTH})을 초과했어요.`);
     const path = [...ancestors, layer.name?.trim() || "이름 없는 폴더"];
     const features = [
       layer.blendMode && layer.blendMode !== "pass through" ? "blendMode" : null,
@@ -553,10 +553,10 @@ function psdGroupCompositingWarnings(layers: readonly Layer[], ancestors: readon
 }
 
 function countPsdGroups(layers: readonly Layer[], depth = 0): number {
-  if (depth >= MAX_PSD_GROUP_DEPTH) throw new Error(`PSD 폴더 중첩 깊이가 허용 상한(${MAX_PSD_GROUP_DEPTH})을 초과했어요.`);
   let count = 0;
   for (const layer of layers) {
     if (!isGroupLayer(layer)) continue;
+    if (depth >= MAX_PSD_GROUP_DEPTH) throw new Error(`PSD 폴더 중첩 깊이가 허용 상한(${MAX_PSD_GROUP_DEPTH})을 초과했어요.`);
     count += 1 + countPsdGroups(layer.children, depth + 1);
   }
   return count;

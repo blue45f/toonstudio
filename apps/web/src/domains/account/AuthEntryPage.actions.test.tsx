@@ -68,6 +68,8 @@ describe("AuthEntryPage 안전 복귀 경로 검증 및 로컬 작업 점검 CSV
     expect(sanitizeAuthReturnPath("https://evil.test")).toBeNull();
     expect(sanitizeAuthReturnPath("/auth/login")).toBeNull();
     expect(sanitizeAuthReturnPath("/x/../auth/login")).toBeNull();
+    expect(sanitizeAuthReturnPath("/a/..//evil.test")).toBeNull();
+    expect(sanitizeAuthReturnPath("/.//evil.test")).toBeNull();
   });
 
   it("buildGuestStorageAuditCsv가 UTF-8 BOM과 수식 인젝션 방어를 적용한다", () => {

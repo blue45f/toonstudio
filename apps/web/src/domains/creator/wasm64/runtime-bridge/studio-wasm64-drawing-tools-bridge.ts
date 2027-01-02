@@ -272,7 +272,7 @@ function ensureImpastoSobelScratch(
       s.paramsPtr = allocImpastoOffset(s, 32);
       s.metricsPtr = allocImpastoOffset(s, 32);
     } catch (err) {
-      freeImpastoPtr(s, s.metricsPtr, 32); freeImpastoPtr(s, s.paramsPtr, 32);
+      for (const ptr of [s.metricsPtr, s.paramsPtr]) { try { freeImpastoPtr(s, ptr, 32); } catch { /* 롤백 오류 무시 */ } }
       throw err;
     }
     impastoScratch = s;
@@ -290,8 +290,7 @@ function ensureImpastoSobelScratch(
     } catch (err) {
       const { outPtr, rawPtr, effPtr, srcPtr } = s;
       s.srcPtr = 0; s.effPtr = 0; s.rawPtr = 0; s.outPtr = 0; s.capacityPixels = 0;
-      freeImpastoPtr(s, rawPtr, cap * 4); freeImpastoPtr(s, outPtr, cap * 4);
-      freeImpastoPtr(s, effPtr, cap * 4); freeImpastoPtr(s, srcPtr, cap * 4);
+      for (const ptr of [rawPtr, outPtr, effPtr, srcPtr]) { try { freeImpastoPtr(s, ptr, cap * 4); } catch { /* 롤백 오류 무시 */ } }
       throw err;
     }
   } else if (needSeparateRaw && s.rawPtr === 0) {

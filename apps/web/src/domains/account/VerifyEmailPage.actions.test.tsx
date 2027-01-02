@@ -32,6 +32,8 @@ describe("VerifyEmailPage 재시도·안전 복귀 경로·인증 확인서 CSV"
     expect(sanitizeVerifyReturnPath("/studio\0")).toBeNull();
     expect(sanitizeVerifyReturnPath("/auth/verify-email")).toBeNull();
     expect(sanitizeVerifyReturnPath("/a/../auth/verify-email")).toBeNull();
+    expect(sanitizeVerifyReturnPath("/a/..//evil.test")).toBeNull();
+    expect(sanitizeVerifyReturnPath("/.//evil.test")).toBeNull();
 
     const csv = buildEmailVerificationReceiptCsv("2026-12-06T00:00:00.000Z", "=next");
     expect(csv.startsWith("\uFEFFfield,value\r\n")).toBe(true);

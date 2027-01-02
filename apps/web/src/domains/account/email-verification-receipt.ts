@@ -14,7 +14,7 @@ export function sanitizeVerifyReturnPath(raw: string | null): string | null {
   }
   if (parsed.origin !== "https://toonstudio.local") return null;
   const normalized = `${parsed.pathname}${parsed.search}${parsed.hash}`;
-  if (normalized.startsWith("/auth/")) return null;
+  if (!normalized.startsWith("/") || normalized.startsWith("//") || normalized.startsWith("/\\") || normalized.startsWith("/auth/")) return null;
   return normalized;
 }
 
