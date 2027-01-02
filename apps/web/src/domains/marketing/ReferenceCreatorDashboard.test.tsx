@@ -107,7 +107,7 @@ describe("공개 홈 — 한 편의 짧은 웹툰", () => {
     expect(root?.querySelectorAll("details")).toHaveLength(0);
     const hero = root?.querySelector('[data-home-band="hero"]');
     expect([...hero?.querySelectorAll("p") ?? []].map((paragraph) => paragraph.textContent?.trim())).toEqual([
-      "웹툰을 그리고, 함께 고치고, 마감을 챙겨요.",
+      "콘티, 2D 작화, 3D 배경부터 팀 검수와 연재 관리까지 한곳에서.",
       "베타 운영 중 · 지금은 결제 없음 · 1인 개발",
     ]);
     expect(root?.querySelectorAll("p")).toHaveLength(2);
@@ -139,7 +139,9 @@ describe("공개 홈 — 한 편의 짧은 웹툰", () => {
       "/create?intent=my-story",
       "/production/projects/sample-project/overview",
     ]);
-    expect(links.map((link) => link.querySelector(".home-cut__tag")?.textContent)).toEqual(["여기서 그려 보기", "이야기로 시작하기", "팀 작업 둘러보기"]);
+    expect(links.map((link) => link.querySelector(".home-cut__title")?.textContent)).toEqual(["여기서 그려 보기", "이야기로 시작하기", "팀 작업 둘러보기"]);
+    expect(links.map((link) => link.querySelector(".home-cut__detail")?.textContent)).toEqual(["연습장에서 브러시를 직접 써 봐요", "콘티와 대사로 장면을 만들어요", "예시 원고로 검토와 승인을 체험해요"]);
+    expect(screen.getByRole("link", { name: "여기서 그려 보기 연습장에서 브러시를 직접 써 봐요" })).toBeTruthy();
     for (const item of cuts.querySelectorAll("li")) expect(item.querySelectorAll("a")).toHaveLength(1);
     // 그림은 장식이라 낭독하지 않는다.
     for (const image of cuts.querySelectorAll("img")) expect(image.getAttribute("alt")).toBe("");
