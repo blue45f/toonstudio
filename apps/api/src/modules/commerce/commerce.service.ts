@@ -4,7 +4,7 @@ import {
   BadRequestException, ConflictException, ForbiddenException,
   Injectable, NotFoundException, ServiceUnavailableException,
 } from "@nestjs/common";
-import { and, desc, eq, isNull, or } from "drizzle-orm";
+import { and, desc, eq, or } from "drizzle-orm";
 
 import {
   type CommerceOrderPublicEntry, type CommerceOrderReceipt,
@@ -27,6 +27,7 @@ import {
   assertCommerceCreateKeyMatchesProduct,
 } from "./commerce-order-guards";
 
+import { claimCommerceCancellation } from "./commerce-cancel-intent";
 import { applyCommerceVerifiedPayment, repairCommerceDoneOrder } from "./commerce-payment-projection";
 import { LIBRARY_CONSUMPTION_FIELDS, isOrderConsumedInLibrary } from "./commerce-library-consumption";
 
@@ -348,7 +349,7 @@ export class CommerceService {
       });
     }
     const rawReason = input && typeof input === "object" ? (input as Record<string, unknown>).reason : "";
-    const updated = await this.executeOrderCancel(row, boundedString(rawReason, 200) || "구매자 요청 취소");
+    const updated = await this.executeOrderCancel(row, boundedString(rawReason, 200) || "구매자 요청 취소", true);
     return { ...projectOrder(updated), cancelable: false };
   }
 
@@ -544,14 +545,17 @@ export class CommerceService {
     ) || "관리자 요청 환불";
     const updated = await this.executeOrderCancel(row, reason);
     void logAuditAction(adminId, "COMMERCE_PAYMENT_CANCEL", "commerce-order", orderId, {
-      reason,
+      reason: updated.cancelReason,
       amount: row.amount,
       provider: row.provider,
     });
     return projectOrder(updated);
   }
 
-  private async hasConsumedOrderAfterPurchase(row: CommerceOrderRow): Promise<boolean> {
+  private async hasConsumedOrderAfterPurchase(
+    row: CommerceOrderRow,
+    reader: Pick<typeof db, "select"> = db,
+  ): Promise<boolean> {
     const slashIdx = row.productId.indexOf("/");
     const matchers = [];
     if (slashIdx > 0 && slashIdx < row.productId.length - 1) {
@@ -567,40 +571,26 @@ export class CommerceService {
       );
     }
     if (!matchers.length) return false;
-    const items = await db.select(LIBRARY_CONSUMPTION_FIELDS).from(creatorMarketplaceLibraryItems)
+    const items = await reader.select(LIBRARY_CONSUMPTION_FIELDS).from(creatorMarketplaceLibraryItems)
       .where(and(eq(creatorMarketplaceLibraryItems.userId, row.userId), matchers.length === 1 ? matchers[0] : or(...matchers)));
     return isOrderConsumedInLibrary(row, items);
   }
 
   private async executeOrderCancel(
-    row: CommerceOrderRow,
-    reason: string,
+    snapshot: CommerceOrderRow,
+    requestedReason: string,
+    buyerRequest = false,
   ): Promise<CommerceOrderRow> {
-    // 취소 키는 공급자 호출 전에 조건부로 확정한다. 동시 취소가 서로 다른
-    // 키로 두 번 시도하거나, 성공 후 저장 실패로 새 키가 발급되지 않게 한다.
-    let cancelKey = row.cancelIdempotencyKey;
-    if (!cancelKey) {
-      const candidate = randomUUID();
-      const [claimed] = await db.update(commerceOrders).set({
-        cancelIdempotencyKey: candidate,
-        cancelReason: reason,
-        updatedAt: new Date(),
-      }).where(and(
-        eq(commerceOrders.id, row.id),
-        isNull(commerceOrders.cancelIdempotencyKey),
-      )).returning({ cancelIdempotencyKey: commerceOrders.cancelIdempotencyKey });
-      if (claimed?.cancelIdempotencyKey) {
-        cancelKey = claimed.cancelIdempotencyKey;
-      } else {
-        const [current] = await db.select({ cancelIdempotencyKey: commerceOrders.cancelIdempotencyKey })
-          .from(commerceOrders).where(eq(commerceOrders.id, row.id)).limit(1);
-        cancelKey = current?.cancelIdempotencyKey ?? candidate;
-      }
-    }
+    const row = await claimCommerceCancellation(snapshot, requestedReason, buyerRequest,
+      (current, transaction) => this.hasConsumedOrderAfterPurchase(current, transaction));
+    if (row.providerStatus === "CANCELED") return row;
+    const cancelKey = row.cancelIdempotencyKey;
+    const reason = row.cancelReason;
+    if (!cancelKey || !reason || !row.paymentKey) throw new ConflictException("취소 요청을 저장하지 못했어요.");
     let payment: SupporterTossPayment;
     if (row.provider === "mock") {
       payment = {
-        paymentKey: row.paymentKey || mockPaymentKey(),
+        paymentKey: row.paymentKey,
         orderId: row.orderId,
         orderName: row.productName,
         status: "CANCELED",
@@ -616,7 +606,6 @@ export class CommerceService {
         }],
       };
     } else {
-      if (!row.paymentKey) throw new ConflictException("결제 공급자 키가 없어요.");
       const runtime = resolveCommerceProviderRuntime("toss");
       if (!runtime.tossConfig?.serverReady) {
         throw new ServiceUnavailableException("결제 공급자 취소 설정이 준비되지 않았어요.");
@@ -628,16 +617,7 @@ export class CommerceService {
         idempotencyKey: cancelKey,
       });
     }
-    await db.update(commerceOrders).set({
-      cancelIdempotencyKey: cancelKey,
-      cancelReason: reason,
-      updatedAt: new Date(),
-    }).where(eq(commerceOrders.id, row.id));
-    return this.applyVerifiedPayment(
-      { ...row, cancelIdempotencyKey: cancelKey, cancelReason: reason },
-      payment,
-      false,
-    );
+    return this.applyVerifiedPayment(row, payment, false);
   }
 
   private async requireAdmin(userId: string | undefined): Promise<string> {
