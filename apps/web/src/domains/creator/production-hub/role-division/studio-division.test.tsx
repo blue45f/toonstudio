@@ -57,6 +57,10 @@ import {
   exportSettlementLedgerToJson,
 } from "./studio-royalty-ledger";
 
+import { createProductionDemoProject } from "../production-demo";
+import { StudioDivisionOsHub } from "./StudioDivisionOsHub";
+import * as divisionServerApi from "./division-server-api";
+
 import { openProductionFold } from "../production-fold-test-utils";
 import { ProductionProjectPage } from "../ProductionHubPage";
 import { resetProductionDemoSession } from "../production-demo-adapter";
@@ -76,6 +80,32 @@ afterEach(() => {
   cleanup();
   window.localStorage.clear();
   resetProductionDemoSession();
+});
+
+describe("실제 회차가 없는 분업 작업대", () => {
+  it("샘플 회차를 실제 서버 조회에 넘기지 않는다", () => {
+    const pending = new Promise<never>(() => {});
+    const fetchSlices = vi.spyOn(divisionServerApi, "fetchDivisionServerSlices").mockReturnValue(pending);
+    const spies = [
+      fetchSlices,
+      vi.spyOn(divisionServerApi, "fetchDivisionPipelineMatrix").mockReturnValue(pending),
+      vi.spyOn(divisionServerApi, "fetchDivisionRoyaltyLedger").mockReturnValue(pending),
+      vi.spyOn(divisionServerApi, "fetchDivisionBinaryLocks").mockReturnValue(pending),
+    ];
+    const previousLanguage = useI18n.getState().lang;
+    useI18n.setState({ lang: "ko" });
+    try {
+      const aggregate = { ...createProductionDemoProject(), projectId: "project-no-episodes", episodes: [], cutPlans: [] };
+      render(<MemoryRouter><StudioDivisionOsHub aggregate={aggregate} /></MemoryRouter>);
+      expect(fetchSlices).not.toHaveBeenCalled();
+      expect(screen.getByText(/먼저 실제 회차를 추가/u)).not.toBeNull();
+      expect(screen.queryByRole("button", { name: "서버에 분할하기" })).toBeNull();
+    } finally {
+      cleanup();
+      spies.forEach((spy) => spy.mockRestore());
+      useI18n.setState({ lang: previousLanguage });
+    }
+  });
 });
 
 describe("Wave 7 Division OS — 6종 핵심 엔진 단위 검증", () => {
