@@ -68,6 +68,12 @@ export function useAdminGate(): AdminGateState {
   return { gate, uid };
 }
 
+/** Only the server-verified administrator may edit global or financial settings. */
+export function useAdminMutationAllowed(uid: string): boolean {
+  const { gate, uid: verifiedUid } = useAdminGate();
+  return gate.kind === "admin" && gate.me.role === "admin" && gate.me.id === uid && verifiedUid === uid;
+}
+
 function startAdminMeCheck(
   uid: string,
   setGate: React.Dispatch<React.SetStateAction<AdminGate>>,

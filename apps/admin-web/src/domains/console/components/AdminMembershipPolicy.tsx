@@ -10,152 +10,20 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 import "../admin-i18n-loader";
 import { adminButtonClass, adminFetch, type AdminApiError } from "../../../platform/http/admin-console-client";
+import { useAdminMutationAllowed } from "../../../platform/http/admin-gate-state";
 import { useT } from "../../../shared/lib/i18n";
 import { getCurrentUiLocale, useBilingual } from "../../../shared/lib/i18n-bilingual-copy";
 import { formatNumber } from "../../../shared/lib/utils";
 
 import {
-  AdminCard,
   AdminNotice,
   AdminSpinner,
   adminInputClass,
 } from "./admin-ui";
 import { AdminOperationsPulseBar } from "./AdminOperationsPulseBar";
+import { AdminPaidOperationsToggle } from "./AdminPaidOperationsToggle";
 
-
-interface PaidOperationsState {
-  paidOperationsEnabled: boolean;
-}
-
-/**
- * 유료 운영 마스터 스위치(어드민 전용).
- */
-export function AdminPaidOperationsToggle({ uid }: { uid: string }) {
-  const t = useT();
-  const [enabled, setEnabled] = useState<boolean | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-
-  const load = useCallback(async () => {
-    setError("");
-    try {
-      const next = await adminFetch<PaidOperationsState>(
-        "/membership/paid-operations",
-        uid,
-      );
-      setEnabled(next.paidOperationsEnabled === true);
-    } catch (requestError) {
-      setError((requestError as AdminApiError).message);
-    }
-  }, [uid]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  const toggle = async () => {
-    if (enabled === null || busy) return;
-    const next = !enabled;
-    setBusy(true);
-    setError("");
-    try {
-      const saved = await adminFetch<PaidOperationsState>(
-        "/membership/paid-operations",
-        uid,
-        { method: "POST", body: JSON.stringify({ enabled: next }) },
-      );
-      setEnabled(saved.paidOperationsEnabled === true);
-    } catch (requestError) {
-      setError((requestError as AdminApiError).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <AdminCard className="border-accent/30">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="text-xs font-bold tracking-[0.14em] text-accent">
-            PAID OPERATIONS GATE
-          </p>
-          <h2 className="mt-1 text-xl font-bold text-fg">
-            {t("admin.paidOperations.title")}
-          </h2>
-          <p className="mt-1 max-w-3xl text-xs leading-5 text-fg-3">
-            {t("admin.paidOperations.desc")}
-          </p>
-        </div>
-        <span
-          className={
-            "rounded-full border px-3 py-1 text-xs font-bold "
-            + (enabled
-              ? "border-warn/40 bg-warn/10 text-warn"
-              : "border-good/40 bg-good/10 text-good")
-          }
-        >
-          {enabled
-            ? t("admin.paidOperations.enabled")
-            : t("admin.paidOperations.disabled")}
-        </span>
-      </div>
-
-      {enabled === null ? (
-        error ? (
-          <div className="mt-5" role="alert">
-            <p className="text-sm text-bad">
-              {t("admin.paidOperations.loadFailed")}
-            </p>
-            <button
-              type="button"
-              className={`${adminButtonClass("ghost")} mt-3`}
-              onClick={() => void load()}
-            >
-              {t("admin.paidOperations.retry")}
-            </button>
-          </div>
-        ) : (
-          <AdminSpinner />
-        )
-      ) : (
-        <div className="mt-5 flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            role="switch"
-            aria-checked={enabled}
-            aria-label={
-              enabled
-                ? t("admin.paidOperations.toggleOff")
-                : t("admin.paidOperations.toggleOn")
-            }
-            disabled={busy}
-            onClick={() => void toggle()}
-            className={
-              "min-h-11 rounded-full border px-4 text-sm font-bold "
-              + (enabled
-                ? "border-accent bg-accent-soft text-accent"
-                : "border-line bg-card text-fg-2")
-            }
-          >
-            {busy
-              ? t("admin.paidOperations.saving")
-              : enabled
-                ? t("admin.paidOperations.toggleOff")
-                : t("admin.paidOperations.toggleOn")}
-          </button>
-          <p className="text-xs leading-4 text-fg-3">
-            {t("admin.paidOperations.freeNote")}
-          </p>
-        </div>
-      )}
-      {enabled !== null && error ? (
-        <p role="alert" className="mt-3 text-xs text-bad">
-          {t("admin.paidOperations.saveFailed")}
-        </p>
-      ) : null}
-    </AdminCard>
-  );
-}
+export { AdminPaidOperationsToggle };
 
 type PolicyState = {
   economy: {
@@ -229,6 +97,7 @@ export function AdminMembershipPolicy({
 }) {
   const t = useT();
   const bt = useBilingual("AdminMembershipPolicy");
+  const canWrite = useAdminMutationAllowed(uid);
   const [policy, setPolicy] = useState<PolicyState | null>(null);
   const [policyError, setPolicyError] = useState<string | null>(null);
   const [targetUserId, setTargetUserId] = useState("");
@@ -285,6 +154,7 @@ export function AdminMembershipPolicy({
     body: Record<string, unknown>,
     success: string,
   ) => {
+    if (!canWrite) return;
     setBusy(true);
     setMessage("");
     setUserError(null);
@@ -304,6 +174,7 @@ export function AdminMembershipPolicy({
   };
 
   const applyPointAdjustment = () => {
+    if (!canWrite) return;
     const id = targetUserId.trim();
     if (!id) return;
     void mutate(
@@ -318,6 +189,7 @@ export function AdminMembershipPolicy({
     );
   };
   const applyMembership = () => {
+    if (!canWrite) return;
     const id = targetUserId.trim();
     if (!id) return;
     void mutate(
@@ -333,6 +205,7 @@ export function AdminMembershipPolicy({
   };
 
   const applyLevels = () => {
+    if (!canWrite) return;
     const id = targetUserId.trim();
     if (!id) return;
     void mutate(
@@ -347,6 +220,7 @@ export function AdminMembershipPolicy({
     );
   };
   const applyOverride = async () => {
+    if (!canWrite) return;
     let value: unknown;
     try {
       value = JSON.parse(overrideJson);
@@ -515,6 +389,7 @@ export function AdminMembershipPolicy({
                   </div>
                 ))}
               </div>
+              {canWrite && <>
               <div>
                 <p className="mb-2 text-xs font-semibold text-fg-2">{t("admin.membership.pointsAdjustTitle")}</p>
                 <div className="grid gap-2 sm:grid-cols-[7rem_1fr_auto]">
@@ -581,6 +456,7 @@ export function AdminMembershipPolicy({
                   className={adminButtonClass("ghost") + " mt-2"}
                   disabled={busy} onClick={applyLevels}>{t("admin.membership.saveLevels")}</button>
               </div>
+              </>}
             </div>
           ) : null}
         </article>
@@ -592,6 +468,7 @@ export function AdminMembershipPolicy({
           <p className="mt-2 text-xs leading-5 text-fg-3">
             {t("admin.membership.overrideDesc")}
           </p>
+          {canWrite ? <>
           <label className="mt-4 block text-xs font-semibold text-fg-2">
             {t("admin.membership.overrideKey")}
             <input className={adminInputClass + " mt-1"} value={overrideKey}
@@ -607,6 +484,9 @@ export function AdminMembershipPolicy({
             className={adminButtonClass("accent") + " mt-3"}
             disabled={busy || !overrideKey.trim()}
             onClick={() => void applyOverride()}>{t("admin.membership.savePolicy")}</button>
+          </> : <p className="mt-3 text-xs text-fg-2">
+            {bt("읽기 전용: 멤버십, 보상·등급 및 정책 변경은 관리자만 할 수 있어요.", "Read-only: only administrators can change memberships, rewards, levels, and policies.")}
+          </p>}
 
           {policy?.overrides.length ? (
             <div className="mt-5 space-y-2">

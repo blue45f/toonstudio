@@ -290,3 +290,71 @@ for (const width of [1440, 390]) {
     expect(pageErrors).toEqual([]);
   });
 }
+
+// Read-only operators need the same accounting information, not denied write affordances.
+for (const { role, width, empty } of [
+  { role: "operator", width: 1440, empty: false },
+  { role: "operator", width: 390, empty: true },
+  { role: "admin", width: 390, empty: false },
+]) {
+  test(`플랜·멤버십 변경 권한 안내: ${role} ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.addInitScript(() => {
+      localStorage.setItem("toonstudio-lang", JSON.stringify({ state: { lang: "ko" }, version: 0 }));
+    });
+    const user = { id: "fixture-staff", name: "검증 계정", email: "fixture@example.test", role };
+    const mutations: string[] = [];
+    const pageErrors: string[] = [];
+    page.on("pageerror", (error) => pageErrors.push(error.message));
+    await page.route(isApi, async (route) => {
+      const path = new URL(route.request().url()).pathname;
+      if (route.request().method() !== "GET") {
+        mutations.push(path);
+        return await route.fulfill({ status: 403, json: { message: "no real mutations in this fixture" } });
+      }
+      if (path === "/api/auth/session") return await route.fulfill({ json: { authenticated: true, user } });
+      if (path === "/api/admin/me") return await route.fulfill({ json: user });
+      if (path === "/api/admin/plans") return await route.fulfill({ json: { items: empty ? [] : [
+        { id: "fixture-plan", code: "FIXTURE", name: "검증용 요금제", description: "", intervalDays: 30, priceCents: 0, currency: "KRW", perks: [], isActive: true },
+      ] } });
+      if (path === "/api/admin/membership/policy") return await route.fulfill({ json: {
+        economy: { mode: "free", paymentsEnabled: false, studioCreditsEnabled: false, membershipCreditsEnabled: false, creditPurchasesEnabled: false },
+        plans: [], activityRewards: [], overrides: [{ key: "fixture-override", value: 1, active: true }],
+      } });
+      if (path === "/api/admin/membership/paid-operations") return await route.fulfill({ json: { paidOperationsEnabled: false } });
+      if (path === "/api/admin/membership/users/fixture-reader") return await route.fulfill({ json: {
+        membership: { planId: "free", grants: [] },
+        wallet: { points: { available: 123, lifetimeGranted: 123, lifetimeSpent: 0 }, studioCredits: { available: 0, lifetimeGranted: 0, lifetimeSpent: 0 } },
+        levels: { creatorLevel: "new", sellerLevel: "none", trustLevel: "new", trustScore: 0 },
+      } });
+      return await route.fulfill({ json: { items: [] } });
+    });
+    await page.goto("/admin/monetization/plans", { waitUntil: "domcontentloaded" });
+    const shell = page.locator('[data-admin-shell="true"]');
+    await expect(shell).toBeVisible();
+    if (!empty) await expect(shell.getByText("검증용 요금제")).toBeVisible();
+    const toggle = shell.getByRole("switch", { name: "유료 운영 켜기" });
+    await expect(toggle).toBeVisible();
+    await expect(shell.getByText("fixture-override")).toBeVisible();
+    await shell.getByPlaceholder("사용자 ID", { exact: true }).fill("fixture-reader");
+    await shell.getByRole("button", { name: "조회", exact: true }).click();
+    await expect(shell.getByText("123 P")).toBeVisible();
+    const mutationsLabels = ["새 플랜", "수정", "반영", "부여", "등급 저장", "정책 저장"];
+    if (role === "operator") {
+      for (const label of mutationsLabels) {
+        await expect.soft(shell.getByRole("button", { name: label, exact: true })).toHaveCount(0, { timeout: 500 });
+      }
+      await expect.soft(toggle).toBeDisabled({ timeout: 500 });
+      await expect.soft(shell.getByText(/읽기 전용/).first()).toBeVisible({ timeout: 500 });
+    } else {
+      for (const label of mutationsLabels) {
+        await expect(shell.getByRole("button", { name: label, exact: true })).toBeEnabled();
+      }
+      await expect(toggle).toBeEnabled();
+      await shell.getByRole("button", { name: "새 플랜", exact: true }).click();
+      await expect(shell.getByRole("button", { name: "저장", exact: true })).toBeEnabled();
+    }
+    expect(mutations).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
+}
