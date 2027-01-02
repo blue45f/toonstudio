@@ -8,7 +8,7 @@ use super::admin::{
     validate_admin_filters, validate_price_amount,
 };
 use super::orders::{
-    evaluate_confirm_prep, resolve_next_cancel_reason, safe_receipt_url,
+    entitled_payment_status, evaluate_confirm_prep, resolve_next_cancel_reason, safe_receipt_url,
     should_write_admin_cancel_audit, validate_event_audit, validate_webhook_identity,
     verify_snapshot_and_regression,
 };
@@ -156,7 +156,12 @@ fn naive_utc_tables_use_timezone_utc_now_and_lock_order_contract_holds() {
     assert!(sql::LOCK_COMMERCE_ORDER_BY_ORDER_ID_SQL.to_ascii_uppercase().contains("FOR UPDATE"));
     assert!(sql::REVOKE_COMMERCE_ENTITLEMENT_BY_ORDER_SQL.contains(r#""sourceOrderId" = $4::text"#));
     assert!(sql::UPSERT_COMMERCE_ENTITLEMENT_ORDER_SQL.contains(r#""sourceOrderId" = EXCLUDED."sourceOrderId""#));
-    assert!(!sql::UPSERT_COMMERCE_ENTITLEMENT_ORDER_SQL.to_ascii_uppercase().contains("WHERE "));
+    assert!(sql::UPSERT_COMMERCE_ENTITLEMENT_ORDER_SQL.contains(r#"WHERE (commerce_entitlement."sourceOrderId" = EXCLUDED."sourceOrderId" AND commerce_entitlement."revokedAt" IS NULL)"#));
+    assert!(sql::UPSERT_COMMERCE_ENTITLEMENT_ORDER_SQL.contains(r#"OR ($7::boolean AND commerce_entitlement."revokedAt" IS NOT NULL)"#));
+    assert!(entitled_payment_status("DONE", 4_900));
+    assert!(entitled_payment_status("PARTIAL_CANCELED", 1_000));
+    assert!(!entitled_payment_status("PARTIAL_CANCELED", 0));
+    assert!(!entitled_payment_status("READY", 4_900));
     assert!(sql::INSERT_COMMERCE_PAYMENT_EVENT_SQL.contains(r#"ON CONFLICT (provider, "eventKey") DO NOTHING"#));
     assert!(sql::INSERT_COMMERCE_ORDER_SQL.contains(r#"ON CONFLICT ("userId", "createIdempotencyKey") DO NOTHING"#));
     let (insert_head, _) = sql::INSERT_COMMERCE_ORDER_SQL.split_once("RETURNING").unwrap();

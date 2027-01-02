@@ -202,7 +202,9 @@ ON CONFLICT ("userId", "productType", "productId") DO UPDATE SET
   "sourceOrderId" = EXCLUDED."sourceOrderId",
   "grantedAt" = EXCLUDED."grantedAt",
   "revokedAt" = NULL,
-  "updatedAt" = now()"#;
+  "updatedAt" = now()
+WHERE (commerce_entitlement."sourceOrderId" = EXCLUDED."sourceOrderId" AND commerce_entitlement."revokedAt" IS NULL)
+  OR ($7::boolean AND commerce_entitlement."revokedAt" IS NOT NULL)"#;
 
 pub const REVOKE_COMMERCE_ENTITLEMENT_BY_ORDER_SQL: &str = r#"UPDATE public.commerce_entitlement
 SET "revokedAt" = now(), "updatedAt" = now()
