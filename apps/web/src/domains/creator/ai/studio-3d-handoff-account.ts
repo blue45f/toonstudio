@@ -6,7 +6,7 @@ import { useEffect, useMemo, useSyncExternalStore } from "react";
 type HandoffAppSnapshot = Pick<AppState, "userId" | "authGeneration">;
 
 const UNINITIALIZED_AUTH_GENERATION = -1;
-let storeLoadPromise: Promise<AppStore> | null = null;
+let storeLoadPromise: Promise<void> | null = null;
 const storeReadyListeners = new Set<() => void>();
 
 function tryGetAppStore(): AppStore | null {
@@ -20,13 +20,11 @@ function tryGetAppStore(): AppStore | null {
 function ensureAppStore(): void {
   if (tryGetAppStore() || storeLoadPromise) return;
   storeLoadPromise = import("@/shared/lib/store")
-    .then((mod) => {
+    .then(() => {
       for (const listener of [...storeReadyListeners]) listener();
-      return mod.useApp;
     })
     .catch(() => {
       storeLoadPromise = null;
-      return null as unknown as AppStore;
     });
 }
 
