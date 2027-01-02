@@ -2,7 +2,7 @@
  * marketplace-credit-payment.test.ts — 마켓 크레딧 결제 정산 단위 테스트.
  * 지갑은 스텁으로 대체한다 (DB 없음). 정식 실행은 vitest(CI 확인 항목).
  *
- * 케이스: KRW→크레딧 가격 변환(무료 null), 수수료 20% 분리,
+ * 케이스: KRW→크레딧 가격 변환(무료 null), 수수료 30% 분리,
  * 성공 정산(구매자 확정 + 판매자 적립 + 영수증), 본인 구매 거부,
  * 해제·만료 재사용 거부, 확정済 재호출 모호함 거부, 캡처 실패 시
  * 판매자 적립 미호출, 판매자 적립 실패 시 부분 정산 오류.
@@ -71,16 +71,16 @@ describe("marketplace-credit-payment 가격·분리", () => {
     expect(MARKETPLACE_CREDIT_FEATURE).toBe("market.purchase");
   });
 
-  it("KRW 가격을 크레딧으로 바꾸고 수수료 20%를 분리한다", () => {
+  it("KRW 가격을 크레딧으로 바꾸고 수수료 30%를 분리한다", () => {
     expect(marketplacePriceCreditsFromKrw(1_000)).toEqual({
       priceCredits: 100,
-      sellerCredits: 80,
-      platformFeeCredits: 20,
+      sellerCredits: 70,
+      platformFeeCredits: 30,
     });
     expect(marketplacePriceCreditsFromKrw(10_005)).toEqual({
       priceCredits: 1_001,
-      sellerCredits: 801,
-      platformFeeCredits: 200,
+      sellerCredits: 701,
+      platformFeeCredits: 300,
     });
   });
 
@@ -106,13 +106,13 @@ describe("marketplace-credit-payment 정산", () => {
       sellerId: "seller-1",
       releaseId: "release-1",
       priceCredits: 100,
-      sellerCredits: 80,
-      platformFeeCredits: 20,
+      sellerCredits: 70,
+      platformFeeCredits: 30,
     });
     expect(calls.reserve).toBe(1);
     expect(calls.capture).toBe(1);
     expect(calls.grant).toBe(1);
-    expect(grantedAmounts).toEqual([80]);
+    expect(grantedAmounts).toEqual([70]);
   });
 
   it("본인 상품 크레딧 결제를 거부한다", async () => {

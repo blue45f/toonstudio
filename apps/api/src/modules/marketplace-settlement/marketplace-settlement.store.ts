@@ -143,6 +143,15 @@ export interface MarketplaceSettlementStore {
       id: string;
     })[],
   ): Promise<MarketplaceSettlementItemRecord[]>;
+  /** 정산 헤더와 항목을 한 트랜잭션으로 만든다. 항목 없는 정산이 남지 않는다. */
+  createSettlementWithItems(
+    record: Omit<MarketplaceSettlementRecord, "createdAt" | "updatedAt"> & {
+      id: string;
+    },
+    items: (Omit<MarketplaceSettlementItemRecord, "id" | "createdAt"> & {
+      id: string;
+    })[],
+  ): Promise<MarketplaceSettlementRecord>;
 }
 
 export interface MarketplaceSettlementSalesSource {
@@ -321,6 +330,22 @@ export const dbMarketplaceSettlementStore: MarketplaceSettlementStore = {
       .values(items.map((item) => ({ ...item, createdAt: now })))
       .returning();
   },
+  async createSettlementWithItems(record, items) {
+    const now = new Date();
+    return db.transaction(async (tx) => {
+      const [row] = await tx
+        .insert(marketplaceSellerSettlements)
+        .values({ ...record, createdAt: now, updatedAt: now })
+        .returning();
+      if (!row) throw new Error("marketplace_settlement_create_failed");
+      if (items.length > 0) {
+        await tx
+          .insert(marketplaceSellerSettlementItems)
+          .values(items.map((item) => ({ ...item, createdAt: now })));
+      }
+      return row;
+    });
+  },
 };
 
 /** 테스트용 인메모리 저장소. 운영 코드에서는 db 구현을 쓴다. */
@@ -395,6 +420,19 @@ export class InMemoryMarketplaceSettlementStore implements MarketplaceSettlement
     const now = new Date();
     const created = items.map((item) => ({ ...item, createdAt: now }));
     for (const row of created) this.items.set(row.id, row);
+    return created;
+  }
+
+  async createSettlementWithItems(
+    record: Omit<MarketplaceSettlementRecord, "createdAt" | "updatedAt"> & {
+      id: string;
+    },
+    items: (Omit<MarketplaceSettlementItemRecord, "id" | "createdAt"> & {
+      id: string;
+    })[],
+  ) {
+    const created = await this.createSettlement(record);
+    await this.createItems(items);
     return created;
   }
 }

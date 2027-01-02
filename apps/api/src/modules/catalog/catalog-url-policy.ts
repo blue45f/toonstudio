@@ -36,12 +36,8 @@ const COVER_ORIGINS = [
   "https://thumb.toomics.com",
   "https://contents.kyobobook.co.kr",
   "https://www.comico.kr",
-  // KMAS(한국만화영상진흥원) 첨부 다운로드 — 허용 목록에는 남겨 두지만, 웹 클라이언트는
-  // KMAS 표지를 더 이상 프록시로 변환하지 않는다(cover-proxy.ts 머리말의 예외 근거:
-  // docs/kmas-integration.md §3·§6 규약 + 서버 경유 fetch 실패로 스포트라이트 표지가
-  // 전멸한 2026-10-08 회귀). 이 항목은 이미 프록시 형태로 저장·캐시된 KMAS URL이
-  // 계속 해석되도록 하는 호환용이다.
-  "https://www.kmas.or.kr",
+  // KMAS(한국만화영상진흥원) 첨부 다운로드는 프록시 중계 대상이 아니다.
+  // 웹 클라이언트가 직접 연결하고, 깨진 첨부 URL은 클라이언트가 차단한다.
 ] as const;
 
 const PLATFORM_ORIGINS: Readonly<Record<string, readonly string[]>> = {

@@ -18,12 +18,12 @@ postgres("Creator Asset platform PostgreSQL integrity", () => {
   let pool: Pool;
   let owner: string;
 
-  async function migrate(connection: Pool | PoolClient, targetSchema: string, lastMigration = 176) {
+  async function migrate(connection: Pool | PoolClient, targetSchema: string, lastMigration = 177) {
     const manifest = await readFile(new URL("../../../../../../scripts/production-database-migrations.manifest", import.meta.url), "utf8");
     for (const path of manifest.trim().split("\n")) {
       // 0043 provisions unrelated administrator tables, absent from this asset-only fixture.
       const number = Number(/\/(\d{4})_/u.exec(path)?.[1]);
-      if (![39, 40, 41, 42, 44, 175, 176].includes(number) || number > lastMigration) continue;
+      if (![39, 40, 41, 42, 44, 175, 176, 177].includes(number) || number > lastMigration) continue;
       const migration = await readFile(new URL(`../../../../../../${path}`, import.meta.url), "utf8");
       await connection.query(migration.replaceAll("public.", `"${targetSchema}".`));
     }
@@ -127,6 +127,24 @@ postgres("Creator Asset platform PostgreSQL integrity", () => {
       await connection.query("ROLLBACK TO SAVEPOINT rejection");
     }
   }
+
+  it("applies the account-scoped character chat profile migration before the revision guard", async () => {
+    await transaction(async (connection) => {
+      const actor = randomUUID();
+      await connection.query(`INSERT INTO "user" (id,name) VALUES ($1,'Chat profile owner')`, [actor]);
+      await connection.query(`INSERT INTO character_chat_profile ("ownerId","profileId",document)
+        VALUES ($1,'synthetic-profile','{"name":"Fixture"}'),($2,'synthetic-profile','{"name":"Other"}')`, [actor, owner]);
+      expect((await connection.query('SELECT document FROM character_chat_profile WHERE "ownerId"=$1 AND "profileId"=$2',
+        [actor, "synthetic-profile"])).rows).toEqual([{ document: { name: "Fixture" } }]);
+      const publicPrivileges = (await connection.query(`SELECT count(*)::int AS count
+        FROM pg_class c, aclexplode(coalesce(c.relacl, acldefault('r',c.relowner))) a
+        WHERE c.oid='character_chat_profile'::regclass AND a.grantee=0`)).rows[0].count;
+      expect(publicPrivileges).toBe(0);
+      await connection.query('DELETE FROM "user" WHERE id=$1', [actor]);
+      expect((await connection.query('SELECT "ownerId" FROM character_chat_profile WHERE "profileId"=$1', ["synthetic-profile"])).rows)
+        .toEqual([{ ownerId: owner }]);
+    });
+  });
 
   async function draftRevisionFixture(connection: PoolClient) {
     const draft = randomUUID();
@@ -241,7 +259,7 @@ postgres("Creator Asset platform PostgreSQL integrity", () => {
         ("draftId",revision,"canonicalPayload","payloadHash","changedBy","changeReason")
         VALUES ($1,1,'{"name":"historical"}',$2,$3,'initial')`, [draft, digest(), actor]);
       const before = (await connection.query('SELECT * FROM creator_marketplace_draft_revision WHERE "draftId"=$1', [draft])).rows[0];
-      const migration = await readFile(new URL("../../../../../../apps/api/src/platform/database/migrations/0176_creator_marketplace_draft_revision_integrity.sql", import.meta.url), "utf8");
+      const migration = await readFile(new URL("../../../../../../apps/api/src/platform/database/migrations/0177_creator_marketplace_draft_revision_integrity.sql", import.meta.url), "utf8");
       await connection.query(migration.replaceAll("public.", `"${legacy}".`));
       expect((await connection.query('SELECT * FROM creator_marketplace_draft_revision WHERE "draftId"=$1', [draft])).rows[0]).toEqual(before);
       await connection.query("BEGIN");

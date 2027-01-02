@@ -1,4 +1,6 @@
-// 법인 결제·세금계산서 장부(/api/organizations/:id/corporate-billing) 전용 타입 + ky 헬퍼.
+// 법인 결제·세금계산서 장부 전용 타입 + ky 헬퍼.
+// 서버 계약: 리포트는 /organizations/:id/corporate-billing/report,
+// 세금계산서·법인 결제는 /organizations/:id/tax-invoices·corporate-payments.
 // 인증은 공유 클라이언트의 HttpOnly 세션 쿠키만 사용하므로 호출부는
 // x-user-id나 브라우저 저장 토큰을 별도로 전달하지 않는다.
 import { api } from "@/platform/api";
@@ -146,14 +148,16 @@ export interface CreateCorporatePaymentInput {
 }
 
 function orgPath(organizationId: string, suffix: string): string {
-  return `/organizations/${encodeURIComponent(organizationId)}/corporate-billing${suffix}`;
+  return `/organizations/${encodeURIComponent(organizationId)}${suffix}`;
 }
 
 export async function fetchCorporateBillingReport(
   organizationId: string,
   period?: string,
 ): Promise<CorporateBillingReport> {
-  const suffix = period ? `/report?period=${encodeURIComponent(period)}` : "/report";
+  const suffix = period
+    ? `/corporate-billing/report?period=${encodeURIComponent(period)}`
+    : "/corporate-billing/report";
   return api.get<CorporateBillingReport>(orgPath(organizationId, suffix));
 }
 
