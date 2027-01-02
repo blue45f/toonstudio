@@ -16,7 +16,7 @@
 | 통합 카탈로그 | 60,234편 | `data/catalog/catalog.json.gz` (`count`, 2026-06-27 스냅샷) |
 | 랭킹 축 | 8축 | `packages/contracts/src/ranking.ts`의 `RANK_AXES` |
 | 수집 소스 | 19개 | `scripts/crawl.mjs`의 `DEFAULT_SOURCE_IDS` |
-| DB 마이그레이션 원장 | 169개 (`0001`~`0169`) | `scripts/production-database-migrations.manifest` 169행 (2026-12-17 실측). 운영 DB 적용 여부는 배포 기록으로 따로 확인한다 |
+| DB 마이그레이션 원장 | 174개 (`0001`~`0174`) | `scripts/production-database-migrations.manifest` 174행 (2027-01-02 실측). 운영 DB 적용 여부는 배포 기록으로 따로 확인한다 |
 
 > 배경 프리셋은 현재 등록된 것이 없다(`theme-packs.json` totals.presets 0개, 2026-12-10 실측). 과거 2026-10-22 스냅샷(42팩·14,928개·226개)은 현재 수치로 쓰지 않는다. 14,928개는 실제 제공·권리 허용 수가 아니었다(원장 기록 2026-10-28).
 
@@ -120,7 +120,7 @@ docs/                  현재 정본 문서, ADR, 아카이브(`docs/archive/`)�
 
 ## 디자인: 살아있는 웹툰 아틀리에 (The Living Webtoon Atelier)
 
-첫 방문 기본값은 따뜻한 한지 바탕의 **페이퍼(Paper, 밝음)** 테마이며, 원클릭으로 **잉크(Ink, 어두움)** 테마와 고대비 등 9개 팔레트로 전환할 수 있습니다.
+첫 방문 기본값은 **잉크(Ink, 어두움)** 테마이며, 원클릭으로 따뜻한 한지 바탕의 **페이퍼(Paper, 밝음)** 테마와 고대비 등 9개 팔레트로 전환할 수 있습니다.
 
 - **컬러 (Zero-Violet · OKLCH 5대 도메인 안료)**: 보라·퍼플 계열(`hue 270~320°`)과 원시 색상을 금지하고, 버밀리온(`draw`, 28°)·비리디안(`market`, 158°)·마리골드(`character`, 72°)·세룰리안(`collab`, 198°)·코발트(`3d`, 245°) 5대 도메인 안료와 18장르 스펙트럼을 목적별로 나눠 씁니다.
 - **타이포그래피**: 데이터·인덱스는 Space Grotesk(`tabular-nums`), 한국어 UI·본문은 Pretendard(`word-break: keep-all`), 문학·인용은 Nanum Myeongjo를 씁니다.
@@ -315,7 +315,7 @@ DB는 **PostgreSQL**입니다.
 
 - **현재 운영 쓰기 권위 (`current`, 2026-10-23 컷오버)**: 서울 onpod PostgreSQL **`toonstudio-db`**(PG 17, 단일 소유자 역할). 접속 경로·비밀 저장 위치(`.env.infrastructure.local`)·허용 목록·스키마 반영 절차는 [`docs/operations/infrastructure-map.md`](docs/operations/infrastructure-map.md)와 [`deploy/onpod/README.md`](deploy/onpod/README.md)가 정본입니다.
 - **퇴역·미사용 자원 (`retired` / `legacy exception`)**: Render Core API는 `2026-10-23` 삭제, Neon `toonspectrum-production`은 `2026-10-22` 소유자 삭제 완료, Supabase `toonspectrum-collaboration`은 `legacy exception`(미사용·Core API 미연결) 상태입니다.
-- **저장소 마이그레이션 원장 (`2026-12-17` 기준)**: `apps/api/src/platform/database/migrations/`에 `0001`~`0169_studio_team_comment_visibility_target.sql` **169개** 번호 SQL이 있으며 `scripts/production-database-migrations.manifest`(169행)와 1:1 일치합니다(`scripts/lib/deploy-preflight-drift.mjs`로 드리프트 검증). `2026-10-29` 운영 DB 조회 시점(`0001`~`0113` 적용)은 오래된 스냅샷이므로 현재 운영 DB 적용 현황은 배포 기록으로 별도 확인합니다.
+- **저장소 마이그레이션 원장 (`2027-01-02` 기준)**: `apps/api/src/platform/database/migrations/`에 `0001`~`0174_studio_byok_and_lora_guard.sql` **174개** 번호 SQL이 있으며 `scripts/production-database-migrations.manifest`(174행)와 1:1 일치합니다(`scripts/lib/deploy-preflight-drift.mjs`로 드리프트 검증). `2026-10-29` 운영 DB 조회 시점(`0001`~`0113` 적용)은 오래된 스냅샷이므로 현재 운영 DB 적용 현황은 배포 기록으로 별도 확인합니다.
 - **불변·fail-closed 원칙**: 이미 적용한 migration은 재실행하지 않으며, 파일 변조·중단 상태·번호 누락을 fail-closed로 차단합니다. 필요한 capability가 빠진 프로세스는 요청 중 DDL을 실행하지 않고 부팅/readiness 단계에서 실패합니다.
 
 **A. 로컬 docker Postgres**

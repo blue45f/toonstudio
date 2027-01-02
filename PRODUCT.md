@@ -17,7 +17,7 @@
 | 에디터 상단 메뉴 그룹 | 16종 | `apps/web/src/domains/creator/studio-main-menu-group-spec.ts` 실측 |
 | 통합 카탈로그 | 60,234편 | `data/catalog/catalog.json.gz` (2026-06-27 스냅샷) |
 | 랭킹 축 | 8축 | `packages/contracts/src/ranking.ts`의 `RANK_AXES` |
-| DB 마이그레이션 원장 | 169개 (`0001`~`0169`) | `scripts/production-database-migrations.manifest` 169행 (2026-12-17 실측). 운영 DB 적용 여부는 배포 기록으로 따로 확인한다 |
+| DB 마이그레이션 원장 | 174개 (`0001`~`0174`) | `scripts/production-database-migrations.manifest` 174행 (2027-01-02 실측). 운영 DB 적용 여부는 배포 기록으로 따로 확인한다 |
 | 요금제 (`/pricing`) | 정식 요금은 개인 9,900원 · 팀 5석 29,000원 · 팀 15석 79,000원 · 제작사 990,000원(부가세 별도) | 제출 사업계획서안이 유일한 정본이다. 지금은 정식 서비스·상업화 이전의 베타·시범 기간이라 실결제가 없고, 과금은 2027년 6월부터 시작할 예정이다. 화면의 `Free / Creator / Pro / Team`은 요금제가 아니라 베타 혜택 등급이다 |
 | 운영 주체 | 1인 창업자 | 실제 팀이 있는 것처럼 적지 않는다 |
 
