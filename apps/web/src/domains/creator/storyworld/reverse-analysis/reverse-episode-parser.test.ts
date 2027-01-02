@@ -22,16 +22,33 @@ describe("reverse-episode-parser JSON 업로드 안전성", () => {
     expect(merged.warnings[0]).toContain("broken.json");
   });
 
-  it("미지원 구조 또는 빈 회차 .json 파일도 건너뛰고 경고를 남긴다", () => {
-    const unsupported = mergeUploadedEpisodeFiles([{ name: "meta.json", text: JSON.stringify({ hello: "world" }) }]);
-    expect(unsupported.episodes).toEqual([]);
-    expect(unsupported.warnings[0]).toContain("지원하는 회차 배열");
+  it("미지원 구조와 빈 회차 .json 파일을 서로 다른 경고로 구분한다", () => {
+    for (const payload of [
+      { foo: "bar" },
+      [1, 2, 3],
+      [{ foo: "bar" }],
+      { episodes: [1, 2, 3] },
+      { episodes: [{ foo: "bar" }] },
+    ]) {
+      const unsupported = mergeUploadedEpisodeFiles([{ name: "meta.json", text: JSON.stringify(payload) }]);
+      expect(unsupported.episodes).toEqual([]);
+      expect(unsupported.warnings).toHaveLength(1);
+      expect(unsupported.warnings[0]).toContain("지원하는 회차 배열");
+      expect(unsupported.warnings[0]).not.toContain("비어 있어");
+    }
 
-    const emptyEpisodes = mergeUploadedEpisodeFiles([
-      { name: "empty.json", text: JSON.stringify([{ episodeNumber: 1, title: "빈 화", text: "   " }]) },
-    ]);
-    expect(emptyEpisodes.episodes).toEqual([]);
-    expect(emptyEpisodes.warnings).toHaveLength(1);
+    for (const payload of [
+      [],
+      { episodes: [] },
+      [{ title: "1화", text: "   " }],
+      { text: "" },
+    ]) {
+      const empty = mergeUploadedEpisodeFiles([{ name: "empty.json", text: JSON.stringify(payload) }]);
+      expect(empty.episodes).toEqual([]);
+      expect(empty.warnings).toHaveLength(1);
+      expect(empty.warnings[0]).toContain("JSON에 분석할 회차 텍스트나 장면이 비어 있어 건너뛰었어요.");
+      expect(empty.warnings[0]).not.toContain("지원하는 회차 배열");
+    }
   });
 
   it("정상 .txt와 깨진 .json을 함께 올리면 정상 회차만 병합하고 경고를 함께 반환한다", () => {
