@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { closeStudioSoakBrushSurfaces, selectStudioSoakDesktopBrush } from "./studio-soak-brush-selection";
 import { shouldChurnStudioSoakHistory } from "./studio-soak-evidence";
 import { clickStudioSoakHistoryAction, exerciseBoundedHistoryChurn } from "./studio-soak-history-ui";
+import { snoozeStudioSoakLatencyRestNudge } from "./studio-soak-pointer-route";
 
 import type { Locator, Page } from "playwright";
 
@@ -219,6 +220,39 @@ describe("소크 실제 선택 함수와 floating·dock UI", () => {
   it("모바일 시트가 Escape 뒤에도 남으면 실패한다", async () => {
     const f = fixture('<section data-studio-mobile-sheet="draw"></section>');
     await expect(closeStudioSoakBrushSurfaces(f.page)).rejects.toThrow("닫히지 않았습니다");
+  });
+});
+
+describe("비교 획의 휴식 알림 표준 상태", () => {
+  const bar = (id: string, placement = "floating", phase = "nudge", hidden = false) =>
+    '<aside id="' + id + '" data-studio-rest-nudge-placement="' + placement + '" data-studio-rest-nudge-bar="' + phase + '"' + (hidden ? " hidden" : "")
+    + '><button id="' + id + '-snooze" data-studio-rest-nudge-action="snooze">15분 뒤 다시</button>'
+    + '<button id="' + id + '-dismiss" data-studio-rest-nudge-action="dismiss">닫기</button></aside>';
+
+  it("휴식 알림이 없으면 인라인 미리보기나 숨은 알림을 조작하지 않는다", async () => {
+    const f = fixture(bar("inline", "inline") + bar("hidden", "floating", "nudge", true));
+    await expect(snoozeStudioSoakLatencyRestNudge(f.page)).resolves.toBe(false);
+    expect(f.events).toEqual([]);
+  });
+
+  it("실제 floating 알림의 연기 버튼으로만 닫고 화면에서 사라졌는지 확인한다", async () => {
+    const f = fixture(bar("inline", "inline") + bar("floating"));
+    document.getElementById("floating-snooze")!.onclick = () => { document.getElementById("floating")!.hidden = true; };
+    await expect(snoozeStudioSoakLatencyRestNudge(f.page)).resolves.toBe(true);
+    expect(f.events).toEqual(["floating-snooze"]);
+    expect(document.getElementById("inline")!.hidden).toBe(false);
+  });
+
+  it.each([bar("one") + bar("two"), bar("resting", "floating", "resting")])("예상 밖의 휴식 표면은 강제로 닫지 않는다", async (html) => {
+    const f = fixture(html);
+    await expect(snoozeStudioSoakLatencyRestNudge(f.page)).rejects.toThrow("예상과 다릅니다");
+    expect(f.events).toEqual([]);
+  });
+
+  it("연기가 실제로 알림을 닫지 못하면 비교 준비 성공으로 바꾸지 않는다", async () => {
+    const f = fixture(bar("floating"));
+    await expect(snoozeStudioSoakLatencyRestNudge(f.page)).rejects.toThrow("닫히지 않았습니다");
+    expect(f.events).toEqual(["floating-snooze"]);
   });
 });
 

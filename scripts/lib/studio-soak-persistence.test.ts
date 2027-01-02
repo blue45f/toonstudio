@@ -6,6 +6,8 @@ import { Readable } from "node:stream";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { studioPagesHistoryDocumentKey } from "../../apps/web/src/domains/creator/studio-cuttoon-editor/runtime/history/studio-pages-history-recovery-identity";
+
 import { openStudioMainMenu } from "./studio-shell-interactions";
 import {
   assertStudioSoakRecoveredDocument,
@@ -83,6 +85,14 @@ function recovered() {
 }
 
 describe("소크의 실제 JSON 원고 의미 비교", () => {
+  it("선택 페이지와 무관하게 내보낸 순서의 첫 페이지를 history 식별자로 사용한다", () => {
+    const value = project();
+    value.currentPageId = "another";
+    expect(live(value).firstPageId).toBe("current");
+    value.pagesList[0]!.id = "";
+    expect(() => live(value)).toThrow();
+  });
+
   it("객체 키 순서와 최상위 저장 시각만 달라도 같은 전체 원고로 판정한다", () => {
     const before = project();
     const after = Object.fromEntries(Object.entries({ ...before, savedAt: "2026-12-07T00:00:03.000Z" }).reverse());
@@ -225,7 +235,8 @@ describe("같은 세션 reload 복구의 합격 경계", () => {
       const reload = vi.fn(async () => undefined);
       const page = { context: () => context, reload,
         evaluate: async () => ({ sessionId: "aged", pageEpoch: evidence.pageEpochBefore, timeOrigin: evidence.pageEpochBefore,
-          url: "http://127.0.0.1:5191/studio/canvas", held: ["toonstudio-studio-autosave-document:" + createHash("sha256").update(key).digest("hex").slice(0, 48)] }),
+          url: "http://127.0.0.1:5191/studio/canvas", held: [key, studioPagesHistoryDocumentKey(live().firstPageId)]
+            .map(documentKey => "toonstudio-studio-autosave-document:" + createHash("sha256").update(documentKey).digest("hex").slice(0, 48)) }),
         locator: () => ({ waitFor: async () => undefined }), keyboard: { press: async () => undefined },
         waitForEvent: async () => ({ failure: async () => null, createReadStream: async () => Readable.from([Buffer.from(downloads.shift()!)]) }),
       } as unknown as Page;
@@ -261,6 +272,21 @@ describe("활성 제품 문서 키의 실제 lock 확인", () => {
   const held = "toonstudio-studio-autosave-document:" + createHash("sha256").update(key).digest("hex").slice(0, 48);
   it("게스트 새 원고 경로와 실제 단일 문서 lock을 함께 확인한다", () => {
     expect(resolveStudioSoakAutosaveKey("http://127.0.0.1:5191/studio/canvas", ["unrelated-read-lock", held])).toBe(key);
+  });
+  const historyLock = (firstPageId: string) => "toonstudio-studio-autosave-document:" + createHash("sha256").update(studioPagesHistoryDocumentKey(firstPageId)).digest("hex").slice(0, 48);
+  it("실제 원고 첫 페이지의 history 잠금만 추가로 허용한다", () => {
+    const pageId = "jam-page-work-instant-test-1234";
+    expect(resolveStudioSoakAutosaveKey("http://127.0.0.1:5191/studio/canvas?room=work-instant-test-1234", [historyLock(pageId), held], pageId)).toBe(key);
+  });
+  it.each([
+    { locks: [historyLock("first")], first: "first" },
+    { locks: [held, historyLock("other")], first: "first" },
+    { locks: [held, historyLock("first"), historyLock("other")], first: "first" },
+    { locks: [held, held], first: "first" },
+    { locks: [held, historyLock("first"), historyLock("first")], first: "first" },
+    { locks: [held, historyLock("first")], first: "" },
+  ])("잘못된 history·중복 lock은 원고 증거로 인정하지 않는다", ({ locks, first }) => {
+    expect(() => resolveStudioSoakAutosaveKey("http://127.0.0.1:5191/studio/canvas", locks, first)).toThrow();
   });
   it.each([
     { path: "/studio/canvas", locks: [] },

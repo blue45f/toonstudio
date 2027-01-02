@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
 
+import { studioPagesHistoryDocumentKey } from "../../apps/web/src/domains/creator/studio-cuttoon-editor/runtime/history/studio-pages-history-recovery-identity";
 import { inspectPngIntegrity, type PixelDiffEvidence } from "../studio-lifecycle-verifier-policy";
 
 import { captureStableLifecycleArtwork, comparePngPixels, type PixelCrop } from "./studio-lifecycle-capture.mjs";
@@ -100,6 +101,7 @@ export interface StudioSoakLiveDocument {
   readonly payload: Record<string, unknown>;
   readonly semanticSha256: string;
   readonly currentPageId: string;
+  readonly firstPageId: string;
   readonly elementIds: readonly string[];
   readonly elementCount: number;
 }
@@ -113,7 +115,9 @@ export function parseStudioSoakLiveDocument(raw: string): StudioSoakLiveDocument
     throw new Error("소크 JSON 백업에 현재 페이지와 전체 원고가 없습니다. 실제 백업 메뉴를 확인하세요.");
   }
   const pages = payload.pagesList;
-  if (pages.some(page => !record(page) || typeof page.id !== "string" || !Array.isArray(page.elements))
+  const firstPage = pages[0];
+  if (!record(firstPage) || typeof firstPage.id !== "string" || !firstPage.id.trim()
+    || pages.some(page => !record(page) || typeof page.id !== "string" || !Array.isArray(page.elements))
     || new Set(pages.map(page => (page as Record<string, unknown>).id)).size !== pages.length) {
     throw new Error("소크 JSON 백업의 페이지 식별자·요소 목록이 유효하지 않습니다.");
   }
@@ -124,7 +128,7 @@ export function parseStudioSoakLiveDocument(raw: string): StudioSoakLiveDocument
     throw new Error("소크 JSON 백업의 요소 식별자가 누락되거나 중복됐습니다.");
   }
   return { raw, payload, semanticSha256: studioSoakDocumentSemanticSha256(payload),
-    currentPageId: payload.currentPageId, elementIds, elementCount: elementIds.length };
+    currentPageId: payload.currentPageId, firstPageId: firstPage.id, elementIds, elementCount: elementIds.length };
 }
 
 /** 앱 상태 주입 없이 사용자가 받는 JSON 다운로드를 읽는다. 원고의 숨긴 레이어도 그대로 포함한다. */
@@ -153,19 +157,27 @@ export interface StudioSoakPersistenceIdentity {
   readonly key: string;
 }
 
-/** 키 문자열 추측만으로 저장소를 고르지 않고, 현재 단일 게스트 편집기의 실제 문서 lock을 확인한다. */
-export function resolveStudioSoakAutosaveKey(url: string, heldLockNames: readonly string[]): string {
+function isGuestNewCanvasUrl(url: string): boolean {
   const location = new URL(url);
+  return location.pathname === "/studio/canvas"
+    && !["workId", "work", "remixId", "remix", "draftId", "draft"].some(key => location.searchParams.has(key));
+}
+
+/** 실제 게스트 저장 lock 외에는 내보낸 원고 첫 페이지의 history lock만 허용한다. */
+export function resolveStudioSoakAutosaveKey(url: string, heldLockNames: readonly string[], firstPageId?: string): string {
   const held = heldLockNames.filter(name => name.startsWith(DOCUMENT_LOCK_PREFIX));
   const expected = DOCUMENT_LOCK_PREFIX + digest(GUEST_NEW_AUTOSAVE_KEY).slice(0, 48);
-  if (location.pathname !== "/studio/canvas" || ["workId", "work", "remixId", "remix", "draftId", "draft"].some(key => location.searchParams.has(key))
-    || held.length !== 1 || held[0] !== expected) {
-    throw new Error("소크 원고 키와 현재 게스트 새 원고의 실제 저장 lock이 일치하지 않습니다.");
+  const history = firstPageId?.trim() ? DOCUMENT_LOCK_PREFIX + digest(studioPagesHistoryDocumentKey(firstPageId)).slice(0, 48) : null;
+  const guestCount = held.filter(name => name === expected).length;
+  const historyCount = held.filter(name => name === history).length;
+  const unknownCount = held.length - guestCount - historyCount;
+  if (!isGuestNewCanvasUrl(url) || guestCount !== 1 || historyCount > 1 || unknownCount !== 0) {
+    throw new Error(`소크 원고 키와 현재 게스트 새 원고의 실제 저장 lock이 일치하지 않습니다. (guest=${guestCount}, history=${historyCount}, unknown=${unknownCount})`);
   }
   return GUEST_NEW_AUTOSAVE_KEY;
 }
 
-async function readIdentity(page: Page): Promise<StudioSoakPersistenceIdentity> {
+async function observeIdentity(page: Page) {
   if (page.context().pages().length !== 1) throw new Error("같은 컨텍스트의 단일 소크 페이지에서만 저장 복구를 검증할 수 있습니다.");
   const observed = await page.evaluate(async () => {
     const telemetry = (window as unknown as { __studioFiveHourTelemetry?: { sessionId?: unknown; pageEpoch?: unknown } }).__studioFiveHourTelemetry;
@@ -176,7 +188,16 @@ async function readIdentity(page: Page): Promise<StudioSoakPersistenceIdentity> 
   if (typeof observed.sessionId !== "string" || observed.sessionId.length === 0
     || typeof observed.pageEpoch !== "number" || !Number.isFinite(observed.pageEpoch)
     || observed.pageEpoch !== observed.timeOrigin) throw new Error("저장 복구에 필요한 원래 소크 세션·페이지 시각 증거가 없습니다.");
-  return { sessionId: observed.sessionId, pageEpoch: observed.pageEpoch, key: resolveStudioSoakAutosaveKey(observed.url, observed.held) };
+  if (!isGuestNewCanvasUrl(observed.url)) throw new Error("소크 저장 복구는 기존 게스트 새 원고 경로에서만 확인합니다.");
+  return { sessionId: observed.sessionId, pageEpoch: observed.pageEpoch, url: observed.url, held: observed.held };
+}
+
+function resolveObservedIdentity(observed: Awaited<ReturnType<typeof observeIdentity>>, firstPageId: string): StudioSoakPersistenceIdentity {
+  return { sessionId: observed.sessionId, pageEpoch: observed.pageEpoch, key: resolveStudioSoakAutosaveKey(observed.url, observed.held, firstPageId) };
+}
+
+async function readIdentity(page: Page, firstPageId: string): Promise<StudioSoakPersistenceIdentity> {
+  return resolveObservedIdentity(await observeIdentity(page), firstPageId);
 }
 
 export interface StudioSoakTerminalStroke {
@@ -281,12 +302,13 @@ export async function captureStudioSoakPersistenceCheckpoint(page: Page, input: 
 }): Promise<StudioSoakPersistenceCheckpoint> {
   if (!isAbsolute(input.outputDirectory)) throw new Error("소크 저장 증거 디렉터리는 절대 경로여야 합니다.");
   await mkdir(input.outputDirectory, { recursive: true });
-  const identity = await readIdentity(page);
-  if (identity.sessionId !== input.sessionId || identity.pageEpoch !== input.pageEpoch) throw new Error("체크포인트가 원래 소크 세션·페이지에서 수집되지 않았습니다.");
+  const observed = await observeIdentity(page);
+  if (observed.sessionId !== input.sessionId || observed.pageEpoch !== input.pageEpoch) throw new Error("체크포인트가 원래 소크 세션·페이지에서 수집되지 않았습니다.");
   const files = { liveBefore: join(input.outputDirectory, "persistence-live-before.json"),
     durableBefore: join(input.outputDirectory, "persistence-durable-before.json"),
     artworkBefore: join(input.outputDirectory, "persistence-artwork-before.png") };
   const live = await readStudioSoakLiveDocument(page, { outputPath: files.liveBefore });
+  const identity = resolveObservedIdentity(observed, live.firstPageId);
   const durable = await waitForDurable(page, identity.key, live, input.latestStroke);
   await writeFile(files.durableBefore, durable.raw);
   await prepareCapture(page);
@@ -303,7 +325,7 @@ export async function captureStudioSoakPersistenceCheckpoint(page: Page, input: 
   await writeFile(files.artworkBefore, artwork);
   const artworkContentBefore = await inspectArtworkContent(page, artwork);
   if (!studioSoakArtworkHasInk(artworkContentBefore)) throw new Error("소크 원본 PNG에 실제 획의 충분한 픽셀 대비가 없습니다. 캡처 영역과 마지막 획을 확인하세요.");
-  const after = await readIdentity(page);
+  const after = await readIdentity(page, live.firstPageId);
   if (canonicalJson(identity) !== canonicalJson(after)) throw new Error("소크 저장 체크포인트를 수집하는 동안 세션·페이지·문서 키가 바뀌었습니다.");
   return { scope: STUDIO_SOAK_PERSISTENCE_SCOPE, sessionId: identity.sessionId, pageEpochBefore: identity.pageEpoch,
     key: identity.key, savedAtBefore: durable.savedAt, checkpointAtEpochMs: Date.now(),
@@ -383,10 +405,12 @@ export async function verifyStudioSoakPersistenceRecovery(page: Page, checkpoint
 }): Promise<StudioSoakPersistenceRecoveryEvidence> {
   if (!isAbsolute(input.outputDirectory)) throw new Error("소크 복구 증거 디렉터리는 절대 경로여야 합니다.");
   await mkdir(input.outputDirectory, { recursive: true });
-  const before = await readIdentity(page);
-  if (before.sessionId !== input.sessionId || before.sessionId !== checkpoint.sessionId
-    || before.pageEpoch !== checkpoint.pageEpochBefore || before.key !== checkpoint.key) throw new Error("reload 직전 원본 소크 세션·페이지·문서 키가 바뀌었습니다.");
+  const observed = await observeIdentity(page);
+  if (observed.sessionId !== input.sessionId || observed.sessionId !== checkpoint.sessionId
+    || observed.pageEpoch !== checkpoint.pageEpochBefore) throw new Error("reload 직전 원본 소크 세션·페이지·문서 키가 바뀌었습니다.");
   const liveBeforeReload = await readStudioSoakLiveDocument(page);
+  const before = resolveObservedIdentity(observed, liveBeforeReload.firstPageId);
+  if (before.key !== checkpoint.key) throw new Error("reload 직전 원본 소크 문서 키가 바뀌었습니다.");
   if (liveBeforeReload.semanticSha256 !== checkpoint.semanticSha256Before) throw new Error("체크포인트 뒤 원고가 바뀌었습니다. 최종 undo 전에 보존한 문서로 복구를 검증하세요.");
   const artworkBefore = await readFile(checkpoint.files.artworkBefore);
   if (digest(artworkBefore) !== checkpoint.artworkSha256Before) throw new Error("소크 원본 PNG 증거가 바뀌었습니다.");
@@ -408,7 +432,7 @@ export async function verifyStudioSoakPersistenceRecovery(page: Page, checkpoint
   await writeFile(recoveredFiles.artworkAfter, artwork);
   const artworkContentAfter = await inspectArtworkContent(page, artwork);
   const pixels = await comparePngPixels(page, artworkBefore, artwork, 0);
-  const identity = await readIdentity(page);
+  const identity = await readIdentity(page, live.firstPageId);
   const issues = studioSoakPersistenceRecoveryIssues({ checkpoint, identity, sessionId: input.sessionId, live, pixels, artworkContentAfter, recovery });
   return { ...checkpoint, requested: true, status: issues.length === 0 ? "pass" : "fail", ok: issues.length === 0,
     pageEpochAfter: identity.pageEpoch, savedAtAfter: durable.savedAt, recoveredAtEpochMs: Date.now(),
