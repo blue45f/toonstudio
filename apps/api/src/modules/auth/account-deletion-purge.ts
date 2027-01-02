@@ -91,13 +91,29 @@ async function markJob(
  */
 async function deleteSoleMemberOrganizations(query: Query, userId: string): Promise<void> {
   if (!(await tableExists(query, "production_organization"))) return;
-  const poolGuard = (await tableExists(query, "organization_credit_account"))
-    ? `AND NOT EXISTS (
+  const guards: string[] = [];
+  if (await tableExists(query, "organization_credit_account")) {
+    guards.push(`AND NOT EXISTS (
          SELECT 1 FROM public.organization_credit_account pool
           WHERE pool.organization_id = organization.id
             AND (pool.available_amount > 0 OR pool.reserved_amount > 0)
-       )`
-    : "";
+       )`);
+  }
+  // 조직 행 삭제는 FK cascade로 팀 구독·청구·SSO 기록까지 지운다.
+  // 법정·정산 보관 범위가 확정되기 전에는 그런 기록이 있는 조직을 남긴다.
+  const recordTables: readonly (readonly [string, string])[] = [
+    ["team_subscription", '"organizationId"'],
+    ["team_subscription_charge", '"organizationId"'],
+    ["organization_sso_provider", "organization_id"],
+  ];
+  for (const [table, organizationColumn] of recordTables) {
+    if (await tableExists(query, table)) {
+      guards.push(`AND NOT EXISTS (
+         SELECT 1 FROM public."${table}" record
+          WHERE record.${organizationColumn} = organization.id
+       )`);
+    }
+  }
   await query(
     `DELETE FROM public.production_organization organization
       WHERE organization.owner_user_id = $1
@@ -106,7 +122,7 @@ async function deleteSoleMemberOrganizations(query: Query, userId: string): Prom
            WHERE member.organization_id = organization.id
              AND member.user_id <> $1
         )
-        ${poolGuard}`,
+        ${guards.join("\n        ")}`,
     [userId],
   );
 }
