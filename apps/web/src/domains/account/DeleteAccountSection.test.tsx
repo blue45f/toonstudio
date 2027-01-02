@@ -59,6 +59,21 @@ vi.mock("@/platform/me-client", () => ({
   updateMyProfile: vi.fn(),
 }));
 vi.mock("./CreatorRoleProfileEditor", () => ({ CreatorRoleProfileEditor: () => null }));
+vi.mock("@/domains/auth/public/connected-accounts", () => ({
+  GoogleIdentityButton: () => null,
+  parseAuthProviderDiscovery: () => ({ apple: { label: "Apple", mode: "oauth", redirectAvailable: true } }),
+}));
+vi.mock("@/platform/api", () => ({
+  apiPath: (path: string) => `/api${path}`,
+  api: {
+    raw: vi.fn(async (path: string) => ({
+      ok: true,
+      json: async () => path.includes("/auth/accounts")
+        ? { password: true, providers: ["apple"] }
+        : { apple: { label: "Apple", mode: "oauth", redirectAvailable: true } },
+    })),
+  },
+}));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -86,7 +101,7 @@ describe("DeleteAccountSection", () => {
 
   it("비밀번호 본인 확인을 서버에 요청한다", async () => {
     render(<DeleteAccountSection userId="user-1" />);
-    fireEvent.change(screen.getByLabelText("본인 확인 비밀번호"), {
+    fireEvent.change(await screen.findByLabelText("본인 확인 비밀번호"), {
       target: { value: "current-password" },
     });
     fireEvent.click(screen.getByRole("button", { name: "본인 확인" }));
@@ -94,6 +109,13 @@ describe("DeleteAccountSection", () => {
       expect(reauthenticateWithPassword).toHaveBeenCalledWith("current-password");
       expect(screen.getByText(/본인 확인이 끝났어요/u)).toBeTruthy();
     });
+  });
+
+  it("연결된 제공자 재인증 버튼을 함께 보여준다", async () => {
+    render(<DeleteAccountSection userId="user-1" />);
+    expect(await screen.findByRole("button", {
+      name: "Apple 계정으로 본인 확인",
+    })).toBeTruthy();
   });
 
   it("확인하면 계정을 삭제하고 로그아웃한 뒤 홈으로 이동한다", async () => {

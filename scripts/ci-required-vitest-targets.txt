@@ -35,13 +35,16 @@ apps/api/src/modules/admin/admin.controller.test.ts
 apps/api/src/modules/admin/ai-operations
 apps/api/src/modules/auth/account-object-deletion.test.ts
 apps/api/src/modules/auth/anonymous-client-limit.test.ts
+apps/api/src/modules/auth/apple-refresh-token.test.ts
 apps/api/src/modules/auth/auth-client-ip.test.ts
 apps/api/src/modules/auth/auth-session-profile.test.ts
 apps/api/src/modules/auth/auth.controller.oauth-google.test.ts
 apps/api/src/modules/auth/auth.controller.providers.test.ts
 apps/api/src/modules/auth/auth.controller.rate-limit.test.ts
+apps/api/src/modules/auth/auth.controller.reauthentication.test.ts
 apps/api/src/modules/auth/auth.controller.session.test.ts
 apps/api/src/modules/auth/auth.controller.welcome.test.ts
+apps/api/src/modules/auth/step-up.test.ts
 apps/api/src/modules/business-inquiry/business-inquiry.rate-limit.test.ts
 apps/api/src/modules/business-plan/business-plan.integration.test.ts
 apps/api/src/modules/business-plan/business-plan.test.ts
@@ -257,6 +260,7 @@ apps/web/src/domains/account/SettingsPage.export.test.tsx
 apps/web/src/domains/account/SettingsPage.test.tsx
 apps/web/src/domains/account/UserProfilePage.test.tsx
 apps/web/src/domains/account/VerifyEmailPage.actions.test.tsx
+apps/web/src/domains/account/reauthentication-flow.test.ts
 apps/web/src/domains/admin/router/AdminRouter.test.tsx
 apps/web/src/domains/auth/components/auth-form-copy.test.ts
 apps/web/src/domains/auth/components/in-app-browser-notice.test.tsx

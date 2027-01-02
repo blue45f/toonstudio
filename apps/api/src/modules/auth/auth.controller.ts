@@ -66,12 +66,10 @@ import {
   revokeAuthOneTimeToken,
 } from "./auth-one-time-token";
 import {
-  resolveOAuthLinkSessionCookieValue,
   resolveOAuthPkceVerifierCookieValue,
   resolveOAuthStateCookieValue,
 } from "../../oauth-state-cookie";
 import {
-  applyOAuthLinkSessionCookie,
   applyOAuthPkceVerifierCookie,
   applyOAuthStateCookie,
   clearOAuthLinkSessionCookie,
@@ -99,6 +97,7 @@ import {
   OAuthAgeConfirmationRequiredError,
   OAuthIdentityAlreadyLinkedError,
   OAuthProviderAlreadyLinkedError,
+  OAuthReauthenticationMismatchError,
   providerMode,
   readOAuthStateContext,
   verifyBrowserBoundState,
@@ -106,7 +105,6 @@ import {
   type OAuthProviderId,
 } from "../../server/oauth";
 import {
-  decryptSessionCookieToken,
   invalidateSessionUser,
   signSession,
   verifySessionToken,
@@ -130,6 +128,15 @@ import {
 } from "../membership-wallet/membership-wallet.tokens";
 
 import { enforceAuthRateLimit, reauthenticateWithPassword } from "./auth-reauth-verification";
+import { unlinkProviderAccount } from "./auth-provider-unlink";
+import {
+  beginOAuthProviderLink,
+  beginOAuthProviderReauthentication,
+  buildOAuthReauthReturnUrl,
+  reauthenticateWithGoogleIdToken,
+  resolveLinkCallbackUserId,
+  resolveStateBoundPrincipal,
+} from "./oauth-reauthentication";
 import { AGE_POLICY_VERSION, assertAgeConfirmed, type AuthPayload } from "./auth-age-confirmation";
 import { AuthClientIpPolicy } from "./auth-client-ip";
 import { assertSsoPasswordLoginAllowed } from "./auth-sso-password-guard";
@@ -341,54 +348,32 @@ export class AuthController {
     @Req() request: Request,
     @Res() response: Response,
   ) {
-    if (!userId) {
-      throw new UnauthorizedException({
-        error: "계정을 연결하려면 다시 로그인해 주세요.",
-      });
-    }
-    if (!isOAuthProvider(provider)) {
-      throw new BadRequestException({ error: "지원하지 않는 제공자예요." });
-    }
-    await this.enforceRateLimit("account-link", request, userId);
-    const sessionUser = await resolveAuthSessionUser(userId);
-    if (!sessionUser) {
-      throw new UnauthorizedException({
-        error: "계정을 연결하려면 다시 로그인해 주세요.",
-      });
-    }
-    if (!isAuthorizationCodeFlowConfigured(provider)) {
-      throw new ServiceUnavailableException({
-        error: "이 제공자의 계정 연결이 아직 설정되지 않았어요.",
-      });
-    }
-
-    const state = issueState(provider, { purpose: "link", userId });
-    const pkceVerifier = provider === "github" ? issuePkceVerifier() : undefined;
-    const url = buildAuthorizeUrl(provider, state, {
-      ...(pkceVerifier
-        ? { pkceCodeChallenge: createPkceCodeChallenge(pkceVerifier) }
-        : {}),
+    return beginOAuthProviderLink({
+      provider,
+      userId,
+      request,
+      response,
+      enforceRateLimit: () => this.enforceRateLimit("account-link", request, userId),
     });
-    if (!url) {
-      throw new ServiceUnavailableException({
-        error: "이 제공자의 계정 연결을 시작하지 못했어요.",
-      });
-    }
-    if (provider === "apple") {
-      const linkSessionToken = resolveSessionCookieValue(request.headers.cookie);
-      const linkPrincipal = verifySessionToken(linkSessionToken);
-      if (!linkSessionToken || !linkPrincipal || linkPrincipal.userId !== userId) {
-        throw new UnauthorizedException({
-          error: "Apple 계정을 연결하려면 다시 로그인해 주세요.",
-        });
-      }
-      applyOAuthLinkSessionCookie(response, provider, linkSessionToken);
-    }
-    applyOAuthStateCookie(response, provider, state);
-    if (pkceVerifier) {
-      applyOAuthPkceVerifierCookie(response, provider, pkceVerifier);
-    }
-    return response.redirect(url);
+  }
+
+  // 연결된 제공자로 재인증(step-up) 시작. 복귀 경로는 허용 목록으로 제한한다.
+  @Get("oauth/:provider/reauth/start")
+  async oauthReauthStart(
+    @Param("provider") provider: string,
+    @Query("returnTo") returnTo: unknown,
+    @Headers("x-user-id") userId: string | undefined,
+    @Req() request: Request,
+    @Res() response: Response,
+  ) {
+    return beginOAuthProviderReauthentication({
+      provider,
+      userId,
+      returnTo,
+      request,
+      response,
+      enforceRateLimit: () => this.enforceRateLimit("reauthenticate", request, userId),
+    });
   }
 
   // 제공자 콜백 — code 교환 → 사용자 upsert → HttpOnly 세션 쿠키 발급 후 프론트 복귀.
@@ -450,78 +435,76 @@ export class AuthController {
     if (provider === "apple") clearOAuthLinkSessionCookie(res, provider);
     if (provider === "github") clearOAuthPkceVerifierCookie(res, provider);
     let linkToUserId: string | undefined;
-    if (stateContext.purpose === "link") {
-      const principal = verifySessionToken(
-        resolveSessionCookieValue(request.headers.cookie)
-          ?? (provider === "apple"
-            ? decryptSessionCookieToken(resolveOAuthLinkSessionCookieValue(request.headers.cookie, provider), "apple-link")
-            : null),
+    let reauthenticateUserId: string | undefined;
+    let expectedSessionVersion: number | undefined;
+    const isReauth = stateContext.purpose === "reauth";
+    if (stateContext.purpose === "link" || isReauth) {
+      const principal = resolveStateBoundPrincipal(
+        request,
+        provider,
+        stateContext.userId,
       );
-      if (!principal || principal.userId !== stateContext.userId) {
-        return res.redirect(`${web}/auth/callback#error=bad_state`);
+      if (!principal) {
+        return res.redirect(isReauth
+          ? buildOAuthReauthReturnUrl(stateContext.returnPath, { reauthError: "bad_state" })
+          : `${web}/auth/callback#error=bad_state`);
       }
-      const [linkingUser] = await db
-        .select({
-          id: users.id,
-          status: users.status,
-          sessionVersion: users.sessionVersion,
-        })
-        .from(users)
-        .where(eq(users.id, principal.userId))
-        .limit(1);
-      if (
-        !linkingUser
-        || getUserAuthBlock(linkingUser)
-        || normalizeSessionVersion(linkingUser.sessionVersion)
-          !== principal.sessionVersion
-      ) {
-        return res.redirect(`${web}/auth/callback#error=bad_state`);
+      if (isReauth) {
+        reauthenticateUserId = principal.userId;
+        expectedSessionVersion = principal.sessionVersion;
+      } else {
+        const linkingUserId = await resolveLinkCallbackUserId(principal);
+        if (!linkingUserId) {
+          return res.redirect(`${web}/auth/callback#error=bad_state`);
+        }
+        linkToUserId = linkingUserId;
       }
-      linkToUserId = linkingUser.id;
     }
     if (provider === "github" && !isValidPkceVerifier(browserPkceVerifier)) {
-      return res.redirect(`${web}/auth/callback#error=bad_state`);
+      return res.redirect(isReauth
+        ? buildOAuthReauthReturnUrl(stateContext.returnPath, { reauthError: "bad_state" })
+        : `${web}/auth/callback#error=bad_state`);
     }
     if (error !== undefined) {
       const errorCode = resolveOAuthErrorCode(error);
-      return res.redirect(
-        `${web}/auth/callback#error=${encodeURIComponent(errorCode)}`,
-      );
+      return res.redirect(isReauth
+        ? buildOAuthReauthReturnUrl(stateContext.returnPath, { reauthError: errorCode })
+        : `${web}/auth/callback#error=${encodeURIComponent(errorCode)}`);
     }
     if (!isValidOAuthAuthorizationCode(code)) {
-      return res.redirect(`${web}/auth/callback#error=no_code`);
+      return res.redirect(isReauth
+        ? buildOAuthReauthReturnUrl(stateContext.returnPath, { reauthError: "no_code" })
+        : `${web}/auth/callback#error=no_code`);
     }
     try {
-      const user = linkToUserId
-        ? await handleOAuthCallback(
-            provider,
-            code,
-            state,
-            browserPkceVerifier ?? undefined,
-            provider === "apple"
-              ? { linkToUserId, appleUser }
-              : { linkToUserId },
-          )
-        : provider === "apple"
-          ? await handleOAuthCallback(
-              provider,
-              code,
-              state,
-              browserPkceVerifier ?? undefined,
-              { appleUser, ageConfirmed: stateContext.ageConfirmed },
-            )
-          : await handleOAuthCallback(
-              provider,
-              code,
-              state,
-              browserPkceVerifier ?? undefined,
-              { ageConfirmed: stateContext.ageConfirmed },
-            );
-      const token = signSession(
+      const user = await handleOAuthCallback(
+        provider,
+        code,
+        state,
+        browserPkceVerifier ?? undefined,
+        {
+          ...(linkToUserId ? { linkToUserId } : {}),
+          ...(reauthenticateUserId
+            ? { reauthenticateUserId, expectedSessionVersion }
+            : {}),
+          ...(provider === "apple" ? { appleUser } : {}),
+          ageConfirmed: stateContext.ageConfirmed,
+        },
+      );
+      const authenticatedAt = Date.now();
+      applyAuthSessionCookie(res, signSession(
         user.id,
         normalizeSessionVersion(user.sessionVersion),
-      );
-      applyAuthSessionCookie(res, token);
+        authenticatedAt,
+        { authenticatedAt },
+      ));
+      if (isReauth) {
+        this.logger.log({ event: "auth.oauth.reauthenticated", provider });
+        return res.redirect(buildOAuthReauthReturnUrl(
+          stateContext.returnPath,
+          { reauthenticated: true },
+        ));
+      }
       if (!linkToUserId && user.isNewAccount) {
         await this.grantWelcomeMilestone(user.id);
       }
@@ -529,6 +512,15 @@ export class AuthController {
         ? res.redirect(`${web}/auth/callback#linked=${provider}`)
         : res.redirect(`${web}/auth/callback#session=1`);
     } catch (caught: unknown) {
+      if (isReauth) {
+        const reauthError = caught instanceof OAuthReauthenticationMismatchError
+          ? "identity_mismatch"
+          : "oauth_failed";
+        return res.redirect(buildOAuthReauthReturnUrl(
+          stateContext.returnPath,
+          { reauthError },
+        ));
+      }
       const errorFragment = mapOAuthCallbackErrorToFragment(caught);
       if (errorFragment) {
         return res.redirect(`${web}/auth/callback#error=${errorFragment}`);
@@ -691,6 +683,31 @@ export class AuthController {
     }
     this.logger.log({ event: "auth.account.linked", provider: "google" });
     return { ok: true, provider: "google" as const };
+  }
+
+  // GIS ID 토큰 재인증 — 연결된 Google 계정과 일치할 때만 최근 인증을 새로 발급한다.
+  @Post("oauth/google/reauthenticate")
+  async reauthenticateGoogleAccount(
+    @Body(new ZodValidationPipe(GoogleIdTokenDto)) body: GoogleIdTokenDto,
+    @Headers("x-user-id") userId: string | undefined,
+    @Headers("origin") origin: string | undefined,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    if (!isAllowedAuthRequestOrigin(origin)) {
+      throw new ForbiddenException({
+        error: "허용되지 않은 사이트에서 보낸 재인증 요청이에요.",
+      });
+    }
+    const result = await reauthenticateWithGoogleIdToken({
+      idToken: body.idToken,
+      userId,
+      request,
+      response,
+      enforceRateLimit: () => this.enforceRateLimit("reauthenticate", request, userId),
+    });
+    this.logger.log({ event: "auth.oauth.reauthenticated", provider: "google" });
+    return result;
   }
 
   /**
@@ -1147,53 +1164,7 @@ export class AuthController {
     }
     requireRecentAuthentication(request);
     await this.enforceRateLimit("account-unlink", request, userId);
-    const result = await db.transaction(async (transaction) => {
-      const [user] = await transaction
-        .select({
-          passwordHash: users.passwordHash,
-          status: users.status,
-          sessionVersion: users.sessionVersion,
-        })
-        .from(users)
-        .where(eq(users.id, userId))
-        .limit(1);
-      if (!user || getUserAuthBlock(user)) {
-        throw new UnauthorizedException({ error: "다시 로그인해 주세요." });
-      }
-      const links = await transaction
-        .select({ provider: accounts.provider })
-        .from(accounts)
-        .where(eq(accounts.userId, userId));
-      if (!links.some((entry) => entry.provider === provider)) {
-        return { changed: false, sessionVersion: user.sessionVersion };
-      }
-      const methodCount = links.length + (user.passwordHash ? 1 : 0);
-      if (methodCount <= 1) {
-        throw new HttpException(
-          {
-            code: "LAST_LOGIN_METHOD",
-            error: "마지막 로그인 수단은 해제할 수 없어요. 다른 로그인 수단을 먼저 연결해 주세요.",
-          },
-          HttpStatus.CONFLICT,
-        );
-      }
-      await transaction
-        .delete(accounts)
-        .where(and(
-          eq(accounts.userId, userId),
-          eq(accounts.provider, provider),
-        ));
-      const [updated] = await transaction
-        .update(users)
-        .set({ sessionVersion: sql<number>`${users.sessionVersion} + 1` })
-        .where(eq(users.id, userId))
-        .returning({ sessionVersion: users.sessionVersion });
-      await transaction.delete(sessions).where(eq(sessions.userId, userId));
-      return {
-        changed: true,
-        sessionVersion: normalizeSessionVersion(updated?.sessionVersion),
-      };
-    });
+    const result = await unlinkProviderAccount(userId, provider);
 
     if (result.changed) {
       invalidateSessionUser(userId);

@@ -5,7 +5,6 @@ import { signOut } from "@/domains/auth/public/session/auth-session-store";
 import {
   deleteMyAccount,
   getAccountDeletionReadiness,
-  reauthenticateWithPassword,
   type AccountDeletionReadiness,
 } from "@/platform/me-client";
 import { useT } from "@/shared/lib/i18n";
@@ -21,6 +20,16 @@ import {
   type DeletionChecklistItem,
 } from "./account-data-portability";
 import { DeleteAccountDialog } from "./AccountPage";
+import { ReauthenticationPanel } from "./ReauthenticationPanel";
+import {
+  consumePendingReauthAction,
+  isReauthenticationRequiredError,
+  parseReauthReturnMarker,
+  peekPendingReauthAction,
+  reauthErrorMessage,
+  savePendingReauthAction,
+  stripReauthReturnMarker,
+} from "./reauthentication-flow";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("DeleteAccountSection", ko, en);
@@ -86,8 +95,6 @@ export function DeleteAccountSection({ userId }: { userId: string | null }) {
   const [refreshKey, setRefreshKey] = useState(0);
   const [serverReadiness, setServerReadiness] = useState<AccountDeletionReadiness | null>(null);
   const [serverCheckFailed, setServerCheckFailed] = useState(false);
-  const [reauthPassword, setReauthPassword] = useState("");
-  const [reauthBusy, setReauthBusy] = useState(false);
   const [reauthDone, setReauthDone] = useState(false);
 
   useEffect(() => {
@@ -104,6 +111,29 @@ export function DeleteAccountSection({ userId }: { userId: string | null }) {
     return () => {
       active = false;
     };
+  }, [userId]);
+
+  // 제공자 재인증에서 돌아오면 대기 중이던 탈퇴 확인을 이어서 연다.
+  useEffect(() => {
+    if (!userId || typeof window === "undefined") return;
+    const marker = parseReauthReturnMarker(window.location.search);
+    if (!marker.reauthenticated && !marker.reauthError) return;
+    // 같은 설정 화면의 다른 섹션이 기다리는 복귀면 건드리지 않는다.
+    const peeked = peekPendingReauthAction();
+    if (peeked && peeked.kind !== "delete-account") return;
+    if (!peeked && window.location.hash !== "#settings-account-delete") return;
+    const pending = consumePendingReauthAction();
+    window.history.replaceState(
+      null,
+      "",
+      stripReauthReturnMarker(window.location.href),
+    );
+    if (marker.reauthError) {
+      setError(reauthErrorMessage(marker.reauthError));
+      return;
+    }
+    setReauthDone(true);
+    if (pending?.kind === "delete-account") setDeleteOpen(true);
   }, [userId]);
 
   const readiness = useMemo(() => {
@@ -154,22 +184,6 @@ export function DeleteAccountSection({ userId }: { userId: string | null }) {
     }
   };
 
-  const onReauthenticate = async () => {
-    if (!reauthPassword || reauthBusy) return;
-    setReauthBusy(true);
-    setError(null);
-    try {
-      await reauthenticateWithPassword(reauthPassword);
-      setReauthPassword("");
-      setReauthDone(true);
-    } catch (err) {
-      setReauthDone(false);
-      setError(err instanceof Error ? err.message : bi("본인 확인을 하지 못했어요.", "Could not verify your identity."));
-    } finally {
-      setReauthBusy(false);
-    }
-  };
-
   const onDeleteAccount = async (confirmation: string) => {
     setDeleting(true);
     setError(null);
@@ -180,7 +194,16 @@ export function DeleteAccountSection({ userId }: { userId: string | null }) {
       await signOut().catch(() => undefined);
       globalThis.location.assign("/");
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("account.profile.errorDelete"));
+      if (isReauthenticationRequiredError(err)) {
+        setReauthDone(false);
+        setDeleteOpen(false);
+        setError(bi(
+          "본인 확인이 만료됐어요. 아래에서 다시 확인한 뒤 탈퇴를 진행해 주세요.",
+          "Identity verification expired. Verify again below, then continue deletion.",
+        ));
+      } else {
+        setError(err instanceof Error ? err.message : t("account.profile.errorDelete"));
+      }
       setDeleting(false);
     }
   };
@@ -295,39 +318,17 @@ export function DeleteAccountSection({ userId }: { userId: string | null }) {
             )}
           </p>
         ) : null}
-        <div className="mt-4 rounded-xl border border-line bg-panel/60 p-4">
-          <label htmlFor="delete-account-reauth-password" className="text-xs font-bold text-fg">
-            {bi("본인 확인 비밀번호", "Password for identity check")}
-          </label>
-          <p className="mt-1 text-xs leading-relaxed text-fg-3">
-            {bi(
-              "탈퇴는 최근 본인 인증 뒤 10분 안에만 진행돼요. 비밀번호가 없는 계정은 로그인 제공자로 다시 로그인해 주세요.",
-              "Deletion requires identity verification within the last 10 minutes. Accounts without a password should sign in again with their provider.",
-            )}
-          </p>
-          <div className="mt-2.5 flex flex-wrap gap-2">
-            <input
-              id="delete-account-reauth-password"
-              type="password"
-              autoComplete="current-password"
-              value={reauthPassword}
-              onChange={(event) => {
-                setReauthPassword(event.currentTarget.value);
-                setReauthDone(false);
-              }}
-              className="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-panel px-3 py-2 text-sm text-fg"
-            />
-            <button
-              type="button"
-              onClick={() => { void onReauthenticate(); }}
-              disabled={!reauthPassword || reauthBusy}
-              className="inline-flex min-h-11 items-center rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-fg transition-colors hover:bg-raised disabled:cursor-not-allowed disabled:opacity-45"
-            >
-              {reauthBusy
-                ? bi("확인 중…", "Verifying…")
-                : bi("본인 확인", "Verify identity")}
-            </button>
-          </div>
+        <div className="mt-4">
+          <ReauthenticationPanel
+            returnTo="/settings?view=account#settings-account-delete"
+            onVerified={() => {
+              setError(null);
+              setReauthDone(true);
+            }}
+            onBeforeRedirect={() => {
+              savePendingReauthAction({ kind: "delete-account" });
+            }}
+          />
           {reauthDone ? (
             <p className="mt-2 text-xs font-medium text-good" role="status">
               {bi("본인 확인이 끝났어요. 10분 안에 탈퇴를 진행해 주세요.", "Identity verified. Continue deletion within 10 minutes.")}

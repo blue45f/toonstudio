@@ -186,3 +186,4 @@ apps/api/src/platform/database/migrations/0186_education_lti_learner_age_attesta
 apps/api/src/platform/database/migrations/0187_developer_api_key.sql
 apps/api/src/platform/database/migrations/0188_newsletter_subscription.sql
 apps/api/src/platform/database/migrations/0189_account_object_deletion_job.sql
+apps/api/src/platform/database/migrations/0190_apple_refresh_token.sql

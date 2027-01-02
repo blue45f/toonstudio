@@ -14,6 +14,7 @@ import {
 import { PrivateObjectStorageModule } from "../../platform/adapters/private-object-storage/private-object-storage.module";
 import { AccountDeletionPurgeWorker } from "./account-deletion-purge";
 import { AccountObjectDeletionWorker } from "./account-object-deletion";
+import { AppleRefreshTokenRevocationWorker } from "./apple-refresh-token";
 import { AuthController } from "./auth.controller";
 import { KakaoUnlinkWebhookController } from "./kakao-unlink-webhook.controller";
 import { NaverUnlinkWebhookController } from "./naver-unlink-webhook.controller";
@@ -42,6 +43,7 @@ const privateObjectStorageModule =
   providers: [
     AccountDeletionPurgeWorker,
     AccountObjectDeletionWorker,
+    AppleRefreshTokenRevocationWorker,
     ...(
       upstashCoordinationModule
         ? []

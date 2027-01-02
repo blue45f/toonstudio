@@ -15,6 +15,18 @@ import { translateNow, useT } from "@/shared/lib/i18n";
 import "../collaboration/public/collaboration-account-status-i18n";
 import { api, apiPath } from "@/platform/api";
 
+import { ReauthenticationPanel } from "./ReauthenticationPanel";
+import {
+  consumePendingReauthAction,
+  isReauthenticationRequiredPayload,
+  parseReauthReturnMarker,
+  peekPendingReauthAction,
+  reauthErrorMessage,
+  responseErrorMessage,
+  savePendingReauthAction,
+  stripReauthReturnMarker,
+} from "./reauthentication-flow";
+
 type ProviderId = "google" | "apple" | "kakao" | "naver" | "github";
 
 type LinkedAccounts = {
@@ -35,11 +47,7 @@ const PROVIDERS: ReadonlyArray<{
 ];
 
 function responseError(payload: unknown, fallback: string): string {
-  if (typeof payload !== "object" || payload === null || Array.isArray(payload)) {
-    return fallback;
-  }
-  const error = (payload as { error?: unknown }).error;
-  return typeof error === "string" && error.trim() ? error : fallback;
+  return responseErrorMessage(payload, fallback);
 }
 
 export function ConnectedAccountsSettings({ userId }: { userId: string | null }) {
@@ -57,6 +65,7 @@ export function ConnectedAccountsSettings({ userId }: { userId: string | null })
   }, [confirmProvider]);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [reauthProvider, setReauthProvider] = useState<ProviderId | null>(null);
   const load = useCallback(async () => {
     if (!userId) {
       setAccounts(null);
@@ -140,13 +149,7 @@ export function ConnectedAccountsSettings({ userId }: { userId: string | null })
     globalThis.location.assign(apiPath(`/auth/oauth/${provider}/link/start`));
   };
 
-  const unlinkProvider = async (provider: ProviderId) => {
-    if (confirmProvider !== provider) {
-      setConfirmProvider(provider);
-      setError("");
-      setMessage(translateCurrentStaticSourceText("domains.account.ConnectedAccountsSettings", "ko", "한 번 더 누르면 연결을 해제하고 모든 기기에서 로그아웃돼요. 10초 안에 눌러 주세요."));
-      return;
-    }
+  const executeUnlink = useCallback(async (provider: ProviderId) => {
     setBusyProvider(provider);
     setConfirmProvider(null);
     setError("");
@@ -159,12 +162,19 @@ export function ConnectedAccountsSettings({ userId }: { userId: string | null })
       });
       const payload = await response.json<{
         error?: unknown;
+        message?: unknown;
+        code?: unknown;
         reauthenticationRequired?: unknown;
       } | null>().catch(() => null);
       if (!response.ok) {
+        if (isReauthenticationRequiredPayload(payload)) {
+          // 최근 인증이 만료됐으면 본인 확인 패널을 열고, 확인 뒤 원래 해제를 재시도한다.
+          setReauthProvider(provider);
+        }
         setError(responseError(payload, t("account.connected.unlinkFailed", "로그인 수단 연결을 해제하지 못했어요.")));
         return;
       }
+      setReauthProvider(null);
       if (payload?.reauthenticationRequired === true) {
         persistSession(null);
         globalThis.location.assign("/?auth=reauthentication-required");
@@ -177,7 +187,44 @@ export function ConnectedAccountsSettings({ userId }: { userId: string | null })
     } finally {
       setBusyProvider(null);
     }
+  }, [load, t]);
+
+  const unlinkProvider = async (provider: ProviderId) => {
+    if (confirmProvider !== provider) {
+      setConfirmProvider(provider);
+      setError("");
+      setMessage(translateCurrentStaticSourceText("domains.account.ConnectedAccountsSettings", "ko", "한 번 더 누르면 연결을 해제하고 모든 기기에서 로그아웃돼요. 10초 안에 눌러 주세요."));
+      return;
+    }
+    await executeUnlink(provider);
   };
+
+  // 제공자 재인증에서 돌아오면 대기 중이던 연결 해제를 이어서 실행한다.
+  useEffect(() => {
+    if (!userId || typeof window === "undefined") return;
+    const marker = parseReauthReturnMarker(window.location.search);
+    if (!marker.reauthenticated && !marker.reauthError) return;
+    // 같은 설정 화면의 다른 섹션이 기다리는 복귀면 건드리지 않는다.
+    const peeked = peekPendingReauthAction();
+    if (peeked && peeked.kind !== "unlink-provider") return;
+    if (!peeked && window.location.hash !== "#account-security") return;
+    const pending = consumePendingReauthAction();
+    window.history.replaceState(
+      null,
+      "",
+      stripReauthReturnMarker(window.location.href),
+    );
+    if (marker.reauthError) {
+      if (pending?.kind === "unlink-provider") {
+        setReauthProvider(pending.provider);
+      }
+      setError(reauthErrorMessage(marker.reauthError) ?? "");
+      return;
+    }
+    if (pending?.kind === "unlink-provider") {
+      void executeUnlink(pending.provider);
+    }
+  }, [executeUnlink, userId]);
   if (!userId) {
     return (
       <div className="rounded-xl border border-line bg-card/50 p-4 text-sm text-fg-2">
@@ -224,6 +271,24 @@ export function ConnectedAccountsSettings({ userId }: { userId: string | null })
           {message}
         </p>
       )}
+      {reauthProvider && accounts ? (
+        <ReauthenticationPanel
+          returnTo="/settings?view=account#account-security"
+          accounts={accounts}
+          discovery={discovery}
+          onVerified={() => {
+            const provider = reauthProvider;
+            setReauthProvider(null);
+            void executeUnlink(provider);
+          }}
+          onBeforeRedirect={() => {
+            savePendingReauthAction({
+              kind: "unlink-provider",
+              provider: reauthProvider,
+            });
+          }}
+        />
+      ) : null}
       <div className="rounded-xl border border-line bg-card/50">
         <div className="flex items-center justify-between gap-3 border-b border-line/60 px-3 py-3">
           <div>

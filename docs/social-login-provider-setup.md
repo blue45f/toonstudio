@@ -204,9 +204,20 @@ authorization code를 Apple token endpoint에서 교환한다. 반환된 ID toke
 취급한다. 이름은 최초 승인 시 form payload에만 올 수 있으므로 제어문자를 제거하고 길이를 제한한 뒤
 프로필 초기값에만 사용한다. 동일 이메일이라는 이유로 기존 ToonStudio 계정과 자동 병합하지 않는다.
 
-현재 로그인과 ToonStudio 내부 provider 연결/해제에서는 Apple access/refresh token을 DB에 평문으로
-저장하지 않는다. Apple 서버 측 authorization revocation까지 지원하려면 별도의 암호화 refresh-token 저장소와
-revoke 운영 경계를 추가해야 한다.
+Apple access token은 저장하지 않는다. refresh token은 연동 해제·탈퇴·관리자 삭제 시
+Apple 인가 해지(`POST https://appleid.apple.com/auth/revoke`)에 필요하므로, 전용 테이블
+`apple_refresh_token`(migration `0190_apple_refresh_token`)에 AES-256-GCM 봉투로만 저장한다.
+암호화 키는 Core API secret store의 `APPLE_REFRESH_TOKEN_ENCRYPTION_KEY`(base64 32바이트)이며,
+키가 없으면 저장하지 않는 닫힌 상태로 동작한다(평문 저장 금지). 로그인·연결·재인증에서 새
+refresh token을 받을 때마다 봉투를 교체한다.
+
+연동 해제·탈퇴·관리자 삭제에서는 저장된 토큰으로 revoke를 호출한다. 해지 실패는 해제·탈퇴를
+막지 않고 `revoke_failed` 상태와 다음 시도 시각을 기록해 시간 단위 워커가 재시도하며, 해지가
+끝나면 암호문을 비운다. 이미 해지된 토큰(`invalid_grant`·`invalid_token`)은 멱등하게 완료로 본다.
+암호화 저장 도입 전에 로그인해 저장된 토큰이 없는 기존 계정은 해지를 생략하고 사유
+(`no_stored_token`)만 로그로 남긴다. 이 구간은 백필할 수 없으므로, 해당 사용자가 다시
+로그인해 토큰이 저장된 뒤에야 해지가 가능해진다. revoke의 client secret은 로그인과 같은
+Services ID·Team ID·Key ID·.p8 키로 ES256 JWT를 생성해 쓴다.
 
 ## Google 기존 연동
 
@@ -218,12 +229,30 @@ Google은 현재 GIS ID 토큰 흐름을 사용한다. 운영 웹 클라이언�
 https://www.toonstudio.cloud/api/auth/oauth/google/callback
 ```
 
+## 재인증(step-up) 동선
+
+탈퇴·연동 해제 같은 민감 동작은 최근 10분 안의 본인 인증을 요구한다. 비밀번호가 있는 계정은
+비밀번호로, 비밀번호가 없는 계정은 연결된 제공자로 재인증한다.
+
+- 리다이렉트 제공자: `GET /api/auth/oauth/:provider/reauth/start?returnTo=...`가 사용자에
+  바인딩된 서명 state(`purpose=reauth`)를 발급한다. 콜백에서 제공자 subject가 현재 사용자의
+  연결과 일치할 때만 최근 인증 시각을 새로 발급하고, 다른 계정이면 거부한다.
+- Google은 GIS ID 토큰 경로(`POST /api/auth/oauth/google/reauthenticate`)를 우선 쓰고,
+  리다이렉트 설정이 있으면 폴백으로 쓴다.
+- 복귀 경로는 설정 계정 화면 허용 목록(`/settings`, `/settings?view=account`와 그 해시 변형)만
+  허용해 오픈 리다이렉트를 차단한다. 성공하면 `reauthenticated=1`, 실패하면 `reauthError=<사유>`를
+  붙여 복귀하고, 웹은 대기 중이던 원래 동작(탈퇴 확인·연동 해제)을 이어서 실행한다.
+- state는 브라우저 쿠키와 대조하고 콜백에서 소비하므로 같은 state를 재사용할 수 없다.
+
 ## 환경변수 반영 원칙
 
 - 기존 값은 보존하고 누락된 변수만 추가한다.
 - Client Secret, `AUTH_STATE_SECRET`, `AUTH_SESSION_SECRET`은 Core API의 encrypted secret store에만 둔다.
 - Client ID도 서버 설정으로 관리하며, Google GIS에 필요한 Client ID만 `/api/auth/providers` 응답에 공개한다.
-- 카카오·네이버·GitHub의 access/refresh token과 Apple token-exchange 결과는 로그인 후 DB에 저장하지 않는다.
+- 카카오·네이버·GitHub의 access/refresh token과 Apple access token은 로그인 후 DB에 저장하지 않는다.
+  Apple refresh token만 위 해지 경계대로 암호화 봉투로 저장하며, `APPLE_REFRESH_TOKEN_ENCRYPTION_KEY`는
+  Core API secret store에만 둔다. 키를 회전하면 기존 봉투를 복호화할 수 없어 해지가
+  `decrypt_failed`로 기록되므로, 회전 전 저장 토큰의 해지 가능 여부를 먼저 확인한다.
 - 공급자 토큰으로 신원을 확인한 뒤 ToonStudio이 자체 HttpOnly, Secure, SameSite=Lax 세션을 발급한다.
 - 설정 변경은 운영 배포가 아니다. 검토된 SHA의 별도 수동 배포와 canary 승인이 필요하다.
 

@@ -590,6 +590,7 @@ describe("bootstrap SQL and repository contract", () => {
       "0187_developer_api_key",
       "0188_newsletter_subscription",
       "0189_account_object_deletion_job",
+      "0190_apple_refresh_token",
     ]);
     expect(contract.fingerprint).toMatch(/^[0-9a-f]{64}$/u);
     expect(contract.fingerprintPaths).toEqual(expect.arrayContaining([
