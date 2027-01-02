@@ -133,6 +133,7 @@ function operationDetail(detail: SourceDetail, record: WorkspaceRecord, item: Co
     const ciLabels = { unknown: "미확인", success: "성공", failure: "실패", pending: "진행 중", cancelled: "취소", skipped: "건너뜀" };
     const deployLabels = { unknown: "미확인", "not-deployed": "미배포", "image-built": "이미지 생성", applied: "적용", "smoke-passed": "스모크 통과", failed: "실패" };
     detail.facts.push({label: "원본에 기록된 CI", value: ciLabels[state.ciStatus]}, {label: "원본에 기록된 배포", value: deployLabels[state.deploymentStatus]});
+    if (state.ciStatus === "failure") detail.warnings.push("연결한 운영 원본의 CI가 실패했어요.");
   }
   if (record.mainSha) detail.facts.push({label: "원본 main SHA", value: record.mainSha});
   if (record.deployedSha) detail.facts.push({label: "원본 배포 SHA", value: record.deployedSha});

@@ -4,6 +4,8 @@ apps/admin-web/src/app/shell/WorkspaceAccess.test.tsx
 apps/admin-web/src/domains/console
 apps/admin-web/src/domains/operations/nestjs-quality
 apps/admin-web/src/domains/production/changes
+apps/admin-web/src/domains/submission-review/SubmissionCoordinationBoard.test.tsx
+apps/admin-web/src/domains/submission-review/coordination-sources.test.ts
 apps/admin-web/src/domains/workspace
 apps/admin-web/src/platform/http/admin-api.test.ts
 apps/admin-web/src/platform/http/workspace-api.test.ts

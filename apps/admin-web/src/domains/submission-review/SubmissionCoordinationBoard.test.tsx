@@ -91,6 +91,33 @@ describe("관리자 증빙 조정 화면", () => {
     expect(state.commit).not.toHaveBeenCalled();
   });
 
+  it("fresh linked evidence cannot retain final confirmation when its recorded CI fails", () => {
+    const verifiedAt = new Date(Date.now() - 3600000).toISOString();
+    const evidenceAt = new Date(Date.now() - 120000).toISOString();
+    const source = { ...createWorkspaceRecord("op-ci", "coordination", "operation"), title: "CI 원본",
+      factStatus: "확인" as const, sourceTitle: "검증 결과", sourceUrl: "https://example.com/ops", verifiedAt, sourceDate: verifiedAt,
+      reviewer: "운영 검토 담당", verificationNote: "첨부 증거 버전을 직접 대조함",
+      operationalState: { workStatus: "todo" as const, approvalStatus: "pending" as const,
+        ciStatus: "success" as const, deploymentStatus: "not-deployed" as const, pullRequestStatus: "merged" as const } };
+    const state = activate([row("check-ci", "CI 증빙 조정", { operationId: source.id, status: "최종 확인",
+      latestVerified: true, evidenceAt, checkedAt: evidenceAt, owner: "담당", ci: "통과",
+      refs: [{ label: "대조 근거", url: "https://example.com/check" }] })]);
+    vi.mocked(useCoordinationOperations).mockReturnValue({ ...readyOps, records: [source] });
+    const view = render(board());
+    click("CI 증빙 조정");
+    expect(screen.getByText("최종 확인", { selector: ".fs-badge" })).toBeTruthy();
+    const failed = { ...source, operationalState: { ...source.operationalState, ciStatus: "failure" as const } };
+    vi.mocked(useCoordinationOperations).mockReturnValue({ ...readyOps, records: [failed] });
+    view.rerender(board());
+    const card = screen.getByRole("article");
+    expect(within(card).getByText("검토 필요", { selector: ".fs-badge" })).toBeTruthy();
+    expect(within(card).queryByText("최종 확인", { selector: ".fs-badge" })).toBeNull();
+    expect(within(card).getByText("연결한 운영 원본의 CI가 실패했어요.")).toBeTruthy();
+    expect(within(card).queryByText("확인할 증빙", { exact: true })).toBeNull();
+    expect(state.commit).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it("가져오기에서 기존 항목을 보존하고 찾지 못한 원본 ID는 메모로 남긴 뒤 개인 보드에만 저장한다", async () => {
     const existing = row("existing", "보존할 기존 항목", { owner: "원래 담당자" });
     const state = activate([existing]);
