@@ -119,7 +119,7 @@
             &mut r2,
             claimed + 1024,
             &mut scratch,
-            Instant::now() + BODY_TOTAL_READ_TIMEOUT,
+            &mut BodyReadBudget::new(Instant::now(), BODY_TOTAL_READ_TIMEOUT, claimed + 1024),
             &mut cur_timeout,
         )
         .unwrap_err();
@@ -171,6 +171,84 @@
         assert!(matches!(out_chk, ReadOutcome::BadRequest));
         assert!(t_chk.elapsed() < Duration::from_millis(500));
         let _ = drip_chk.join();
+    }
+
+    #[test]
+    fn body_budget_credits_only_in_time_payload_with_absolute_cap() {
+        const MIB: usize = 1024 * 1024;
+        let start = Instant::now();
+        let mut large = BodyReadBudget::new(start, BODY_TOTAL_READ_TIMEOUT, 64 * MIB + 65_536);
+        assert_eq!(large.deadline() - start, Duration::from_secs(60));
+        // 8 Mbit/s = 1,000,000 bytes/s; each actual 64 KiB read earns progress.
+        for i in 1..=(64 * MIB / BODY_READ_CHUNK_BYTES) {
+            let nanos = (i * BODY_READ_CHUNK_BYTES) as u64 * 1_000;
+            large.credit_at(BODY_READ_CHUNK_BYTES, start + Duration::from_nanos(nanos)).unwrap();
+        }
+        assert_eq!(large.received_bytes, 64 * MIB);
+        assert_eq!(large.deadline() - start, Duration::from_secs(108));
+        assert!(large.check_at(start + Duration::from_secs(108)).is_err());
+
+        let mut small = BodyReadBudget::new(start, BODY_TOTAL_READ_TIMEOUT, 16 * MIB);
+        small.credit_at(16 * MIB, start + Duration::from_secs(59)).unwrap();
+        assert_eq!(small.deadline() - start, Duration::from_secs(60));
+        assert!(small.credit_at(1, start + Duration::from_secs(59)).is_err());
+
+        let mut trickle = BodyReadBudget::new(start, BODY_TOTAL_READ_TIMEOUT, 64 * MIB);
+        trickle.credit_at(1, start + Duration::from_secs(29)).unwrap();
+        trickle.credit_at(1, start + Duration::from_secs(58)).unwrap();
+        assert!(trickle.credit_at(0, start + Duration::from_secs(60)).is_err());
+        assert!(trickle.credit_at(32 * MIB, start + Duration::from_secs(61)).is_err());
+        assert_eq!(trickle.received_bytes, 2);
+        let mut stalled = BodyReadBudget::new(start, BODY_TOTAL_READ_TIMEOUT, 64 * MIB);
+        assert!(stalled.check_at(start + Duration::from_secs(60)).is_err());
+        assert!(stalled.credit_at(17 * MIB, start + Duration::from_secs(60)).is_err());
+        assert_eq!(stalled.received_bytes, 0);
+
+        let mut capped = BodyReadBudget::new(start, BODY_TOTAL_READ_TIMEOUT, 128 * MIB);
+        capped.credit_at(128 * MIB, start + Duration::from_secs(1)).unwrap();
+        assert_eq!(capped.deadline() - start, BODY_MAX_TOTAL_READ_TIMEOUT);
+        assert!(capped.check_at(start + BODY_MAX_TOTAL_READ_TIMEOUT).is_err());
+    }
+
+    #[test]
+    fn fixed_and_chunked_single_large_payload_credit_each_read_without_framing() {
+        const MIB: usize = 1024 * 1024;
+        let len = 17 * MIB;
+        for chunked in [false, true] {
+            let prefix = if chunked { format!("{len:x}\r\n") } else { String::new() };
+            let (mut reader, mut client) = pair(prefix.as_bytes());
+            let start = Instant::now();
+            let mut budget = BodyReadBudget::new(start, BODY_TOTAL_READ_TIMEOUT, len);
+            let writer = std::thread::spawn(move || {
+                let block = [0xA5u8; 16 * 1024];
+                for _ in 0..len / block.len() { client.write_all(&block).unwrap(); }
+                if chunked { client.write_all(b"\r\n0\r\nX-Trace: ignored\r\n\r\n").unwrap(); }
+            });
+            let mut current = None;
+            let mut scratch = Vec::new();
+            let bytes = if chunked {
+                read_body_chunked(&mut reader, len, &mut scratch, &mut budget, &mut current).unwrap()
+            } else {
+                read_body_exact(&mut reader, len, &mut budget, &mut current).unwrap()
+            };
+            writer.join().unwrap();
+            assert_eq!(bytes.len(), len);
+            assert!(bytes.iter().all(|b| *b == 0xA5));
+            assert_eq!(budget.received_bytes, len);
+            assert_eq!(budget.deadline() - start, Duration::from_secs(61));
+        }
+    }
+
+    #[test]
+    fn large_route_rejects_declared_and_chunked_over_limit_before_credit() {
+        let path = "/api/creator/works/w/bg3d-bundles/b/revisions/r/artifacts/color";
+        let max = 64 * 1024 * 1024 + 65_536usize;
+        let claimed = max + 1;
+        for framing in [format!("Content-Length: {claimed}\r\n\r\n"),
+                        format!("Transfer-Encoding: chunked\r\n\r\n{claimed:x}\r\n")] {
+            let raw = format!("PUT {path} HTTP/1.1\r\nHost: localhost\r\n{framing}");
+            assert!(matches!(read_once(raw.as_bytes()), ReadOutcome::PayloadTooLarge { limit, .. } if limit == max));
+        }
     }
 
     #[test]
