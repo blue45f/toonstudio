@@ -119,6 +119,24 @@ describe("StudioOnCanvasMeshWarpOverlay", () => {
     for (const index of [0, 1, 2, 6, 7, 8]) expect(rowMoved.nodes[index].y).toBe(lattice.nodes[index]!.y);
   });
 
+  it("아주 큰 그림의 축소 미리보기에서도 모든 메쉬 좌표가 실제 화면 안에 위치한다", () => {
+    const lattice = createRasterMeshLattice(10_001, 10_001, 3, 3);
+    render(
+      <StudioOnCanvasMeshWarpOverlay
+        mode="mesh"
+        frame={{ leftPx: 0, topPx: 0, widthPx: 50, heightPx: 50, zoomScale: 0.005 }}
+        lattice={lattice}
+        preview={<canvas />}
+      />,
+    );
+    const center = screen.getByRole("button", { name: /메쉬 제어점 2행 2열/u });
+    const corner = screen.getByRole("button", { name: /메쉬 제어점 3행 3열/u });
+    expect(center.style.left).toBe("25px");
+    expect(center.style.top).toBe("25px");
+    expect(corner.style.left).toBe("50px");
+    expect(corner.style.top).toBe("50px");
+  });
+
   it("연동 문구의 두 로케일 키 목록이 같다", () => {
     expect(Object.keys(STUDIO_MESH_LINK_I18N_EN).sort()).toEqual(Object.keys(STUDIO_MESH_LINK_I18N_KO).sort());
   });
