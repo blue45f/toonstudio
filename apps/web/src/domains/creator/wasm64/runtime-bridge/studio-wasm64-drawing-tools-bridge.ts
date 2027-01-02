@@ -631,6 +631,58 @@ export function tryWasmCubeLut3dInPlace(
   );
 }
 
+const MIN_RGB_LUT_WASM_PIXELS = 1024;
+const MAX_RGB_LUT_BYTES = 1 << 30;
+
+/** 256단 RGB LUT(`lumaIndexed=false`: 평면 768B, `true`: 인터리브 768B BT.601)를 캐시 스크래치로 제자리 적용한다. */
+export function tryWasmApplyRgbLut256InPlace(
+  rgba: Uint8ClampedArray,
+  lut768: Uint8Array,
+  lumaIndexed = false,
+): boolean {
+  if (rgba.length === 0 || (rgba.length & 3) !== 0 || rgba.length > MAX_RGB_LUT_BYTES || lut768.length < 768) {
+    return false;
+  }
+  const pxCount = rgba.length >>> 2;
+  if (pxCount < MIN_RGB_LUT_WASM_PIXELS) return false;
+  if (!accelerationEnabled || cachedSuiteRuntime === null) {
+    maybeScheduleBackgroundWarm();
+    recordStudioWasmBridgeOutcome("rgb-lut256", false);
+    return false;
+  }
+  const suite = cachedSuiteRuntime;
+  const lutView = lut768.length === 768 ? lut768 : lut768.subarray(0, 768);
+  try {
+    const exp = suite.getRawExports?.();
+    const fnLut = exp?.wasm_apply_rgb_lut256_rgba as ((...args: (number | bigint)[]) => number) | undefined;
+    if (typeof fnLut === "function") {
+      const s = ensureTonalOpScratch(suite, rgba.length, 768);
+      if (s) {
+        const u8 = s.viewCache.getU8();
+        u8.set(rgba, s.rgbaPtr);
+        u8.set(lutView, s.paramsPtr);
+        const ptrArg = (p: number): number | bigint => (s.isMem64 ? BigInt(p) : p >>> 0);
+        const rc = fnLut(ptrArg(s.rgbaPtr), pxCount >>> 0, ptrArg(s.paramsPtr), lumaIndexed ? 1 : 0);
+        if (rc < 0) throw new Error(`wasm_apply_rgb_lut256_rgba failed (${rc})`);
+        rgba.set(s.viewCache.getU8().subarray(s.rgbaPtr, s.rgbaPtr + rgba.length));
+        recordStudioWasmBridgeOutcome("rgb-lut256", true);
+        return true;
+      }
+    }
+    const fallback = suite.wave5?.applyRgbLut256InPlace;
+    if (typeof fallback === "function") {
+      fallback(rgba, lutView, lumaIndexed);
+      recordStudioWasmBridgeOutcome("rgb-lut256", true);
+      return true;
+    }
+    recordStudioWasmBridgeOutcome("rgb-lut256", false);
+    return false;
+  } catch (err: unknown) {
+    recordStudioWasmBridgeOutcome("rgb-lut256", false, err instanceof Error ? err.message : String(err));
+    return false;
+  }
+}
+
 export function tryWasmStabilizeStrokeSamples(
   samplesXyt: Float64Array,
   mode: WasmStabilizerMode,

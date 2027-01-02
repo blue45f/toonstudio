@@ -1,5 +1,16 @@
-import { describe, expect, it } from "vitest";
+/// <reference types="node" />
+import { readFileSync } from "node:fs";
+import path from "node:path";
 
+import { afterEach, describe, expect, it } from "vitest";
+
+import {
+  attachStudioWasmDrawingToolsFromBytes,
+  getStudioWasmDrawingToolsTelemetry,
+  resetStudioWasmDrawingToolsBridge,
+  setStudioWasmDrawingToolsAccelerationEnabled,
+  tryWasmApplyRgbLut256InPlace,
+} from "../../wasm64/runtime-bridge/studio-wasm64-drawing-tools-bridge";
 import {
   applyCspCustomReferenceColorMatch,
   applyCspLtLineAndToneExtract,
@@ -8,6 +19,7 @@ import {
 import {
   applyCspBinarizationFilter,
   applyCspBorderEffectFilter,
+  applyCspBrightnessContrastFilter,
   applyCspBrightnessToOpacityFilter,
   applyCspChangeLineColorToDrawingFilter,
   applyCspColorBalanceFilter,
@@ -198,5 +210,159 @@ describe("csp-rea 필터·색조 보정·레이어 변환 46종 전수 RGBA 픽�
     const adapter = getCspReaFilterDialogAdapter();
     expect(adapter.totalFilterCount).toBe(46);
     expect(adapter.descriptors).toHaveLength(46);
+  });
+});
+
+function maxChannelDiff(a: Uint8ClampedArray, b: Uint8ClampedArray): number {
+  let maxDiff = 0;
+  for (let i = 0; i < a.length; i += 1) {
+    const d = Math.abs(a[i]! - b[i]!);
+    if (d > maxDiff) maxDiff = d;
+  }
+  return maxDiff;
+}
+
+const EXTENDED_SUITE_WASM_CASES = [
+  {
+    label: "wasm32",
+    file: "../../../../../public/wasm/studio-wasm64-extended-suite.wasm",
+    expectMem64: false,
+  },
+  {
+    label: "memory64",
+    file: "../../../../../public/wasm/studio-wasm64-extended-suite-memory64.wasm",
+    expectMem64: true,
+  },
+] as const;
+
+describe("WASM 확장 스위트 wasm_apply_rgb_lut256_rgba 톤 보정 5종 비트-동일 패리티", () => {
+  afterEach(() => {
+    resetStudioWasmDrawingToolsBridge();
+  });
+
+  for (const target of EXTENDED_SUITE_WASM_CASES) {
+    it(`${target.label} 실런타임에서 톤 보정 5종이 JS와 maxChannelDiff === 0 이고 텔레메트리가 갱신된다`, async () => {
+      const wasmPath = path.resolve(import.meta.dirname, target.file);
+      const wasmBytes = new Uint8Array(readFileSync(wasmPath));
+      const attached = await attachStudioWasmDrawingToolsFromBytes(wasmBytes, {
+        wasmUrl: `/wasm/${path.basename(target.file)}`,
+      });
+      expect(attached.wasmReady).toBe(true);
+      expect(attached.memory64Active).toBe(target.expectMem64);
+
+      const width = 64;
+      const height = 64;
+      const src = makeRichTestImage(width, height);
+      const levelParams = {
+        rgb: { inputBlack: 18, gamma: 1.35, inputWhite: 232, outputBlack: 8, outputWhite: 248 },
+        red: { inputBlack: 5, gamma: 0.85, inputWhite: 250, outputBlack: 0, outputWhite: 255 },
+        green: { inputBlack: 10, gamma: 1.15, inputWhite: 240, outputBlack: 4, outputWhite: 246 },
+        blue: { inputBlack: 0, gamma: 1.25, inputWhite: 220, outputBlack: 12, outputWhite: 255 },
+      };
+      const curveParams = {
+        master: [
+          { x: 0, y: 8 },
+          { x: 96, y: 128 },
+          { x: 192, y: 220 },
+          { x: 255, y: 250 },
+        ],
+        red: [
+          { x: 0, y: 0 },
+          { x: 128, y: 160 },
+          { x: 255, y: 255 },
+        ],
+        green: [
+          { x: 0, y: 10 },
+          { x: 140, y: 120 },
+          { x: 255, y: 245 },
+        ],
+        blue: [
+          { x: 0, y: 0 },
+          { x: 100, y: 76 },
+          { x: 255, y: 238 },
+        ],
+      };
+
+      const cases: ReadonlyArray<readonly [string, () => Uint8ClampedArray]> = [
+        ["brightness-contrast-default", () => applyCspBrightnessContrastFilter(src, width, height, { brightness: 22, contrast: 35 })],
+        ["brightness-contrast-legacy", () => applyCspBrightnessContrastFilter(src, width, height, { brightness: -18, contrast: 42, legacyMode: true })],
+        ["posterize", () => applyCspPosterizeFilter(src, width, height, { levels: 6 })],
+        ["reverse-gradient", () => applyCspReverseGradientFilter(src, width, height)],
+        ["level-correction", () => applyCspLevelCorrectionFilter(src, width, height, levelParams)],
+        ["tone-curve", () => applyCspToneCurveFilter(src, width, height, curveParams)],
+      ];
+
+      const beforeCount = getStudioWasmDrawingToolsTelemetry().wasmExecCount;
+      for (const [name, run] of cases) {
+        setStudioWasmDrawingToolsAccelerationEnabled(true);
+        const wasmOut = run();
+        setStudioWasmDrawingToolsAccelerationEnabled(false);
+        const jsOut = run();
+        expect(maxChannelDiff(wasmOut, jsOut), `${target.label}:${name}`).toBe(0);
+      }
+      const after = getStudioWasmDrawingToolsTelemetry();
+      expect(after.wasmExecCount).toBe(beforeCount + cases.length);
+      expect(after.lastTool).toBe("rgb-lut256");
+
+      // 이진화(연속 float 비교)와 그라데이션 맵(BT.709 계수)은 비트 불일치 방지를 위해 JS 유지
+      setStudioWasmDrawingToolsAccelerationEnabled(true);
+      const countBeforeJsOnly = getStudioWasmDrawingToolsTelemetry().wasmExecCount;
+      applyCspBinarizationFilter(src, width, height, { threshold: 128 });
+      applyCspGradientMapFilter(src, width, height, {
+        stops: [
+          { position01: 0, r: 10, g: 20, b: 80 },
+          { position01: 1, r: 250, g: 220, b: 120 },
+        ],
+      });
+      expect(getStudioWasmDrawingToolsTelemetry().wasmExecCount).toBe(countBeforeJsOnly);
+
+      // lumaIndexed=true 인터리브 768B LUT는 BT.601 반올림 참조와 비트-동일
+      const lumaLut = new Uint8Array(768);
+      for (let i = 0; i < 256; i += 1) {
+        lumaLut[i * 3] = i;
+        lumaLut[i * 3 + 1] = 255 - i;
+        lumaLut[i * 3 + 2] = (i * 3) & 0xff;
+      }
+      const lumaWasm = new Uint8ClampedArray(src);
+      const lumaRef = new Uint8ClampedArray(src);
+      expect(tryWasmApplyRgbLut256InPlace(lumaWasm, lumaLut, true)).toBe(true);
+      for (let i = 0; i < lumaRef.length; i += 4) {
+        const lum = Math.floor(0.299 * lumaRef[i]! + 0.587 * lumaRef[i + 1]! + 0.114 * lumaRef[i + 2]! + 0.5);
+        const k = Math.max(0, Math.min(255, lum)) * 3;
+        lumaRef[i] = lumaLut[k]!;
+        lumaRef[i + 1] = lumaLut[k + 1]!;
+        lumaRef[i + 2] = lumaLut[k + 2]!;
+      }
+      expect(maxChannelDiff(lumaWasm, lumaRef)).toBe(0);
+
+      // 짧은 src 버퍼는 원본 ?? 0 / ?? 255 규칙 보존을 위해 JS 폴백으로 우회
+      const shortSrc = src.subarray(0, width * height * 4 - 4);
+      const countBeforeShort = getStudioWasmDrawingToolsTelemetry().wasmExecCount;
+      const shortOut = applyCspReverseGradientFilter(shortSrc, width, height);
+      expect(getStudioWasmDrawingToolsTelemetry().wasmExecCount).toBe(countBeforeShort);
+      expect(shortOut[width * height * 4 - 4]).toBe(255);
+      expect(shortOut[width * height * 4 - 1]).toBe(255);
+    });
+  }
+
+  it("tryWasmApplyRgbLut256InPlace 경계값(미로드·비활성화·임계값 미만·정렬 불일치·LUT 길이 부족)을 거절한다", async () => {
+    const lut = new Uint8Array(768);
+    const big = new Uint8ClampedArray(32 * 32 * 4);
+    expect(tryWasmApplyRgbLut256InPlace(big, lut)).toBe(false);
+
+    const wasmBytes = new Uint8Array(
+      readFileSync(path.resolve(import.meta.dirname, EXTENDED_SUITE_WASM_CASES[0].file)),
+    );
+    await attachStudioWasmDrawingToolsFromBytes(wasmBytes);
+
+    setStudioWasmDrawingToolsAccelerationEnabled(false);
+    expect(tryWasmApplyRgbLut256InPlace(big, lut)).toBe(false);
+    setStudioWasmDrawingToolsAccelerationEnabled(true);
+
+    expect(tryWasmApplyRgbLut256InPlace(new Uint8ClampedArray(0), lut)).toBe(false);
+    expect(tryWasmApplyRgbLut256InPlace(new Uint8ClampedArray(31 * 32 * 4), lut)).toBe(false);
+    expect(tryWasmApplyRgbLut256InPlace(new Uint8ClampedArray(4098), lut)).toBe(false);
+    expect(tryWasmApplyRgbLut256InPlace(big, new Uint8Array(767))).toBe(false);
+    expect(tryWasmApplyRgbLut256InPlace(big, new Uint8Array(800))).toBe(true);
   });
 });
