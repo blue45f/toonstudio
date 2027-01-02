@@ -170,14 +170,22 @@ fn full_62_module_inventory_and_standalone_capabilities_authority() {
     let prod_rows: Vec<_> =
         routes.iter().filter(|r| r["module"] == "production-collaboration").collect();
     assert_eq!(lti_rows.len(), 9);
-    // Work-scoped worldview read (#4630) is the 66th production-collaboration route.
-    assert_eq!(prod_rows.len(), 66);
+    // Work-scoped worldview read (#4630) is the 66th and episode slices GET is the 67th route.
+    assert_eq!(prod_rows.len(), 67);
     assert_eq!(
         prod_rows.iter().filter(|row| {
             row["method"] == "GET" && row["route"] == "/api/production/works/:workId/worldviews"
         }).count(),
         1,
         "work-scoped worldview GET must appear exactly once in controller inventory"
+    );
+    assert_eq!(
+        prod_rows.iter().filter(|row| {
+            row["method"] == "GET"
+                && row["route"] == "/api/production/projects/:projectId/episodes/:episodeId/slices"
+        }).count(),
+        1,
+        "episode slices GET must appear exactly once in controller inventory"
     );
     for (module, rows) in [("education-lti", lti_rows), ("production-collaboration", prod_rows)] {
         for row in rows {
@@ -199,6 +207,10 @@ fn full_62_module_inventory_and_standalone_capabilities_authority() {
     assert_eq!(worldview.status, 403);
     assert_eq!(worldview.header("cache-control"), Some("private, no-store, max-age=0"));
     assert_eq!(worldview.header("x-toonstudio-proxy"), None);
+    let slices_unauth = c.send("GET", "/api/production/projects/proj-target/episodes/ep-1/slices", &[], &[]);
+    assert_eq!(slices_unauth.status, 403);
+    assert_eq!(slices_unauth.header("cache-control"), Some("private, no-store, max-age=0"));
+    assert_eq!(slices_unauth.header("x-toonstudio-proxy"), None);
     let caps = c.send("GET", "/api/health/capabilities", &[], &[]);
     assert_eq!(caps.status, 200, "{}", caps.text());
     let cj = caps.json();
@@ -636,6 +648,137 @@ fn marketplace_394_starters_toonstudio_standard_and_commerce_resource_id_parity(
     );
     assert_eq!(quote.status, 200, "{}", quote.text());
     assert_eq!(quote.json()["resourceId"], json!(starter_id));
+
+    handle.shutdown();
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn production_episode_slices_get_returns_raw_slices_and_validates_query_over_wal() {
+    let dir = std::env::temp_dir().join(format!("toon-slices-get-{}", random_uuid_v4()));
+    fs::create_dir_all(&dir).expect("mkdir");
+    let (handle, mut c) = start_wal_server(
+        &dir.join("slices.rdb"),
+        &[("u-pd-slices", "pd-slices@toonstudio.test", "user")],
+        None,
+    );
+
+    let cookie = login_cookie(&mut c, "pd-slices@toonstudio.test");
+    let hdrs = csrf_hdrs(&cookie);
+    let work_res = c.send(
+        "POST",
+        "/api/creator/works",
+        &hdrs,
+        json!({ "title": "슬라이스 조회 테스트 작품", "visibility": "private" }).to_string().as_bytes(),
+    );
+    assert_eq!(work_res.status, 201, "{}", work_res.text());
+    let work_id = work_res.json()["work"]["id"].as_str().expect("work id").to_string();
+    let project_id = format!("proj_sl_{}", &random_uuid_v4()[..8]);
+    let proj_res = c.send(
+        "POST",
+        "/api/production/projects",
+        &hdrs,
+        json!({
+            "projectId": project_id,
+            "workId": work_id,
+            "title": "슬라이스 조회 프로젝트",
+            "collaborationModel": "studio-production",
+            "ownerPartyId": "party-pd-slices",
+            "ownerDisplayName": "슬라이스 PD",
+            "clientMutationId": random_uuid_v4()
+        })
+        .to_string()
+        .as_bytes(),
+    );
+    assert_eq!(proj_res.status, 201, "{}", proj_res.text());
+
+    for stage in ["line", "flat"] {
+        let part_res = c.send(
+            "POST",
+            "/api/production/episodes/ep-1/slices/partition",
+            &hdrs,
+            json!({
+                "projectId": project_id,
+                "stageCode": stage,
+                "totalCuts": 10,
+                "sliceCount": 2,
+                "assigneeUserIds": ["u-pd-slices"]
+            })
+            .to_string()
+            .as_bytes(),
+        );
+        assert_eq!(part_res.status, 201, "{}", part_res.text());
+    }
+    let other_ep = c.send(
+        "POST",
+        "/api/production/episodes/ep-2/slices/partition",
+        &hdrs,
+        json!({
+            "projectId": project_id,
+            "stageCode": "line",
+            "totalCuts": 5,
+            "sliceCount": 1
+        })
+        .to_string()
+        .as_bytes(),
+    );
+    assert_eq!(other_ep.status, 201, "{}", other_ep.text());
+
+    let auth_hdr = [("Cookie", cookie.as_str())];
+    let all_res = c.send(
+        "GET",
+        &format!("/api/production/projects/{project_id}/episodes/ep-1/slices"),
+        &auth_hdr,
+        &[],
+    );
+    assert_eq!(all_res.status, 200, "{}", all_res.text());
+    assert_eq!(all_res.header("cache-control"), Some("private, no-store, max-age=0"));
+    assert_eq!(all_res.header("x-toonstudio-proxy"), None);
+    let all_json = all_res.json();
+    assert_eq!(all_json["projectId"], json!(project_id));
+    assert_eq!(all_json["episodeId"], json!("ep-1"));
+    let all_slices = all_json["slices"].as_array().expect("slices array");
+    assert_eq!(all_slices.len(), 4);
+    assert_eq!(all_slices[0]["stageCode"], json!("flat"));
+    assert_eq!(all_slices[2]["stageCode"], json!("line"));
+    for s in all_slices {
+        assert_eq!(s["episodeId"], json!("ep-1"));
+        assert!(s.get("cutCount").is_none(), "must return raw slice, not decorated: {s}");
+        assert!(s.get("contextCutBefore").is_none());
+        assert!(s.get("contextCutAfter").is_none());
+    }
+
+    let stage_res = c.send(
+        "GET",
+        &format!("/api/production/projects/{project_id}/episodes/ep-1/slices?stageCode=line"),
+        &auth_hdr,
+        &[],
+    );
+    assert_eq!(stage_res.status, 200, "{}", stage_res.text());
+    assert_eq!(stage_res.header("cache-control"), Some("private, no-store, max-age=0"));
+    let line_slices = stage_res.json()["slices"].as_array().expect("line slices").clone();
+    assert_eq!(line_slices.len(), 2);
+    assert_eq!(line_slices[0]["cutStart"], json!(1));
+    assert_eq!(line_slices[1]["cutStart"], json!(6));
+    assert!(line_slices.iter().all(|s| s["stageCode"] == json!("line")));
+
+    let bad_stage = c.send(
+        "GET",
+        &format!("/api/production/projects/{project_id}/episodes/ep-1/slices?stageCode=invalid_stage"),
+        &auth_hdr,
+        &[],
+    );
+    assert_eq!(bad_stage.status, 400, "{}", bad_stage.text());
+    assert_eq!(bad_stage.header("cache-control"), Some("private, no-store, max-age=0"));
+
+    let unknown_q = c.send(
+        "GET",
+        &format!("/api/production/projects/{project_id}/episodes/ep-1/slices?extra=1"),
+        &auth_hdr,
+        &[],
+    );
+    assert_eq!(unknown_q.status, 400, "{}", unknown_q.text());
+    assert_eq!(unknown_q.header("cache-control"), Some("private, no-store, max-age=0"));
 
     handle.shutdown();
     let _ = fs::remove_dir_all(&dir);

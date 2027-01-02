@@ -1,5 +1,5 @@
 #![forbid(unsafe_code)]
-//! 산업형 분업 OS(`ProductionDivisionOsController`, 7개 라우트) 순수 Rust 구현.
+//! 산업형 분업 OS(`ProductionDivisionOsController`, 8개 라우트) 순수 Rust 구현.
 
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
@@ -42,6 +42,7 @@ pub(crate) fn handle(
         (HttpMethod::Post, ["slices", sid, "stitch"]) => stitch_slice(state, ledger, req, ctx, sid).map(Some),
         (HttpMethod::Post, ["locks", "acquire"]) => acquire_binary_lock(state, ledger, req, ctx).map(Some),
         (HttpMethod::Post, ["slices", sid, "qa-inspect"]) => inspect_slice_qa(state, ledger, req, ctx, sid).map(Some),
+        (HttpMethod::Get, ["projects", pid, "episodes", eid, "slices"]) => list_episode_slices(state, ledger, req, ctx, pid, eid).map_err(super::pg17::private_no_store_err).map(Some),
         (HttpMethod::Get, ["projects", pid, "pipeline-matrix"]) => get_pipeline_matrix(state, ledger, req, ctx, pid).map(Some),
         (HttpMethod::Get, ["projects", pid, "royalty-ledger"]) => get_royalty_ledger(state, ledger, req, ctx, pid).map(Some),
         _ => Ok(None),
@@ -572,7 +573,34 @@ fn inspect_slice_qa(state: &CoreState, ledger: &Mutex<ProductionCollaborationLed
     Ok(no_store_json(201, &result))
 }
 
-// --- 6 & 7. Pipeline Matrix & Royalty Ledger ---
+// --- 6. GET /api/production/projects/:projectId/episodes/:episodeId/slices ---
+
+fn list_episode_slices(state: &CoreState, ledger: &Mutex<ProductionCollaborationLedger>, req: &HttpRequest, ctx: &RequestContext, raw_pid: &str, raw_eid: &str) -> Result<HttpResponse, ApiError> {
+    let actor = resolve_production_actor(state, ctx, "로그인이 필요해요.")?;
+    let project_id = require_identity(raw_pid, "projectId")?;
+    let episode_id = require_identity(raw_eid, "episodeId")?;
+    reject_unknown_query(req, &["stageCode"])?;
+    let stage_filter = match req.query_first("stageCode") {
+        None => None,
+        Some(v) if STAGE_CODES.contains(&v) => Some(v),
+        Some(_) => return Err(ApiError::bad_request("stageCode 값이 올바르지 않아요.")),
+    };
+    let result = run_ledger(state, ledger, true, |d| {
+        resolve_access(state, d, &project_id, &actor.id)?;
+        let mut rows: Vec<&DivisionSliceRecord> = d.division_slices.values()
+            .filter(|s| s.project_id == project_id && s.episode_id == episode_id && stage_filter.is_none_or(|st| s.stage_code == st))
+            .collect();
+        rows.sort_by(|a, b| {
+            (a.stage_code.as_str(), cut_range(&a.data).0, a.id.as_str())
+                .cmp(&(b.stage_code.as_str(), cut_range(&b.data).0, b.id.as_str()))
+        });
+        let slices: Vec<Value> = rows.into_iter().map(|s| s.data.clone()).collect();
+        Ok(json!({ "projectId": project_id, "episodeId": episode_id, "slices": slices }))
+    })?;
+    Ok(no_store_json(200, &result))
+}
+
+// --- 7 & 8. Pipeline Matrix & Royalty Ledger ---
 
 pub(super) fn natural_cmp(a: &str, b: &str) -> Ordering {
     let (ab, bb, mut i, mut j) = (a.as_bytes(), b.as_bytes(), 0, 0);
