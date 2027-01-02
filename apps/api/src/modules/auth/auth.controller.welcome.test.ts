@@ -72,7 +72,7 @@ describe("welcome milestone trigger", () => {
     );
 
     const result = await controller().verifyEmail(
-      { token: "valid-verify-token", password: "correct horse battery" },
+      { token: "valid-verify-token", password: "correct horse battery", ageConfirmed: true },
       request(),
     );
 
