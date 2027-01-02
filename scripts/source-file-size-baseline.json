@@ -245,7 +245,6 @@
     "apps/web/src/domains/creator/studio-three-mesh-bvh-provider.ts": 1565,
     "apps/web/src/domains/creator/studio-tools-companion-primary.ts": 1983,
     "apps/web/src/domains/creator/studio-webtoon-design-tokens.ts": 1940,
-    "apps/web/src/domains/creator/studio-workspaces.ts": 2323,
     "apps/web/src/domains/creator/studio-writer-room-canvas-projection.ts": 1130,
     "apps/web/src/domains/creator/studio/components/runtime/studio-companion-reference-capture-runtime.ts": 889,
     "apps/web/src/domains/creator/studio/components/runtime/studio-companion-reference-source-runtime.ts": 991,
