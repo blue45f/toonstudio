@@ -31,7 +31,7 @@ function makeSettlement(overrides: Partial<AdminMarketplaceSettlement> = {}): Ad
     grossAmountKrw: 10_000,
     platformFeeKrw: 2_000,
     netAmountKrw: 8_000,
-    feeRateNumerator: 20,
+    feeRateNumerator: 30,
     feeRateDenominator: 100,
     currency: "KRW",
     requestedAt: "2026-11-01T00:00:00.000Z",

@@ -3,7 +3,7 @@
  * 지갑·DB 없이 순수 정책만 검증한다 (DB 없음). 정식 실행은 vitest(CI 확인 항목).
  *
  * 케이스: 등급 3단계 매핑(team 제외), 월 제공량·일 한도(core 상수 재사용),
- * 마켓 수수료 20% 분리(합 = 가격), KRW↔크레딧 환산(올림), 기존 단가 키 10종 유지.
+ * 마켓 수수료 30% 분리(합 = 가격), KRW↔크레딧 환산(올림), 기존 단가 키 10종 유지.
  */
 import { describe, expect, it } from "vitest";
 
@@ -40,9 +40,9 @@ describe("credit-pricing 등급 3단계", () => {
   });
 });
 
-describe("credit-pricing 마켓 수수료 20%", () => {
-  it("수수료율은 단일 상수 20/100이다", () => {
-    expect(MARKETPLACE_FEE_RATE_NUMERATOR).toBe(20);
+describe("credit-pricing 마켓 수수료 30%", () => {
+  it("수수료율은 단일 상수 30/100이다", () => {
+    expect(MARKETPLACE_FEE_RATE_NUMERATOR).toBe(30);
     expect(MARKETPLACE_FEE_RATE_DENOMINATOR).toBe(100);
   });
 
@@ -52,10 +52,10 @@ describe("credit-pricing 마켓 수수료 20%", () => {
         marketplaceFeeCredits(price) + marketplaceSellerCredits(price),
       ).toBe(price < 0 ? 0 : price);
     }
-    expect(marketplaceFeeCredits(100)).toBe(20);
-    expect(marketplaceSellerCredits(100)).toBe(80);
-    expect(marketplaceFeeCredits(101)).toBe(20);
-    expect(marketplaceSellerCredits(101)).toBe(81);
+    expect(marketplaceFeeCredits(100)).toBe(30);
+    expect(marketplaceSellerCredits(100)).toBe(70);
+    expect(marketplaceFeeCredits(101)).toBe(30);
+    expect(marketplaceSellerCredits(101)).toBe(71);
     expect(marketplaceFeeCredits(0)).toBe(0);
     expect(marketplaceSellerCredits(0)).toBe(0);
   });
