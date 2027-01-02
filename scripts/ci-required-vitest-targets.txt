@@ -320,6 +320,7 @@ apps/web/src/domains/creator/StudioInspectorBubbleAppearanceControls.test.tsx
 apps/web/src/domains/creator/StudioInspectorOrderAlignSection.test.tsx
 apps/web/src/domains/creator/StudioInterchangeLossPreviewDialog.test.tsx
 apps/web/src/domains/creator/StudioKonvaImageNode.test.tsx
+apps/web/src/domains/creator/StudioLazyPanelStack.test.tsx
 apps/web/src/domains/creator/StudioMobileEditingDock.test.tsx
 apps/web/src/domains/creator/StudioSelectionToolsPanel.test.tsx
 apps/web/src/domains/creator/StudioSelectionWorkbenchPanel.test.tsx
@@ -360,6 +361,7 @@ apps/web/src/domains/creator/ai/narrative-camera-assist/ai-character-voice-regis
 apps/web/src/domains/creator/ai/narrative-camera-assist/ai-cultural-transcreation-calque.test.ts
 apps/web/src/domains/creator/ai/narrative-camera-assist/ai-cultural-transcreation-identity.test.ts
 apps/web/src/domains/creator/ai/narrative-camera-assist/ai-modern-text-guardrails-privacy.test.ts
+apps/web/src/domains/creator/ai/studio-3d-handoff-account.test.ts
 apps/web/src/domains/creator/ai/studio-ai-3d-seed-handoff.test.ts
 apps/web/src/domains/creator/ai/studio-ai-client-generative-off.test.ts
 apps/web/src/domains/creator/ai/studio-ai-client.test.ts

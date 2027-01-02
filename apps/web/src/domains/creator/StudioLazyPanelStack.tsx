@@ -4,7 +4,6 @@ import { Suspense, memo, useContext, type Dispatch, type ReactNode, type RefObje
 import { StudioReferencePanelLoadingFallback } from "./components/StudioReferencePanelLoadingFallback";
 import { StudioSurfaceErrorBoundary } from "./workspace/StudioSurfaceErrorBoundary";
 import { StudioFxPanelDialog } from "./components/StudioFxPanelDialog";
-import { createEmptyStudioAiProvenanceDocument } from "./ai/studio-ai-provenance";
 import { selectWheelColors } from "./color/color-wheel";
 import { frozenStatus5Text } from "./status-i18n/studio-viewport-chrome-status-i18n-core";
 import {
@@ -925,7 +924,7 @@ export const StudioLazyPanelStack = memo(function StudioLazyPanelStack({
             onExportPublicSummary={(summary) => downloadAiPublicSummary(summary)}
             onClearHistory={() => {
               if (!collaborationDocumentLocked) {
-                setAiProvenance(createEmptyStudioAiProvenanceDocument());
+                setAiProvenance({ version: 1, operations: [] });
                 setSharedDocumentNotice(null);
               }
             }}
