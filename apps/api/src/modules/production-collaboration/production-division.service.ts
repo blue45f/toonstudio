@@ -30,6 +30,8 @@ import {
   type QaInspectionRecord,
   type RoyaltyLedgerRecord,
 } from "./production-division.domain";
+import { canTransitionDivisionSlice } from "@toonstudio/contracts/production-division";
+
 import type {
   AcquireBinaryLockInput,
   DivisionSliceStatus,
@@ -41,6 +43,7 @@ import type {
   ReleaseBinaryLockQueryInput,
   RoyaltyLedgerQueryInput,
   StitchSliceInput,
+  TransitionSliceInput,
 } from "./production-division.dto";
 import type {
   ProductionDivisionOsRepositoryPort,
@@ -301,6 +304,56 @@ export class ProductionDivisionOsService {
         allowedFolders: item.allowedFolders,
       })),
     };
+  }
+
+  /**
+   * 슬라이스 상태 전이.
+   * 작업 전이(시작·제출)는 담당자 또는 PD/AD, 검수 전이는 PD/AD만.
+   * 합본(stitched)은 합본 검증이 있는 stitch 경로로만 한다.
+   */
+  async transitionSlice(
+    actorUserId: string,
+    sliceId: string,
+    input: TransitionSliceInput,
+  ): Promise<{ slice: CutSliceRecord }> {
+    const slice = await this.repository.getSliceById(sliceId);
+    if (!slice) {
+      throw new NotFoundException("컷 슬라이스를 찾을 수 없어요.");
+    }
+    const access = await this.repository.resolveActorAccess(actorUserId, slice.projectId);
+    if (!access.view) {
+      throw new NotFoundException("컷 슬라이스를 찾을 수 없어요.");
+    }
+    const to = input.toStatus;
+    if (to === "stitched") {
+      throw new BadRequestException("합본은 합본 검증 경로로만 진행할 수 있어요.");
+    }
+    if (!canTransitionDivisionSlice(slice.status, to)) {
+      throw new ConflictException({
+        code: "slice_transition_not_allowed",
+        message: `현재 상태(${slice.status})에서는 ${to}로 바꿀 수 없어요.`,
+      });
+    }
+    const isReviewTransition = to === "in_qa" || to === "approved" || to === "retake";
+    if (isReviewTransition && !access.isPd && !access.isAd) {
+      throw new ForbiddenException("검수 전이는 PD 또는 AD 권한이 필요해요.");
+    }
+    if (!isReviewTransition) {
+      const isAssignee = slice.assigneeUserId !== null && slice.assigneeUserId === actorUserId;
+      if (!access.edit || (!isAssignee && !access.isPd && !access.isAd)) {
+        throw new ForbiddenException("담당자 또는 PD/AD만 작업 상태를 바꿀 수 있어요.");
+      }
+    }
+    const updated = await this.repository.updateSliceStatus(
+      sliceId, slice.status, to, this.now(),
+    );
+    if (!updated) {
+      throw new ConflictException({
+        code: "slice_transition_conflict",
+        message: "그 사이 슬라이스 상태가 바뀌었어요. 다시 불러와 주세요.",
+      });
+    }
+    return { slice: updated };
   }
 
   /** 3-A. 바이너리 에셋 단독 체크아웃 잠금 획득 (편집 권한 필수, 강제 회수는 PD 전용). */

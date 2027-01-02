@@ -443,6 +443,26 @@ export class ProductionDivisionOsRepository implements ProductionDivisionOsRepos
     });
   }
 
+  async updateSliceStatus(
+    sliceId: string,
+    from: DivisionSliceStatus,
+    to: DivisionSliceStatus,
+    now: Date,
+  ): Promise<CutSliceRecord | null> {
+    if (this.memoryFallback) {
+      return this.memoryFallback.updateSliceStatus(sliceId, from, to, now);
+    }
+    const updated = await db
+      .update(productionCutSlice)
+      .set({ status: to, updatedAt: now })
+      .where(and(
+        eq(productionCutSlice.id, sliceId),
+        eq(productionCutSlice.status, from),
+      ))
+      .returning();
+    return updated[0] ? mapCutSliceRow(updated[0]) : null;
+  }
+
   async acquireBinaryLock(params: AcquireBinaryLockParams): Promise<AcquireBinaryLockResult> {
     if (this.memoryFallback) {
       return this.memoryFallback.acquireBinaryLock(params);

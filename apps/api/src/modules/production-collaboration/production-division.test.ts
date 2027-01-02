@@ -13,6 +13,7 @@ import {
   QaInspectSliceDto,
   RoyaltyLedgerQueryDto,
   StitchSliceDto,
+  TransitionSliceDto,
 } from "./production-division.dto";
 import { InMemoryProductionDivisionOsRepository } from "./production-division.memory-repository";
 import { ProductionDivisionOsRepository } from "./production-division.repository";
@@ -690,5 +691,51 @@ describe("Production Division OS — API 서비스·컨트롤러·스키마 검�
     );
     expect(restitched.alreadyStitched).toBe(true);
     expect(restitched.masterManuscriptHash).toBe(stitched.masterManuscriptHash);
+  });
+
+  it("슬라이스 전이는 담당자 작업·PD 검수 순서와 전이표를 지킨다", async () => {
+    const partitioned = await service.partitionEpisodeSlices(
+      PD_USER,
+      "ep-01",
+      PartitionEpisodeSlicesDto.create({
+        projectId: PROJECT_ID,
+        stageCode: "line",
+        totalCuts: 20,
+        sliceCount: 1,
+        assigneeUserIds: [LINE_USER_1],
+      }),
+    );
+    const sliceId = partitioned.slices[0]!.id;
+
+    // 전이표 위반과 합본 우회는 막는다.
+    await expect(
+      service.transitionSlice(LINE_USER_1, sliceId, TransitionSliceDto.create({ toStatus: "submitted" })),
+    ).rejects.toThrow(ConflictException);
+    await expect(
+      service.transitionSlice(PD_USER, sliceId, TransitionSliceDto.create({ toStatus: "stitched" })),
+    ).rejects.toThrow(BadRequestException);
+    // 담당자가 아닌 작업자는 시작할 수 없다.
+    await expect(
+      service.transitionSlice(LINE_USER_2, sliceId, TransitionSliceDto.create({ toStatus: "in_progress" })),
+    ).rejects.toThrow(ForbiddenException);
+
+    const started = await service.transitionSlice(
+      LINE_USER_1, sliceId, TransitionSliceDto.create({ toStatus: "in_progress" }),
+    );
+    expect(started.slice.status).toBe("in_progress");
+    await service.transitionSlice(
+      LINE_USER_1, sliceId, TransitionSliceDto.create({ toStatus: "submitted" }),
+    );
+    // 검수 전이는 PD/AD만.
+    await expect(
+      service.transitionSlice(LINE_USER_1, sliceId, TransitionSliceDto.create({ toStatus: "in_qa" })),
+    ).rejects.toThrow(ForbiddenException);
+    await service.transitionSlice(
+      AD_USER, sliceId, TransitionSliceDto.create({ toStatus: "in_qa" }),
+    );
+    const approved = await service.transitionSlice(
+      PD_USER, sliceId, TransitionSliceDto.create({ toStatus: "approved" }),
+    );
+    expect(approved.slice.status).toBe("approved");
   });
 });

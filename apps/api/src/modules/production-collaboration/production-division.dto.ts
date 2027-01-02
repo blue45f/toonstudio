@@ -33,6 +33,7 @@ export {
 } from "@toonstudio/contracts/production-division";
 import {
   DivisionLayerFolderSchema,
+  DivisionSliceStatusSchema,
   DivisionQaVerdictSchema,
   DivisionRoleCodeSchema,
   DivisionSettlementModelSchema,
@@ -237,6 +238,15 @@ export const RoyaltyLedgerQuerySchema = z
     withholdingTaxBps: z.coerce.number().int().min(0).max(5_000).default(330),
   })
   .strict();
+
+export const TransitionSliceSchema = z
+  .object({
+    toStatus: DivisionSliceStatusSchema,
+  })
+  .strict();
+
+export class TransitionSliceDto extends createZodDto(TransitionSliceSchema) {}
+export type TransitionSliceInput = z.infer<typeof TransitionSliceSchema>;
 
 export class EpisodePartitionParamsDto extends createZodDto(EpisodePartitionParamsSchema) {}
 export class PartitionEpisodeSlicesDto extends createZodDto(PartitionEpisodeSlicesSchema) {}

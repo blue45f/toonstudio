@@ -27,6 +27,7 @@ import {
   RoyaltyLedgerQueryDto,
   SliceParamsDto,
   StitchSliceDto,
+  TransitionSliceDto,
 } from "./production-division.dto";
 import { ProductionDivisionOsService } from "./production-division.service";
 
@@ -69,6 +70,22 @@ export class ProductionDivisionOsController {
     @Headers("x-user-id") userId?: string,
   ) {
     return this.service.stitchSlice(authenticatedProductionUserId(userId), params.sliceId, body);
+  }
+
+  @Post("/slices/:sliceId/transition")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  transitionSlice(
+    @Param(new ZodValidationPipe(SliceParamsDto))
+    params: SliceParamsDto,
+    @Body(new ZodValidationPipe(TransitionSliceDto))
+    body: TransitionSliceDto,
+    @Headers("x-user-id") userId?: string,
+  ) {
+    return this.service.transitionSlice(
+      authenticatedProductionUserId(userId),
+      params.sliceId,
+      body,
+    );
   }
 
   @Post("/locks/acquire")
