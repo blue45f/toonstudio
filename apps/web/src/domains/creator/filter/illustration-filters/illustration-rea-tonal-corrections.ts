@@ -9,7 +9,7 @@
  * 결정론적 클린룸 RGBA 픽셀 구현체다.
  */
 
-import { tryWasmApplyRgbLut256InPlace } from "../../wasm64/runtime-bridge/studio-wasm64-drawing-tools-bridge";
+import { tryWasmApplyRgbLut256 } from "../../wasm64/runtime-bridge/studio-wasm64-drawing-tools-bridge";
 
 /** 동기 톤 보정 LUT 전용 재사용 평면 버퍼 `[R0..255, G0..255, B0..255]`. */
 const SCRATCH_LUT_768 = new Uint8Array(768);
@@ -22,14 +22,15 @@ function applyRgbLut768(
   const byteLen = width * height * 4;
   const out = new Uint8ClampedArray(byteLen);
   if (src.length >= byteLen) {
-    out.set(src.subarray(0, byteLen));
-    if (tryWasmApplyRgbLut256InPlace(out, SCRATCH_LUT_768, false)) {
+    const srcView = src.length === byteLen ? src : src.subarray(0, byteLen);
+    if (tryWasmApplyRgbLut256(srcView, out, SCRATCH_LUT_768, false)) {
       return out;
     }
     for (let i = 0; i < byteLen; i += 4) {
-      out[i] = SCRATCH_LUT_768[out[i]!]!;
-      out[i + 1] = SCRATCH_LUT_768[256 + out[i + 1]!]!;
-      out[i + 2] = SCRATCH_LUT_768[512 + out[i + 2]!]!;
+      out[i] = SCRATCH_LUT_768[srcView[i]!]!;
+      out[i + 1] = SCRATCH_LUT_768[256 + srcView[i + 1]!]!;
+      out[i + 2] = SCRATCH_LUT_768[512 + srcView[i + 2]!]!;
+      out[i + 3] = srcView[i + 3]!;
     }
     return out;
   }

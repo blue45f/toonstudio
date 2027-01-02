@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import {
   applyStudioAdjustmentPixels,
@@ -18,6 +18,7 @@ import {
   getStudioWasmDrawingToolsTelemetry,
   resetStudioWasmDrawingToolsBridge,
   setStudioWasmDrawingToolsAccelerationEnabled,
+  tryWasmApplyRgbLut256,
 } from "./studio-wasm64-drawing-tools-bridge";
 import { inspectWasmBinaryMemorySection } from "./wasm64-memory64-abi-adapter";
 
@@ -198,5 +199,68 @@ describe("Studio 프로 드로잉 툴 Native wasm64(memory64) 실런타임 통�
     expect(getStudioWasmDrawingToolsTelemetry().wasmExecCount - beforeExec).toBe(
       STUDIO_ADJUSTMENT_EXECUTOR_KINDS.length,
     );
+  });
+
+  it("growTonalField 확장 할당 실패 시 releaseTonalOpScratch에서 이중 해제(double-free)가 발생하지 않는다", async () => {
+    const origInstantiate = WebAssembly.instantiate.bind(WebAssembly);
+    const freeCounts = new Map<string, number>();
+    let failNextAlloc = false;
+    let allocCalls = 0;
+
+    const spy = vi.spyOn(WebAssembly, "instantiate").mockImplementation((async (
+      source: BufferSource | WebAssembly.Module,
+      imports?: WebAssembly.Imports,
+    ) => {
+      const result = await origInstantiate(source as BufferSource, imports);
+      const inst = "instance" in result ? result.instance : result;
+      const origExports = inst.exports;
+      const wrappedExports: WebAssembly.Exports = {
+        ...origExports,
+        wasm_alloc: (len: number | bigint) => {
+          allocCalls += 1;
+          if (failNextAlloc) throw new Error("injected OOM");
+          return (origExports.wasm_alloc as (n: number | bigint) => number | bigint)(len);
+        },
+        wasm_free: (ptr: number | bigint, len: number | bigint) => {
+          const key = `${String(ptr)}:${String(len)}`;
+          freeCounts.set(key, (freeCounts.get(key) ?? 0) + 1);
+          (origExports.wasm_free as (p: number | bigint, n: number | bigint) => void)(ptr, len);
+        },
+      };
+      return "instance" in result
+        ? { module: result.module, instance: { exports: wrappedExports } as WebAssembly.Instance }
+        : ({ exports: wrappedExports } as WebAssembly.Instance);
+    }) as typeof WebAssembly.instantiate);
+
+    try {
+      await attachStudioWasmDrawingToolsFromBytes(memory64Bytes);
+      const lut = new Uint8Array(768);
+      for (let i = 0; i < 256; i += 1) {
+        lut[i] = i;
+        lut[256 + i] = i;
+        lut[512 + i] = i;
+      }
+      const smallSrc = makeTestPattern(64, 64);
+      const smallDst = new Uint8ClampedArray(smallSrc.length);
+      expect(tryWasmApplyRgbLut256(smallSrc, smallDst, lut, false)).toBe(true);
+      expect(allocCalls).toBe(2);
+
+      // rgbaCap(65536) 초과 요청으로 free 후 realloc 실패를 유도한다.
+      failNextAlloc = true;
+      const largeSrc = makeTestPattern(256, 256);
+      const largeDst = new Uint8ClampedArray(largeSrc.length);
+      largeDst.fill(42);
+      expect(tryWasmApplyRgbLut256(largeSrc, largeDst, lut, false)).toBe(false);
+      expect(allocCalls).toBe(3);
+      expect(largeDst.every((v) => v === 42)).toBe(true);
+
+      resetStudioWasmDrawingToolsBridge();
+      expect(freeCounts.size).toBe(2);
+      for (const [key, count] of freeCounts) {
+        expect(count, `double-free detected on ${key}`).toBe(1);
+      }
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

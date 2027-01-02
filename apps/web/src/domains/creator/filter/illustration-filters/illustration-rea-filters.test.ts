@@ -9,6 +9,7 @@ import {
   getStudioWasmDrawingToolsTelemetry,
   resetStudioWasmDrawingToolsBridge,
   setStudioWasmDrawingToolsAccelerationEnabled,
+  tryWasmApplyRgbLut256,
   tryWasmApplyRgbLut256InPlace,
 } from "../../wasm64/runtime-bridge/studio-wasm64-drawing-tools-bridge";
 import {
@@ -342,6 +343,18 @@ describe("WASM 확장 스위트 wasm_apply_rgb_lut256_rgba 톤 보정 5종 비�
       expect(getStudioWasmDrawingToolsTelemetry().wasmExecCount).toBe(countBeforeShort);
       expect(shortOut[width * height * 4 - 4]).toBe(255);
       expect(shortOut[width * height * 4 - 1]).toBe(255);
+
+      // tryWasmApplyRgbLut256 직복사 경로: src 비변경·dst 비트-동일·길이 불일치 거절
+      const srcSnap = new Uint8ClampedArray(src);
+      const directDst = new Uint8ClampedArray(src.length);
+      expect(tryWasmApplyRgbLut256(src, directDst, lumaLut, true)).toBe(true);
+      expect(maxChannelDiff(src, srcSnap)).toBe(0);
+      expect(maxChannelDiff(directDst, lumaRef)).toBe(0);
+
+      const mismatchDst = new Uint8ClampedArray(src.length - 4);
+      mismatchDst.fill(77);
+      expect(tryWasmApplyRgbLut256(src, mismatchDst, lumaLut, true)).toBe(false);
+      expect(mismatchDst.every((v) => v === 77)).toBe(true);
     });
   }
 
