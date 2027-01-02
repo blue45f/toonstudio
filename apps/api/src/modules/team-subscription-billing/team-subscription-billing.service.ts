@@ -17,6 +17,7 @@ import { randomUUID } from "node:crypto";
 
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Inject,
   Injectable,
@@ -324,6 +325,15 @@ export class TeamSubscriptionBillingService {
     }
 
     const now = new Date();
+    if (
+      record.lastChargeAt
+      && record.nextBillingAt
+      && record.nextBillingAt.getTime() > now.getTime()
+    ) {
+      throw new ConflictException(
+        "이번 정산 기간의 청구 기록이 이미 있어요. 다음 정산일 이후에 기록해 주세요.",
+      );
+    }
     const charge = await this.store.createCharge({
       id: randomUUID(),
       organizationId,
