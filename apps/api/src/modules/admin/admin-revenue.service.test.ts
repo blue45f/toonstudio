@@ -155,13 +155,30 @@ describe("revenue calculations and ledger filters", () => {
   it("exports escaped cells with neutralized spreadsheet formulas and complete date columns", async () => {
     readResults.push([event({ id: '=HYPERLINK("url")', payerId: "\t=1", recipientId: " +2", kind: "-3", status: "@cmd", currency: null, settledAt: NOW }),
       event({ id: "ordinary", payerId: "quoted,\"name\"", settledAt: null, createdAt: null })]);
-    const csv = await service.exportRevenueCsv("admin-299");
+    const { csv, exportedCount, truncated } = await service.exportRevenueCsv("admin-299");
+    expect({ exportedCount, truncated }).toEqual({ exportedCount: 2, truncated: false });
     expect(csv.split("\n")[0]).toBe('"ID","PayerID","RecipientID","Kind","Status","AmountCents","Currency","SettledAt","CreatedAt"');
     expect(csv).toContain('"\'=HYPERLINK(""url"")","\'\t=1","\' +2","\'-3","\'@cmd","12000","","2026-09-07T12:00:00.000Z"');
     expect(csv).toContain('"quoted,""name"""');
     expect(financialReads()[0]!.limit).toBe(5001);
-    expect(doubles.audit).toHaveBeenCalledWith("admin-299", "REVENUE_EXPORT_CSV", "revenue", null, { exportedCount: 2 });
+    expect(doubles.audit).toHaveBeenCalledWith("admin-299", "REVENUE_EXPORT_CSV", "revenue", null, { exportedCount: 2, truncated: false });
   });
+  it.each([5000, 5001])("keeps a rectangular CSV and audits the exact bounded export (%i rows)", async (length) => {
+    readResults.push(Array.from({ length }, (_, index) => event({ id: `event-${index}` })));
+    const result = await service.exportRevenueCsv("admin-299");
+    expect(result.exportedCount).toBe(5000);
+    expect(result.truncated).toBe(length === 5001);
+    const lines = result.csv.split("\n");
+    expect(lines).toHaveLength(5001);
+    expect(lines.at(-1)).toMatch(/^"event-4999",/);
+    expect(result.csv).not.toContain('"event-5000"');
+    expect(result.csv).not.toContain("# truncated");
+    expect(financialReads()[0]!.limit).toBe(5001);
+    expect(doubles.audit).toHaveBeenCalledWith("admin-299", "REVENUE_EXPORT_CSV", "revenue", null, {
+      exportedCount: 5000, truncated: length === 5001,
+    });
+  });
+
 });
 
 describe("revenue review and settlement mutations", () => {
@@ -232,7 +249,7 @@ describe("revenue review and settlement mutations", () => {
     await vi.waitFor(() => expect(doubles.audit).toHaveBeenCalledTimes(1));
     expect(done).toBe(false);
     resolveAudit();
-    await expect(exportPromise).resolves.toContain('"ev-op-1"');
+    await expect(exportPromise).resolves.toMatchObject({ csv: expect.stringContaining('"ev-op-1"'), exportedCount: 1, truncated: false });
   });
 
   it.each([

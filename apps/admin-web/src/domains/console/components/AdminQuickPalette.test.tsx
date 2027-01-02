@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AdminQuickPalette } from "./AdminQuickPalette";
 
 const api = vi.hoisted(() => ({ fetch: vi.fn(), download: vi.fn(), toast: vi.fn() }));
-vi.mock("../../../platform/http/admin-console-client", () => ({ adminFetchText: api.fetch, downloadAdminFile: api.download }));
+vi.mock("../../../platform/http/admin-console-client", () => ({ adminFetchCsv: api.fetch, downloadAdminFile: api.download }));
 vi.mock("../../../platform/http/admin-gate-state", () => ({ useAdminToast: () => ({ showToast: api.toast }) }));
 vi.mock("../../../shared/lib/i18n", () => ({ useI18n: () => "en", useT: () => (key: string) => key }));
 
@@ -25,7 +25,7 @@ function open() {
 
 beforeEach(() => {
   vi.resetAllMocks();
-  api.fetch.mockResolvedValue("id,name\n1,Artist\n");
+  api.fetch.mockResolvedValue({ csv: "id,name\n1,Artist\n", truncated: false });
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { value: vi.fn(), configurable: true });
   document.body.style.overflow = "auto";
@@ -88,17 +88,25 @@ describe("admin command palette interaction", () => {
     ["exportUsers", "/users/export/csv", "members.csv"],
     ["exportRevenue", "/revenue/export/csv", "revenue-ledger.csv"],
   ])("downloads %s only after the authorized request resolves", async (label, path, filename) => {
-    const pending = Promise.withResolvers<string>();
+    const pending = Promise.withResolvers<{ csv: string; truncated: boolean }>();
     api.fetch.mockReturnValue(pending.promise);
     open();
     fireEvent.click(screen.getByRole("option", { name: `admin.palette.${label}` }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(api.fetch).toHaveBeenCalledWith(path, "actor-a");
     expect(api.download).not.toHaveBeenCalled();
-    pending.resolve("id,name\n1,Artist\n");
+    pending.resolve({ csv: "id,name\n1,Artist\n", truncated: false });
     await waitFor(() => expect(api.download).toHaveBeenCalledWith(filename, "id,name\n1,Artist\n", "text/csv;charset=utf-8"));
     expect(api.toast).toHaveBeenCalledTimes(1);
     expect(api.toast.mock.calls[0]).toHaveLength(1);
+  });
+
+  it("labels a truncated download without adding metadata rows to the file", async () => {
+    api.fetch.mockResolvedValue({ csv: "id,name\n1,Artist\n", truncated: true });
+    open();
+    fireEvent.click(screen.getByRole("option", { name: "admin.palette.exportUsers" }));
+    await waitFor(() => expect(api.download).toHaveBeenCalledWith("members-partial-5000.csv", "id,name\n1,Artist\n", "text/csv;charset=utf-8"));
+    expect(api.toast).toHaveBeenCalledWith("Member CSV downloaded.", expect.stringContaining("5,000"));
   });
 
   it.each([new Error("Permission denied"), "offline"])("shows a failed export without emitting a file (%s)", async (failure) => {

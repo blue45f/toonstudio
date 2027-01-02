@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import {
-  adminFetchText,
+  adminFetchCsv,
   downloadAdminFile,
 } from "../../../platform/http/admin-console-client";
 import { useAdminToast } from "../../../platform/http/admin-gate-state";
@@ -69,9 +69,11 @@ export function AdminQuickPalette({ userId }: AdminQuickPaletteProps) {
     success: string,
   ) => {
     try {
-      const csv = await adminFetchText(path, userId);
-      downloadAdminFile(filename, csv, "text/csv;charset=utf-8");
-      showToast(success);
+      const { csv, truncated } = await adminFetchCsv(path, userId);
+      const downloadName = truncated ? filename.replace(/\.csv$/u, "-partial-5000.csv") : filename;
+      downloadAdminFile(downloadName, csv, "text/csv;charset=utf-8");
+      if (truncated) showToast(success, copy.exportCsvTruncated);
+      else showToast(success);
     } catch (error) {
       showToast(
         copy.downloadFailed,

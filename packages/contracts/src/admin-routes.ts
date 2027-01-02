@@ -158,6 +158,7 @@ const SHELL_KO = {
   downloadFailed: "다운로드 실패",
   expandSidebar: "사이드바 펼치기",
   exportMembersSuccess: "회원 CSV를 내려받았어요.",
+  exportCsvTruncated: "최신 5,000행까지만 포함된 일부 내보내기예요.",
   exportRevenueSuccess: "정산 CSV를 내려받았어요.",
   groups: {
     overview: "운영 현황",
@@ -188,6 +189,7 @@ const SHELL_EN = {
   downloadFailed: "Download failed",
   expandSidebar: "Expand sidebar",
   exportMembersSuccess: "Member CSV downloaded.",
+  exportCsvTruncated: "Partial export: only the latest 5,000 rows are included.",
   exportRevenueSuccess: "Revenue CSV downloaded.",
   groups: {
     overview: "Operations overview",

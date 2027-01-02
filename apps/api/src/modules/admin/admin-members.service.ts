@@ -549,6 +549,6 @@ export class AdminMembersService {
       exportedCount: exportedRows.length,
       truncated,
     });
-    return `\uFEFF${header}\n${body}${truncated ? "\n# truncated: 최신 5000행까지만 내보냈어요" : ""}`;
+    return { csv: `\uFEFF${header}${body ? `\n${body}` : ""}`, exportedCount: exportedRows.length, truncated };
   }
 }

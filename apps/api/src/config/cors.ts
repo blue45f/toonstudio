@@ -70,7 +70,7 @@ export function createCorsOptions(env: NodeJS.ProcessEnv = process.env): CorsOpt
     },
     methods: [...API_CORS_METHODS],
     allowedHeaders: [...API_CORS_HEADERS],
-    exposedHeaders: ["x-studio-required-reader-capabilities", "x-content-sha256"],
+    exposedHeaders: ["x-studio-required-reader-capabilities", "x-content-sha256", "x-admin-csv-truncated", "x-admin-csv-exported-count"],
     // Cookie-authenticated API calls are allowed only from the exact Origin
     // allowlist above. Never combine this with a wildcard Origin.
     credentials: true,
