@@ -311,10 +311,77 @@ describe("Wave 85 — 플로터용 레이어드 SVG 출력 및 Rights BOM 상업
     expect(rendered.svg).toContain('id="Artwork_CMYK"');
     expect(rendered.svg).toContain('id="Spot_White_Underbase"');
     expect(rendered.svg).toContain('id="CutContour"');
-    expect(rendered.svg).toContain('id="Keyring_Outer_Lug"');
+    expect(rendered.svg).not.toContain('id="Keyring_Outer_Lug"');
     expect(rendered.svg).toContain('id="Keyring_Hole_Cut"');
     expect(rendered.svg).toContain('data-diameter-mm="3.20"');
     expect(rendered.svg).not.toContain("NaN");
+  });
+
+  it("키링의 본체와 연결부가 만나는 내부 절단선을 제거하고 타공선만 독립적으로 유지한다", () => {
+    const w = 96;
+    const mask = new Uint8Array(w * w);
+    for (let y = 24; y < 72; y++) for (let x = 24; x < 72; x++) mask[y * w + x] = 1;
+    const contour = generateStickerDieCutContour(mask, w, w, { dpi: 300, offsetMm: 3.5, includeKeyringHole: true });
+    const kh = contour.keyringHole!;
+    const result = renderMerchProductionSvg({
+      title: "connected lug", productType: "acrylic-keyring-charm", artworkWidthPx: w, artworkHeightPx: w, dieCutContour: contour,
+    });
+    const cut = result.svg.match(/<g id="CutContour"[^>]*>(.*?)<\/g>/)?.[1] ?? "";
+    expect(cut.match(/<circle /g)).toHaveLength(1);
+    expect(cut).toContain('id="Keyring_Hole_Cut"');
+    const outer = cut.match(/id="Primary_CutContour_Path"[^>]* d="([^"]+)"/)?.[1] ?? "";
+    expect(outer.match(/M /g)).toHaveLength(1);
+    expect(outer.match(/Z/g)).toHaveLength(1);
+    const points = [...outer.matchAll(/[ML] (-?[\d.]+) (-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])] as const);
+    const box = result.svg.match(/id="Artwork_Bounds" x="([^"]+)" y="([^"]+)"/)!;
+    const sx = Number(box[1]); const sy = Number(box[2]);
+    const inside = (x: number, y: number) => points.reduce((n, [ax, ay], i) => {
+      const [bx, by] = points[(i + 1) % points.length]!;
+      return n + Number((ay > y) !== (by > y) && x < (bx - ax) * (y - ay) / (by - ay) + ax);
+    }, 0) % 2 === 1;
+    expect(inside(kh.cxPx + sx, kh.cyPx + sy)).toBe(true);
+    expect(inside(kh.cxPx + sx, contour.boundsPx.minY + sy + 1)).toBe(true);
+    expect(inside(kh.cxPx + sx, kh.cyPx + sy - kh.outerLugRadiusPx - 1)).toBe(false);
+    expect(inside(48 + sx, 48 + sy)).toBe(true);
+    // 모든 외곽 선분의 중점은 두 원래 형상 중 어느 하나의 내부에 남으면 안 된다.
+    const body = contour.points.map((p) => [p.x + sx, p.y + sy] as const);
+    for (const [i, [ax, ay]] of points.entries()) {
+      const [bx, by] = points[(i + 1) % points.length]!;
+      const x = (ax + bx) / 2; const y = (ay + by) / 2;
+      const circleMargin = kh.outerLugRadiusPx - Math.hypot(x - kh.cxPx - sx, y - kh.cyPx - sy);
+      expect(circleMargin).toBeLessThanOrEqual(0.03);
+      const bodyInside = body.reduce((n, [px, py], j) => {
+        const [qx, qy] = body[(j + 1) % body.length]!;
+        return n + Number((py > y) !== (qy > y) && x < (qx - px) * (y - py) / (qy - py) + px);
+      }, 0) % 2 === 1;
+      if (bodyInside) {
+        const boundaryDistance = Math.min(...body.map(([px, py], j) => {
+          const [qx, qy] = body[(j + 1) % body.length]!;
+          const dx = qx - px; const dy = qy - py;
+          const t = Math.max(0, Math.min(1, ((x - px) * dx + (y - py) * dy) / Math.max(1e-9, dx * dx + dy * dy)));
+          return Math.hypot(x - px - t * dx, y - py - t * dy);
+        }));
+        expect(boundaryDistance).toBeLessThanOrEqual(0.03);
+      }
+    }
+  });
+
+  it("분리된 연결부의 키링 SVG 출력과 출고를 차단한다", () => {
+    const w = 96;
+    const mask = createCharacterWithEarsMask(w, w);
+    const generated = generateStickerDieCutContour(mask, w, w, { dpi: 300, offsetMm: 3.5, includeKeyringHole: true });
+    const contour = { ...generated, keyringHole: { ...generated.keyringHole!, cyPx: generated.boundsPx.minY - 1000 } };
+    const whiteUnderbase = generateWhiteUnderbasePlate(mask, w, w, { chokePx: 2 });
+    expect(() => renderMerchProductionSvg({
+      title: "disconnected lug", productType: "acrylic-keyring-charm", artworkWidthPx: w, artworkHeightPx: w, dieCutContour: contour, whiteUnderbase,
+    })).toThrow("연결되지");
+    const manifest = buildIpMerchReleasePackManifest({
+      ipTitle: "별빛 아카데미", characterName: "아린", skuCode: "SKU-DETACHED",
+      productType: "acrylic-keyring-charm", rightsBomAssets: createVerifiedBom(), dieCutContour: contour, whiteUnderbase,
+    });
+    expect(manifest.exportStatus).toBe("blocked-preflight");
+    expect(manifest.productionArtifactLocked).toBe(true);
+    expect(manifest.preflightChecks).toContainEqual(expect.objectContaining({ id: "keyring-lug-connected", passed: false }));
   });
 
   it("화이트 언더베이스 SVG는 내부 홀, 중첩 섬 및 분리 영역을 보존한다", () => {

@@ -8,6 +8,7 @@
  *   프리플라이트 체크리스트를 통합해 출고 가능 여부를 판정한다.
  */
 
+import * as polygonClipping from "polygon-clipping";
 import {
   mmToPx, pointsToSvgPath, pxToMm,
   type DieCutContourResult, type WhiteUnderbasePlateResult,
@@ -109,6 +110,38 @@ function shiftSvgPath(points: readonly { readonly x: number; readonly y: number 
 }
 
 /**
+ * 칼날은 채우기 규칙이 아니라 실제 선을 따라간다. 본체와 연결부를 먼저 합집합하고
+ * 타공 원만 별도 절단선으로 유지한다. 원의 근사는 SVG 좌표 정밀도(0.01px) 이내다.
+ */
+function unionKeyringCutRings(contour: DieCutContourResult): readonly (readonly { x: number; y: number }[])[] {
+  const kh = contour.keyringHole;
+  if (!kh) return [contour.points];
+  if (!contour.closed || contour.selfIntersecting || contour.points.length < 3 ||
+      ![kh.cxPx, kh.cyPx, kh.radiusPx, kh.outerLugRadiusPx].every(Number.isFinite) ||
+      kh.radiusPx <= 0 || kh.outerLugRadiusPx <= kh.radiusPx ||
+      kh.outerLugRadiusPx > mmToPx(8, 1200) + 0.01 ||
+      contour.points.some((p) => !Number.isFinite(p.x) || !Number.isFinite(p.y))) {
+    throw new Error("키링 본체와 연결부의 칼선 기하가 유효하지 않아요.");
+  }
+
+  // 원 외곽을 미세한 외접 다각형으로 구성해 기존 타공 벽 두께를 줄이지 않는다.
+  const r = kh.outerLugRadiusPx;
+  const n = Math.max(32, Math.ceil(Math.PI / Math.acos(r / (r + 0.005))));
+  const radius = r / Math.cos(Math.PI / n);
+  const lug = Array.from({ length: n }, (_, i): [number, number] => {
+    const a = i * 2 * Math.PI / n;
+    return [kh.cxPx + radius * Math.cos(a), kh.cyPx + radius * Math.sin(a)];
+  });
+  const body = contour.points.map((p): [number, number] => [p.x, p.y]);
+  // ESM 배포는 default 객체, 타입 선언은 named export인 패키징 차이를 흡수한다.
+  const clipping = (polygonClipping as { default?: typeof polygonClipping }).default ?? polygonClipping;
+  const merged = clipping.union([body], [lug]);
+  // 분리된 연결부는 실제 제품을 하나의 키링으로 자를 수 없다.
+  if (merged.length !== 1 || !merged[0]?.[0]) throw new Error("키링 연결부가 본체와 연결되지 않았어요.");
+  return merged[0].map((ring) => ring.slice(0, -1).map(([x, y]) => ({ x, y })));
+}
+
+/**
  * 플로터·RIP 인쇄소에 바로 납품 가능한 레이어드 SVG(`Artwork_CMYK`, `Spot_White_Underbase`, `CutContour`)를 생성한다.
  */
 export function renderMerchProductionSvg(input: MerchProductionSvgInput): MerchProductionSvgResult {
@@ -146,6 +179,7 @@ export function renderMerchProductionSvg(input: MerchProductionSvgInput): MerchP
   }
 
   // 2) 칼선 기반 굿즈(스티커·아크릴 키링·아크릴 스탠드) 레이아웃
+  const cutRings = input.dieCutContour ? unionKeyringCutRings(input.dieCutContour) : [];
   let minX = 0; let minY = 0;
   let maxX = Math.max(1, input.artworkWidthPx); let maxY = Math.max(1, input.artworkHeightPx);
   if (input.dieCutContour) {
@@ -154,6 +188,10 @@ export function renderMerchProductionSvg(input: MerchProductionSvgInput): MerchP
     maxX = Math.max(maxX, input.dieCutContour.boundsPx.maxX);
     maxY = Math.max(maxY, input.dieCutContour.boundsPx.maxY);
     if (input.dieCutContour.keyringHole) {
+      for (const ring of cutRings) for (const p of ring) {
+        minX = Math.min(minX, p.x); minY = Math.min(minY, p.y);
+        maxX = Math.max(maxX, p.x); maxY = Math.max(maxY, p.y);
+      }
       const kh = input.dieCutContour.keyringHole;
       minX = Math.min(minX, kh.cxPx - kh.outerLugRadiusPx); minY = Math.min(minY, kh.cyPx - kh.outerLugRadiusPx);
       maxX = Math.max(maxX, kh.cxPx + kh.outerLugRadiusPx); maxY = Math.max(maxY, kh.cyPx + kh.outerLugRadiusPx);
@@ -178,11 +216,11 @@ export function renderMerchProductionSvg(input: MerchProductionSvgInput): MerchP
     ? `<path id="Spot_White_Region_1" d="${whitePathD}" fill-rule="evenodd" fill="oklch(0.97 0.005 85 / 0.85)" stroke="none" />`
     : "";
   const cutPath = input.dieCutContour
-    ? `<path id="Primary_CutContour_Path" data-offset-mm="${fmt(input.dieCutContour.offsetMm)}" d="${shiftSvgPath(input.dieCutContour.points, sx, sy)}" fill="none" stroke="oklch(0.62 0.27 332)" stroke-width="${fmt(hairline)}" stroke-linejoin="round" />`
+    ? `<path id="Primary_CutContour_Path" data-offset-mm="${fmt(input.dieCutContour.offsetMm)}" d="${cutRings.map((ring) => shiftSvgPath(ring, sx, sy)).join(" ")}" fill="none" stroke="oklch(0.62 0.27 332)" stroke-width="${fmt(hairline)}" stroke-linejoin="round" />`
     : `<rect id="Fallback_CutContour_Box" x="${fmt(sx)}" y="${fmt(sy)}" width="${fmt(input.artworkWidthPx)}" height="${fmt(input.artworkHeightPx)}" fill="none" stroke="oklch(0.62 0.27 332)" stroke-width="${fmt(hairline)}" />`;
   const kh = input.dieCutContour?.keyringHole;
   const keyringMarkup = kh
-    ? `<circle id="Keyring_Outer_Lug" cx="${fmt(kh.cxPx + sx)}" cy="${fmt(kh.cyPx + sy)}" r="${fmt(kh.outerLugRadiusPx)}" fill="none" stroke="oklch(0.62 0.27 332)" stroke-width="${fmt(hairline)}" /><circle id="Keyring_Hole_Cut" data-diameter-mm="${fmt(kh.diameterMm)}" data-wall-thickness-mm="${fmt(kh.wallThicknessMm)}" cx="${fmt(kh.cxPx + sx)}" cy="${fmt(kh.cyPx + sy)}" r="${fmt(kh.radiusPx)}" fill="none" stroke="oklch(0.62 0.27 332)" stroke-width="${fmt(hairline)}" />`
+    ? `<circle id="Keyring_Hole_Cut" data-diameter-mm="${fmt(kh.diameterMm)}" data-wall-thickness-mm="${fmt(kh.wallThicknessMm)}" cx="${fmt(kh.cxPx + sx)}" cy="${fmt(kh.cyPx + sy)}" r="${fmt(kh.radiusPx)}" fill="none" stroke="oklch(0.62 0.27 332)" stroke-width="${fmt(hairline)}" />`
     : "";
   const st = input.standeeTab;
   const standeeMarkup = st
@@ -255,6 +293,19 @@ export function buildIpMerchReleasePackManifest(input: IpMerchReleasePackInput):
         passed: dc.closed && !dc.selfIntersecting && dc.clearanceSafe && dc.points.length >= 12,
         detailKo: `정점 ${dc.points.length}개 · 최소 이격 ${dc.minClearanceToArtworkPx}px (목표 ${dc.offsetPx}px)`,
       });
+      if (dc.keyringHole) {
+        let connected = false;
+        try {
+          connected = unionKeyringCutRings(dc).length > 0;
+        } catch {
+          // 분리·불량 기하를 승인하거나 기존 겹침 칼선으로 폴백하지 않는다.
+        }
+        checks.push({
+          id: "keyring-lug-connected", category: "print-geometry", severity: "blocker",
+          labelKo: "키링 본체·연결부 단일 합집합 칼선 검증", passed: connected,
+          detailKo: connected ? "본체와 연결부 합집합 확인" : "본체와 연결부의 연결 칼선을 생성할 수 없어요.",
+        });
+      }
     }
     if (tpl.requiresWhiteUnderbase || input.whiteUnderbase) {
       const wu = input.whiteUnderbase;
