@@ -1,3 +1,4 @@
+import "../ai/studio-story-i18n";
 import type { CreatorStoryDocument } from "@toonstudio/contracts/creator-story-document";
 import { CoverImage } from "@/shared/components/cover-image";
 import { useT } from "@/shared/lib/i18n";

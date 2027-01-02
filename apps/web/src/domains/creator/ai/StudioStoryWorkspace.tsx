@@ -1,3 +1,4 @@
+import "./studio-story-i18n";
 import { Download, Maximize2, Minimize2, Save, Scissors, Upload } from "lucide-react";
 import { Suspense, useEffect, useId, useMemo, useRef, useState, type ReactElement } from "react";
 

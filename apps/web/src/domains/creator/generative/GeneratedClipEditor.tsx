@@ -1,3 +1,4 @@
+import "../ai/studio-story-i18n";
 import { Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { getAuthUserId, listeners } from "@/domains/auth/public/session/auth-session-state";
 import { bindStudioMediaOriginal, type StudioMediaProvenance } from "../media-provenance/studio-media-provenance";
