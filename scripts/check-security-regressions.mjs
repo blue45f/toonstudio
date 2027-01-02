@@ -15,6 +15,7 @@ import fs from "node:fs";
 import fsp from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { hasMatchingPointerClear, isKnownNonSecretConfigLiteral, hasCheckedDecompressionReader } from "./security-regression-local-guards.mjs";
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const DEFAULT_BASELINE = "config/security-regression-ratchet.json";
@@ -273,26 +274,14 @@ const RULE_DEFS = [
       const lines = maskJs(content).split("\n");
       const freeRe = /\b(?:wasm_free|wasmFree)\s*\(/u;
       const allocRe = /\b(?:wasm_alloc|wasmAlloc)\s*\(/u;
-      const clearRe = /=\s*(?:0|0n|null|undefined)\b|\.delete\s*\(|\bdelete\s+|\.clear\s*\(/u;
-      const isPreCleared = (prevLines, freeLine) => {
-        const esc = (s) => s.replaceAll("$", "\\$");
-        const freeArg = /\b(?:wasm_free|wasmFree)\s*\(\s*([^,)]+)/u.exec(freeLine)?.[1]?.trim() ?? "";
-        const directOwner = /^([A-Za-z_$][\w$]*)\.(?:ptr|pointer|handle)\b/u.exec(freeArg)?.[1] ?? null;
-        const aliasVar = /^[A-Za-z_$][\w$]*$/u.exec(freeArg)?.[0] ?? /\b([A-Za-z_$][\w$]*)\s*\)?\s*$/u.exec(freeArg)?.[1] ?? null;
-        const aliasOwner = !directOwner && aliasVar ? new RegExp(`\\b${esc(aliasVar)}\\s*=\\s*([A-Za-z_$][\\w$]*)\\??\\.(?:ptr|pointer|handle)\\b`, "u").exec(prevLines.join("\n"))?.[1] ?? null : null;
-        const owner = directOwner ?? aliasOwner;
-        return prevLines.some((line) => !/^\s*(?:let|const|var)\s+/u.test(line) && (
-          /\b[A-Za-z_$][\w$]*\[[^\]]+\]\s*=\s*(?:\{\s*(?:ptr|pointer|handle)\s*:\s*0n?\b|0n?|null\b|undefined\b)/u.test(line)
-          || (owner && new RegExp(`\\b${esc(owner)}\\.(?:ptr|capacity|pointer|handle)\\s*=\\s*(?:0n?|null\\b|undefined\\b)`, "u").test(line))
-          || (/\b[A-Za-z_$][\w$]*\.delete\s*\(/u.test(line) && Boolean(directOwner || aliasOwner))
-        ));
-      };
       const hits = [];
       for (let i = 0; i < lines.length; i += 1) {
         if (!freeRe.test(lines[i])) continue;
         const win = lines.slice(i + 1, i + 5);
         const allocOffset = win.findIndex((line) => allocRe.test(line));
-        if (allocOffset >= 0 && !isPreCleared(lines.slice(Math.max(0, i - 5), i), lines[i]) && !win.slice(0, allocOffset + 1).some((line) => clearRe.test(line))) {
+        const before = lines.slice(Math.max(0, i - 16), i);
+        const after = allocOffset < 0 ? [] : [...win.slice(0, allocOffset), win[allocOffset].split(allocRe)[0]];
+        if (allocOffset >= 0 && !hasMatchingPointerClear(before, lines[i], after)) {
           hits.push({ line: i + 1, detail: "free 직후 초기화 없는 alloc 재호출" });
         }
       }
@@ -305,9 +294,9 @@ const RULE_DEFS = [
     quickTest: (s) => s.includes("DecompressionStream"),
     scan(_file, content) {
       const codeOnly = maskJs(content);
-      const m = /\bnew\s+DecompressionStream\s*\(/u.exec(codeOnly);
-      if (!m || /\b(?:maxBytes|maxOutputBytes|maxEntryUncompressedBytes|maxRawBytes|expectedBytes)\b|\bMAX_[A-Z0-9_]*(?:BYTES|SIZE|DECOMPRESS|UNCOMPRESS|OUTPUT)\b/u.test(codeOnly)) return [];
-      return [{ line: lineOf(codeOnly, m.index), detail: "바이트 상한 미확인 DecompressionStream" }];
+      const streams = [...codeOnly.matchAll(/\bnew\s+DecompressionStream\s*\(/gu)];
+      return streams.filter((m, i) => !hasCheckedDecompressionReader(codeOnly, m.index, streams[i + 1]?.index ?? codeOnly.length))
+        .map((m) => ({ line: lineOf(codeOnly, m.index), detail: "바이트 상한 미확인 DecompressionStream" }));
     },
   },
   {
@@ -336,7 +325,7 @@ const RULE_DEFS = [
       for (const m of masked.matchAll(declRe)) {
         const strMatch = /b?"((?:\\.|[^"\\])*)"/u.exec(m[2]);
         const lit = strMatch?.[1] ?? "";
-        if ((/^ENV_/u.test(m[1]) && /^[A-Z][A-Z0-9_]*$/u.test(lit)) || (/_SETTING_KEY$/u.test(m[1]) && /^[a-z][a-z0-9_.:-]*$/u.test(lit))) continue;
+        if (isKnownNonSecretConfigLiteral(m[1], lit)) continue;
         const arrMatch = /\[([^\]]+)\]/u.exec(m[2]);
         const decodedLen = strMatch ? strMatch[1].replace(/\\x[0-9a-fA-F]{2}|\\./gu, "_").length : 0;
         const elemCount = arrMatch ? arrMatch[1].split(",").filter((item) => item.trim().length > 0).length : 0;
