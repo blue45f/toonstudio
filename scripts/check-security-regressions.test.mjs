@@ -68,7 +68,12 @@ test("10개 규칙 양성(차단) 및 음성(정상 통과) 픽스처를 정확�
     writeRel(root, "crates/toonstudio-cargo/src/lib.rs", "pub fn ok() {}\n"),
     // Track 10-3 정밀화 회귀: wasm 선초기화·환경변수/설정 키 이름·maxRawBytes/expectedBytes
     writeRel(root, "apps/web/src/domains/creator/wasm64/runtime-bridge/ok-prezero.ts", "const prev = slot.ptr;\nslot.ptr = 0;\nwasm_free(prev);\nconst next = wasm_alloc(16);\n"),
+    writeRel(root, "apps/web/src/domains/creator/wasm64/runtime-bridge/bad-let-other.ts", "let other = 0;\nwasm_free(ptr);\nconst next = wasm_alloc(16);\n"),
+    writeRel(root, "apps/web/src/domains/creator/wasm64/runtime-bridge/bad-assign-other.ts", "other = 0;\nwasm_free(ptr);\nconst next = wasm_alloc(16);\n"),
+    writeRel(root, "apps/web/src/domains/creator/wasm64/runtime-bridge/bad-wrong-owner.ts", "other.ptr = 0;\nwasm_free(slot.ptr);\nconst next = wasm_alloc(16);\n"),
     writeRel(root, "crates/sample/src/ok_env_setting.rs", 'const ENV_SECRET_ACCESS_KEY: &str = "TOONSTUDIO_RUST_DB_R2_SECRET_ACCESS_KEY";\nconst PAID_OPERATIONS_SETTING_KEY: &str = "paid_operations_enabled";\n'),
+    writeRel(root, "crates/sample/src/bad_env_secret.rs", 'const ENV_SECRET: &str = "0123456789abcdef0123456789abcdef";\n'),
+    writeRel(root, "crates/sample/src/bad_setting_secret.rs", 'const ENCRYPTION_SETTING_KEY: &str = "0123456789abcdef0123456789abcdef";\n'),
     writeRel(root, "apps/web/src/ok-decomp-raw.ts", 'const maxRawBytes = 1024;\nconst ds = new DecompressionStream("deflate");\n'),
     writeRel(root, "apps/web/src/ok-decomp-expected.ts", 'const expectedBytes = 2048;\nconst ds = new DecompressionStream("deflate");\n'),
     writeRel(root, "apps/web/src/bad-decomp-response.ts", 'const ds = new DecompressionStream("deflate");\nconst buf = new Response(ds.readable).arrayBuffer();\n'),
@@ -83,8 +88,13 @@ test("10개 규칙 양성(차단) 및 음성(정상 통과) 픽스처를 정확�
   assert.equal(scan["js-shell-injection"].files["scripts/bad-sh.mjs"], 3);
   assert.equal(scan["rust-hardcoded-crypto-literal"].files["crates/toonstudio-core-api/src/after_cfg.rs"], 1);
   assert.equal(scan["rust-hardcoded-crypto-literal"].files["crates/sample/src/ok_env_setting.rs"] ?? 0, 0);
+  assert.equal(scan["rust-hardcoded-crypto-literal"].files["crates/sample/src/bad_env_secret.rs"], 1);
+  assert.equal(scan["rust-hardcoded-crypto-literal"].files["crates/sample/src/bad_setting_secret.rs"], 1);
   assert.equal(scan["rust-cleartext-logging"].files["crates/sample/src/after_char_brace.rs"], 1);
   assert.equal(scan["js-wasm-free-before-zero"].files["apps/web/src/domains/creator/wasm64/runtime-bridge/ok-prezero.ts"] ?? 0, 0);
+  assert.equal(scan["js-wasm-free-before-zero"].files["apps/web/src/domains/creator/wasm64/runtime-bridge/bad-let-other.ts"], 1);
+  assert.equal(scan["js-wasm-free-before-zero"].files["apps/web/src/domains/creator/wasm64/runtime-bridge/bad-assign-other.ts"], 1);
+  assert.equal(scan["js-wasm-free-before-zero"].files["apps/web/src/domains/creator/wasm64/runtime-bridge/bad-wrong-owner.ts"], 1);
   assert.equal(scan["js-decompression-stream-unbounded"].files["apps/web/src/ok-decomp-raw.ts"] ?? 0, 0);
   assert.equal(scan["js-decompression-stream-unbounded"].files["apps/web/src/ok-decomp-expected.ts"] ?? 0, 0);
   assert.equal(scan["js-decompression-stream-unbounded"].files["apps/web/src/bad-decomp-response.ts"], 1);

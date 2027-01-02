@@ -32,7 +32,6 @@ class RefusedError extends Error {}
 const normalizePath = (p) => p.replaceAll("\\", "/").replace(/^\.\//u, "");
 const compareText = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 const blankChar = (ch) => (ch === "\n" ? "\n" : " ");
-
 const JS_EXT_RE = /\.(?:[cm]?js|jsx|[cm]?ts|tsx)$/u;
 const JS_NON_TEST_EXCLUDE = /(?:^|\/)(?:__tests__|__mocks__|fixtures|e2e)\/|\.(?:test|spec|test-support)\.[cm]?[jt]sx?$/u;
 const RUST_TEST_FILE_EXCLUDE = /(?:^|\/)(?:tests|benches|examples)\/|(?:^|\/)tests\.rs$|_tests?\.rs$/u;
@@ -41,7 +40,6 @@ const SERVER_LIB_RE = /^crates\/toonstudio-[^/]+\/src\/lib\.rs$/u;
 const SERVER_CARGO_RE = /^crates\/toonstudio-[^/]+\/Cargo\.toml$/u;
 const SERVER_RS_RE = /^crates\/toonstudio-[^/]+\/src\/.+\.rs$/u;
 const WASM_BRIDGE_PREFIX = "apps/web/src/domains/creator/wasm64/runtime-bridge/";
-
 const isNonTestJs = (f) => JS_EXT_RE.test(f) && !JS_NON_TEST_EXCLUDE.test(f);
 const isNonTestRs = (f) => f.endsWith(".rs") && !RUST_TEST_FILE_EXCLUDE.test(f);
 const REGEX_PREV_CHAR = new Set("([,{;:!?&|^~+-*%<>=");
@@ -276,14 +274,25 @@ const RULE_DEFS = [
       const freeRe = /\b(?:wasm_free|wasmFree)\s*\(/u;
       const allocRe = /\b(?:wasm_alloc|wasmAlloc)\s*\(/u;
       const clearRe = /=\s*(?:0|0n|null|undefined)\b|\.delete\s*\(|\bdelete\s+|\.clear\s*\(/u;
-      const preClearRe = /=\s*(?:0|0n|null|undefined)\b|\{\s*ptr\s*:\s*0n?\b|\.delete\s*\(|\bdelete\s+|\.clear\s*\(/u;
+      const isPreCleared = (prevLines, freeLine) => {
+        const esc = (s) => s.replaceAll("$", "\\$");
+        const freeArg = /\b(?:wasm_free|wasmFree)\s*\(\s*([^,)]+)/u.exec(freeLine)?.[1]?.trim() ?? "";
+        const directOwner = /^([A-Za-z_$][\w$]*)\.(?:ptr|pointer|handle)\b/u.exec(freeArg)?.[1] ?? null;
+        const aliasVar = /^[A-Za-z_$][\w$]*$/u.exec(freeArg)?.[0] ?? /\b([A-Za-z_$][\w$]*)\s*\)?\s*$/u.exec(freeArg)?.[1] ?? null;
+        const aliasOwner = !directOwner && aliasVar ? new RegExp(`\\b${esc(aliasVar)}\\s*=\\s*([A-Za-z_$][\\w$]*)\\??\\.(?:ptr|pointer|handle)\\b`, "u").exec(prevLines.join("\n"))?.[1] ?? null : null;
+        const owner = directOwner ?? aliasOwner;
+        return prevLines.some((line) => !/^\s*(?:let|const|var)\s+/u.test(line) && (
+          /\b[A-Za-z_$][\w$]*\[[^\]]+\]\s*=\s*(?:\{\s*(?:ptr|pointer|handle)\s*:\s*0n?\b|0n?|null\b|undefined\b)/u.test(line)
+          || (owner && new RegExp(`\\b${esc(owner)}\\.(?:ptr|capacity|pointer|handle)\\s*=\\s*(?:0n?|null\\b|undefined\\b)`, "u").test(line))
+          || (/\b[A-Za-z_$][\w$]*\.delete\s*\(/u.test(line) && Boolean(directOwner || aliasOwner))
+        ));
+      };
       const hits = [];
       for (let i = 0; i < lines.length; i += 1) {
         if (!freeRe.test(lines[i])) continue;
         const win = lines.slice(i + 1, i + 5);
         const allocOffset = win.findIndex((line) => allocRe.test(line));
-        const preCleared = lines.slice(Math.max(0, i - 5), i).some((line) => preClearRe.test(line));
-        if (allocOffset >= 0 && !preCleared && !win.slice(0, allocOffset + 1).some((line) => clearRe.test(line))) {
+        if (allocOffset >= 0 && !isPreCleared(lines.slice(Math.max(0, i - 5), i), lines[i]) && !win.slice(0, allocOffset + 1).some((line) => clearRe.test(line))) {
           hits.push({ line: i + 1, detail: "free 직후 초기화 없는 alloc 재호출" });
         }
       }
@@ -325,8 +334,9 @@ const RULE_DEFS = [
       const declRe = /(?:^|\n)[ \t]*(?:pub(?:\([^)]*\))?[ \t]+)?(?:const|static)[ \t]+([A-Z0-9_]*(?:_KEY|_SECRET|_IV|_SALT))[ \t]*:[^=]+=[ \t]*([^;]+);/gu;
       const hits = [];
       for (const m of masked.matchAll(declRe)) {
-        if (/(?:_SETTING_KEY$|^ENV_)/u.test(m[1])) continue;
         const strMatch = /b?"((?:\\.|[^"\\])*)"/u.exec(m[2]);
+        const lit = strMatch?.[1] ?? "";
+        if ((/^ENV_/u.test(m[1]) && /^[A-Z][A-Z0-9_]*$/u.test(lit)) || (/_SETTING_KEY$/u.test(m[1]) && /^[a-z][a-z0-9_.:-]*$/u.test(lit))) continue;
         const arrMatch = /\[([^\]]+)\]/u.exec(m[2]);
         const decodedLen = strMatch ? strMatch[1].replace(/\\x[0-9a-fA-F]{2}|\\./gu, "_").length : 0;
         const elemCount = arrMatch ? arrMatch[1].split(",").filter((item) => item.trim().length > 0).length : 0;
@@ -408,14 +418,12 @@ const RULE_DEFS = [
 
 export const RULE_IDS = Object.freeze(RULE_DEFS.map((r) => r.id));
 const RULE_MAP = new Map(RULE_DEFS.map((r) => [r.id, r]));
-
 function runGit(root, args, { allowFailure = false } = {}) {
   const res = spawnSync("git", ["-c", "core.quotepath=false", ...args], { cwd: root, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
   if (res.error) throw res.error;
   if ((res.status ?? 1) !== 0 && !allowFailure) throw new BaselineError(`git ${args.join(" ")} 실패: ${res.stderr.trim()}`);
   return res;
 }
-
 const gitPaths = (root, args) => [...new Set(runGit(root, args).stdout.split("\0").filter(Boolean).map(normalizePath))].sort(compareText);
 
 /** 스테이징 검사에 동일한 Git 인덱스 블롭 스냅샷을 사용한다. 작업트리 파일을 열지 않는다. */
