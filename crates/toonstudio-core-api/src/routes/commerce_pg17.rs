@@ -8,7 +8,7 @@ use serde::Serialize;
 use serde_json::{json, Value};
 use url::Url;
 
-use super::{parse_json_body, CoreState};
+use super::{paid_replay, parse_json_body, CoreState};
 use crate::config::ServerConfig;
 use crate::crypto::{base64_encode, format_iso8601_utc, sha256_hex, unix_timestamp_ms};
 use crate::http_types::{percent_decode_str, percent_encode_component, HttpMethod, HttpRequest, HttpResponse};
@@ -475,18 +475,21 @@ fn confirm_payment(core: &CoreState, pool: &PgRwPool, req: &HttpRequest, ctx: &R
     if prep.provider == "mock" && core.config.is_production() {
         return Err(forbidden_code("commerce_mock_payment_forbidden", MOCK_FORBIDDEN_MSG));
     }
-    if prep.already_done {
+    let replay = paid_replay::classify(&prep.status, &prep.provider, prep.payment_key.as_deref(), key, true);
+    if replay == paid_replay::PaidReplay::RejectUnboundMock { return Err(forbidden_code("commerce_mock_payment_forbidden", MOCK_FORBIDDEN_MSG)); }
+    if replay == paid_replay::PaidReplay::Cached {
         if prep.provider == "mock" { check_mock_access(core, prep.payment_key.as_deref(), key)?; }
         if let Some(found) = pg_commerce::list_my_orders(pool, uid).map_err(map_pg_rw_error)?.into_iter().find(|o| o.order_id == prep.order_id) {
             return Ok(private_no_store_json(200, &found));
         }
     }
+    if prep.provider == "mock" && replay != paid_replay::PaidReplay::NotPaid { return Err(provider_unavailable()); }
     let snap = match prep.provider.as_str() {
         "mock" => { check_mock_access(core, prep.payment_key.as_deref(), key)?; mock_snapshot(&prep.order_id, key, prep.amount as u64, "DONE", prep.amount as u64) }
         "toss" => {
             let toss = TossRuntime::from_process_env();
-            if !toss.ready_for_order(core.config.is_production(), &prep.provider_mode, !prep.already_done) { return Err(provider_unavailable()); }
-            if prep.already_done { query_toss_payment(&toss, core.outbound.as_ref(), &prep.order_id, prep.amount as u64, key)? }
+            if !toss.ready_for_order(core.config.is_production(), &prep.provider_mode, replay == paid_replay::PaidReplay::NotPaid) { return Err(provider_unavailable()); }
+            if replay != paid_replay::PaidReplay::NotPaid { query_toss_payment(&toss, core.outbound.as_ref(), &prep.order_id, prep.amount as u64, key)? }
             else { confirm_toss_payment(&toss, core.outbound.as_ref(), &prep, key)? }
         }
         _ => return Err(provider_unavailable()),
@@ -722,13 +725,16 @@ mod tests {
         struct RetryClient<'a>(&'a AtomicUsize);
         impl OutboundHttpClient for RetryClient<'_> {
             fn execute(&self, req: &OutboundRequest) -> Result<OutboundResponse, OutboundError> {
-                if self.0.fetch_add(1, Ordering::SeqCst) == 0 {
+                let call = self.0.fetch_add(1, Ordering::SeqCst);
+                if call == 0 {
                     assert_eq!((req.method.as_str(), hdr(&req.headers, "idempotency-key")), ("POST", Some("confirm-uuid-1")));
                     return Err(OutboundError::Timeout);
                 }
+                assert_eq!(req.method.as_str(), "GET");
+                let (status, balance) = if call == 1 { ("DONE", 4900) } else { ("PARTIAL_CANCELED", 3000) };
                 Ok(OutboundResponse { status: 200, headers: vec![], body: json!({
-                    "orderId": "TSM_m5_abc123", "paymentKey": "pk_secret_val", "totalAmount": 4900, "balanceAmount": 4900,
-                    "currency": "KRW", "status": "DONE", "method": "카드", "receipt": { "url": "https://dashboard.tosspayments.com/r/1" },
+                    "orderId": "TSM_m5_abc123", "paymentKey": "pk_secret_val", "totalAmount": 4900, "balanceAmount": balance,
+                    "currency": "KRW", "status": status, "method": "카드", "receipt": { "url": "https://dashboard.tosspayments.com/r/1" },
                 }).to_string().into() })
             }
         }
@@ -739,6 +745,8 @@ mod tests {
         };
         assert_eq!(confirm_toss_payment(&toss, &RetryClient(&calls), &prep, "pk_secret_val").unwrap().receipt_url.as_deref(), Some("https://dashboard.tosspayments.com/r/1"));
         assert_eq!(calls.load(Ordering::SeqCst), 2);
+        let partial = query_toss_payment(&toss, &RetryClient(&calls), &prep.order_id, 4900, "pk_secret_val").unwrap();
+        assert_eq!((partial.status.as_str(), partial.balance_amount, calls.load(Ordering::SeqCst)), ("PARTIAL_CANCELED", Some(3000), 3));
 
         struct CancelClient;
         impl OutboundHttpClient for CancelClient {

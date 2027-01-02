@@ -337,7 +337,7 @@ pub(crate) fn evaluate_confirm_prep(
         status: order.provider_status.clone(),
         payment_key: order.payment_key.clone(),
         confirm_idempotency_key: order.confirm_idempotency_key.clone(),
-        already_done: order.provider_status == "DONE",
+        already_done: matches!(order.provider_status.as_str(), "DONE" | "PARTIAL_CANCELED"),
     })
 }
 
