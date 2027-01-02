@@ -393,6 +393,46 @@ describe("wasm64-wave34-asset-version-ai-assist", () => {
     });
   });
 
+  it("다중 부모의 상위 조상 지름길 대신 최하위 공통 조상을 3-way 기준으로 선택한다", () => {
+    const dag = new CreatorAssetVersionDag();
+    const commit = (i: number, x: number, parentAddresses: string[] = []) => dag.commitSnapshot({
+      assetId: "prop-lca", kind: "background-prop", semver: `1.0.${i}`, authorId: "fixture",
+      createdAtIso: "2026-11-01T00:00:00Z", summaryKo: "공통 조상 시험", attributes: { x },
+      rights: COMMERCIAL_CLEAN_RIGHTS, parentAddresses,
+    });
+    const root = commit(0, 0);
+    const common = commit(1, 1, [root.contentAddress]);
+    const left = commit(2, 1, [common.contentAddress]);
+    const right = commit(3, 1, [common.contentAddress]);
+    const ours = commit(4, 2, [left.contentAddress, root.contentAddress]);
+    const theirs = commit(5, 1, [right.contentAddress, root.contentAddress]);
+    expect(dag.findLowestCommonAncestor(ours.contentAddress, theirs.contentAddress)).toBe(common.contentAddress);
+    expect(dag.findLowestCommonAncestor(theirs.contentAddress, ours.contentAddress)).toBe(common.contentAddress);
+    const merged = dag.mergeSnapshotsThreeWay(ours.contentAddress, theirs.contentAddress);
+    expect(merged.conflicts).toEqual([]);
+    expect(merged.canAutoCommit).toBe(true);
+    expect(merged.mergedAttributes).toEqual({ x: 2 });
+    expect(dag.findLowestCommonAncestor(ours.contentAddress, common.contentAddress)).toBe(common.contentAddress);
+    expect(dag.findLowestCommonAncestor(common.contentAddress, common.contentAddress)).toBe(common.contentAddress);
+  });
+
+  it("서로 조상 관계가 없는 두 최하위 공통 조상은 기존 거리와 탐색 순서로 선택한다", () => {
+    const dag = new CreatorAssetVersionDag();
+    const commit = (i: number, parentAddresses: string[] = []) => dag.commitSnapshot({
+      assetId: "prop-lca-tie", kind: "background-prop", semver: `1.0.${i}`, authorId: "fixture",
+      createdAtIso: "2026-11-01T00:00:00Z", summaryKo: "복수 병합 기준 시험", attributes: { x: i },
+      rights: COMMERCIAL_CLEAN_RIGHTS, parentAddresses,
+    });
+    const root = commit(0);
+    const left = commit(1, [root.contentAddress]);
+    const right = commit(2, [root.contentAddress]);
+    const ours = commit(3, [left.contentAddress, right.contentAddress]);
+    const theirs = commit(4, [right.contentAddress, left.contentAddress]);
+    expect(dag.findLowestCommonAncestor(ours.contentAddress, theirs.contentAddress)).toBe(right.contentAddress);
+    expect(dag.findLowestCommonAncestor(theirs.contentAddress, ours.contentAddress)).toBe(left.contentAddress);
+    expect(dag.findLowestCommonAncestor(ours.contentAddress, commit(5).contentAddress)).toBeNull();
+  });
+
   it("14. 동일 속성을 서로 다르게 수정한 3-way 충돌을 정확히 리포트하고 지정 전략으로 해결한다", () => {
     const dag = new CreatorAssetVersionDag();
     const base = dag.commitSnapshot({
