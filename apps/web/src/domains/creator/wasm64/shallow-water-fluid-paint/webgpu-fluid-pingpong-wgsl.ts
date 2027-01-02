@@ -247,11 +247,22 @@ fn cell_idx(x: u32, y: u32) -> u32 { return y * params.width + x; }
 fn eval_km_channel(k_in: f32, s_in: f32, rg: f32) -> f32 {
   let k = max(0.0, k_in); let s = max(0.0, s_in);
   if (k <= 0.000001 && s <= 0.000001) { return rg; }
+  if (k == 0.0) { return 1.0 - (1.0 - rg) / (1.0 + s * (1.0 - rg)); }
   let gamma = sqrt(max(0.0, k * (k + 2.0 * s)));
   let cg = min(gamma, 24.0); let tg = tanh(cg);
   let inv_cg = select(1.0 / cosh(cg), 0.0, cg > 18.0);
-  let denom = max(0.000001, (k + s) * tg + gamma);
-  let r_l = (s * tg) / denom; let t_l = (gamma * inv_cg) / denom;
+  let denom = (k + s) * tg + gamma;
+  var r_l: f32;
+  var t_l: f32;
+  if (denom < 0.000001) {
+    var ratio = 1.0;
+    if (gamma > 0.0) { ratio = tg / gamma; }
+    let stable_denom = 1.0 + (k + s) * ratio;
+    r_l = s * ratio / stable_denom;
+    t_l = inv_cg / stable_denom;
+  } else {
+    r_l = (s * tg) / denom; t_l = (gamma * inv_cg) / denom;
+  }
   return clamp(r_l + (t_l * t_l * rg) / max(0.00001, 1.0 - r_l * rg), 0.0, 1.0);
 }
 
