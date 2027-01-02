@@ -32,10 +32,9 @@
       }
     },
     "js-decompression-stream-unbounded": {
-      "total": 4,
+      "total": 3,
       "files": {
         "apps/web/src/domains/creator/planning/story-beats/story-color-png-decode.ts": 1,
-        "apps/web/src/domains/creator/presentation-ooxml/pptx-ooxml/ooxml-zip-codec.ts": 1,
         "apps/web/tools/browser-harnesses/studio-scene3d-tiled-output.ts": 1,
         "packages/studio-format-gateway/src/aseprite-sprite-pixels.ts": 1
       }
@@ -60,15 +59,8 @@
       "files": {}
     },
     "rust-cookie-plaintext-fallback": {
-      "total": 6,
-      "files": {
-        "crates/toonstudio-core-api/src/pg_rw/auth/http.rs": 1,
-        "crates/toonstudio-core-api/src/routes/auth.rs": 1,
-        "crates/toonstudio-core-api/src/routes/auth_extended.rs": 1,
-        "crates/toonstudio-core-api/src/routes/auth_extended_sso/login_complete.rs": 1,
-        "crates/toonstudio-core-api/src/routes/education/lti_handlers.rs": 1,
-        "crates/toonstudio-core-api/src/routes/education/pg17_lti.rs": 1
-      }
+      "total": 0,
+      "files": {}
     },
     "workflow-unpinned-action": {
       "total": 0,
