@@ -398,7 +398,7 @@ fn oidc_callback(pid: &str, req: &HttpRequest, rt: &SsoRuntime<'_>) -> HttpRespo
     };
     finish_login_redirect(
         &prov,
-        VerifiedIdentity { sub: identity.sub, email: identity.email, name: identity.name, picture: identity.picture },
+        VerifiedIdentity { sub: identity.sub, email: identity.email, name: identity.name, picture: identity.picture, email_verified_assertion: identity.email_verified_assertion },
         rt,
         &web_base,
         now_ms,
@@ -445,7 +445,7 @@ fn saml_callback(pid: &str, req: &HttpRequest, rt: &SsoRuntime<'_>) -> HttpRespo
     };
     finish_login_redirect(
         &prov,
-        VerifiedIdentity { sub: verified.name_id, email: verified.email, name: verified.name, picture: None },
+        VerifiedIdentity { sub: verified.name_id, email: verified.email, name: verified.name, picture: None, email_verified_assertion: true },
         rt,
         &web_base,
         now_ms,

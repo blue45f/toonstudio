@@ -94,6 +94,10 @@ import { useApp } from "@/shared/lib/store";
 import { ProductionProjectSignIn } from "./ProductionProjectSignIn";
 import { cn } from "@/shared/lib/utils";
 
+const LazyStageGatePanel = lazyRetry(
+  () => import("./StageGatePanel").then((m) => ({ default: m.StageGatePanel })),
+  "StageGatePanel",
+);
 const LazyTeamVotePanel = lazyRetry(
   () => import("./TeamVotePanel").then((m) => ({ default: m.TeamVotePanel })),
   "TeamVotePanel",
@@ -516,6 +520,20 @@ export function ProductionEpisodeRoomPage() {
 
         <ProductionFold id="production-episode-qc" className="scroll-mt-24" icon={ListChecks} label={bt("공개 전 점검", "Before release")} testId="episode-room-qc" defaultOpen={hash === "#production-episode-qc"} openSignal={hash === "#production-episode-qc" ? locationKey : null}>
           <ProductionEpisodeQcChecklist aggregate={aggregate} episodeId={episode.episodeId} />
+        </ProductionFold>
+
+        <ProductionFold icon={Vote} label={bt("단계 합의 게이트", "Stage consensus gates")} testId="episode-room-stage-gates">
+          <LazyStageGatePanel
+            projectId={aggregate.projectId}
+            episodeId={episode.episodeId}
+            members={aggregate.parties
+              .filter((party) => party.accountUserId)
+              .map((party) => ({
+                userId: party.accountUserId as string,
+                name: party.internalDisplayName || party.publicDisplayName,
+              }))}
+            canEdit={project.access.edit}
+          />
         </ProductionFold>
 
         <ProductionFold icon={Bell} label={bt("협업 알림", "Collaboration alerts")} testId="episode-room-alerts">

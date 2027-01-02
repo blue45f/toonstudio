@@ -55,6 +55,7 @@ import {
 } from "./character-chat-scene-starter";
 import { useCharacterChatHydrated, useCharacterChatStore } from "./character-chat-store";
 import { useCharacterChatEngine } from "./use-character-chat-engine";
+import { useCharacterProfileServerSync } from "./use-character-profile-server-sync";
 
 const OPENING_SCENE: Record<SceneStarterKind, SceneId> = { "first-meeting": "together", "world-secret": "key", "crisis-response": "storm" };
 
@@ -66,6 +67,7 @@ export function CharacterChatPage() {
   const chatHero = resolveAtelierHorizonHeroLocale("character-chat", lang);
   const { engine, ready } = useCharacterChatEngine();
   const hydrated = useCharacterChatHydrated();
+  useCharacterProfileServerSync();
   const [searchParams, setSearchParams] = useSearchParams();
   // 캐릭터가 몇 없으면 검색 칸을 숨긴다. 검색 주소로 들어왔을 때는 내내 보인다.
   const [searchShown] = useState(() => searchParams.has("q"));

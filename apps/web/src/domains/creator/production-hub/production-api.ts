@@ -51,6 +51,13 @@ import type {
   ResubmitForReviewCommand,
 } from "@toonstudio/contracts/production";
 
+import type {
+  StageGateBundle,
+  StageGateCommandInput,
+  StageGateMutationResult,
+  StageGateStageIdContract,
+} from "@toonstudio/contracts/production-stage-gate";
+
 import type { ProductionProjectAccess } from "./production-dashboard-api";
 import type { StudioScopedWriteContext } from "@toonstudio/contracts/studio-scoped-write";
 
@@ -668,4 +675,32 @@ export function confirmProductionTossPayment(
     mutationId: mutationId(),
     ...input,
   });
+}
+
+/** 단계 합의 게이트 번들 조회. 서버가 진실의 원천이다. */
+export function listStageGates(
+  projectId: string,
+  episodeId: string,
+): Promise<StageGateBundle> {
+  return api.get(
+    `/production/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/stage-gates`,
+  );
+}
+
+/**
+ * 단계 합의 게이트 커맨드. expectedRevision이 서버와 어긋나면 409가
+ * 돌아오며, 호출 쪽은 번들을 다시 읽어 병합한 뒤 안내해야 한다.
+ */
+export function executeStageGateCommand(
+  projectId: string,
+  episodeId: string,
+  stageId: StageGateStageIdContract,
+  expectedRevision: number,
+  command: StageGateCommandInput,
+  clientMutationId: string = mutationId(),
+): Promise<StageGateMutationResult> {
+  return api.post(
+    `/production/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/stage-gates/${stageId}/commands`,
+    { ...command, expectedRevision, mutationId: clientMutationId },
+  );
 }

@@ -4,7 +4,10 @@
 
 // @vitest-environment jsdom
 
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const apiPostJson = vi.hoisted(() => vi.fn());
+vi.mock("@/shared/lib/store-api-post", () => ({ apiPostJson }));
 
 import { buildCutsClip } from "./cuts-clip-builder";
 import {
@@ -100,8 +103,8 @@ describe("cuts store", () => {
     recordView(clip.id);
     toggleLike(clip.id, "user-1");
     const queue = useCutsStore.getState().pendingSync;
-    expect(queue).toContainEqual({ kind: "view", clipId: clip.id });
-    expect(queue).toContainEqual({ kind: "like", clipId: clip.id });
+    expect(queue).toContainEqual({ kind: "view", clipId: clip.id, actorId: null });
+    expect(queue).toContainEqual({ kind: "like", clipId: clip.id, actorId: "user-1" });
   });
 });
 
@@ -238,5 +241,33 @@ describe("formatCutsCount", () => {
   it("잘못된 입력은 0으로 처리한다", () => {
     expect(formatCutsCount(-5)).toBe("0");
     expect(formatCutsCount(Number.NaN)).toBe("0");
+  });
+});
+
+describe("서버 전송 큐 소진", () => {
+  it("성공과 4xx는 버리고 5xx만 남긴다", async () => {
+    const clip = seedClip();
+    useCutsStore.getState().publishClip(clip);
+    useCutsStore.getState().bindCutsOwner("user-1");
+    useCutsStore.getState().recordView(clip.id);
+    useCutsStore.getState().toggleLike(clip.id, "user-1");
+    apiPostJson
+      .mockResolvedValueOnce({ ok: false, status: 400, body: null })
+      .mockResolvedValueOnce({ ok: false, status: 503, body: null });
+    await useCutsStore.getState().flushSyncQueue();
+    expect(useCutsStore.getState().pendingSync).toEqual([
+      { kind: "like", clipId: clip.id, actorId: "user-1" },
+    ]);
+  });
+
+  it("다른 계정으로 쌓인 기록은 보내지 않는다", async () => {
+    const clip = seedClip();
+    useCutsStore.getState().publishClip(clip);
+    useCutsStore.getState().toggleLike(clip.id, "user-1");
+    useCutsStore.getState().bindCutsOwner("user-2");
+    apiPostJson.mockClear();
+    await useCutsStore.getState().flushSyncQueue();
+    expect(apiPostJson).not.toHaveBeenCalled();
+    expect(useCutsStore.getState().pendingSync).toHaveLength(1);
   });
 });

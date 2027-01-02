@@ -12,6 +12,10 @@ import {
   type StoryStagePipelineDocument,
   type StoryStructureMapDocument,
 } from "@toonstudio/contracts/studio-planning-persistence";
+import {
+  StudioStoryContiDocumentSchema,
+  type StudioStoryContiDocument,
+} from "@toonstudio/contracts/studio-story-conti-persistence";
 import type {
   StudioProjectPermissions,
   StudioProjectRole,
@@ -30,6 +34,7 @@ export const StudioProjectPersistenceKinds = [
   "story-stage-pipeline",
   "candidate-decisions",
   "identity-anchor-bible",
+  "story-conti",
 ] as const;
 export type StudioProjectPersistenceKind =
   (typeof StudioProjectPersistenceKinds)[number];
@@ -40,6 +45,7 @@ export interface StudioProjectPersistenceDocuments {
   "story-stage-pipeline": StoryStagePipelineDocument;
   "candidate-decisions": StudioCandidateDecisionDocument;
   "identity-anchor-bible": CharacterIdentityAnchorBibleDocument;
+  "story-conti": StudioStoryContiDocument;
 }
 
 export type StudioProjectPersistenceDocument =
@@ -55,6 +61,7 @@ export const StudioProjectPersistenceDocumentSchemas: {
   "story-stage-pipeline": StoryStagePipelineDocumentSchema,
   "candidate-decisions": StudioCandidateDecisionDocumentSchema,
   "identity-anchor-bible": CharacterIdentityAnchorBibleDocumentSchema,
+  "story-conti": StudioStoryContiDocumentSchema,
 };
 
 export const STUDIO_PROJECT_PERSISTENCE_LABELS: Readonly<
@@ -65,6 +72,7 @@ export const STUDIO_PROJECT_PERSISTENCE_LABELS: Readonly<
   "story-stage-pipeline": "단계 파이프라인",
   "candidate-decisions": "후보 결정",
   "identity-anchor-bible": "정체성 앵커 바이블",
+  "story-conti": "기획 콘티",
 };
 
 const ownerIdSchema = z.string().trim().min(1).max(160);
@@ -108,6 +116,7 @@ export const SaveCandidateDecisionDocumentSchema =
   saveDocumentSchema("candidate-decisions");
 export const SaveIdentityAnchorBibleSchema =
   saveDocumentSchema("identity-anchor-bible");
+export const SaveStoryContiDocumentSchema = saveDocumentSchema("story-conti");
 
 export type SaveStudioProjectDocument<Kind extends StudioProjectPersistenceKind> = {
   readonly expectedOwnerId: string;

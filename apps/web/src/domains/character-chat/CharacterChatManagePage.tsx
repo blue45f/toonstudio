@@ -29,6 +29,7 @@ import {
   validateCharacterChatProfileDraft,
 } from "./character-chat-profile";
 import { useCharacterChatHydrated, useCharacterChatStore } from "./character-chat-store";
+import { useCharacterProfileServerSync } from "./use-character-profile-server-sync";
 import type {
   CharacterChatProfile,
   CharacterChatProfileDraft,
@@ -343,6 +344,8 @@ export function CharacterChatManagePage() {
   useEffect(() => {
     if (hydrated && actorId) claimUnownedProfiles(actorId);
   }, [hydrated, actorId, claimUnownedProfiles]);
+  // 다른 기기에서 저장한 프로필을 서버에서 불러와 병합한다(실패해도 로컬 유지).
+  useCharacterProfileServerSync();
   // 빈 상태의 "새 캐릭터 챗 만들기"는 ?new=1 딥링크로 들어온다 — 편집기를 바로 열고,
   // 파라미터는 소비 즉시 지워 새로고침·뒤로 가기로 편집기가 다시 열리지 않게 한다.
   useEffect(() => {

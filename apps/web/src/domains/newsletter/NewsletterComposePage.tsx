@@ -583,7 +583,7 @@ export function NewsletterComposePage() {
               segments={[
                 { id: "ready", label: pickLang("체크 완료", "Checks done"), value: readyCount, tone: "good" },
                 { id: "subs", label: pickLang("수신 독자", "Subscribers"), value: subscriberCount, tone: "accent" },
-                { id: "sent", label: pickLang("누적 발송", "Sent count"), value: myHistory.length, tone: "cool" },
+                { id: "sent", label: pickLang("누적 발송", "Sent count"), value: myHistory.filter((record) => !record.failed && record.adapterId !== "local-log").length, tone: "cool" },
               ]}
             />
             </PageExtra>
@@ -697,7 +697,12 @@ export function NewsletterComposePage() {
                                 `발송 완료 · ${issue.sentAt ? new Date(issue.sentAt).toLocaleString() : ""}`,
                                 `Sent · ${issue.sentAt ? new Date(issue.sentAt).toLocaleString() : ""}`,
                               )
-                            : t(
+                            : issue.status === "recorded-local"
+                              ? t(
+                                  `이 기기에 기록됨 · 실제 발송 전 · ${new Date(issue.updatedAt).toLocaleString()}`,
+                                  `Recorded on this device · not sent yet · ${new Date(issue.updatedAt).toLocaleString()}`,
+                                )
+                              : t(
                                 `임시 저장 · ${new Date(issue.updatedAt).toLocaleString()}`,
                                 `Draft · ${new Date(issue.updatedAt).toLocaleString()}`,
                               )}

@@ -122,11 +122,15 @@ describe("DeleteAccountDialog", () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
-  it("calls onConfirm when the delete action is pressed", () => {
+  it("calls onConfirm only after the confirmation phrase is typed", () => {
     const onConfirm = vi.fn();
     render(<DeleteAccountDialog {...props} onConfirm={onConfirm} />);
-    fireEvent.click(screen.getByRole("button", { name: "account.profile.deleteTitle" }));
-    expect(onConfirm).toHaveBeenCalledTimes(1);
+    const button = screen.getByRole("button", { name: "account.profile.deleteTitle" });
+    fireEvent.click(button);
+    expect(onConfirm).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "계정 삭제" } });
+    fireEvent.click(button);
+    expect(onConfirm).toHaveBeenCalledWith("계정 삭제");
   });
 
   it("renders nothing when closed", () => {

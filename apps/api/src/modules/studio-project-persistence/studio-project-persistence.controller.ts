@@ -20,6 +20,7 @@ import {
   SaveCandidateDecisionDocumentSchema,
   SaveIdentityAnchorBibleSchema,
   SaveSceneCardDocumentSchema,
+  SaveStoryContiDocumentSchema,
   SaveStoryStagePipelineSchema,
   SaveStoryStructureMapSchema,
   type SaveStudioProjectDocument,
@@ -37,6 +38,7 @@ const SAVE_SCHEMAS: {
   "story-stage-pipeline": SaveStoryStagePipelineSchema,
   "candidate-decisions": SaveCandidateDecisionDocumentSchema,
   "identity-anchor-bible": SaveIdentityAnchorBibleSchema,
+  "story-conti": SaveStoryContiDocumentSchema,
 };
 
 /**
@@ -172,6 +174,26 @@ export class StudioProjectPersistenceController {
   ) {
     return this.save("identity-anchor-bible", userId, projectId, body);
   }
+  @Get("story-conti")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  getStoryConti(
+    @Param("projectId") projectId: string,
+    @Query("ownerId") ownerId?: string,
+    @Headers("x-user-id") userId?: string,
+  ) {
+    return this.service.get("story-conti", userId, projectId, ownerId);
+  }
+
+  @Put("story-conti")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  saveStoryConti(
+    @Param("projectId") projectId: string,
+    @Body() body: unknown,
+    @Headers("x-user-id") userId?: string,
+  ) {
+    return this.save("story-conti", userId, projectId, body);
+  }
+
   @Get("access")
   @Header("Cache-Control", "private, no-store, max-age=0")
   getAccess(

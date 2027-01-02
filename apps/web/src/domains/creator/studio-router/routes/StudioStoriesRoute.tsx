@@ -1,3 +1,4 @@
+import "../../ai/studio-story-i18n";
 import { Suspense } from "react";
 import { StudioRouteLoading } from "../../StudioLazySurfaceFallback";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";

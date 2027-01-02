@@ -18,6 +18,23 @@ export function hasPendingSubscriptionWrites(): boolean {
   return hasPendingLibraryWrites("/api/me/subscription");
 }
 
+/** 로그인 세션으로 서버 스냅샷을 읽는다. 실패·게스트면 null. */
+export function apiGetJson(path: string): Promise<unknown> {
+  if (typeof window === "undefined") return Promise.resolve(null);
+  const headers: Record<string, string> = {};
+  const { sessionToken: token } = getAppStore().getState();
+  if (!token) return Promise.resolve(null);
+  headers["x-user-id"] = token; // 서명 세션 토큰(서버가 검증해 실제 userId로 치환)
+  return apiFetch(path, { method: "GET", headers })
+    .then(async (response) => (response.ok ? response.json() : null))
+    .catch((error: unknown) => {
+      if (!isAbortError(error)) {
+        console.warn(`[store-api-post] GET ${path} failed:`, error);
+      }
+      return null;
+    });
+}
+
 // 로그인 시 변경을 DB API로 write-through (게스트는 localStorage만)
 export function apiPost(path: string, body: unknown, method = "POST"): Promise<boolean> {
   if (typeof window === "undefined") return Promise.resolve(false);
@@ -39,5 +56,31 @@ export function apiPost(path: string, body: unknown, method = "POST"): Promise<b
     })
     .finally(() => {
       if (pending) pendingLibraryWrites.delete(pending);
+    });
+}
+
+export interface ApiPostJsonResult {
+  readonly ok: boolean;
+  readonly status: number;
+  readonly body: unknown;
+}
+
+/** 상태 코드와 본문이 필요한 write-through. 네트워크 실패는 status 0. */
+export function apiPostJson(path: string, body: unknown, method = "POST"): Promise<ApiPostJsonResult> {
+  if (typeof window === "undefined") return Promise.resolve({ ok: false, status: 0, body: null });
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  const { sessionToken: token } = getAppStore().getState();
+  if (token) headers["x-user-id"] = token;
+  return apiFetch(path, { method, headers, body: JSON.stringify(body) })
+    .then(async (response) => ({
+      ok: response.ok,
+      status: response.status,
+      body: await response.json().catch(() => null),
+    }))
+    .catch((error: unknown) => {
+      if (!isAbortError(error)) {
+        console.warn(`[store-api-post] ${method} ${path} failed:`, error);
+      }
+      return { ok: false, status: 0, body: null };
     });
 }

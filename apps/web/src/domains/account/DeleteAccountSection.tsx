@@ -124,11 +124,11 @@ export function DeleteAccountSection({ userId }: { userId: string | null }) {
     }
   };
 
-  const onDeleteAccount = async () => {
+  const onDeleteAccount = async (confirmation: string) => {
     setDeleting(true);
     setError(null);
     try {
-      await deleteMyAccount();
+      await deleteMyAccount(confirmation);
       const logout = await signOut();
       if (!logout.ok) throw new Error(logout.error);
       globalThis.location.assign("/");
@@ -247,8 +247,8 @@ export function DeleteAccountSection({ userId }: { userId: string | null }) {
         open={deleteOpen}
         deleting={deleting}
         onCancel={() => setDeleteOpen(false)}
-        onConfirm={() => {
-          void onDeleteAccount();
+        onConfirm={(confirmation) => {
+          void onDeleteAccount(confirmation);
         }}
       />
     </>

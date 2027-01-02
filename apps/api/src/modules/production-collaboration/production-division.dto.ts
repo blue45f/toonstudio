@@ -256,6 +256,19 @@ export const ProjectDivisionParamsSchema = z
   })
   .strict();
 
+export const EpisodeSlicesParamsSchema = z
+  .object({
+    projectId: IdentitySchema,
+    episodeId: IdentitySchema,
+  })
+  .strict();
+
+export const EpisodeSlicesQuerySchema = z
+  .object({
+    stageCode: DivisionStageCodeSchema.optional(),
+  })
+  .strict();
+
 export const PipelineMatrixQuerySchema = z
   .object({
     weeks: z.coerce.number().int().min(1).max(12).default(5),
@@ -297,6 +310,8 @@ export class ReleaseBinaryLockQueryDto extends createZodDto(ReleaseBinaryLockQue
 export class QaInspectSliceDto extends createZodDto(QaInspectSliceSchema) {}
 export class ProjectDivisionParamsDto extends createZodDto(ProjectDivisionParamsSchema) {}
 export class PipelineMatrixQueryDto extends createZodDto(PipelineMatrixQuerySchema) {}
+export class EpisodeSlicesParamsDto extends createZodDto(EpisodeSlicesParamsSchema) {}
+export class EpisodeSlicesQueryDto extends createZodDto(EpisodeSlicesQuerySchema) {}
 export class RoyaltyLedgerQueryDto extends createZodDto(RoyaltyLedgerQuerySchema) {}
 
 export type PartitionEpisodeSlicesInput = z.infer<typeof PartitionEpisodeSlicesSchema>;
@@ -306,4 +321,5 @@ export type AcquireBinaryLockInput = z.infer<typeof AcquireBinaryLockSchema>;
 export type ReleaseBinaryLockQueryInput = z.infer<typeof ReleaseBinaryLockQuerySchema>;
 export type QaInspectSliceInput = z.infer<typeof QaInspectSliceSchema>;
 export type PipelineMatrixQueryInput = z.infer<typeof PipelineMatrixQuerySchema>;
+export type EpisodeSlicesQueryInput = z.infer<typeof EpisodeSlicesQuerySchema>;
 export type RoyaltyLedgerQueryInput = z.infer<typeof RoyaltyLedgerQuerySchema>;

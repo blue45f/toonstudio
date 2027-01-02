@@ -16,7 +16,11 @@ export interface NewsletterSubscription {
   readonly subscribedAt: string;
 }
 
-export type NewsletterIssueStatus = "draft" | "sent";
+/**
+ * draft: 작성 중. recorded-local: 이 기기에만 기록됨(실발송 아님, 편집·
+ * 실발송 가능). sent: 실제 메일 발송 완료(편집 잠금).
+ */
+export type NewsletterIssueStatus = "draft" | "recorded-local" | "sent";
 
 export interface NewsletterIssue {
   readonly id: string;

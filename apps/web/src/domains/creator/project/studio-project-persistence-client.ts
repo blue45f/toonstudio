@@ -15,6 +15,10 @@ import {
   type StoryStructureMapDocument,
 } from "@toonstudio/contracts/studio-planning-persistence";
 import {
+  StudioStoryContiDocumentSchema,
+  type StudioStoryContiDocument,
+} from "@toonstudio/contracts/studio-story-conti-persistence";
+import {
   StudioProjectAccessSchema,
   StudioProjectMemberSchema,
   StudioProjectPermissionsSchema,
@@ -47,6 +51,7 @@ export const StudioProjectDocumentKinds = [
   "story-stage-pipeline",
   "candidate-decisions",
   "identity-anchor-bible",
+  "story-conti",
 ] as const;
 export type StudioProjectDocumentKind =
   (typeof StudioProjectDocumentKinds)[number];
@@ -57,6 +62,7 @@ export interface StudioProjectDocuments {
   "story-stage-pipeline": StoryStagePipelineDocument;
   "candidate-decisions": StudioCandidateDecisionDocument;
   "identity-anchor-bible": CharacterIdentityAnchorBibleDocument;
+  "story-conti": StudioStoryContiDocument;
 }
 
 export interface StudioProjectDocumentSnapshot<
@@ -81,6 +87,7 @@ const DOCUMENT_SCHEMAS: {
   "story-stage-pipeline": StoryStagePipelineDocumentSchema,
   "candidate-decisions": StudioCandidateDecisionDocumentSchema,
   "identity-anchor-bible": CharacterIdentityAnchorBibleDocumentSchema,
+  "story-conti": StudioStoryContiDocumentSchema,
 };
 
 function snapshotSchema<Kind extends StudioProjectDocumentKind>(kind: Kind) {

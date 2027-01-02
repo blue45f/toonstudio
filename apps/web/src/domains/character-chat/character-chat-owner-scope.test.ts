@@ -16,7 +16,7 @@ const actor = vi.hoisted(() => ({ id: null as string | null }));
 vi.mock("@/domains/auth/public/session/auth-session-state", () => ({
   getAuthUserId: () => actor.id,
 }));
-vi.mock("@/shared/lib/store-api-post", () => ({ apiPost: vi.fn() }));
+vi.mock("@/shared/lib/store-api-post", () => ({ apiPost: vi.fn(), apiGetJson: vi.fn(async () => null) }));
 
 function draft(overrides: Partial<CharacterChatProfileDraft> = {}): CharacterChatProfileDraft {
   return {

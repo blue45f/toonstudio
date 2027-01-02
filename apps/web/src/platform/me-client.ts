@@ -270,10 +270,14 @@ export async function updateMyProfile(payload: UpdateProfilePayload): Promise<Me
   return commitProfile(normalizeMeProfile(data.profile), true);
 }
 
-export async function deleteMyAccount(): Promise<{ ok: true; deletedAt: string }> {
+export async function deleteMyAccount(
+  confirmation: string,
+): Promise<{ ok: true; deletedAt: string }> {
   let data: { ok?: boolean; deletedAt?: string } | undefined;
   try {
-    data = await api.delete<{ ok?: boolean; deletedAt?: string }>("/me/account");
+    data = await api.delete<{ ok?: boolean; deletedAt?: string }>("/me/account", {
+      json: { confirmation },
+    });
   } catch (err) {
     throw await toApiError(err, "계정을 탈퇴 처리하지 못했어요.");
   }

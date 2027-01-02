@@ -7,6 +7,7 @@ import {
   emptyStoryStagePipelineDocument,
   emptyStoryStructureMapDocument,
 } from "@toonstudio/contracts/studio-planning-persistence";
+import { emptyStudioStoryContiDocument } from "@toonstudio/contracts/studio-story-conti-persistence";
 import {
   StudioProjectMemberSchema,
   type SaveStudioProjectMember,
@@ -35,6 +36,7 @@ const TABLES: Readonly<Record<StudioProjectPersistenceKind, string>> = {
   "story-stage-pipeline": "studio_story_stage_pipeline",
   "candidate-decisions": "studio_candidate_decision_document",
   "identity-anchor-bible": "studio_identity_anchor_bible",
+  "story-conti": "studio_story_conti_document",
 };
 
 export interface StudioProjectPersistenceRepository {
@@ -136,6 +138,8 @@ function emptyDocument<Kind extends StudioProjectPersistenceKind>(
       return emptyStudioCandidateDecisionDocument() as StudioProjectPersistenceDocuments[Kind];
     case "identity-anchor-bible":
       return emptyCharacterIdentityAnchorBibleDocument() as StudioProjectPersistenceDocuments[Kind];
+    case "story-conti":
+      return emptyStudioStoryContiDocument(projectId) as StudioProjectPersistenceDocuments[Kind];
   }
 }
 
