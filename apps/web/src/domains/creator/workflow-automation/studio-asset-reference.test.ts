@@ -104,6 +104,48 @@ describe("Studio asset reference v2", () => {
     expect(unknown.issues.map((issue) => issue.code)).toContain("ai-input-unknown");
   });
 
+  it.each([
+    "commercialUse", "modification", "aiInput", "redistribution",
+  ] as const)("rejects malformed persisted %s decisions for all authorization paths", (field) => {
+    for (const malformed of ["denied", "allowed-ish", null, undefined, 1]) {
+      const untrusted = { ...license(), [field]: malformed } as unknown as StudioAssetLicenseRevisionV2;
+      expect(validateStudioAssetLicenseRevisionV2(asset(), untrusted)).toContainEqual(
+        expect.objectContaining({
+          code: "invalid-license-decision",
+          message: expect.stringContaining(field),
+          blocking: true,
+        }),
+      );
+      expect(decideStudioAssetAiReferenceUse(asset(), untrusted).allowed).toBe(false);
+      for (const commercial of [false, true]) {
+        for (const modified of [false, true]) {
+          expect(decideStudioAssetPublishUse(asset(), untrusted, {
+            commercial, modified, attributionIncluded: true,
+          }).allowed).toBe(false);
+        }
+      }
+    }
+  });
+
+  it("accepts legitimate unknown or prohibited decisions only when that permission is not requested", () => {
+    for (const decision of ["unknown", "prohibited"] as const) {
+      const unresolved = license({
+        commercialUse: decision, modification: decision, aiInput: decision, redistribution: decision,
+      });
+      expect(validateStudioAssetLicenseRevisionV2(asset(), unresolved)).toEqual([]);
+      expect(decideStudioAssetAiReferenceUse(asset(), unresolved).allowed).toBe(false);
+      expect(decideStudioAssetPublishUse(asset(), unresolved, {
+        commercial: false, modified: false, attributionIncluded: true,
+      }).allowed).toBe(true);
+      expect(decideStudioAssetPublishUse(asset(), unresolved, {
+        commercial: true, modified: false, attributionIncluded: true,
+      }).allowed).toBe(false);
+      expect(decideStudioAssetPublishUse(asset(), unresolved, {
+        commercial: false, modified: true, attributionIncluded: true,
+      }).allowed).toBe(false);
+    }
+  });
+
   it("requires commercial permission, modification permission, and attribution", () => {
     const decision = decideStudioAssetPublishUse(
       asset(),
