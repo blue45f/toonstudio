@@ -2704,8 +2704,13 @@ apps/web/src/domains/fortune/fortune-observatory-storage.test.ts
 apps/web/src/domains/fortune/fortune-share-card-canvas.test.ts
 apps/web/src/domains/integrations/AutomationHubPage.owner-scope.test.tsx
 apps/web/src/domains/integrations/AutomationHubPage.tools.test.tsx
+apps/web/src/domains/integrations/DeveloperAccessPlanSection.test.tsx
+apps/web/src/domains/integrations/DeveloperPlatformPage.filter.test.tsx
+apps/web/src/domains/integrations/DeveloperPlatformPage.test.tsx
 apps/web/src/domains/integrations/IpfsContentAddressPanel.test.tsx
 apps/web/src/domains/integrations/PublishCenterPage.test.tsx
+apps/web/src/domains/integrations/api-key-hub/ApiKeyHubPage.filter.test.tsx
+apps/web/src/domains/integrations/api-key-hub/ApiKeyHubPage.test.tsx
 apps/web/src/domains/integrations/ipfs-content-address.test.ts
 apps/web/src/domains/learn/AccessibleWebtoonGuidePage.test.tsx
 apps/web/src/domains/learn/EducationConversationSection.test.tsx

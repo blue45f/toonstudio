@@ -28,7 +28,7 @@ import { useI18n } from "@/shared/lib/i18n";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
 import { IntegrationError, IntegrationLoading, IntegrationPage } from "./IntegrationUi";
-import { DeveloperAccessPlanSection } from "./DeveloperAccessPlanSection";
+import { DEVELOPER_API_KEY_DEEP_LINK, DeveloperAccessPlanSection } from "./DeveloperAccessPlanSection";
 import { DeveloperContractVisualHud } from "./DeveloperContractVisualHud";
 import { buildDeveloperContractCsv } from "./developer-contract-csv";
 import { integrationsStatusText } from "./integrations-status-i18n";
@@ -76,7 +76,7 @@ const START_STEPS = [
 const START_LINKS = [
   { href: "/about/technology/references", ko: "기술 참고 자료", en: "Engineering references" },
   { href: "/about/technology/playbook", ko: "엔지니어링 플레이북", en: "Engineering playbook" },
-  { href: "/settings/api-keys", ko: "API 키 화면", en: "API key settings" },
+  { href: DEVELOPER_API_KEY_DEEP_LINK, ko: "개발자 API 키 발급", en: "Developer API key issuance" },
   { href: "/settings/integrations", ko: "연동 센터", en: "Integration center" },
 ] as const;
 
@@ -134,8 +134,8 @@ function DeveloperStartGuide({ ko }: { ko: boolean }) {
       </nav>
       <p className="mt-3 text-xs leading-5 text-fg-3">
         {ko
-          ? "창작 기능에 연결하는 외부 서비스 키는 설정의 API 키 화면에서 관리해요. 이 페이지의 개발자 계약과는 별개의 키예요."
-          : "External service keys connected to creation features are managed on the API key settings screen — separate from the developer contract on this page."}
+          ? "내가 연결하는 외부 서비스 키(BYOK)와 ToonStudio가 발급하는 개발자 API 키는 설정의 API 키 허브에서 그룹을 나눠 관리해요. 위 링크는 발급 그룹으로 바로 가요."
+          : "External service keys you connect (BYOK) and developer API keys issued by ToonStudio are managed in separate groups in the API key hub. The link above goes straight to the issued-keys group."}
       </p>
     </section>
   );

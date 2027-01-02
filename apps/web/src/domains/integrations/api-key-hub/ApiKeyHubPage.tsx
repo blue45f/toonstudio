@@ -1,4 +1,4 @@
-import { ChevronDown, Film, Headphones, Images, KeyRound, Layers, ListFilter, Mail, Play, ShieldCheck, Trash2, X } from "lucide-react";
+import { Braces, ChevronDown, Film, Headphones, Images, KeyRound, Layers, ListFilter, Mail, Play, ShieldCheck, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useLocation } from "react-router-dom";
 
@@ -97,9 +97,15 @@ function useSessionKeyPresence(): { unsplash: boolean; resend: boolean; fal: boo
   };
 }
 
+/**
+ * 허브의 두 그룹. BYOK는 사용자가 외부 서비스에서 발급받아 연결하는 키로
+ * 브라우저에만 보관되고, issued는 ToonStudio가 발급하는 개발자 API 키로
+ * 서버에 해시만 보관된다. 보안 문구의 범위를 섞지 않는다.
+ */
 const KEY_GUIDE = [
   {
     id: "api-key-ai",
+    group: "byok",
     art: "/brand/ink-tide/jobs/assist.webp",
     icon: KeyRound,
     name: { ko: "AI API 키", en: "AI API keys" },
@@ -110,6 +116,7 @@ const KEY_GUIDE = [
   },
   {
     id: "api-key-unsplash",
+    group: "byok",
     art: "/brand/ink-tide/jobs/background.webp",
     icon: Images,
     name: { ko: "Unsplash 키", en: "Unsplash key" },
@@ -120,6 +127,7 @@ const KEY_GUIDE = [
   },
   {
     id: "api-key-resend",
+    group: "byok",
     art: "/brand/ink-tide/states/mailbox.webp",
     icon: Mail,
     name: { ko: "Resend 키", en: "Resend key" },
@@ -130,12 +138,24 @@ const KEY_GUIDE = [
   },
   {
     id: "api-key-fal",
+    group: "byok",
     art: "/brand/ink-tide/jobs/model.webp",
     icon: Layers,
     name: { ko: "fal.ai 키", en: "fal.ai key" },
     unlocks: {
       ko: "캐릭터·화풍 LoRA 학습과 생성을 내 fal 계정으로 실행해요. 키가 없으면 학습·생성이 비활성화돼요.",
       en: "Runs character and style LoRA training and generation on your fal account. Without a key, training and generation stay off.",
+    },
+  },
+  {
+    id: "api-key-developer",
+    group: "issued",
+    art: "/brand/atelier-page-heroes/developer-platform-hero.webp",
+    icon: Braces,
+    name: { ko: "개발자 API 키 (베타)", en: "Developer API keys (beta)" },
+    unlocks: {
+      ko: "ToonStudio가 발급하는 읽기 전용 키로 내 프로필·사용량을 외부 도구에서 조회해요. 운영자 활성화 전에는 발급되지 않으며, 발급된 키 원문은 한 번만 보여요.",
+      en: "Read-only keys issued by ToonStudio for querying your profile and usage from external tools. Issuance waits for operator activation, and a new key is shown only once.",
     },
   },
 ] as const;
@@ -149,11 +169,18 @@ const KEY_FILTERS: readonly { readonly id: ConnectionFilterId; readonly ko: stri
 export function ApiKeyHubPage() {
   const location = useLocation();
   const keyParams = new URLSearchParams(location.search);
-  const selectedKey = KEY_GUIDE.find((item) => item.id === (keyParams.get("service") ?? location.hash.slice(1)))?.id;
+  const requestedKey = keyParams.get("service")
+    ?? (keyParams.get("key") === "developer" ? "api-key-developer" : keyParams.get("key"))
+    ?? location.hash.slice(1);
+  const selectedKey = KEY_GUIDE.find((item) => item.id === requestedKey)?.id;
   keyParams.delete("service");
+  keyParams.delete("key");
   const keyHref = (id: string) => {
     const params = new URLSearchParams(location.search);
-    params.set("service", id);
+    params.delete("service");
+    params.delete("key");
+    if (id === "api-key-developer") params.set("key", "developer");
+    else params.set("service", id);
     return { pathname: location.pathname, search: params.toString(), hash: `#${id}` };
   };
   const previousSelection = useRef(selectedKey);
@@ -199,12 +226,15 @@ export function ApiKeyHubPage() {
     "api-key-fal": connectionStates.fal,
   };
 
-  const filteredGuideItems = KEY_GUIDE.filter((item) => {
+  // 연결 상태 필터는 BYOK 그룹에만 적용한다. 발급 키는 연결 여부가 아니라
+  // 발급 상태로 구분하므로 필터와 무관하게 자기 그룹에 남는다.
+  const filteredGuideItems = KEY_GUIDE.filter((item) => item.group === "byok").filter((item) => {
     const connected = Boolean(stateByGuideId[item.id]);
     if (statusFilter === "connected") return connected;
     if (statusFilter === "unconnected") return !connected;
     return true;
   });
+  const issuedGuideItems = KEY_GUIDE.filter((item) => item.group === "issued");
 
   const activeFilter = statusFilter === "all" ? null : KEY_FILTERS.find((item) => item.id === statusFilter);
 
@@ -248,6 +278,11 @@ export function ApiKeyHubPage() {
         <p>{ko ? "고급 도구" : "Advanced tool"}</p>
         <p>
           {ko
+            ? "내가 연결하는 서비스 키(BYOK)와 ToonStudio가 발급하는 개발자 API 키를 구분해 관리해요."
+            : "Service keys you connect (BYOK) and developer API keys issued by ToonStudio are managed separately."}
+        </p>
+        <p>
+          {ko
             ? "필요한 서비스 키만 연결하세요(내 계정 청구 · 마스킹 표시)."
             : "Connect only the services you need (billed to your account · shown masked)."}
         </p>
@@ -272,8 +307,8 @@ export function ApiKeyHubPage() {
         <div className="mb-3 flex min-h-11 flex-wrap items-center gap-3">
           <p className="text-sm font-bold text-fg tabular-nums" role="status">
             {ko
-              ? `${hubSummary.totalCount}개 중 ${hubSummary.configuredCount}개 연결됨`
-              : `${hubSummary.configuredCount} of ${hubSummary.totalCount} connected`}
+              ? `내 서비스 키(BYOK) ${hubSummary.totalCount}개 중 ${hubSummary.configuredCount}개 연결됨`
+              : `${hubSummary.configuredCount} of ${hubSummary.totalCount} BYOK service keys connected`}
           </p>
           {activeFilter ? (
             <button
@@ -289,6 +324,14 @@ export function ApiKeyHubPage() {
           ) : null}
         </div>
 
+        <h2 className="mb-1 text-base font-bold text-fg">
+          {ko ? "내가 연결하는 서비스 키 (BYOK)" : "Service keys you connect (BYOK)"}
+        </h2>
+        <p className="mb-3 text-xs leading-5 text-fg-2 [word-break:keep-all]">
+          {ko
+            ? "외부 서비스에서 발급받은 키예요. 이 브라우저에만 보관되고 ToonStudio 서버에 저장되지 않아요."
+            : "Keys issued by external services. They stay in this browser and are not stored on ToonStudio servers."}
+        </p>
         {filteredGuideItems.length === 0 ? (
           <SceneEmpty
             scene="key"
@@ -319,6 +362,32 @@ export function ApiKeyHubPage() {
             })}
           </ul>
         )}
+
+        <h2 className="mb-1 mt-6 text-base font-bold text-fg">
+          {ko ? "ToonStudio가 발급하는 키" : "Keys issued by ToonStudio"}
+        </h2>
+        <p className="mb-3 text-xs leading-5 text-fg-2 [word-break:keep-all]">
+          {ko
+            ? "개발자 API 베타 키예요. 서버에는 해시만 보관되고 원문은 발급 때 한 번만 보여요. 운영자 활성화 전에는 발급되지 않아요."
+            : "Developer API beta keys. Only a hash is stored on the server and the key itself is shown once at issuance. Issuance waits for operator activation."}
+        </p>
+        <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          {issuedGuideItems.map((item) => (
+            <li key={item.id} className="min-w-0">
+              <Link to={keyHref(item.id)} state={location.state} className="picture-tile" data-key-tile={item.id}>
+                <span className="picture-tile__art" data-ratio="photo">
+                  <img src={item.art} alt="" width={480} height={480} decoding="async" className={`size-full object-cover ${THUMB_INSET_OUTLINE}`} />
+                </span>
+                <span className="picture-tile__label">
+                  <span>{ko ? item.name.ko : item.name.en}</span>{" "}
+                  <span className="picture-tile__note inline-flex items-center gap-1.5">
+                    {ko ? "베타 · 발급 상태 확인" : "Beta · check issuance status"}
+                  </span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
 
       {selectedKey ? (
@@ -340,8 +409,14 @@ export function ApiKeyHubPage() {
         <div hidden={selectedKey !== "api-key-fal"}><FalKeyConnectCard /></div>
       </section>
 
-      <section className="mt-4 grid max-w-3xl gap-4" aria-label={ko ? "개발자 API 키" : "Developer API keys"}>
-        <DeveloperApiKeyCard />
+      <section
+        className="mt-4 grid max-w-3xl gap-4"
+        aria-label={ko ? "ToonStudio가 발급하는 개발자 API 키" : "Developer API keys issued by ToonStudio"}
+        hidden={Boolean(selectedKey) && selectedKey !== "api-key-developer"}
+      >
+        <div id="api-key-developer">
+          <DeveloperApiKeyCard />
+        </div>
       </section>
 
       <PageExtra>
@@ -382,6 +457,11 @@ export function ApiKeyHubPage() {
                           <Icon size={16} aria-hidden />
                         </span>
                         <h3 className="text-sm font-bold text-fg">{ko ? item.name.ko : item.name.en}</h3>
+                        <span className="rounded-full border border-line px-2 py-0.5 text-xs font-semibold text-fg-2">
+                          {item.group === "byok"
+                            ? ko ? "내가 연결 (BYOK)" : "You connect (BYOK)"
+                            : ko ? "ToonStudio 발급" : "Issued by ToonStudio"}
+                        </span>
                       </div>
                       <p className="mt-2.5 text-sm leading-6 text-fg-2">
                         {ko ? item.unlocks.ko : item.unlocks.en}
@@ -408,11 +488,11 @@ export function ApiKeyHubPage() {
                   <ShieldCheck size={18} aria-hidden />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <h2 className="font-bold text-fg">{ko ? "키는 내 브라우저에만" : "Keys stay in your browser"}</h2>
+                  <h2 className="font-bold text-fg">{ko ? "내 서비스 키(BYOK)는 내 브라우저에만" : "Your BYOK service keys stay in your browser"}</h2>
                   <p className="mt-1 text-sm leading-6 text-fg-2 [word-break:keep-all]">
                     {ko
-                      ? "AI 키는 메모리 전용 또는 암호화 보관함에, Unsplash·Resend·fal 키는 현재 탭 세션에만 저장돼요. 키가 서버에 보관되지는 않지만, Resend 키는 뉴스레터 발송 순간에만 서버 릴레이로 한 번 전달되고, fal 키는 학습·생성 순간에 브라우저에서 fal로 직접 전송돼요. 키를 다른 사람과 공유하지 마세요."
-                      : "AI keys live in memory or an encrypted vault; the Unsplash, Resend and fal keys live in this tab's session only. Keys are never stored on ToonStudio servers, though the Resend key is passed to the sending relay once, at the moment you send a newsletter, and the fal key is sent from your browser directly to fal when you train or generate. Never share your keys."}
+                      ? "이 안내는 내가 연결하는 서비스 키(BYOK)에만 해당해요. AI 키는 메모리 전용 또는 암호화 보관함에, Unsplash·Resend·fal 키는 현재 탭 세션에만 저장돼요. 이 키들이 서버에 보관되지는 않지만, Resend 키는 뉴스레터 발송 순간에만 서버 릴레이로 한 번 전달되고, fal 키는 학습·생성 순간에 브라우저에서 fal로 직접 전송돼요. 키를 다른 사람과 공유하지 마세요."
+                      : "This notice covers only the service keys you connect (BYOK). AI keys live in memory or an encrypted vault; the Unsplash, Resend and fal keys live in this tab's session only. Those keys are never stored on ToonStudio servers, though the Resend key is passed to the sending relay once, at the moment you send a newsletter, and the fal key is sent from your browser directly to fal when you train or generate. Never share your keys."}
                   </p>
                   <p
                     data-testid="api-key-hub-openrouter-notice"
@@ -421,6 +501,11 @@ export function ApiKeyHubPage() {
                     {ko
                       ? 'OpenRouter 개인 키(BYOK)는 ZDR · 학습 거부(data_collection: "deny") · 저장 안 함(store: false) · 자동 우회 차단(allow_fallbacks: false) 원칙을 지키며, 수동 동의 전에는 외부로 전송하지 않아요.'
                       : 'OpenRouter BYOK stays fail-closed with ZDR, data_collection: "deny", store: false, and allow_fallbacks: false. Nothing is sent externally before manual user consent.'}
+                  </p>
+                  <p className="mt-2 text-xs leading-5 text-fg-2 [word-break:keep-all]">
+                    {ko
+                      ? "ToonStudio가 발급하는 개발자 API 키는 위 안내와 달라요. 서버에는 키 해시만 보관되고 원문은 발급 때 한 번만 보여요. 언제든 폐기할 수 있어요."
+                      : "Developer API keys issued by ToonStudio differ: only a hash is stored on the server, the key itself is shown once at issuance, and it can be revoked anytime."}
                   </p>
                   <svg viewBox="0 0 600 56" className="mt-3 w-full max-w-2xl" aria-hidden="true">
                     <rect x="0" y="6" width="188" height="44" rx="10" fill="var(--color-card)" stroke="var(--color-good)" strokeOpacity="0.5" strokeWidth="1.2" />
@@ -448,8 +533,8 @@ export function ApiKeyHubPage() {
         >
           <p className="m-0 [word-break:keep-all]">
             {ko
-              ? "키를 저장하지 않아도 기본 무료 기능으로 작업할 수 있으며, 등록한 키는 로컬 경계 안에서만 사용되고 언제든 지울 수 있어요."
-              : "Built-in free features stay usable without keys; any saved key stays inside local browser boundaries and can be cleared anytime."}
+              ? "키를 저장하지 않아도 기본 무료 기능으로 작업할 수 있으며, 내가 연결한 서비스 키(BYOK)는 로컬 경계 안에서만 사용되고 언제든 지울 수 있어요."
+              : "Built-in free features stay usable without keys; BYOK service keys you connect stay inside local browser boundaries and can be cleared anytime."}
           </p>
           <div className="flex flex-wrap gap-2">
             {API_KEY_VIDEO_OVERVIEW ? (
