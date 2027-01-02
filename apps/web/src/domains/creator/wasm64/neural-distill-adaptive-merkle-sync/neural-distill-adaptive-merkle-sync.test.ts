@@ -354,6 +354,61 @@ describe("Wave 70 — 순수 동기 FIPS 180-4 SHA-256 및 암호화 머클-DAG 
     expect(replica.getMerkleRoot()).toBe(primary.getMerkleRoot());
   });
 
+  it("커밋 입력과 원격 수신 노드가 바뀌어도 내부 머클 원장과 서명을 보존한다", () => {
+    const sender = new MerkleCrdtAssetLedger("sender", "fixture-hmac");
+    const receiver = new MerkleCrdtAssetLedger("receiver", "fixture-hmac");
+    const operation = { kind: "layer-property-set" as const, targetId: "layer", field: "opacity", value: 1 };
+    const node = sender.commitLocalOperation(operation, "2026-11-28T00:00:00.000Z");
+    expect(node.nodeId).toBe("585d2e7876a7aab10ab1bbb2b8edc9281da9d4e87c556c9d385624b26c0219fb");
+    expect(node.payloadHash).toBe("97ca4ff24064b899ed5068f27092a54f024e9552df6a143aa097ca4e2c1d376c");
+    expect(node.macSignature).toBe("12723498a1e3a8fdee1110e0635d6f5d921644b4a56243df4e0801fd4aad8363");
+    expect(sender.getMerkleRoot()).toBe("739fa533086b83301efdd86f3d1d7c229ea05c1df0a1b287b4c5da6172fa0f0f");
+    expect(receiver.mergeNodes([node]).accepted).toBe(true);
+    const root = sender.getMerkleRoot();
+    operation.value = 0;
+    (node.operation as { value: number }).value = 0.25;
+    (node.vectorClock as Record<string, number>).sender = 999;
+    (node.parentIds as string[]).push("not-a-parent");
+    for (const ledger of [sender, receiver]) {
+      expect(ledger.materializeState().propertiesByTarget.layer?.opacity).toBe(1);
+      expect(ledger.getMerkleRoot()).toBe(root);
+      expect(ledger.verifyChainIntegrity().valid).toBe(true);
+    }
+  });
+
+  it("정렬·전체·델타 내보내기의 외부 객체 수정이 내부 원장에 전파되지 않는다", () => {
+    const ledger = new MerkleCrdtAssetLedger("local");
+    const first = ledger.commitLocalOperation({ kind: "layer-property-set", targetId: "layer", field: "opacity", value: 1 });
+    ledger.commitLocalOperation({ kind: "layer-property-set", targetId: "layer", field: "visible", value: true });
+    const root = ledger.getMerkleRoot();
+    const ordered = ledger.getOrderedNodes()[0]!;
+    const exported = ledger.exportNodes()[0]!;
+    const delta = ledger.exportDeltaForKnownIds(new Set([first.nodeId]))[0]!;
+    (ordered.operation as { value: number }).value = 0;
+    (exported.vectorClock as Record<string, number>).local = 999;
+    (delta.parentIds as string[]).length = 0;
+    expect(ledger.getMerkleRoot()).toBe(root);
+    expect(ledger.verifyChainIntegrity().valid).toBe(true);
+    expect(ledger.materializeState().propertiesByTarget.layer).toEqual({ opacity: 1, visible: true });
+    expect(ledger.exportNodes()[0]!.vectorClock.local).toBe(1);
+    expect(ledger.exportDeltaForKnownIds(new Set([first.nodeId]))[0]!.parentIds).toEqual([first.nodeId]);
+  });
+
+  it("복제할 수 없는 원격 노드가 있으면 배치 전체를 원자적으로 거부한다", () => {
+    const sender = new MerkleCrdtAssetLedger("sender");
+    const receiver = new MerkleCrdtAssetLedger("receiver");
+    const first = sender.commitLocalOperation({ kind: "layer-property-set", targetId: "layer", field: "visible", value: true });
+    const second = sender.commitLocalOperation({ kind: "layer-property-set", targetId: "layer", field: "opacity", value: 0.75 });
+    const malformed = { ...second, operation: { ...second.operation, unsupported: () => 0 } };
+    const before = receiver.getMerkleRoot();
+    expect(receiver.mergeNodes([first, malformed]).accepted).toBe(false);
+    expect(receiver.getNodeCount()).toBe(0);
+    expect(receiver.getMerkleRoot()).toBe(before);
+    expect(receiver.getLamportClock()).toBe(0);
+    expect(receiver.mergeNodes([first, second]).accepted).toBe(true);
+    expect(receiver.verifyChainIntegrity().valid).toBe(true);
+  });
+
   it("노드 본문·페이로드·HMAC 중 1바이트라도 변조되면 fail-closed로 즉시 거부하고 원장을 오염시키지 않는다", () => {
     const sender = new MerkleCrdtAssetLedger("sender", "hmac-key-strict-01");
     const receiver = new MerkleCrdtAssetLedger("receiver", "hmac-key-strict-01");

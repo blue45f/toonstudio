@@ -208,13 +208,15 @@ export class MerkleCrdtAssetLedger {
     const sortedVector: Record<string, number> = {};
     for (const k of Object.keys(rawVector).sort()) sortedVector[k] = rawVector[k] ?? 0;
 
+    // 입력의 호출자 참조와 원장 내부에 보존할 스냅샷을 분리한 뒤 같은 값으로 해시한다.
+    const operationSnapshot = structuredClone(operation);
     const body = {
       authorId: this.peerId,
       lamportClock: nextLamport,
       vectorClock: sortedVector,
       parentIds: [...this.getHeads()],
-      operation,
-      payloadHash: sha256Hex(canonicalSerialize(operation)),
+      operation: operationSnapshot,
+      payloadHash: sha256Hex(canonicalSerialize(operationSnapshot)),
       createdAtIso,
     };
     const nodeId = computeNodeContentHash(body);
@@ -223,7 +225,7 @@ export class MerkleCrdtAssetLedger {
     this.nodesById.set(node.nodeId, node);
     this.lamportClock = nextLamport;
     this.vectorClock.set(this.peerId, nextPeerTick);
-    return node;
+    return structuredClone(node);
   }
 
   public exportNodes(): readonly MerkleCrdtNode[] {
@@ -231,7 +233,7 @@ export class MerkleCrdtAssetLedger {
   }
 
   public exportDeltaForKnownIds(knownNodeIds: ReadonlySet<string>): readonly MerkleCrdtNode[] {
-    return this.getOrderedNodes().filter((node) => !knownNodeIds.has(node.nodeId));
+    return this.getOrderedNodesInternal().filter((node) => !knownNodeIds.has(node.nodeId)).map((node) => structuredClone(node));
   }
 
   /** 원격 머클 노드를 fail-closed 검증 후 원자적으로 병합한다(1바이트 변조 시 전체 거부). */
@@ -245,9 +247,16 @@ export class MerkleCrdtAssetLedger {
     const toAdd: MerkleCrdtNode[] = [];
     const duplicateNodeIds: string[] = [];
 
-    for (const node of incomingNodes) {
-      const violation = verifySingleNodeIntegrity(node, this.workspaceHmacKey);
-      if (violation !== null) return fail(node.nodeId, violation);
+    for (const incoming of incomingNodes) {
+      let node: MerkleCrdtNode;
+      try {
+        // 검증하는 스냅샷 자체를 내부에 보관하며 외부 원격 노드와 참조를 공유하지 않는다.
+        node = structuredClone(incoming);
+        const violation = verifySingleNodeIntegrity(node, this.workspaceHmacKey);
+        if (violation !== null) return fail(node.nodeId, violation);
+      } catch {
+        return fail("", "머클 노드 스냅샷을 안전하게 복제·검증할 수 없어요.");
+      }
       if (candidateMap.has(node.nodeId)) {
         duplicateNodeIds.push(node.nodeId);
         continue;
@@ -288,6 +297,10 @@ export class MerkleCrdtAssetLedger {
 
   /** DAG 전체를 인과 위상 순서 + 결정론적 타이브레이커(lamport, author, nodeId)로 정렬한다. */
   public getOrderedNodes(): readonly MerkleCrdtNode[] {
+    return this.getOrderedNodesInternal().map((node) => structuredClone(node));
+  }
+
+  private getOrderedNodesInternal(): readonly MerkleCrdtNode[] {
     const inDegree = new Map<string, number>();
     const children = new Map<string, string[]>();
     this.nodesById.forEach((node, id) => {
@@ -324,7 +337,7 @@ export class MerkleCrdtAssetLedger {
 
   /** 원장의 모든 노드를 결정론적으로 재생해 무손실 협업 문서 상태를 구체화한다. */
   public materializeState(): MaterializedAssetState {
-    const ordered = this.getOrderedNodes();
+    const ordered = this.getOrderedNodesInternal();
     const props = new Map<string, Record<string, string | number | boolean | null>>();
     const strokes = new Map<string, string[]>();
     const deleted = new Set<string>();
@@ -374,7 +387,7 @@ export class MerkleCrdtAssetLedger {
         else if (parent.lamportClock >= node.lamportClock) violations.push(`Lamport 역전 감지: ${pid} -> ${node.nodeId}`);
       }
     });
-    if (this.getOrderedNodes().length !== this.nodesById.size) violations.push("DAG 순환 참조가 감지됐어요.");
+    if (this.getOrderedNodesInternal().length !== this.nodesById.size) violations.push("DAG 순환 참조가 감지됐어요.");
     return { valid: violations.length === 0, checkedNodeCount: this.nodesById.size, merkleRoot: this.getMerkleRoot(), violations };
   }
 }
