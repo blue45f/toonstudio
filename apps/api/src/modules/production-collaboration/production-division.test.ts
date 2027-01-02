@@ -338,6 +338,13 @@ describe("Production Division OS — API 서비스·컨트롤러·스키마 검�
     expect(renewed.renewed).toBe(true);
     expect(renewed.lock.lockReason).toBe("대연회장 조명 2차 보정");
 
+    const listed = await service.listBinaryLocks(PD_USER, PROJECT_ID);
+    expect(listed.locks).toHaveLength(1);
+    expect(listed.locks[0]?.assetKey).toBe("ep05/palace_hall.blend");
+    await expect(service.listBinaryLocks("outsider-1", PROJECT_ID)).rejects.toThrow(
+      ForbiddenException,
+    );
+
     // 다른 작업자의 체크아웃 시도는 409 Conflict
     let caught: unknown;
     try {

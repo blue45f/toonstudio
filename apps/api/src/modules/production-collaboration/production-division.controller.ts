@@ -98,6 +98,19 @@ export class ProductionDivisionOsController {
     return this.service.acquireBinaryLock(authenticatedProductionUserId(userId), body);
   }
 
+  @Get("/projects/:projectId/locks")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  listBinaryLocks(
+    @Param(new ZodValidationPipe(ProjectDivisionParamsDto))
+    params: ProjectDivisionParamsDto,
+    @Headers("x-user-id") userId?: string,
+  ) {
+    return this.service.listBinaryLocks(
+      authenticatedProductionUserId(userId),
+      params.projectId,
+    );
+  }
+
   @Delete("/locks/:assetKey")
   @Header("Cache-Control", "private, no-store, max-age=0")
   releaseBinaryLock(

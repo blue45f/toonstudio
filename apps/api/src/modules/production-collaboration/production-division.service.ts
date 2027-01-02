@@ -90,6 +90,11 @@ export interface AcquireBinaryLockResponse {
   readonly expiredPreviousHolder: string | null;
 }
 
+export interface ListBinaryLocksResponse {
+  readonly projectId: string;
+  readonly locks: readonly BinaryLockRecord[];
+}
+
 export interface ReleaseBinaryLockResponse {
   readonly released: boolean;
   readonly assetKey: string;
@@ -387,6 +392,19 @@ export class ProductionDivisionOsService {
       evictedPreviousHolder: result.evictedPreviousHolder,
       expiredPreviousHolder: result.expiredPreviousHolder,
     };
+  }
+
+  /** 프로젝트의 활성 바이너리 잠금 목록. 조회 권한이 있어야 한다. */
+  async listBinaryLocks(
+    actorUserId: string,
+    projectId: string,
+  ): Promise<ListBinaryLocksResponse> {
+    const access = await this.repository.resolveActorAccess(actorUserId, projectId);
+    if (!access.view) {
+      throw new ForbiddenException("프로젝트 잠금 목록은 조회 권한이 필요해요.");
+    }
+    const locks = await this.repository.listBinaryLocks(projectId, this.now());
+    return { projectId, locks };
   }
 
   /** 3-B. 바이너리 에셋 잠금 해제·만료 회수·PD 강제 회수. */

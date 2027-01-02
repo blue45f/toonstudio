@@ -557,6 +557,27 @@ export class ProductionDivisionOsRepository implements ProductionDivisionOsRepos
     return rows[0] ? mapBinaryLockRow(rows[0]) : null;
   }
 
+  async listBinaryLocks(
+    projectId: string,
+    asOf: Date,
+  ): Promise<readonly BinaryLockRecord[]> {
+    if (this.memoryFallback) {
+      return this.memoryFallback.listBinaryLocks(projectId, asOf);
+    }
+    const rows = await db
+      .select()
+      .from(productionBinaryLock)
+      .where(
+        and(
+          eq(productionBinaryLock.projectId, projectId),
+          gt(productionBinaryLock.expiresAt, asOf),
+        ),
+      )
+      .orderBy(productionBinaryLock.assetKey)
+      .limit(500);
+    return rows.map(mapBinaryLockRow);
+  }
+
   async releaseBinaryLock(assetKey: string): Promise<boolean> {
     if (this.memoryFallback) {
       return this.memoryFallback.releaseBinaryLock(assetKey);

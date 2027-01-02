@@ -114,6 +114,7 @@ export interface ProductionDivisionOsRepositoryPort {
   ): Promise<CutSliceRecord | null>;
   acquireBinaryLock(params: AcquireBinaryLockParams): Promise<AcquireBinaryLockResult>;
   getBinaryLock(assetKey: string): Promise<BinaryLockRecord | null>;
+  listBinaryLocks(projectId: string, asOf: Date): Promise<readonly BinaryLockRecord[]>;
   releaseBinaryLock(assetKey: string): Promise<boolean>;
   recordQaInspectionAndAccrueLedger(
     params: RecordQaInspectionParams,
@@ -388,6 +389,18 @@ export class InMemoryProductionDivisionOsRepository implements ProductionDivisio
 
   async getBinaryLock(assetKey: string): Promise<BinaryLockRecord | null> {
     return this.locks.get(assetKey) ?? null;
+  }
+
+  async listBinaryLocks(
+    projectId: string,
+    asOf: Date,
+  ): Promise<readonly BinaryLockRecord[]> {
+    const asOfMs = asOf.getTime();
+    return [...this.locks.values()]
+      .filter(
+        (lock) => lock.projectId === projectId && Date.parse(lock.expiresAt) > asOfMs,
+      )
+      .sort((a, b) => a.assetKey.localeCompare(b.assetKey));
   }
 
   async releaseBinaryLock(assetKey: string): Promise<boolean> {
