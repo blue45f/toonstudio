@@ -599,6 +599,10 @@ export function stampMultiBristlePhysicalDab(
           const fwdY = Math.round(py + uy);
           if (buffer.inBounds(fwdX, fwdY)) {
             buffer.heightF32[fwdY * buffer.width + fwdX] += pushedHeight * 0.88;
+            if (fwdX < minX) minX = fwdX;
+            if (fwdY < minY) minY = fwdY;
+            if (fwdX > maxX) maxX = fwdX;
+            if (fwdY > maxY) maxY = fwdY;
           }
         }
 

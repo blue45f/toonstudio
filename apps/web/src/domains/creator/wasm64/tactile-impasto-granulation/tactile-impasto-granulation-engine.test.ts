@@ -319,6 +319,27 @@ describe("wasm64-wave62-tactile-impasto-granulation-engine", () => {
       expect(Math.max(...crossHeights) - Math.min(...crossHeights)).toBeGreaterThan(0.25);
     });
 
+    it.each([[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1]])("dirty bounds include all written wet-paint push destinations (%s, %s)", (dirX, dirY) => {
+      for (const [x, y] of [[10, 10], [0, 0], [19, 19]]) {
+        const buffer = new PhysicalPaintCanvasBuffer(20, 20);
+        buffer.heightF32.fill(1);
+        buffer.wetnessF32.fill(1);
+        const bristles = createBristleBundleState({ baseColorLinearRgb: [0.5, 0.4, 0.3] });
+        const { dirtyRect } = stampMultiBristlePhysicalDab(buffer, bristles, { x, y, dirX, dirY, radiusPx: 1.2, pressure: 1 });
+        expect(dirtyRect.minX).toBeGreaterThanOrEqual(0);
+        expect(dirtyRect.minY).toBeGreaterThanOrEqual(0);
+        expect(dirtyRect.maxX).toBeLessThan(20);
+        expect(dirtyRect.maxY).toBeLessThan(20);
+        for (const [index, height] of buffer.heightF32.entries()) {
+          if (height === 1) continue;
+          expect(index % 20).toBeGreaterThanOrEqual(dirtyRect.minX);
+          expect(index % 20).toBeLessThanOrEqual(dirtyRect.maxX);
+          expect(Math.floor(index / 20)).toBeGreaterThanOrEqual(dirtyRect.minY);
+          expect(Math.floor(index / 20)).toBeLessThanOrEqual(dirtyRect.maxY);
+        }
+      }
+    });
+
     it("물감 보충 없이 장거리 드래그하면 브리스틀 잔량이 고갈되며 reloadBristleBundle로 복구된다", () => {
       const buffer = new PhysicalPaintCanvasBuffer(80, 24);
       const bristles = createBristleBundleState({
