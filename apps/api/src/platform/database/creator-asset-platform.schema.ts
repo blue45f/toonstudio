@@ -125,6 +125,8 @@ export const creatorMarketplaceDrafts = pgTable(
   ],
 );
 
+// 0177 enforces append-only revision evidence at the database trigger boundary.
+// The FK cascade / SET NULL actions below are the only lifecycle exceptions.
 export const creatorMarketplaceDraftRevisions = pgTable(
   "creator_marketplace_draft_revision",
   {

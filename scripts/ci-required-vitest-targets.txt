@@ -42,6 +42,7 @@ apps/api/src/modules/business-plan/business-plan.test.ts
 apps/api/src/modules/catalog/catalog-pagination.test.ts
 apps/api/src/modules/catalog/catalog-public-cache.interceptor.test.ts
 apps/api/src/modules/catalog/catalog-search-cache.test.ts
+apps/api/src/modules/catalog/catalog-url-policy.test.ts
 apps/api/src/modules/catalog/catalog.controller.security.test.ts
 apps/api/src/modules/catalog/catalog.controller.test.ts
 apps/api/src/modules/catalog/cover-jpeg-guard.test.ts
@@ -112,7 +113,9 @@ apps/api/src/modules/fortune/fortune.controller.test.ts
 apps/api/src/modules/health/health-analytics-readiness.test.ts
 apps/api/src/modules/integration-platform/integration-runtime.access.test.ts
 apps/api/src/modules/learning/learning.rate-limit.test.ts
+apps/api/src/modules/marketplace-settlement/marketplace-settlement.service.test.ts
 apps/api/src/modules/me/me-character-chat-profile.controller.test.ts
+apps/api/src/modules/membership-wallet/credit-pricing.test.ts
 apps/api/src/modules/membership-wallet/marketplace-credit-checkout.test.ts
 apps/api/src/modules/membership-wallet/marketplace-credit-payment.test.ts
 apps/api/src/modules/membership-wallet/membership-wallet-daily-limit.test.ts
@@ -2663,6 +2666,7 @@ apps/web/src/domains/marketing/home-editorial-redesign.test.tsx
 apps/web/src/domains/marketing/home-nav-create-vivid.contract.test.tsx
 apps/web/src/domains/marketing/home-scene-reel/HomeSceneReelHero.test.tsx
 apps/web/src/platform/api.test.ts
+apps/web/src/platform/corporate-billing-client.test.ts
 apps/web/src/platform/creator-client.test.ts
 apps/web/src/platform/creator-role-workspace-client.test.ts
 apps/web/src/platform/creator-work-read-options.test.ts
