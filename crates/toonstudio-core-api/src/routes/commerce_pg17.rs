@@ -6,28 +6,32 @@
 
 use serde::Serialize;
 use serde_json::{json, Value};
-use url::Url;
 
 use super::{paid_replay, parse_json_body, CoreState};
 use crate::config::ServerConfig;
-use crate::crypto::{base64_encode, format_iso8601_utc, sha256_hex, unix_timestamp_ms};
-use crate::http_types::{percent_decode_str, percent_encode_component, HttpMethod, HttpRequest, HttpResponse};
-use crate::outbound_http::{OutboundHttpClient, OutboundRequest};
+use crate::crypto::sha256_hex;
+use crate::http_types::{percent_decode_str, HttpMethod, HttpRequest, HttpResponse};
 use crate::pg_rw::commerce::{
     self as pg_commerce, AdminOrderFilters, CancelPrep, CommerceConfig, CommerceOrderCreated,
-    CommerceOrderPublicEntry, ConfirmPrep, CreateOrderInput, TossPaymentSnapshot,
+    CommerceOrderPublicEntry, CreateOrderInput,
 };
 use crate::pg_rw::membership_wallet::{require_admin_mutation_tx, require_staff_read_tx};
 use crate::pg_rw::{PgRwError, PgRwPool};
 use crate::security_middleware::{database_unavailable_503, ApiError, RequestContext};
 
+#[path = "commerce_pg17_toss_client.rs"]
+mod toss_client;
+use toss_client::{
+    cancel_toss_payment, check_mock_access, confirm_toss_payment, mock_snapshot,
+    query_toss_payment, resolve_provider_runtime, TossRuntime,
+};
+#[cfg(test)]
+use toss_client::ProviderRuntimeView;
+
 const DOMAIN: &str = "commerce";
 const PUBLIC_NO_STORE: &str = "no-store, max-age=0";
 const PRIVATE_NO_STORE: &str = "private, no-store, max-age=0";
 const VARY_AUTH: &str = "Authorization, Cookie, X-User-Id";
-const DEFAULT_TOSS_API_BASE: &str = "https://api.tosspayments.com";
-const DEFAULT_TOSS_TIMEOUT_MS: u64 = 15_000;
-const MAX_TOSS_RESPONSE_BYTES: usize = 1_048_576;
 const CONFIRM_INVALID_MSG: &str = "결제 승인 정보가 올바르지 않아요.";
 const PRICE_RANGE_MSG: &str = "가격은 0원 이상 10,000,000원 이하 정수여야 해요.";
 const MOCK_FORBIDDEN_MSG: &str = "운영 환경에서는 mock 결제 공급자를 사용할 수 없어요.";
@@ -40,95 +44,6 @@ enum Route {
     GetOrderReceipt(String), CancelMyOrder(String), ConfirmPayment, TossWebhook,
     AdminGetSettings, AdminUpdateSettings, AdminListOrders,
     AdminCancelOrder(String), AdminSetMarketPrice(String),
-}
-
-#[derive(Clone)]
-struct TossRuntime {
-    client: String,
-    secret: String,
-    mode: Option<&'static str>,
-    requested: bool,
-    server_ready: bool,
-    disabled_reason: Option<&'static str>,
-    api_base_url: String,
-    timeout_ms: u64,
-}
-
-impl std::fmt::Debug for TossRuntime {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("TossRuntime")
-            .field("mode", &self.mode)
-            .field("requested", &self.requested)
-            .field("server_ready", &self.server_ready)
-            .field("disabled_reason", &self.disabled_reason)
-            .finish_non_exhaustive()
-    }
-}
-
-impl TossRuntime {
-    fn from_process_env() -> Self { Self::from_env(|k| std::env::var(k).ok()) }
-    fn from_env(get: impl Fn(&str) -> Option<String>) -> Self {
-        let read = |k: &str| get(k).unwrap_or_default().trim().to_owned();
-        let first = |a: &str, b: &str| { let v = read(a); if v.is_empty() { read(b) } else { v } };
-        let client = first("TOSS_PAYMENTS_CLIENT_KEY", "TOSS_CLIENT_KEY");
-        let secret = first("TOSS_PAYMENTS_SECRET_KEY", "TOSS_SECRET_KEY");
-        let mode_of = |k: &str| {
-            if k.starts_with("test_") { Some("test") } else if k.starts_with("live_") { Some("live") } else { None }
-        };
-        let mode = mode_of(&client).filter(|m| Some(*m) == mode_of(&secret));
-        let live_ok = read("PRODUCTION_INTEGRATION_COST_POLICY") == "explicit-cost-enabled"
-            && read("PRODUCTION_TOSS_ALLOW_LIVE") == "true";
-        let server_ready = mode == Some("test") || (mode == Some("live") && live_ok);
-        let requested = read("COMMERCE_PAYMENTS_ENABLED").eq_ignore_ascii_case("true");
-        let disabled_reason = if !requested { Some("commerce-payments-disabled") }
-            else if client.is_empty() || secret.is_empty() { Some("missing-keys") }
-            else if mode_of(&client).is_none() || mode_of(&secret).is_none() { Some("invalid-keys") }
-            else if mode.is_none() { Some("key-mode-mismatch") }
-            else if !server_ready { Some("live-disabled") }
-            else { None };
-        let api_base_url = Url::parse(&read("TOSS_PAYMENTS_API_BASE_URL")).ok()
-            .filter(|u| u.scheme() == "https" && u.host_str().is_some()
-                && u.username().is_empty() && u.password().is_none() && u.query().is_none() && u.fragment().is_none())
-            .map(|u| u.as_str().trim_end_matches('/').to_owned())
-            .unwrap_or_else(|| DEFAULT_TOSS_API_BASE.to_owned());
-        let timeout_ms = read("PRODUCTION_INTEGRATION_TIMEOUT_MS").parse::<f64>().ok()
-            .filter(|n| n.is_finite()).map_or(DEFAULT_TOSS_TIMEOUT_MS, |n| n.clamp(1_000.0, 60_000.0) as u64);
-        Self { client, secret, mode, requested, server_ready, disabled_reason, api_base_url, timeout_ms }
-    }
-    fn ready_for_order(&self, prod: bool, order_mode: &str, require_enabled: bool) -> bool {
-        self.server_ready && (!require_enabled || self.requested)
-            && (!prod || self.mode == Some("live")) && self.mode == Some(order_mode)
-    }
-    fn has_env_keys(&self) -> bool { !self.client.is_empty() || !self.secret.is_empty() }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-struct ProviderRuntimeView {
-    provider_mode: Option<&'static str>,
-    checkout_enabled: bool,
-    disabled_reason: Option<&'static str>,
-    client_key: Option<String>,
-}
-
-fn resolve_provider_runtime(provider: &str, config: &ServerConfig) -> ProviderRuntimeView {
-    let prod = config.is_production();
-    if provider == "mock" {
-        let ok = !prod && config.commerce_payment.provider() == "mock" && config.commerce_payment.checkout_enabled(false);
-        return ProviderRuntimeView { provider_mode: ok.then_some("mock"), checkout_enabled: ok, disabled_reason: (!ok).then_some("mock-disabled"), client_key: None };
-    }
-    if provider != "toss" {
-        return ProviderRuntimeView { provider_mode: None, checkout_enabled: false, disabled_reason: Some("provider-not-ready"), client_key: None };
-    }
-    let s = &config.commerce_payment;
-    if s.provider() == "toss" && s.checkout_enabled(prod) {
-        return ProviderRuntimeView { provider_mode: Some(s.mode()), checkout_enabled: true, disabled_reason: None, client_key: s.client_key(prod) };
-    }
-    let env_rt = TossRuntime::from_process_env();
-    let provider_mode = env_rt.mode.or_else(|| (s.provider() == "toss" && !env_rt.has_env_keys()).then_some(s.mode()));
-    let disabled_reason = if prod && provider_mode == Some("test") { Some("live-disabled") }
-        else if s.provider() == "toss" && !env_rt.has_env_keys() { Some("commerce-payments-disabled") }
-        else { env_rt.disabled_reason.or(Some("provider-not-ready")) };
-    ProviderRuntimeView { provider_mode, checkout_enabled: false, disabled_reason, client_key: None }
 }
 
 fn private_no_store_err(mut err: ApiError) -> ApiError {
@@ -374,93 +289,6 @@ fn get_order_receipt(pool: &PgRwPool, ctx: &RequestContext, order_id: &str) -> R
     Ok(private_no_store_json(200, &receipt))
 }
 
-fn is_valid_toss_key(key: &str) -> bool { !key.is_empty() && key.len() <= 200 && !key.contains('\0') && !matches!(key, "." | "..") }
-
-enum TossHttpError { Rejected4xx, RetryableOrUnavailable }
-
-fn toss_request_json_raw(toss: &TossRuntime, outbound: &dyn OutboundHttpClient, path: &str, post: Option<(&str, Value)>) -> Result<Value, TossHttpError> {
-    let auth = base64_encode(format!("{}:", toss.secret).as_bytes());
-    let mut headers = vec![("Authorization".into(), format!("Basic {auth}"))];
-    let body = post.map(|(idem, data)| {
-        headers.push(("Idempotency-Key".into(), idem.into()));
-        headers.push(("Content-Type".into(), "application/json".into()));
-        data.to_string().into()
-    });
-    let res = outbound.execute(&OutboundRequest {
-        method: if body.is_some() { "POST" } else { "GET" }.into(),
-        url: format!("{}/v1/payments/{path}", toss.api_base_url),
-        headers, body, timeout_ms: toss.timeout_ms, max_response_bytes: MAX_TOSS_RESPONSE_BYTES,
-    }).map_err(|_| TossHttpError::RetryableOrUnavailable)?;
-    if (400..500).contains(&res.status) && res.status != 429 { return Err(TossHttpError::Rejected4xx); }
-    if !(200..300).contains(&res.status) { return Err(TossHttpError::RetryableOrUnavailable); }
-    serde_json::from_slice(&res.body).map_err(|_| TossHttpError::RetryableOrUnavailable)
-}
-
-fn toss_request_json(toss: &TossRuntime, outbound: &dyn OutboundHttpClient, path: &str, post: Option<(&str, Value)>) -> Result<Value, ApiError> {
-    toss_request_json_raw(toss, outbound, path, post).map_err(|_| provider_unavailable())
-}
-
-fn parse_toss_snapshot(val: &Value, order_id: &str, payment_key: &str, amount: u64) -> Result<TossPaymentSnapshot, ApiError> {
-    let ok = val.get("orderId").and_then(Value::as_str) == Some(order_id)
-        && val.get("paymentKey").and_then(Value::as_str) == Some(payment_key)
-        && val.get("totalAmount").and_then(Value::as_u64) == Some(amount)
-        && val.get("currency").and_then(Value::as_str) == Some(pg_commerce::COMMERCE_CURRENCY);
-    if !ok {
-        return Err(coded_error(502, "Bad Gateway", "commerce_provider_payload_mismatch", "결제 공급자 응답과 서버 주문이 일치하지 않아요."));
-    }
-    let status = val.get("status").and_then(Value::as_str).filter(|s| !s.is_empty()).ok_or_else(provider_unavailable)?;
-    Ok(TossPaymentSnapshot {
-        payment_key: payment_key.to_string(), order_id: order_id.to_string(), status: status.to_string(),
-        currency: pg_commerce::COMMERCE_CURRENCY.to_string(), total_amount: amount,
-        balance_amount: val.get("balanceAmount").and_then(Value::as_u64),
-        method: val.get("method").and_then(Value::as_str).map(str::to_string),
-        receipt_url: val.get("receipt").and_then(|r| r.get("url")).and_then(Value::as_str).map(str::to_string),
-        approved_at: val.get("approvedAt").and_then(Value::as_str).map(str::to_string),
-        canceled_at: val.get("cancels").and_then(Value::as_array).and_then(|a| a.last())
-            .and_then(|c| c.get("canceledAt")).and_then(Value::as_str).map(str::to_string),
-    })
-}
-
-fn confirm_toss_payment(toss: &TossRuntime, outbound: &dyn OutboundHttpClient, prep: &ConfirmPrep, key: &str) -> Result<TossPaymentSnapshot, ApiError> {
-    if !is_valid_toss_key(key) { return Err(bad_request_code("commerce_confirm_invalid", CONFIRM_INVALID_MSG)); }
-    let encoded = percent_encode_component(key);
-    let payload = json!({ "paymentKey": key, "orderId": prep.order_id, "amount": prep.amount });
-    let val = toss_request_json(toss, outbound, "confirm", Some((&prep.confirm_idempotency_key, payload)))
-        .or_else(|_| toss_request_json(toss, outbound, &encoded, None))?;
-    parse_toss_snapshot(&val, &prep.order_id, key, prep.amount as u64)
-}
-fn query_toss_payment(toss: &TossRuntime, outbound: &dyn OutboundHttpClient, order_id: &str, amount: u64, key: &str) -> Result<TossPaymentSnapshot, ApiError> {
-    if !is_valid_toss_key(key) { return Err(provider_unavailable()); }
-    let val = toss_request_json(toss, outbound, &percent_encode_component(key), None)?;
-    parse_toss_snapshot(&val, order_id, key, amount)
-}
-fn cancel_toss_payment(toss: &TossRuntime, outbound: &dyn OutboundHttpClient, prep: &CancelPrep, key: &str) -> Result<TossPaymentSnapshot, ApiError> {
-    if !is_valid_toss_key(key) { return Err(provider_unavailable()); }
-    let encoded = percent_encode_component(key);
-    let val = match toss_request_json_raw(toss, outbound, &format!("{encoded}/cancel"), Some((&prep.cancel_idempotency_key, json!({ "cancelReason": prep.cancel_reason })))) {
-        Ok(v) => v,
-        Err(TossHttpError::Rejected4xx) => return Err(bad_request_code("commerce_cancel_rejected", "결제 공급자에서 취소 요청이 거부됐어요.")),
-        Err(TossHttpError::RetryableOrUnavailable) => toss_request_json(toss, outbound, &encoded, None)?,
-    };
-    let snap = parse_toss_snapshot(&val, &prep.order_id, key, prep.amount as u64)?;
-    if snap.status != "CANCELED" { return Err(provider_unavailable()); }
-    Ok(snap)
-}
-fn mock_snapshot(order_id: &str, payment_key: &str, amount: u64, status: &str, balance: u64) -> TossPaymentSnapshot {
-    let now = format_iso8601_utc(unix_timestamp_ms());
-    TossPaymentSnapshot {
-        payment_key: payment_key.into(), order_id: order_id.into(), status: status.into(),
-        currency: pg_commerce::COMMERCE_CURRENCY.into(), total_amount: amount, balance_amount: Some(balance),
-        method: Some("mock".into()), receipt_url: None,
-        approved_at: (status == "DONE").then(|| now.clone()), canceled_at: (status == "CANCELED").then_some(now),
-    }
-}
-fn check_mock_access(core: &CoreState, stored: Option<&str>, supplied: &str) -> Result<(), ApiError> {
-    core.config.commerce_payment.require_mock(core.config.is_production())?;
-    if stored != Some(supplied) { return Err(forbidden_code("commerce_mock_payment_forbidden", "개발용 모의 결제를 사용할 수 없어요.")); }
-    Ok(())
-}
-
 fn confirm_payment(core: &CoreState, pool: &PgRwPool, req: &HttpRequest, ctx: &RequestContext) -> Result<HttpResponse, ApiError> {
     let uid = require_uid(ctx)?;
     let body = parse_json_body(req)?;
@@ -638,163 +466,5 @@ fn admin_set_market_price(pool: &PgRwPool, req: &HttpRequest, ctx: &RequestConte
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::http_types::ResponseBody;
-    use crate::outbound_http::{OutboundError, OutboundResponse};
-    use crate::storage::InMemoryStorage;
-    use std::sync::{atomic::{AtomicUsize, Ordering}, Arc};
-
-    fn make_req(method: HttpMethod, target: &str) -> HttpRequest {
-        let path_part = target.split(['?', '#']).next().unwrap_or(target);
-        let raw_query = target.split_once('?').map_or("", |(_, q)| q);
-        HttpRequest {
-            method, raw_target: target.into(), path: path_part.into(), normalized_lower_path: path_part.to_ascii_lowercase(),
-            raw_query: raw_query.into(), query: crate::http_types::parse_query_map(raw_query), headers: vec![], body: Default::default(),
-        }
-    }
-    fn hdr<'a, K: AsRef<str>, V: AsRef<str>>(headers: &'a [(K, V)], name: &str) -> Option<&'a str> {
-        headers.iter().find(|(k, _)| k.as_ref().eq_ignore_ascii_case(name)).map(|(_, v)| v.as_ref())
-    }
-
-    #[test]
-    fn route_parser_collapses_slashes_lowercases_keywords_and_preserves_ids() {
-        use HttpMethod::{Get, Head, Patch, Post};
-        let cases = [
-            (Get, "/API//Commerce///Config?v=1", Route::GetConfig),
-            (Head, "/api/commerce/config", Route::GetConfig),
-            (Get, "/api/commerce//market/RelCase_01/QUOTE", Route::GetMarketQuote("RelCase_01".into())),
-            (Post, "/api/commerce/market/Rel%2FCase/orders", Route::CreateMarketOrder("Rel/Case".into())),
-            (Get, "/api/commerce/orders", Route::ListMyOrders),
-            (Get, "/api/commerce/orders/TSM_AbC_123/receipt", Route::GetOrderReceipt("TSM_AbC_123".into())),
-            (Head, "/api/commerce/orders/TSM_AbC_123/receipt", Route::GetOrderReceipt("TSM_AbC_123".into())),
-            (Post, "/api/commerce/orders/TSM_AbC_123/CANCEL", Route::CancelMyOrder("TSM_AbC_123".into())),
-            (Post, "/api/commerce//confirm", Route::ConfirmPayment),
-            (Post, "/api/commerce//webhooks//TOSS", Route::TossWebhook),
-            (Get, "/api/admin/commerce/settings", Route::AdminGetSettings),
-            (Post, "/API/Admin/Commerce/Settings", Route::AdminUpdateSettings),
-            (Patch, "/api/admin/commerce/settings", Route::AdminUpdateSettings),
-            (Get, "/api/admin/commerce/orders", Route::AdminListOrders),
-            (Post, "/api/admin/commerce/orders/TSM_XyZ_999/cancel", Route::AdminCancelOrder("TSM_XyZ_999".into())),
-            (Post, "/api/admin/commerce/market/PubA%2FPkgB/price", Route::AdminSetMarketPrice("PubA/PkgB".into())),
-            (Patch, "/api/admin/commerce/market/PubA%2FPkgB/price", Route::AdminSetMarketPrice("PubA/PkgB".into())),
-        ];
-        for (m, t, expected) in cases { assert_eq!(parse_commerce_route(&make_req(m, t)).unwrap().unwrap(), expected, "{t}"); }
-        assert!(parse_commerce_route(&make_req(Get, "/api/commerce/market//quote")).is_none());
-        let bad = parse_commerce_route(&make_req(Get, "/api/commerce/orders/bad%ZZ/receipt")).unwrap().unwrap_err();
-        assert_eq!((bad.status, hdr(&bad.headers, "cache-control")), (400, Some(PRIVATE_NO_STORE)));
-    }
-
-    #[test]
-    fn missing_pg_rw_fails_closed_503_and_blocks_prod_mock() {
-        let prod_cfg = ServerConfig::from_env_map(|k| match k {
-            "NODE_ENV" => Some("production".into()),
-            "AUTH_SESSION_SECRET" => Some("0123456789abcdef0123456789abcdef".into()),
-            "COMMERCE_MOCK_PAYMENTS_ENABLED" => Some("true".into()), _ => None,
-        }).unwrap();
-        let dev_mock = ServerConfig::from_env_map(|k| (k == "COMMERCE_MOCK_PAYMENTS_ENABLED").then(|| "true".into())).unwrap();
-        assert_eq!(resolve_provider_runtime("mock", &prod_cfg), ProviderRuntimeView {
-            provider_mode: None, checkout_enabled: false, disabled_reason: Some("mock-disabled"), client_key: None,
-        });
-        assert!(resolve_provider_runtime("mock", &dev_mock).checkout_enabled);
-        let core = CoreState::with_storage(prod_cfg, Arc::new(InMemoryStorage::new()), "test");
-        let ctx = RequestContext { request_id: "r1".into(), auth_user: None, auth_source: None };
-        for (m, t) in [(HttpMethod::Get, "/api/commerce/config"), (HttpMethod::Post, "/api/commerce/confirm"), (HttpMethod::Post, "/api/commerce/webhooks/toss"), (HttpMethod::Get, "/api/admin/commerce/settings")] {
-            let Err(err) = handle_with_core(&core, &make_req(m, t), &ctx) else { panic!("expected 503 for {t}"); };
-            assert_eq!((err.status, err.body["code"].as_str(), hdr(&err.headers, "cache-control")), (503, Some("DATABASE_UNAVAILABLE"), Some(PRIVATE_NO_STORE)));
-        }
-        let pub_res = public_no_store_json(200, &json!({ "ok": true }));
-        assert_eq!((hdr(&pub_res.headers, "cache-control"), hdr(&pub_res.headers, "vary")), (Some(PUBLIC_NO_STORE), Some(VARY_AUTH)));
-        let priv_res = private_no_store_json(200, &json!({ "ok": true }));
-        assert_eq!(hdr(&priv_res.headers, "cache-control"), Some(PRIVATE_NO_STORE));
-        assert!(matches!(priv_res.body, ResponseBody::Bytes(_)));
-    }
-
-    #[test]
-    fn toss_confirm_cancel_query_back_redaction_and_parsers() {
-        let toss = TossRuntime::from_env(|k| match k {
-            "TOSS_PAYMENTS_CLIENT_KEY" => Some("test_ck_secret123".into()), "TOSS_PAYMENTS_SECRET_KEY" => Some("test_sk_supersecret".into()),
-            "COMMERCE_PAYMENTS_ENABLED" => Some("true".into()), "TOSS_PAYMENTS_API_BASE_URL" => Some("http://insecure.local?x=1".into()), _ => None,
-        });
-        assert_eq!(toss.api_base_url, DEFAULT_TOSS_API_BASE);
-        let dbg = format!("{toss:?}");
-        assert!(!dbg.contains("supersecret") && !dbg.contains("secret123"));
-        assert!(toss.ready_for_order(false, "test", true) && !toss.ready_for_order(true, "test", true));
-
-        let calls = AtomicUsize::new(0);
-        struct RetryClient<'a>(&'a AtomicUsize);
-        impl OutboundHttpClient for RetryClient<'_> {
-            fn execute(&self, req: &OutboundRequest) -> Result<OutboundResponse, OutboundError> {
-                let call = self.0.fetch_add(1, Ordering::SeqCst);
-                if call == 0 {
-                    assert_eq!((req.method.as_str(), hdr(&req.headers, "idempotency-key")), ("POST", Some("confirm-uuid-1")));
-                    return Err(OutboundError::Timeout);
-                }
-                assert_eq!(req.method.as_str(), "GET");
-                let (status, balance) = if call == 1 { ("DONE", 4900) } else { ("PARTIAL_CANCELED", 3000) };
-                Ok(OutboundResponse { status: 200, headers: vec![], body: json!({
-                    "orderId": "TSM_m5_abc123", "paymentKey": "pk_secret_val", "totalAmount": 4900, "balanceAmount": balance,
-                    "currency": "KRW", "status": status, "method": "카드", "receipt": { "url": "https://dashboard.tosspayments.com/r/1" },
-                }).to_string().into() })
-            }
-        }
-        let prep = ConfirmPrep {
-            row_id: "r1".into(), order_id: "TSM_m5_abc123".into(), product_id: "pub/pkg".into(), amount: 4_900,
-            provider: "toss".into(), provider_mode: "test".into(), status: "READY".into(), payment_key: None,
-            confirm_idempotency_key: "confirm-uuid-1".into(), already_done: false,
-        };
-        assert_eq!(confirm_toss_payment(&toss, &RetryClient(&calls), &prep, "pk_secret_val").unwrap().receipt_url.as_deref(), Some("https://dashboard.tosspayments.com/r/1"));
-        assert_eq!(calls.load(Ordering::SeqCst), 2);
-        let partial = query_toss_payment(&toss, &RetryClient(&calls), &prep.order_id, 4900, "pk_secret_val").unwrap();
-        assert_eq!((partial.status.as_str(), partial.balance_amount, calls.load(Ordering::SeqCst)), ("PARTIAL_CANCELED", Some(3000), 3));
-
-        struct CancelClient;
-        impl OutboundHttpClient for CancelClient {
-            fn execute(&self, req: &OutboundRequest) -> Result<OutboundResponse, OutboundError> {
-                assert_eq!(hdr(&req.headers, "idempotency-key"), Some("cancel-uuid-9"));
-                assert_eq!(serde_json::from_slice::<Value>(req.body.as_deref().unwrap()).unwrap()["cancelReason"], "환불 사유");
-                Ok(OutboundResponse { status: 200, headers: vec![], body: json!({
-                    "orderId": "TSM_m5_abc123", "paymentKey": "pk_secret_val", "totalAmount": 4900, "balanceAmount": 0,
-                    "currency": "KRW", "status": "CANCELED", "cancels": [{ "canceledAt": "2026-12-27T10:05:00.000Z" }],
-                }).to_string().into() })
-            }
-        }
-        let cprep = CancelPrep {
-            row_id: "r1".into(), order_id: "TSM_m5_abc123".into(), product_id: "pub/pkg".into(), amount: 4_900,
-            provider: "toss".into(), provider_mode: "test".into(), status: "DONE".into(), payment_key: Some("pk_secret_val".into()),
-            cancel_idempotency_key: "cancel-uuid-9".into(), cancel_reason: "환불 사유".into(), already_canceled: false,
-        };
-        assert_eq!(cancel_toss_payment(&toss, &CancelClient, &cprep, "pk_secret_val").unwrap().canceled_at.as_deref(), Some("2026-12-27T10:05:00.000Z"));
-        struct StatusCancelClient<'a>(u16, &'a AtomicUsize);
-        impl OutboundHttpClient for StatusCancelClient<'_> {
-            fn execute(&self, _: &OutboundRequest) -> Result<OutboundResponse, OutboundError> {
-                if self.1.fetch_add(1, Ordering::SeqCst) == 0 {
-                    return Ok(OutboundResponse { status: self.0, headers: vec![], body: bytes::Bytes::from_static(br#"{"code":"REJECTED"}"#) });
-                }
-                Ok(OutboundResponse { status: 200, headers: vec![], body: json!({"orderId":"TSM_m5_abc123","paymentKey":"pk_secret_val","totalAmount":4900,"balanceAmount":0,"currency":"KRW","status":"CANCELED"}).to_string().into() })
-            }
-        }
-        let c400 = AtomicUsize::new(0);
-        let rej = cancel_toss_payment(&toss, &StatusCancelClient(400, &c400), &cprep, "pk_secret_val").unwrap_err();
-        assert_eq!((rej.status, rej.body["code"].as_str(), c400.load(Ordering::SeqCst)), (400, Some("commerce_cancel_rejected"), 1));
-        for st in [429, 500] {
-            let cnt = AtomicUsize::new(0);
-            assert_eq!(cancel_toss_payment(&toss, &StatusCancelClient(st, &cnt), &cprep, "pk_secret_val").unwrap().status, "CANCELED");
-            assert_eq!(cnt.load(Ordering::SeqCst), 2);
-        }
-        let mismatch = parse_toss_snapshot(&json!({"orderId":"other","paymentKey":"pk_secret_val","totalAmount":4900,"currency":"KRW","status":"DONE"}), "TSM_m5_abc123", "pk_secret_val", 4900).unwrap_err();
-        assert_eq!((mismatch.status, mismatch.body["code"].as_str()), (502, Some("commerce_provider_payload_mismatch")));
-        assert!(!mismatch.body.to_string().contains("pk_secret_val"));
-        let bad = map_pg_rw_error(PgRwError::BadRequest("commerce_terms_required: 동의 필요".into()));
-        assert_eq!((bad.status, bad.body["code"].as_str(), hdr(&bad.headers, "cache-control")), (400, Some("commerce_terms_required"), Some(PRIVATE_NO_STORE)));
-        let unavail = map_pg_rw_error(PgRwError::Unavailable("postgres://u:pw@db:5432/app SQLSTATE 42P01".into()));
-        assert_eq!((unavail.status, hdr(&unavail.headers, "cache-control")), (503, Some(PRIVATE_NO_STORE)));
-        assert!(!unavail.body.to_string().contains("pw") && !unavail.body.to_string().contains("42P01"));
-        assert_eq!(parse_price_body(&json!({ "amount": 4900 })).unwrap(), (4_900, true));
-        assert_eq!(parse_price_body(&json!({ "priceKrw": 0, "purchasable": false })).unwrap(), (0, false));
-        assert!(parse_price_body(&json!({ "amount": 100.5 })).is_err());
-        assert!(parse_admin_order_filters(&make_req(HttpMethod::Get, "/api/admin/commerce/orders?limit=bad")).is_err());
-        assert_eq!(parse_event_type(&json!({ "eventType": "PAYMENT_STATUS_CHANGED" })), "PAYMENT_STATUS_CHANGED");
-        assert_eq!(parse_webhook_identity(&json!({ "data": { "orderId": "TSM_123456" } })).0, Some("TSM_123456"));
-    }
-}
+#[path = "commerce_pg17_tests.rs"]
+mod tests;
