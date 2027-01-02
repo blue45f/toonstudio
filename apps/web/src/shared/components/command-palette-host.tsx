@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect } from "react";
+import { Suspense, useEffect } from "react";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import {
   requestStudioCommandSearchFromAppShell,
   studioCommandSearchBridgeListenerCount,
@@ -7,7 +8,7 @@ import { useUi } from "@/shared/lib/ui-store";
 
 import { installInputModalityTracking } from "./command-palette-input-modality";
 
-const CommandPalette = lazy(() => import("./command-palette").then((mod) => ({ default: mod.CommandPalette })));
+const CommandPalette = lazyRetry(() => import("./command-palette").then((mod) => ({ default: mod.CommandPalette })), "CommandPalette");
 
 function isStudioPathname(pathname: string): boolean {
   return pathname === "/studio" || pathname.startsWith("/studio/");

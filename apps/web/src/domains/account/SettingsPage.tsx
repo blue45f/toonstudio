@@ -1,5 +1,5 @@
 import { ArrowRight, ChevronDown, Star, SlidersHorizontal, ShieldCheck, Trash2, Check, Download, Upload, Clock, SearchX, UserCog, ChevronRight, RefreshCw, LayoutGrid, Link2, FileSpreadsheet } from "lucide-react";
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 
 import { SiteTabPanel } from "@/domains/legal/public/site-section-tabs";
@@ -50,8 +50,9 @@ import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-biling
 import { formatCount } from "@/shared/lib/utils";
 import { useApp, useHydrated, type RatingScale } from "@/shared/lib/store";
 import { getRememberFlag, setRememberFlag, clearAllRememberedFilters } from "@/shared/lib/use-remembered-filters";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
-const ChromeWasm64PerformancePanel = lazy(() => import("@/domains/creator/public/chrome-wasm64-performance-panel").then((m) => m.loadChromeWasm64PerformancePanel()));
+const ChromeWasm64PerformancePanel = lazyRetry(() => import("@/domains/creator/public/chrome-wasm64-performance-panel").then((m) => m.loadChromeWasm64PerformancePanel()), "ChromeWasm64PerformancePanel");
 
 const RELATED_SETTINGS_GROUPS: Readonly<Record<string, string>> = {
   "/membership": "account",

@@ -1,5 +1,5 @@
 import { Building2, GraduationCap } from "lucide-react";
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
 import { httpStatus } from "@/platform/api";
 import {
@@ -23,6 +23,7 @@ import {
 } from "@/platform/education-client";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import {
   CLASSROOM_TEMPLATES,
   type ClassroomPlan,
@@ -34,16 +35,18 @@ import { EnrollmentSummary, RemoveStudent } from "./StudentEnrollment";
 import { StudentInviteManager } from "./StudentInviteManager";
 import { FiveAxisRubricVisualizer } from "./LearnVisualDiagrams";
 
-const LazyEducationClassroomPanel = lazy(() =>
+const LazyEducationClassroomPanel = lazyRetry(() =>
   import("./EducationClassroomPanel").then((m) => ({
     default: m.EducationClassroomPanel,
   })),
+  "EducationClassroomPanel",
 );
 
-const LazyEducationLtiPanel = lazy(() =>
+const LazyEducationLtiPanel = lazyRetry(() =>
   import("./EducationLtiPanel").then((m) => ({
     default: m.EducationLtiPanel,
   })),
+  "EducationLtiPanel",
 );
 
 const INSTITUTION_KINDS: readonly {

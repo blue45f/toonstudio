@@ -59,7 +59,7 @@ describe("vite migration", () => {
     expect(shell).toContain("@/shared/components/command-palette-host");
     expect(app).not.toMatch(/from\s+["']@\/components\/command-palette["']/);
     expect(shell).not.toMatch(/from\s+["']@\/components\/command-palette["']/);
-    expect(host).toContain('lazy(() => import("./command-palette")');
+    expect(host).toContain('lazyRetry(() => import("./command-palette")');
   });
 
   it("keeps optional Studio asset packs out of the Studio route entry chunk", () => {

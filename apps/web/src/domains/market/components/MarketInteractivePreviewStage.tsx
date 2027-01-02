@@ -1,5 +1,5 @@
 import { Frame, Image, LayoutTemplate, Paintbrush, Palette, Rotate3d, SlidersHorizontal, type LucideIcon } from "lucide-react";
-import { lazy, Suspense, useMemo, useState, type ReactNode } from "react";
+import { Suspense, useMemo, useState, type ReactNode } from "react";
 
 import {
   brushPreviewData,
@@ -26,10 +26,12 @@ import { MarketTemplatePreview } from "./MarketTemplatePreview";
 import { resolveStudioMarketplaceAssetPreview } from "@/domains/creator/public/marketplace-asset-access";
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 
-const Market3dTurntablePreviewCard = lazy(
+const Market3dTurntablePreviewCard = lazyRetry(
   () => import("./Market3dTurntablePreviewCard"),
+  "MarketInteractiveTurntablePreviewCard",
 );
 
 type PreviewMode = "cover" | "interactive";

@@ -1,9 +1,10 @@
 import { ChevronRight, CircleAlert, Cloud, Layers, ShieldCheck } from "lucide-react";
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 
 import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SceneSwitch } from "@/shared/components/scene/SceneSwitch";
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import { openRouterConnectionPrivacyIssue } from "./ai-data-transfer-policy";
 import { AiCapabilityStatusBoard } from "./AiCapabilityStatusBoard";
@@ -58,10 +59,10 @@ import {
   type UserAiConnection,
 } from "./user-ai-types";
 
-const UnifiedAiAdvancedSettings = lazy(async () => {
+const UnifiedAiAdvancedSettings = lazyRetry(async () => {
   const module = await import("./UnifiedAiAdvancedSettings");
   return { default: module.UnifiedAiAdvancedSettings };
-});
+}, "UnifiedAiAdvancedSettings");
 
 function useFreeAiPoolState(): PoolState {
   const [pool, setPool] = useState<PoolState>({ mode: "loading" });

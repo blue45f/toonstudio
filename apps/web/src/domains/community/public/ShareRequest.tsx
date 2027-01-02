@@ -1,11 +1,12 @@
-import { lazy, Suspense } from "react";
+import { Suspense } from "react";
 
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import type { SharePayload } from "@/shared/lib/share";
 
-const ShareDialog = lazy(async () => {
+const ShareDialog = lazyRetry(async () => {
   const module = await import("@/shared/components/share-dialog");
   return { default: module.ShareDialog };
-});
+}, "ShareRequestDialog");
 
 export interface ShareRequestProps {
   /** 누를 때마다 하나씩 커진다. 0이면 아직 아무것도 받지 않는다. */

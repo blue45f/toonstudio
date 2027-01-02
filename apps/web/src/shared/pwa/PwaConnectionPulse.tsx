@@ -1,10 +1,11 @@
 import { AlertCircle, CheckCircle2, Loader2, WifiOff } from "lucide-react";
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import {
   translateBilingualValueForActiveLocale,
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { useOverlayClearance } from "@/shared/lib/overlay-clearance";
 
 import {
@@ -18,10 +19,11 @@ import { setPwaOfflinePulseActive } from "./pwa-offline-pulse-state";
 
 import "./pwa-connection-pulse.css";
 
-const ConflictPanel = lazy(() =>
+const ConflictPanel = lazyRetry(() =>
   import("./PwaOutboxConflictPanel").then((module) => ({
     default: module.PwaOutboxConflictPanel,
   })),
+  "PwaOutboxConflictPanel",
 );
 
 const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;

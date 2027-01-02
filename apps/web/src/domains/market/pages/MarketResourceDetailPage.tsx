@@ -1,5 +1,5 @@
 import { ArrowLeft, MonitorCheck, Route, SearchX } from "lucide-react";
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
 import { MarketAcquisitionModal } from "../components/MarketAcquisitionModal";
@@ -44,6 +44,7 @@ import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { ErrorState } from "@/shared/components/feedback/error-state";
 import { normalizeLocaleCode, useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import Link from "@/shared/navigation/router-link";
 import {
   useDocumentTitle,
@@ -52,8 +53,9 @@ import {
   usePageSocialMeta,
 } from "@/shared/seo/use-document-title";
 
-const Market3dTurntablePreviewCard = lazy(
+const Market3dTurntablePreviewCard = lazyRetry(
   () => import("../components/Market3dTurntablePreviewCard"),
+  "MarketDetailTurntablePreviewCard",
 );
 
 export function MarketResourceDetailPage() {
