@@ -31,11 +31,12 @@ export function AdminGateOverrideProvider({
 
 export function useAdminGate(): AdminGateState {
   const override = useContext(AdminGateOverrideContext);
-  const { data: session, ready, status } = useSession();
+  const { data: session, ready, status, error: sessionError, update } = useSession();
   const uid = session?.user?.id;
   const [gate, setGate] = useState<AdminGate>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
   const retry = useCallback(() => setAttempt((value) => value + 1), []);
+  const retrySession = useCallback(() => { void update(); }, [update]);
 
   useEffect(() => {
     if (override) return;
@@ -43,6 +44,10 @@ export function useAdminGate(): AdminGateState {
     // 같은 계정을 갱신하며 이전 리비전의 권한 조회를 취소하는 경합이 없다.
     if (!ready) {
       setGate({ kind: "loading" });
+      return;
+    }
+    if (sessionError) {
+      setGate({ kind: "error", message: sessionError, retry: retrySession });
       return;
     }
     if (status === "unauthenticated") {
@@ -54,9 +59,13 @@ export function useAdminGate(): AdminGateState {
       return;
     }
     return startAdminMeCheck(uid, setGate, retry);
-  }, [attempt, override, ready, retry, session, status, uid]);
+  }, [attempt, override, ready, retry, retrySession, session, sessionError, status, uid]);
 
-  return override ?? { gate, uid };
+  if (override) return override;
+  // Never expose the previously verified console while identity is being refreshed.
+  if (!ready) return { gate: { kind: "loading" }, uid };
+  if (sessionError) return { gate: { kind: "error", message: sessionError, retry: retrySession }, uid };
+  return { gate, uid };
 }
 
 function startAdminMeCheck(

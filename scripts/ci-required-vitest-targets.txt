@@ -7,7 +7,9 @@ apps/admin-web/src/domains/production/changes
 apps/admin-web/src/domains/submission-review/SubmissionCoordinationBoard.test.tsx
 apps/admin-web/src/domains/submission-review/coordination-sources.test.ts
 apps/admin-web/src/domains/workspace
+apps/admin-web/src/platform/auth/admin-session.test.ts
 apps/admin-web/src/platform/http/admin-api.test.ts
+apps/admin-web/src/platform/http/admin-gate-state.test.tsx
 apps/admin-web/src/platform/http/workspace-api.test.ts
 apps/api/src/config/api-body-parser-boundary.test.ts
 apps/api/src/config/cors.test.ts
