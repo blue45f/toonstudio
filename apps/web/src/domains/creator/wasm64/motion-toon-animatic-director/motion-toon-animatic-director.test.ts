@@ -286,6 +286,27 @@ describe("wasm64-wave69-motion-toon-animatic-director", () => {
       expect(timeline.beatMarkers[4]?.barIndex).toBe(1);
     });
 
+    it.each(["가", "이제 정말 중요한 이야기가 시작돼."])("기본 말풍선 리빌 스케줄은 명시한 pop-then-type과 동일하다 (%s)", (text) => {
+      const compile = (explicit: boolean) => compileMotionToonAnimaticTimeline({
+        bpm: 120, sequenceId: "default-reveal",
+        cuts: [{ cutId: "cut", emotionIntensity: 0.5, minDurationMs: 5000, dialogues: [
+          { balloonId: "default", text, ...(explicit ? { revealStyle: "pop-then-type" as const } : {}) },
+          { balloonId: "next", text: "다음", revealStyle: "typewriter" },
+        ] }],
+      });
+      const defaulted = compile(false);
+      const expected = compile(true);
+      const cue = defaulted.cuts[0]!.balloons[0]!;
+      expect(cue.revealStyle).toBe("pop-then-type");
+      expect(cue.typingStartMs).toBe(cue.popInEndMs);
+      expect(cue.typingEndMs).toBeGreaterThan(cue.typingStartMs);
+      expect(defaulted.cuts[0]!.balloons).toEqual(expected.cuts[0]!.balloons);
+      for (const time of [cue.popInStartMs, cue.popInEndMs, (cue.typingStartMs + cue.typingEndMs) / 2, cue.typingEndMs]) {
+        expect(sampleAnimaticTimelineAtTimeMs(defaulted, time).balloons)
+          .toEqual(sampleAnimaticTimelineAtTimeMs(expected, time).balloons);
+      }
+    });
+
     it("한국어 말풍선 팝인 후 타이핑 리빌이 한글 음절 손상 없이 단조 증가한다", () => {
       const timeline = compileMotionToonAnimaticTimeline({ bpm: 120, cuts: SAMPLE_CUTS, sequenceId: "seq-balloons" });
       const balloon = timeline.cuts[0]?.balloons[0];
