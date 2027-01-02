@@ -590,58 +590,64 @@ pub fn dispatch_websocket_upgrade(
     active_ws: &Arc<std::sync::atomic::AtomicUsize>,
 ) {
     if crate::realtime::is_native_ws_upgrade_request(req, &state.config) {
-        let verified_session = authenticate_session_with_pg(
-            req,
-            &state.config,
-            state.storage.as_ref(),
-            state.pg_read.as_deref(),
-            unix_timestamp_ms(),
-            state.rust_db_authoritative(),
-        )
-        .ok()
-        .and_then(|auth| auth.session)
-        .filter(|session| is_session_allowed_by_admin_console(state, session));
-        let stroke_user = if crate::realtime::is_raw_stroke_websocket(req) {
-            verified_session.as_ref().map(|session| session.user_id.clone())
-        } else {
-            None
-        };
-        crate::realtime::handle_websocket_upgrade(
-            &state.realtime_hub,
-            req,
-            writer,
-            buffered_tail,
-            crate::realtime::WsUpgradeContext {
-                config: &state.config,
-                request_id: &request_id,
-                stop,
-                active_ws,
-                stroke_tsh1: Some(&state.stroke_tsh1),
-                stroke_user: stroke_user.as_deref(),
-                verified_session,
-                creator_state: &state.creator_studio,
-                pg17_stroke_active: studio_stroke_access::is_pg17_stroke_access_active(
-                    &state.config,
-                ),
-                pg_rw: state.pg_rw.as_deref(),
-                realtime_plane: state.realtime_plane.as_ref(),
-            },
-        );
+        dispatch_native_ws_inner(req, writer, buffered_tail, state, request_id, stop, active_ws, None);
     } else {
-        let ctx = RequestContext {
-            request_id,
-            auth_user: None,
-            auth_source: None,
-        };
-        strangler_proxy::handle_websocket_upgrade(
-            req,
-            writer,
-            buffered_tail,
-            &state.config,
-            &ctx,
-            stop,
-            active_ws,
-        );
+        let ctx = RequestContext { request_id, auth_user: None, auth_source: None };
+        strangler_proxy::handle_websocket_upgrade(req, writer, buffered_tail, &state.config, &ctx, stop, active_ws);
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn dispatch_native_websocket_upgrade(
+    req: &HttpRequest,
+    writer: std::net::TcpStream,
+    buffered_tail: &[u8],
+    state: &CoreState,
+    request_id: String,
+    stop: &Arc<std::sync::atomic::AtomicBool>,
+    slot: crate::http_server::WsSlotGuard,
+) {
+    let active_ws = slot.counter();
+    dispatch_native_ws_inner(req, writer, buffered_tail, state, request_id, stop, &active_ws, Some(slot));
+}
+
+#[allow(clippy::too_many_arguments)]
+fn dispatch_native_ws_inner(
+    req: &HttpRequest,
+    writer: std::net::TcpStream,
+    buffered_tail: &[u8],
+    state: &CoreState,
+    request_id: String,
+    stop: &Arc<std::sync::atomic::AtomicBool>,
+    active_ws: &Arc<std::sync::atomic::AtomicUsize>,
+    pre_reserved_slot: Option<crate::http_server::WsSlotGuard>,
+) {
+    let verified_session = authenticate_session_with_pg(
+        req, &state.config, state.storage.as_ref(), state.pg_read.as_deref(),
+        unix_timestamp_ms(), state.rust_db_authoritative(),
+    )
+    .ok()
+    .and_then(|auth| auth.session)
+    .filter(|session| is_session_allowed_by_admin_console(state, session));
+    let stroke_user = if crate::realtime::is_raw_stroke_websocket(req) {
+        verified_session.as_ref().map(|session| session.user_id.clone())
+    } else {
+        None
+    };
+    let ws_ctx = crate::realtime::WsUpgradeContext {
+        config: &state.config, request_id: &request_id, stop, active_ws,
+        stroke_tsh1: Some(&state.stroke_tsh1), stroke_user: stroke_user.as_deref(),
+        verified_session, creator_state: &state.creator_studio,
+        pg17_stroke_active: studio_stroke_access::is_pg17_stroke_access_active(&state.config),
+        pg_rw: state.pg_rw.as_deref(), realtime_plane: state.realtime_plane.as_ref(),
+    };
+    match pre_reserved_slot {
+        Some(slot) => crate::realtime::handle_websocket_upgrade_with_slot(
+            &state.realtime_hub, req, writer, buffered_tail, ws_ctx, slot,
+        ),
+        None => crate::realtime::handle_websocket_upgrade(
+            &state.realtime_hub, req, writer, buffered_tail, ws_ctx,
+        ),
     }
 }
 

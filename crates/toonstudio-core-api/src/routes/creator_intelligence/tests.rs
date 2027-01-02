@@ -621,3 +621,12 @@ fn paid_admission_bypasses_journal_in_pg17_runtime_and_preserves_standalone_wal(
     assert!(wal_db.load(CreatorIntelligenceLedger::NAME).unwrap().is_some());
     assert_eq!(wal_ledger.lock().unwrap().paid_receipts.len(), 1);
 }
+
+#[test]
+fn loopback_sidecar_client_is_cached_per_origin() {
+    let a = super::cached_loopback_sidecar_client("http://127.0.0.1:18080/health");
+    let b = super::cached_loopback_sidecar_client("http://127.0.0.1:18080/synthesize");
+    let c = super::cached_loopback_sidecar_client("http://127.0.0.1:18081/health");
+    assert!(Arc::ptr_eq(&a, &b));
+    assert!(!Arc::ptr_eq(&a, &c));
+}

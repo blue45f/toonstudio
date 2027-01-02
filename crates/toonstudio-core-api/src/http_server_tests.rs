@@ -281,3 +281,46 @@ fn proxy_ws_slot_counts_once_and_allows_256th_tunnel_without_double_count() {
     drain_ws_tunnels(&active_ws);
     assert_eq!(active_ws.load(Ordering::SeqCst), max_tunnels - 1);
 }
+
+#[test]
+fn dispatch_native_ws_with_slot_releases_global_slot_exactly_once_on_rejection() {
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind listener");
+    let addr = listener.local_addr().expect("local addr");
+    let client = TcpStream::connect(addr).expect("connect client");
+    let (server_stream, _) = listener.accept().expect("accept");
+    let active_ws = Arc::new(AtomicUsize::new(0));
+    let slot = try_acquire_ws_slot(&active_ws, 1).expect("acquire slot");
+    assert_eq!(active_ws.load(Ordering::SeqCst), 1);
+
+    let cfg = crate::config::ServerConfig::from_env_map(|_| None).expect("config");
+    let state = crate::routes::CoreState::with_storage(
+        cfg,
+        Arc::new(crate::storage::InMemoryStorage::new()),
+        "in-memory",
+    );
+    let stop = Arc::new(AtomicBool::new(false));
+    let req = crate::http_types::HttpRequest {
+        method: crate::http_types::HttpMethod::Get,
+        raw_target: "/studio-live".into(),
+        path: "/studio-live".into(),
+        normalized_lower_path: "/studio-live".into(),
+        raw_query: String::new(),
+        query: Default::default(),
+        headers: vec![
+            ("upgrade".into(), "websocket".into()),
+            ("connection".into(), "Upgrade".into()),
+        ],
+        body: Bytes::new(),
+    };
+    crate::routes::dispatch_native_websocket_upgrade(
+        &req,
+        server_stream,
+        &[],
+        &state,
+        "req-native-slot".into(),
+        &stop,
+        slot,
+    );
+    assert_eq!(active_ws.load(Ordering::SeqCst), 0);
+    drop(client);
+}

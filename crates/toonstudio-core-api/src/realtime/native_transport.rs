@@ -2,7 +2,7 @@
 //! 네이티브 `/studio-live` WebSocket 세션 트랜스포트 루프.
 
 use std::net::TcpStream;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -18,20 +18,18 @@ use crate::realtime::sink::ClientSink;
 use crate::realtime::ws::frame::{
     encode_close_payload, write_server_frame, BufferedWsReader, OpCode, WsCodecError, WsMessage,
 };
-use crate::realtime::ws_strokes_session::{
-    send_ws_binary, send_ws_pong, send_ws_text, ActiveWsGuard,
-};
+use crate::realtime::ws_strokes_session::{send_ws_binary, send_ws_pong, send_ws_text};
 
 #[allow(clippy::too_many_arguments)]
-pub fn run_native_live_ws_session(
+pub(crate) fn run_native_live_ws_session(
     hub: &Arc<RealtimeHub>,
     stream: TcpStream,
     buffered_tail: &[u8],
     stop: &Arc<AtomicBool>,
-    active_ws: Arc<AtomicUsize>,
+    ws_guard: crate::http_server::WsSlotGuard,
     verified_session: Option<VerifiedSession>,
 ) {
-    let _ws_guard = ActiveWsGuard { counter: active_ws };
+    let _ws_guard = ws_guard;
     let _ = stream.set_read_timeout(Some(Duration::from_millis(250)));
     let Ok(read_stream) = stream.try_clone() else {
         return;

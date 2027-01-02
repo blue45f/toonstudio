@@ -390,10 +390,8 @@ fn offload_websocket_upgrade(
             }
             let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 if is_native_ws {
-                    let _slot_guard = slot_guard;
-                    let local_ws = Arc::new(AtomicUsize::new(0));
-                    crate::routes::dispatch_websocket_upgrade(
-                        &req, writer, &tail, &ws_state, request_id, &ws_stop, &local_ws,
+                    crate::routes::dispatch_native_websocket_upgrade(
+                        &req, writer, &tail, &ws_state, request_id, &ws_stop, slot_guard,
                     );
                 } else {
                     crate::routes::dispatch_proxy_websocket_upgrade(

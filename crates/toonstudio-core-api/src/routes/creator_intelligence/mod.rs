@@ -19,7 +19,7 @@ mod tests_mesh_and_voices;
 
 use std::collections::{BTreeMap, HashSet};
 use std::net::IpAddr;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex, OnceLock};
 
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
@@ -480,6 +480,35 @@ pub(super) fn resolve_sidecar_origin(
     }))
 }
 
+const MAX_LOOPBACK_SIDECAR_CLIENT_CACHE: usize = 16;
+static LOOPBACK_SIDECAR_CLIENTS: OnceLock<Mutex<BTreeMap<String, Arc<SystemOutboundHttpClient>>>> =
+    OnceLock::new();
+
+pub(super) fn cached_loopback_sidecar_client(url: &str) -> Arc<SystemOutboundHttpClient> {
+    let origin_key = Url::parse(url)
+        .map(|u| u.origin().ascii_serialization())
+        .unwrap_or_else(|_| url.to_string());
+    let cache = LOOPBACK_SIDECAR_CLIENTS.get_or_init(|| Mutex::new(BTreeMap::new()));
+    if let Ok(guard) = cache.lock() {
+        if let Some(existing) = guard.get(&origin_key) {
+            return Arc::clone(existing);
+        }
+    }
+    let created = Arc::new(SystemOutboundHttpClient::with_trusted_origins([
+        origin_key.as_str(),
+    ]));
+    if let Ok(mut guard) = cache.lock() {
+        if let Some(existing) = guard.get(&origin_key) {
+            return Arc::clone(existing);
+        }
+        if guard.len() >= MAX_LOOPBACK_SIDECAR_CLIENT_CACHE {
+            let _ = guard.pop_first();
+        }
+        guard.insert(origin_key, Arc::clone(&created));
+    }
+    created
+}
+
 pub(super) fn execute_sidecar_request(
     state: &CoreState,
     req: &OutboundRequest,
@@ -487,8 +516,7 @@ pub(super) fn execute_sidecar_request(
 ) -> Result<OutboundResponse, OutboundError> {
     match state.outbound.execute(req) {
         Err(OutboundError::InvalidUrl(_)) if is_loopback => {
-            let client = SystemOutboundHttpClient::with_trusted_origins([req.url.as_str()]);
-            client.execute(req)
+            cached_loopback_sidecar_client(&req.url).execute(req)
         }
         other => other,
     }

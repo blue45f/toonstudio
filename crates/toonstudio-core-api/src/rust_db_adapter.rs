@@ -153,6 +153,15 @@ impl CoreStorage for RustDbStorage {
     fn is_session_allowed(&self, user_id: &str, session_version: u64) -> bool {
         self.cache.is_session_allowed(user_id, session_version)
     }
+    fn is_session_allowed_for_env(
+        &self,
+        user_id: &str,
+        session_version: u64,
+        is_production: bool,
+    ) -> bool {
+        self.cache
+            .is_session_allowed_for_env(user_id, session_version, is_production)
+    }
     fn find_user_by_id(&self, user_id: &str) -> Option<UserRecord> {
         self.cache.find_user_by_id(user_id)
     }

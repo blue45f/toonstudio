@@ -9,6 +9,18 @@ pub trait CoreStorage: Send + Sync {
     fn set_app_config(&self, config: AppConfigRecord) -> Result<(), StorageError>;
 
     fn is_session_allowed(&self, user_id: &str, session_version: u64) -> bool;
+    /// 운영 환경(`is_production == true`)에서는 `demo-*` DB 조회 생략 우회를 비활성화한다.
+    fn is_session_allowed_for_env(
+        &self,
+        user_id: &str,
+        session_version: u64,
+        is_production: bool,
+    ) -> bool {
+        if is_production && user_id.starts_with("demo-") {
+            return false;
+        }
+        self.is_session_allowed(user_id, session_version)
+    }
     fn find_user_by_id(&self, user_id: &str) -> Option<UserRecord>;
     fn find_user_by_email(&self, email: &str) -> Option<UserRecord>;
     fn create_user(&self, user: UserRecord) -> Result<bool, StorageError>;

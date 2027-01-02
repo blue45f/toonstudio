@@ -51,6 +51,7 @@ pub fn normalize_user_role(raw: Option<&str>) -> String {
 
 /// 데모 세션(`demo-*`)은 `session_version == 1`일 때만 PG 조회 없이 허용한다
 /// (`apps/api/src/server/user-lifecycle.ts:89` 패리티).
+/// 운영 환경 차단 여부를 반드시 호출처에서 검증하려면 [`demo_session_profile_for_env`]를 사용한다.
 pub fn demo_session_profile(user_id: &str, session_version: u64) -> Option<PgAuthUser> {
     if session_version.max(1) != 1 {
         return None;
@@ -70,6 +71,18 @@ pub fn demo_session_profile(user_id: &str, session_version: u64) -> Option<PgAut
         status: "active".to_string(),
         session_version: 1,
     })
+}
+
+/// 운영 환경(`is_production == true`)에서는 데모 DB 조회 생략 우회를 비활성화한다.
+pub fn demo_session_profile_for_env(
+    user_id: &str,
+    session_version: u64,
+    is_production: bool,
+) -> Option<PgAuthUser> {
+    if is_production {
+        return None;
+    }
+    demo_session_profile(user_id, session_version)
 }
 pub fn fetch_auth_user(pg: &PgReadPool, user_id: &str) -> Result<Option<PgAuthUser>, PgReadError> {
     let row = pg.query_opt(
