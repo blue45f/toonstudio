@@ -1,3 +1,4 @@
+import { JSDOM } from "jsdom";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -74,6 +75,37 @@ describe("cut-motionbook-picturebook-engine", () => {
           expect(pageIds.has(choice.targetPageId)).toBe(true);
         }
       }
+    }
+  });
+
+  it("내보낸 뷰어에서 방향키와 버튼은 선택지 허브를 우회하거나 다른 결말로 이동하지 않는다", () => {
+    const pkg = buildMotionPictureBookPackage({
+      presetId: "interactive-branchbook",
+      titleKo: "테스트",
+      cuts: SAMPLE_CUTS,
+      branches: proposeMultiBranchScenarios({ scriptText: "", cuts: SAMPLE_CUTS }),
+    });
+    const dom = new JSDOM(renderStandaloneMotionBookHtml(pkg), { runScripts: "dangerously" });
+    try {
+      const { document, KeyboardEvent } = dom.window;
+      const next = document.querySelector<HTMLButtonElement>("#nextBtn")!;
+      const prev = document.querySelector<HTMLButtonElement>("#prevBtn")!;
+      const progress = () => document.getElementById("progress")!.textContent;
+      const key = (name: string) => document.dispatchEvent(new KeyboardEvent("keydown", { key: name }));
+      next.click();
+      expect(progress()).toContain("2 / 5");
+      expect(next.disabled).toBe(true);
+      key("ArrowRight");
+      expect(progress()).toContain("2 / 5");
+      document.querySelectorAll<HTMLButtonElement>("#choices button")[2]!.click();
+      expect(progress()).toContain("5 / 5");
+      prev.click();
+      expect(progress()).toContain("2 / 5");
+      document.querySelectorAll<HTMLButtonElement>("#choices button")[1]!.click();
+      key("ArrowLeft");
+      expect(progress()).toContain("2 / 5");
+    } finally {
+      dom.window.close();
     }
   });
 

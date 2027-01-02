@@ -369,16 +369,26 @@ export function renderStandaloneMotionBookHtml(pkg: MotionPictureBookPackage): s
     }
 
     document.getElementById("prevBtn").disabled = index <= 0;
-    document.getElementById("nextBtn").disabled = index >= pages.length - 1 || page.kind === "branch-ending";
+    document.getElementById("nextBtn").disabled = index >= pages.length - 1 || page.kind !== "story";
     if (focusTitle && pageTitleEl && typeof pageTitleEl.focus === "function") { pageTitleEl.focus(); }
   }
 
-  document.getElementById("prevBtn").addEventListener("click", function () { if (index > 0) { index -= 1; render(false); } });
-  document.getElementById("nextBtn").addEventListener("click", function () { if (index < pages.length - 1 && pages[index] && pages[index].kind !== "branch-ending") { index += 1; render(false); } });
+  function movePrevious() {
+    if (pages[index] && pages[index].kind === "branch-ending" && hubIndex >= 0) {
+      index = hubIndex; render(true);
+    } else if (index > 0) { index -= 1; render(false); }
+  }
+  function moveNext() {
+    if (index < pages.length - 1 && pages[index] && pages[index].kind === "story") {
+      index += 1; render(false);
+    }
+  }
+  document.getElementById("prevBtn").addEventListener("click", movePrevious);
+  document.getElementById("nextBtn").addEventListener("click", moveNext);
   document.getElementById("restartBtn").addEventListener("click", function () { index = 0; render(true); });
   document.addEventListener("keydown", function (event) {
-    if (event.key === "ArrowLeft" && index > 0) { index -= 1; render(false); }
-    if (event.key === "ArrowRight" && index < pages.length - 1 && pages[index] && pages[index].kind !== "branch-ending") { index += 1; render(false); }
+    if (event.key === "ArrowLeft") movePrevious();
+    if (event.key === "ArrowRight") moveNext();
   });
   render(false);
 })();
