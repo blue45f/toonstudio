@@ -90,18 +90,19 @@ test("fanout guard rejects representative unsafe trigger changes", () => {
   }
 });
 
-test("필수 CI와 재사용 UI 검증은 push SHA별로 분리하고 PR만 취소한다", () => {
+test("main core coalesces pending pushes while assisted UI and other event groups stay isolated", () => {
   const assisted = readFileSync(join(root, ".github/workflows/studio-assisted-production.yml"), "utf8");
-  const discriminator = "${{ github.event_name == 'push' && format('{0}-{1}', github.ref, github.sha) || github.event.pull_request.number || github.ref }}";
-  for (const [name, contents, prefix] of [
-    ["필수 CI", workflow, "core-v3-${{ github.event_name }}-"],
-    ["재사용 UI 검증", assisted, "studio-assisted-production-${{ github.workflow }}-${{ github.event_name }}-"],
+  const coreDiscriminator = "${{ github.event_name == 'push' && (github.ref == 'refs/heads/main' && github.ref || format('{0}-{1}', github.ref, github.sha)) || github.event.pull_request.number || github.ref }}";
+  const assistedDiscriminator = "${{ github.event_name == 'push' && format('{0}-{1}', github.ref, github.sha) || github.event.pull_request.number || github.ref }}";
+  for (const [name, contents, prefix, discriminator] of [
+    ["필수 CI", workflow, "core-v3-${{ github.event_name }}-", coreDiscriminator],
+    ["재사용 UI 검증", assisted, "studio-assisted-production-${{ github.workflow }}-${{ github.event_name }}-", assistedDiscriminator],
   ]) {
     const concurrency = contents.split("\nconcurrency:\n")[1]?.split(/\n(?:env|jobs):\n/u)[0] ?? "";
     assert.equal(
       concurrency.match(/^ {2}group: (.+)$/mu)?.[1],
       `${prefix}${discriminator}`,
-      `${name}: push만 SHA별로 분리하고 PR·수동·merge-group의 기존 그룹을 보존해야 합니다.`,
+      `${name}: preserve exact event-specific groups and separate assisted push SHA`,
     );
     assert.equal(
       concurrency.match(/^ {2}cancel-in-progress: (.+)$/mu)?.[1],

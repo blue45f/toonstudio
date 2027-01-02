@@ -41,8 +41,9 @@ permissions:
   pull-requests: read
 
 concurrency:
-  group: core-v3-${{ github.event_name }}-${{ github.event_name == 'push' && format('{0}-{1}', github.ref, github.sha) || github.event.pull_request.number || github.ref }}
-  # Only superseded PR heads are disposable; running main and merge-group checks must finish.
+  group: core-v3-${{ github.event_name }}-${{ github.event_name == 'push' && (github.ref == 'refs/heads/main' && github.ref || format('{0}-{1}', github.ref, github.sha)) || github.event.pull_request.number || github.ref }}
+  # Keep one pending main push; never cancel running main or merge-group checks.
+  # Native main-push selectors compare against actual successful ancestor receipts.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -53,6 +54,10 @@ jobs:
   vello:
     name: Core Vello text and WASM provenance
     if: github.event_name != 'workflow_dispatch' || inputs.pigment_diagnostics != true || github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -111,13 +116,27 @@ jobs:
             /scripts/vello-artifact-contract.mjs
             /scripts/prepare-vello-text-font.mjs
             /scripts/compare-vello-text-output.mjs
+            /scripts/ci-native-lane-anchor.mjs
             /scripts/vello-text-compatibility.test.mjs
+      - name: Resolve successful Vello main anchor
+        id: vello-anchor
+        if: github.event_name == 'push'
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if node scripts/ci-native-lane-anchor.mjs vello > "$RUNNER_TEMP/vello-anchor"; then
+            cat "$RUNNER_TEMP/vello-anchor" >> "$GITHUB_OUTPUT"
+          else
+            printf 'vello=\n' >> "$GITHUB_OUTPUT"
+          fi
       - name: Vello 변경 범위 확인
         id: vello-changes
         shell: bash
         env:
           VELLO_PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          VELLO_PUSH_BASE_SHA: ${{ github.event.before }}
+          VELLO_PUSH_BASE_SHA: ${{ steps.vello-anchor.outputs.vello }}
           VELLO_MERGE_BASE_SHA: ${{ github.event.merge_group.base_sha }}
         run: |
           set -euo pipefail
@@ -131,9 +150,12 @@ jobs:
               ;;
             *) printf '지원하지 않는 CI 이벤트입니다.\n' >&2; exit 1 ;;
           esac
-          if [[ "$GITHUB_EVENT_NAME" == push && "$base_sha" == 0000000000000000000000000000000000000000 ]]; then
-            printf 'required=true\n' >> "$GITHUB_OUTPUT"
-            exit 0
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            if [[ ! "$base_sha" =~ ^[0-9a-f]{40}$ || "$base_sha" == "$(git rev-parse HEAD)" ]] \
+              || ! git merge-base --is-ancestor "$base_sha" HEAD; then
+              printf 'required=true\n' >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
           fi
           if [[ ! "$base_sha" =~ ^[0-9a-f]{40}$ ]]; then
             printf 'Vello 변경 범위의 기준 SHA가 올바르지 않습니다.\n' >&2
@@ -150,7 +172,8 @@ jobs:
             scripts/compare-vello-text-output.mjs scripts/vello-text-compatibility.test.mjs \
             scripts/materialize-studio-wasm.mjs scripts/materialize-studio-wasm.test.mjs \
             config/studio-wasm-artifacts.json \
-            scripts/ci-vello-gate.test.mjs .github/workflows/ci.yml > "$changed_file_path"
+            scripts/ci-vello-gate.test.mjs scripts/ci-native-lane-anchor.mjs scripts/ci-native-lane-anchor.test.mjs \
+            .github/workflows/ci.yml > "$changed_file_path"
           if test -s "$changed_file_path"; then
             printf 'required=true\n' >> "$GITHUB_OUTPUT"
           else
@@ -382,6 +405,10 @@ jobs:
   typecheck:
     name: Core preflight and application typecheck
     if: github.event_name != 'workflow_dispatch' || inputs.pigment_diagnostics != true || github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
     runs-on: ubuntu-24.04
     # Existing runner only; the scoped Rust step may need a cold compilation after TS receipts.
     timeout-minutes: 45
@@ -425,62 +452,91 @@ jobs:
             /docs/AGENTS.md
             /docs/operations/agent-harness.md
             !/tests/benchmarks/results/
+      - name: Resolve successful API and wet-mix main anchors
+        id: api-native-anchors
+        if: github.event_name == 'push'
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if node scripts/ci-native-lane-anchor.mjs api wetMix > "$RUNNER_TEMP/api-native-anchors"; then
+            cat "$RUNNER_TEMP/api-native-anchors" >> "$GITHUB_OUTPUT"
+          else
+            printf 'api=\nwetMix=\n' >> "$GITHUB_OUTPUT"
+          fi
       - name: Detect Core API Rust changes
         id: core-api-rust-changes
         shell: bash
         env:
           API_PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          API_PUSH_BASE_SHA: ${{ github.event.before }}
+          API_PUSH_BASE_SHA: ${{ steps.api-native-anchors.outputs.api }}
+          WET_MIX_PUSH_BASE_SHA: ${{ steps.api-native-anchors.outputs.wetMix }}
           API_MERGE_BASE_SHA: ${{ github.event.merge_group.base_sha }}
         run: |
           set -euo pipefail
           case "$GITHUB_EVENT_NAME" in
-            pull_request) base_sha="$API_PR_BASE_SHA" ;;
-            push) base_sha="$API_PUSH_BASE_SHA" ;;
-            merge_group) base_sha="$API_MERGE_BASE_SHA" ;;
+            pull_request) base_sha="$API_PR_BASE_SHA"; wet_mix_base_sha="$base_sha" ;;
+            push) base_sha="$API_PUSH_BASE_SHA"; wet_mix_base_sha="$WET_MIX_PUSH_BASE_SHA" ;;
+            merge_group) base_sha="$API_MERGE_BASE_SHA"; wet_mix_base_sha="$base_sha" ;;
             workflow_dispatch)
               printf 'required=true\nwet_mix_required=true\n' >> "$GITHUB_OUTPUT"
               exit 0
               ;;
             *) printf 'Unsupported Core API CI event.\n' >&2; exit 1 ;;
           esac
-          if [[ "$GITHUB_EVENT_NAME" == push && "$base_sha" == 0000000000000000000000000000000000000000 ]]; then
-            printf 'required=true\nwet_mix_required=true\n' >> "$GITHUB_OUTPUT"
-            exit 0
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            valid_push_anchor() {
+              [[ "$1" =~ ^[0-9a-f]{40}$ && "$1" != "$(git rev-parse HEAD)" ]] \
+                && git merge-base --is-ancestor "$1" HEAD
+            }
+            if ! valid_push_anchor "$base_sha"; then base_sha=""; fi
+            if ! valid_push_anchor "$wet_mix_base_sha"; then wet_mix_base_sha=""; fi
+          else
+            if [[ ! "$base_sha" =~ ^[0-9a-f]{40}$ ]]; then
+              printf 'Invalid Core API Rust comparison SHA.\n' >&2
+              exit 1
+            fi
+            git cat-file -e "$base_sha^{commit}"
           fi
-          if [[ ! "$base_sha" =~ ^[0-9a-f]{40}$ ]]; then
-            printf 'Invalid Core API Rust comparison SHA.\n' >&2
-            exit 1
-          fi
-          git cat-file -e "$base_sha^{commit}"
-          changed_file_path="$RUNNER_TEMP/core-api-rust-changed-files"
-          git diff --name-only -z --no-renames "$base_sha" HEAD -- \
-            .cargo Cargo.toml Cargo.lock rust-toolchain rust-toolchain.toml \
-            crates/.cargo crates/Cargo.toml crates/Cargo.lock crates/rust-toolchain crates/rust-toolchain.toml \
-            crates/toonstudio-core-api crates/toonstudio-crypto-tls crates/toonstudio-db-ops crates/toonstudio-media-codecs crates/toonstudio-outbound-http crates/toonstudio-rust-db crates/toonstudio-yjs-wire crates/studio-ai-stream-gateway \
-            crates/studio-crdt-sync-kernel crates/studio-llm-hybrid-store crates/studio-realtime-data-plane \
-            crates/studio-unified-fabric crates/studio-glb-envelope \
-            apps/api/src/modules apps/api/package.json apps/api/src/platform/database/migrations \
-            packages/contracts deploy/core-api deploy/trust/supabase-prod-ca-2021.crt \
-            package.json pnpm-lock.yaml scripts/replay-api-contract-diff.mjs \
-            scripts/verify-core-api-integration-inventory.mjs scripts/core-api-rust-test-packages.mjs scripts/ci-core-api-rust-gate.test.mjs \
-            scripts/ci-core-gate.test.mjs .github/workflows/ci.yml > "$changed_file_path"
-          if test -s "$changed_file_path"; then
+          if [[ -z "$base_sha" ]]; then
             printf 'required=true\n' >> "$GITHUB_OUTPUT"
           else
-            printf 'required=false\n' >> "$GITHUB_OUTPUT"
-            printf 'No Core API Rust or contract inputs changed.\n'
+            changed_file_path="$RUNNER_TEMP/core-api-rust-changed-files"
+            git diff --name-only -z --no-renames "$base_sha" HEAD -- \
+              .cargo Cargo.toml Cargo.lock rust-toolchain rust-toolchain.toml \
+              crates/.cargo crates/Cargo.toml crates/Cargo.lock crates/rust-toolchain crates/rust-toolchain.toml \
+              crates/toonstudio-core-api crates/toonstudio-crypto-tls crates/toonstudio-db-ops crates/toonstudio-media-codecs crates/toonstudio-outbound-http crates/toonstudio-rust-db crates/toonstudio-yjs-wire crates/studio-ai-stream-gateway \
+              crates/studio-crdt-sync-kernel crates/studio-llm-hybrid-store crates/studio-realtime-data-plane \
+              crates/studio-unified-fabric crates/studio-glb-envelope \
+              apps/api/src/modules apps/api/package.json apps/api/src/platform/database/migrations \
+              packages/contracts deploy/core-api deploy/trust/supabase-prod-ca-2021.crt \
+              package.json pnpm-lock.yaml scripts/replay-api-contract-diff.mjs \
+              scripts/verify-core-api-integration-inventory.mjs scripts/core-api-rust-test-packages.mjs scripts/ci-core-api-rust-gate.test.mjs \
+              scripts/ci-core-gate.test.mjs scripts/ci-native-lane-anchor.mjs scripts/ci-native-lane-anchor.test.mjs \
+              .github/workflows/ci.yml > "$changed_file_path"
+            if test -s "$changed_file_path"; then
+              printf 'required=true\n' >> "$GITHUB_OUTPUT"
+            else
+              printf 'required=false\n' >> "$GITHUB_OUTPUT"
+              printf 'No Core API Rust or contract inputs changed.\n'
+            fi
           fi
-          wet_mix_changed_file_path="$RUNNER_TEMP/wet-mix-rust-changed-files"
-          git diff --name-only -z --no-renames "$base_sha" HEAD -- \
-            .cargo Cargo.toml Cargo.lock rust-toolchain rust-toolchain.toml \
-            crates/.cargo crates/Cargo.toml crates/Cargo.lock crates/rust-toolchain crates/rust-toolchain.toml \
-            crates/studio-wasm64-wet-mix crates/studio-wasm-ffi-core \
-            scripts/ci-core-api-rust-gate.test.mjs .github/workflows/ci.yml > "$wet_mix_changed_file_path"
-          if test -s "$wet_mix_changed_file_path"; then
+          if [[ -z "$wet_mix_base_sha" ]]; then
             printf 'wet_mix_required=true\n' >> "$GITHUB_OUTPUT"
           else
-            printf 'wet_mix_required=false\n' >> "$GITHUB_OUTPUT"
+            wet_mix_changed_file_path="$RUNNER_TEMP/wet-mix-rust-changed-files"
+            git diff --name-only -z --no-renames "$wet_mix_base_sha" HEAD -- \
+              .cargo Cargo.toml Cargo.lock rust-toolchain rust-toolchain.toml \
+              crates/.cargo crates/Cargo.toml crates/Cargo.lock crates/rust-toolchain crates/rust-toolchain.toml \
+              crates/studio-wasm64-wet-mix crates/studio-wasm-ffi-core \
+              scripts/ci-core-api-rust-gate.test.mjs scripts/ci-native-lane-anchor.mjs scripts/ci-native-lane-anchor.test.mjs \
+              .github/workflows/ci.yml > "$wet_mix_changed_file_path"
+            if test -s "$wet_mix_changed_file_path"; then
+              printf 'wet_mix_required=true\n' >> "$GITHUB_OUTPUT"
+            else
+              printf 'wet_mix_required=false\n' >> "$GITHUB_OUTPUT"
+            fi
           fi
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
@@ -488,7 +544,7 @@ jobs:
           node-version: 24
           cache: pnpm
       - name: Verify mandatory CI wiring before installing dependencies
-        run: node --test scripts/ci-core-gate.test.mjs scripts/ci-assisted-production-contract.test.mjs scripts/agent-harness.test.mjs scripts/deployment-preflight.test.mjs scripts/ci-core-regression-shards.test.mjs scripts/ci-regression-registration.test.mjs scripts/ci-executed-gates.test.mjs scripts/ci-vello-gate.test.mjs scripts/ci-core-api-rust-gate.test.mjs scripts/lint-changed-policy.test.mjs scripts/run-core-vitest.test.mjs scripts/studio-bundle-temporary-allowance.test.mjs scripts/ci-merge-reliability.test.mjs scripts/architecture-workflow-concurrency.test.mjs scripts/ci-throughput-policy.test.mjs scripts/ci-queue-and-typecheck-cache.test.mjs scripts/type-coverage-gate-contract.test.mjs scripts/code-structure-gates-contract.test.mjs scripts/check-source-file-size.test.mjs scripts/typecheck-memory-budget.test.mjs scripts/ci-shared-typecheck.test.mjs scripts/ci-typecheck-receipt.test.mjs scripts/ci-typecheck-lookup.test.mjs scripts/onpod-admin-db-audit-payload.test.mjs scripts/run-onpod-admin-readonly-audit.test.mjs
+        run: node --test scripts/ci-core-gate.test.mjs scripts/ci-assisted-production-contract.test.mjs scripts/agent-harness.test.mjs scripts/deployment-preflight.test.mjs scripts/ci-core-regression-shards.test.mjs scripts/ci-regression-registration.test.mjs scripts/ci-executed-gates.test.mjs scripts/ci-vello-gate.test.mjs scripts/ci-core-api-rust-gate.test.mjs scripts/ci-native-lane-anchor.test.mjs scripts/lint-changed-policy.test.mjs scripts/run-core-vitest.test.mjs scripts/studio-bundle-temporary-allowance.test.mjs scripts/ci-merge-reliability.test.mjs scripts/architecture-workflow-concurrency.test.mjs scripts/ci-throughput-policy.test.mjs scripts/ci-queue-and-typecheck-cache.test.mjs scripts/type-coverage-gate-contract.test.mjs scripts/code-structure-gates-contract.test.mjs scripts/check-source-file-size.test.mjs scripts/typecheck-memory-budget.test.mjs scripts/ci-shared-typecheck.test.mjs scripts/ci-typecheck-receipt.test.mjs scripts/ci-typecheck-lookup.test.mjs scripts/onpod-admin-db-audit-payload.test.mjs scripts/run-onpod-admin-readonly-audit.test.mjs
       - name: Verify QA classification and failure exit codes before installing dependencies
         run: node --test scripts/lib/qa-page-state.test.mjs scripts/qa-studio-cross-browser-soak.test.mjs
       - name: 수동 배포의 CI 승인·실행 추적 계약
