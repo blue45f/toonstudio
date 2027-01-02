@@ -138,8 +138,8 @@ const liveSyncBridge = buildBlenderLiveSceneSyncBridge({
 // 2. Studio 3D Character Shaper 평가 (실제 MToon 셰이더 적용기 · 화풍 팩 8종 · 외곽선 정책 · Kit GLB 아티팩트 직접 검사)
 function inspectKitBaseFaceShadowUv(): boolean {
   const candidates = [
-    resolve("data/character-studio-assets/characters/toonstudio-kit-v2/bases/female-romance.glb"),
-    resolve("data/character-studio-assets/characters/toonstudio-kit-v2/base-female-romance.glb"),
+    resolve("data/character-studio-assets/characters/toonstudio-modular-kit/bases/female-romance.glb"),
+    resolve("data/character-studio-assets/characters/toonstudio-modular-kit/base-female-romance.glb"),
   ];
   for (const glbPath of candidates) {
     if (!existsSync(glbPath)) continue;
