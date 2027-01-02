@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "description": "반복 보안 이슈 재발 방지 단방향 래칫 기준선 (감축은 --tighten, 수동 증가·재초기화 금지)",
+  "rules": {
+    "js-dom-xss-sink": {
+      "total": 10,
+      "files": {
+        "apps/web/src/app/service-worker/studio-service-worker-registration.ts": 1,
+        "apps/web/src/domains/creator/catalog/StudioIllustrationScenePreview.tsx": 1,
+        "apps/web/src/domains/creator/timeline/StudioAnimTimelinePanel.tsx": 1,
+        "apps/web/src/domains/creator/vector-layer/VectorStrokeEditor.tsx": 2,
+        "apps/web/src/domains/creator/virtual-space/StudioVirtualDynamicSpriteAvatar.tsx": 4,
+        "apps/web/src/domains/creator/virtual-space/three/studio-virtual-space-three-runtime-host.ts": 1
+      }
+    },
+    "js-shell-injection": {
+      "total": 0,
+      "files": {}
+    },
+    "js-postmessage-wildcard": {
+      "total": 1,
+      "files": {
+        "apps/web/src/domains/creator/virtual-space/studio-virtual-space-map-script.ts": 1
+      }
+    },
+    "js-wasm-free-before-zero": {
+      "total": 3,
+      "files": {
+        "apps/web/src/domains/creator/wasm64/runtime-bridge/studio-wasm64-drawing-hotpath-accelerators.ts": 1,
+        "apps/web/src/domains/creator/wasm64/runtime-bridge/wasm64-fast-kernels-ext-loader.ts": 1,
+        "apps/web/src/domains/creator/wasm64/runtime-bridge/wasm64-tile-scratch-pool.ts": 1
+      }
+    },
+    "js-decompression-stream-unbounded": {
+      "total": 3,
+      "files": {
+        "apps/web/src/domains/creator/planning/story-beats/story-color-png-decode.ts": 1,
+        "apps/web/tools/browser-harnesses/studio-scene3d-tiled-output.ts": 1,
+        "packages/studio-format-gateway/src/aseprite-sprite-pixels.ts": 1
+      }
+    },
+    "rust-cleartext-logging": {
+      "total": 0,
+      "files": {}
+    },
+    "rust-hardcoded-crypto-literal": {
+      "total": 8,
+      "files": {
+        "crates/toonstudio-core-api/src/config.rs": 1,
+        "crates/toonstudio-core-api/src/pg_rw/membership_wallet/mod.rs": 4,
+        "crates/toonstudio-core-api/src/routes/creator_intelligence/mesh_tokens_and_glb.rs": 1,
+        "crates/toonstudio-core-api/src/routes/traffic_og.rs": 1,
+        "crates/toonstudio-core-api/src/rust_db_adapter/r2_durability.rs": 1
+      }
+    },
+    "rust-server-unsafe-forbid": {
+      "total": 0,
+      "hardZero": true,
+      "files": {}
+    },
+    "rust-cookie-plaintext-fallback": {
+      "total": 0,
+      "files": {}
+    },
+    "workflow-unpinned-action": {
+      "total": 0,
+      "files": {}
+    }
+  }
+}

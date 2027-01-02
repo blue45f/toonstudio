@@ -62,10 +62,13 @@ test("루트 AGENTS.md와 훅은 기능 중심 네이밍 래칫 및 4단계 수�
   const preCommit = readFileSync(join(ROOT, ".husky/pre-commit"), "utf8");
   const checkIndex = preCommit.indexOf("node scripts/agent-harness.mjs check");
   const namingIndex = preCommit.indexOf("node scripts/check-naming-hygiene.mjs --staged");
+  const securityIndex = preCommit.indexOf("node scripts/check-security-regressions.mjs --staged");
   assert.ok(checkIndex >= 0 && namingIndex > checkIndex, "pre-commit에서 harness check 직후 네이밍 검사를 실행해야 한다");
+  assert.ok(securityIndex > namingIndex, "pre-commit에서 네이밍 검사 직후 보안 회귀 검사를 실행해야 한다");
 
   const harnessSource = readFileSync(join(ROOT, "scripts/agent-harness.mjs"), "utf8");
   assert.match(harnessSource, /check-naming-hygiene\.mjs",\s*"--all"/u);
+  assert.match(harnessSource, /check-security-regressions\.mjs",\s*"--all"/u);
   assert.match(harnessSource, /--base=\$\{baseRef\}/u);
   assert.match(harnessSource, /realpathSync/u);
 });
@@ -82,14 +85,20 @@ test("inspectHarness는 주석·우회(|| true)된 pre-commit 훅과 실행 권�
 
   // 주석 처리 및 || true 우회 차단
   const hookPath = join(tempRoot, ".husky/pre-commit");
-  writeFileSync(hookPath, "#!/usr/bin/env sh\nnode scripts/agent-harness.mjs check\n# node scripts/check-naming-hygiene.mjs --staged\n", "utf8");
+  writeFileSync(hookPath, "#!/usr/bin/env sh\nnode scripts/agent-harness.mjs check\n# node scripts/check-naming-hygiene.mjs --staged\nnode scripts/check-security-regressions.mjs --staged\n", "utf8");
   assert.ok(inspectHarness(tempRoot).some((p) => p.includes("기능 중심 네이밍 위생 검사")));
 
-  writeFileSync(hookPath, "#!/usr/bin/env sh\nnode scripts/agent-harness.mjs check\nnode scripts/check-naming-hygiene.mjs --staged || true\n", "utf8");
+  writeFileSync(hookPath, "#!/usr/bin/env sh\nnode scripts/agent-harness.mjs check\nnode scripts/check-naming-hygiene.mjs --staged || true\nnode scripts/check-security-regressions.mjs --staged\n", "utf8");
   assert.ok(inspectHarness(tempRoot).some((p) => p.includes("기능 중심 네이밍 위생 검사")));
+
+  writeFileSync(hookPath, "#!/usr/bin/env sh\nnode scripts/agent-harness.mjs check\nnode scripts/check-naming-hygiene.mjs --staged\n# node scripts/check-security-regressions.mjs --staged\n", "utf8");
+  assert.ok(inspectHarness(tempRoot).some((p) => p.includes("보안 회귀 래칫 검사")));
+
+  writeFileSync(hookPath, "#!/usr/bin/env sh\nnode scripts/agent-harness.mjs check\nnode scripts/check-naming-hygiene.mjs --staged\nnode scripts/check-security-regressions.mjs --staged || true\n", "utf8");
+  assert.ok(inspectHarness(tempRoot).some((p) => p.includes("보안 회귀 래칫 검사")));
 
   // 실행 권한(0o111) 누락 차단
-  writeFileSync(hookPath, "#!/usr/bin/env sh\nnode scripts/agent-harness.mjs check\nnode scripts/check-naming-hygiene.mjs --staged\n", "utf8");
+  writeFileSync(hookPath, "#!/usr/bin/env sh\nnode scripts/agent-harness.mjs check\nnode scripts/check-naming-hygiene.mjs --staged\nnode scripts/check-security-regressions.mjs --staged\n", "utf8");
   if (process.platform !== "win32") {
     chmodSync(hookPath, 0o644);
     assert.ok(inspectHarness(tempRoot).some((p) => p.includes(".husky/pre-commit 실행 권한 누락")));
