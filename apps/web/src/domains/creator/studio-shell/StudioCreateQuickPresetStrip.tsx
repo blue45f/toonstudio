@@ -1,8 +1,9 @@
 import { ArrowRight, Check, ChevronDown, SlidersHorizontal } from "lucide-react";
-import React, { Suspense, useCallback, useState } from "react";
+import { Suspense, useCallback, useState } from "react";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 
 import { studioFormatPigmentDomain } from "../project/project-format-catalog";
@@ -17,8 +18,9 @@ import {
   resolveStudioFormatStarterBundle,
 } from "./studio-workflow-stage-desk";
 
-const StudioSmartAutofillAssistantCard = React.lazy(
+const StudioSmartAutofillAssistantCard = lazyRetry(
   () => import("../smart-form-autofill/StudioSmartAutofillAssistantCard"),
+  "StudioSmartAutofillAssistantCard",
 );
 
 export type StudioCreateQuickPreset = GuidedGenreStarterSpec;

@@ -7,18 +7,21 @@ import type { Scene3dInplaceToolsBridge, Scene3dSelectedAssetInput } from "../in
 import type { SpecialistArtifact,
   SpecialistOptions,
   SpecialistResult } from "./specialist-contract";
-import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";
+import { Suspense, useEffect, useId, useRef, useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { formatStudio3dByteLimit } from "../../../import-safety/studio-3d-upload-limit-policy";
 import { SpecialistError, resolveSpecialistMaxInputBytes } from "./specialist-contract";
 import { runScene3dSpecialistInWorker } from "./specialist-client";
 import { parseNavigationInput } from "./specialist-navigation-input";
 import { formatNumber } from "@/shared/lib/format";
 
-const Preview = lazy(() =>
-  import("./StudioScene3dArtifactPreview").then((module) => ({
-    default: module.StudioScene3dArtifactPreview,
-  })),
+const Preview = lazyRetry(
+  () =>
+    import("./StudioScene3dArtifactPreview").then((module) => ({
+      default: module.StudioScene3dArtifactPreview,
+    })),
+  "StudioScene3dArtifactPreview",
 );
 const BUTTON =
   "min-h-11 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold hover:bg-raised disabled:opacity-45";

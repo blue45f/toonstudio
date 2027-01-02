@@ -1,7 +1,7 @@
 /**
  * 집중선·속도선·섬광 v2 프리셋, 사선·다각형 컷 분할 나이프 및 만화 연출 툴킷 지연 드로어.
  */
-import { Suspense, lazy, useState } from "react";
+import { Suspense, useState } from "react";
 
 import { studioEffectLinePresetName, studioFlashPresetName } from "./cut-effect-names";
 import { generateRoughFrameOutline } from "./studio-frame-polygon-author";
@@ -21,23 +21,30 @@ import type { LayerGroup } from "../layer/layers";
 import type { ReactElement } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
-const LazyPanelKnifeControlSection = lazy(() =>
-  import("./StudioPanelKnifeControlSection").then((m) => ({
-    default: m.StudioPanelKnifeControlSection,
-  })),
+const LazyPanelKnifeControlSection = lazyRetry(
+  () =>
+    import("./StudioPanelKnifeControlSection").then((m) => ({
+      default: m.StudioPanelKnifeControlSection,
+    })),
+  "StudioComicPanelKnifeControlSection",
 );
 
-const LazyMangaToolkitPanel = lazy(() =>
-  import("../manga-toolkit/MangaToolkitPanel").then((m) => ({
-    default: m.MangaToolkitPanel,
-  })),
+const LazyMangaToolkitPanel = lazyRetry(
+  () =>
+    import("../manga-toolkit/MangaToolkitPanel").then((m) => ({
+      default: m.MangaToolkitPanel,
+    })),
+  "MangaToolkitPanel",
 );
 
-const LazyProceduralEffectLinesPanel = lazy(() =>
-  import("../drawing/perspective-effect-rulers/StudioMangaRulersEffectLinesPanel").then((m) => ({
-    default: m.StudioMangaRulersEffectLinesPanel,
-  })),
+const LazyProceduralEffectLinesPanel = lazyRetry(
+  () =>
+    import("../drawing/perspective-effect-rulers/StudioMangaRulersEffectLinesPanel").then((m) => ({
+      default: m.StudioMangaRulersEffectLinesPanel,
+    })),
+  "StudioComicProceduralEffectLinesPanel",
 );
 
 const FOCUS_V2_IDS: readonly StudioFocusPresetId[] = [

@@ -27,7 +27,7 @@ import {
   Users,
   WifiOff,
 } from "lucide-react";
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import {
@@ -68,10 +68,7 @@ import {
 } from "./StudioProductionOperationsPanel";
 import { CreatorRoleTaskInbox } from "./CreatorRoleTaskInbox";
 import { getProductionProjectByWork } from "../production-hub/production-api";
-import {
-  productionEpisodeRoomPath,
-  productionSurfacePath,
-} from "../production-hub/production-project-surfaces";
+import { productionEpisodeRoomPath, productionSurfacePath } from "../production-hub/production-project-surfaces";
 import { StudioProductionReviewBoard } from "./StudioProductionReviewBoard";
 import { StudioProductionTaskBoard } from "./StudioProductionTaskBoard";
 import {
@@ -92,11 +89,12 @@ import {
   creatorCollaborationUiEnabled,
   resolveCreatorCollaborationLevel,
 } from "@/shared/lib/creator-role-workspace-contract";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { useCreatorRoleWorkspace } from "@/shared/lib/use-creator-role-workspace";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 
-const StudioHandoffEnvelopeInbox = lazy(() => import("../handoff-envelope/StudioHandoffEnvelope").then((module) => ({ default: module.StudioHandoffEnvelopeInbox })));
+const StudioHandoffEnvelopeInbox = lazyRetry(() => import("../handoff-envelope/StudioHandoffEnvelope").then((module) => ({ default: module.StudioHandoffEnvelopeInbox })), "StudioHandoffEnvelopeInbox");
 
 const STUDIO_PRODUCTION_SURFACES = [
   "projects",

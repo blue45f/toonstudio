@@ -4,7 +4,7 @@
 // 자체완결 플로팅 패널: 캔버스 컨테이너(relative) 우측 상단에 떠 있고 Esc 로 닫힌다.
 import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { History as HistoryIcon, Paintbrush, Play, X } from "lucide-react";
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 
 import { useStudioShortcut } from "./shortcuts/use-studio-shortcut";
 import {
@@ -15,8 +15,9 @@ import {
 } from "./studio-history-labels";
 
 import { cx } from "@/shared/lib/cx";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
-const LazyStudioProcessReplayBridge = lazy(async () => {
+const LazyStudioProcessReplayBridge = lazyRetry(async () => {
   const [panelMod, replayMod] = await Promise.all([
     import("./StudioProcessReplayPanel"),
     import("./studio-process-replay"),
@@ -40,7 +41,7 @@ const LazyStudioProcessReplayBridge = lazy(async () => {
       );
     },
   };
-});
+}, "StudioProcessReplayBridge");
 
 export type StudioHistoryPanelProps = {
   /** 히스토리 스냅샷 배열 — StudioPage 의 pagesHistory 를 그대로 받는다(불변). */

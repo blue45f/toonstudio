@@ -1,5 +1,5 @@
 import { Clock3, CornerDownLeft, Search, Star, X } from "lucide-react";
-import { Suspense, lazy, useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactElement } from "react";
+import { Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactElement } from "react";
 import { createPortal } from "react-dom";
 import { usePaletteImeGuard } from "@/shared/lib/palette-ime-guard";
 
@@ -15,12 +15,12 @@ import { StudioProjectCenterDisabledGuidance } from "../planning/StudioProjectCe
 import { StudioSurfaceState } from "../workspace/StudioSurfaceState";
 import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
 
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils"; import { resolveJosa } from "@/shared/lib/resolve-josa";
 
-const StudioFileControlCenter = lazy(async () => {
-  const module = await import("../StudioFileControlCenter");
-  return { default: module.StudioFileControlCenter };
-});
+const StudioFileControlCenter = lazyRetry(async () => ({
+  default: (await import("../StudioFileControlCenter")).StudioFileControlCenter,
+}), "StudioFileControlCenter");
 
 /**
  * Heavy file-lifecycle diagnostics live outside the sticky search header and

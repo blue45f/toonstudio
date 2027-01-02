@@ -1,4 +1,6 @@
-import { Suspense, lazy, useMemo, useState, type ReactElement } from "react";
+import { Suspense, useMemo, useState, type ReactElement } from "react";
+
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import {
   CSP_COMPANION_NAVIGATOR_COMMANDS,
@@ -20,10 +22,11 @@ import {
 } from "../../../../../../packages/studio-format-gateway/src/clip-compat-tgcxs-certmdul-mobile-companion";
 import { CspPwEditSliderJoint } from "./StudioIllustrationPwuiBentoToonSection";
 
-const LazyStudioCspReaCompleteWorkbenchSection = lazy(() =>
-  import("./StudioIllustrationReaCompleteWorkbenchSection").then((mod) => ({
+const LazyStudioCspReaCompleteWorkbenchSection = lazyRetry(
+  () => import("./StudioIllustrationReaCompleteWorkbenchSection").then((mod) => ({
     default: mod.StudioCspReaCompleteWorkbenchSection,
   })),
+  "StudioIllustrationReaCompleteWorkbenchSection",
 );
 
 const SAMPLE_INTERSECTING_STROKES: readonly CspVec4Stroke[] = [

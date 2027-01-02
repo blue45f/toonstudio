@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { PageExtra } from "@/shared/components/scene/PageExtras";
@@ -65,11 +65,13 @@ import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { PromoHookVisualDiagram, PromoSoundtrackQuickAudition } from "./PromoVisualAudioHud";
 import Link from "@/shared/navigation/router-link";
 
-const LazyPromoGoogleFlowBridge = lazy(() =>
-  import("./PromoGoogleFlowBridge").then((module) => ({ default: module.PromoGoogleFlowBridge })),
+const LazyPromoGoogleFlowBridge = lazyRetry(
+  () => import("./PromoGoogleFlowBridge").then((module) => ({ default: module.PromoGoogleFlowBridge })),
+  "PromoGoogleFlowBridge",
 );
-const LazyPromoCardNewsBridge = lazy(() =>
-  import("./PromoCardNewsBridge").then((module) => ({ default: module.PromoCardNewsBridge })),
+const LazyPromoCardNewsBridge = lazyRetry(
+  () => import("./PromoCardNewsBridge").then((module) => ({ default: module.PromoCardNewsBridge })),
+  "PromoCardNewsBridge",
 );
 const LazyPromoImageJobControls = lazyRetry(() =>
   import("./PromoImageJobControls").then((module) => ({ default: module.PromoImageJobControls })),

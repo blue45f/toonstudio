@@ -1,6 +1,5 @@
 import { Cloud, Database, Download, History, Loader2, RefreshCw, Save, X } from "lucide-react";
 import {
-  lazy,
   Suspense,
   useCallback,
   useEffect,
@@ -69,13 +68,16 @@ import { studioSaveIntentScopeKey } from "./workspace/durable-save-intent";
 import { useStudioReliabilityStatus } from "./workspace/use-studio-reliability-status";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { registerEditorSummaryNotice, useEditorStatusSlot, useServiceStatusSlot } from "@/shared/lib/modal-status-slot";
 import { cn } from "@/shared/lib/utils";
 
 export type { StudioDraftSaveCenterProps };
 
-const StudioDurableSaveIntentPanel = lazy(() => import("./workspace/StudioDurableSaveIntentPanel")
-  .then((module) => ({ default: module.StudioDurableSaveIntentPanel })));
+const StudioDurableSaveIntentPanel = lazyRetry(
+  () => import("./workspace/StudioDurableSaveIntentPanel").then((module) => ({ default: module.StudioDurableSaveIntentPanel })),
+  "StudioDurableSaveIntentPanel",
+);
 
 function readOutboxStorage(): StudioDraftSaveOutboxStorage | null {
   if (typeof window === "undefined") return null;

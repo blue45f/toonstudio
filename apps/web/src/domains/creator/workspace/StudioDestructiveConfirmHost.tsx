@@ -13,7 +13,6 @@
 
 import {
   Suspense,
-  lazy,
   useCallback,
   useEffect,
   useRef,
@@ -21,16 +20,20 @@ import {
   type ReactElement,
 } from "react";
 
+import { lazyRetry } from "@/shared/lib/lazy-retry";
+
 import {
   setStudioDestructiveConfirmPresenter,
   type StudioDestructiveActionRequest,
   type StudioDestructiveAnswer,
 } from "./destructive-action-preview";
 
-const StudioDestructiveConfirmDialog = lazy(() =>
-  import("./StudioDestructiveConfirmDialog").then((module) => ({
-    default: module.StudioDestructiveConfirmDialog,
-  })),
+const StudioDestructiveConfirmDialog = lazyRetry(
+  () =>
+    import("./StudioDestructiveConfirmDialog").then((module) => ({
+      default: module.StudioDestructiveConfirmDialog,
+    })),
+  "StudioDestructiveConfirmDialog",
 );
 
 interface PendingApproval {

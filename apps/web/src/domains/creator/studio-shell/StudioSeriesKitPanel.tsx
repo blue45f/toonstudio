@@ -1,5 +1,5 @@
 import { CheckCircle2, Palette, RotateCcw, Save, Type } from "lucide-react";
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 
 import {
   validateStudioSeriesKit,
@@ -13,11 +13,11 @@ import {
 import { StudioDesignPlatformWorkbench } from "../design-platform/StudioDesignPlatformWorkbench";
 import type { DesignPlatformStyleShufflePack } from "../design-platform/design-platform-brand-bulk-engine";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 
-
-const LazySeriesSceneAssetReusePanel = lazy(async () => {
+const LazySeriesSceneAssetReusePanel = lazyRetry(async () => {
   const [panelModule, graphModule] = await Promise.all([
     import("../StudioSceneAssetReusePanel"),
     import("../workspace/scene-asset-reuse-graph"),
@@ -54,7 +54,7 @@ const LazySeriesSceneAssetReusePanel = lazy(async () => {
       return <panelModule.StudioSceneAssetReusePanel graph={graph} />;
     },
   };
-});
+}, "StudioSeriesSceneAssetReusePanel");
 
 function numericValue(value: string, fallback: number): number {
   const parsed = Number(value);

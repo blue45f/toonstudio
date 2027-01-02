@@ -1,8 +1,9 @@
 import { ChevronDown, ExternalLink, FileArchive, HardDrive, Plus, Send, Upload } from "lucide-react";
-import { lazy, Suspense } from "react";
+import { Suspense } from "react";
 
 import Link from "@/shared/navigation/router-link";
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 
 import type { PersonalCloudProviderId } from "../save-first/personal-cloud-client";
@@ -15,10 +16,12 @@ import { PersonalCloudConnectionPanel } from "./PersonalCloudConnectionPanel";
 import { PersonalCloudUploadActions } from "./PersonalCloudUploadActions";
 import type { usePersonalCloudConnections } from "./usePersonalCloudConnections";
 
-const StudioPersonalCloudBackupPanel = lazy(() =>
-  import("../save-first/StudioPersonalCloudBackupPanel").then((module) => ({
-    default: module.StudioPersonalCloudBackupPanel,
-  })),
+const StudioPersonalCloudBackupPanel = lazyRetry(
+  () =>
+    import("../save-first/StudioPersonalCloudBackupPanel").then((module) => ({
+      default: module.StudioPersonalCloudBackupPanel,
+    })),
+  "StudioProjectLibraryCloudBackupPanel",
 );
 
 interface ActiveCloudUpload extends PersonalCloudUploadProgress {
