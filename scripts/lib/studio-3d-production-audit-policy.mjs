@@ -67,6 +67,7 @@ export function summarizeStudio3dProductionAudit(targets) {
     httpErrors: 0,
     brokenImages: 0,
     incompleteImages: 0,
+    specialtyToolImageFailures: 0,
     upscaledImages: 0,
     blurryCanvases: 0,
     relevantCanvases: 0,
@@ -85,6 +86,7 @@ export function summarizeStudio3dProductionAudit(targets) {
     summary.incompleteImages += target.images?.filter(
       (item) => item.relevant && (item.incomplete === true || item.complete === false),
     ).length ?? 0;
+    summary.specialtyToolImageFailures += target.specialtyToolImageAudit?.error ? 1 : 0;
     summary.upscaledImages += target.images?.filter((item) => item.relevant && item.potentiallyUpscaled).length ?? 0;
     summary.blurryCanvases += target.canvases?.filter((item) => item.relevant && item.potentiallyBlurry).length ?? 0;
     const relevantCanvasCount = target.canvases?.filter((item) => item.relevant).length ?? 0;
@@ -102,6 +104,7 @@ export function studio3dProductionAuditFailures(summary) {
   if (summary.pageErrors > 0) failures.push(`${summary.pageErrors} uncaught page error(s)`);
   if (summary.brokenImages > 0) failures.push(`${summary.brokenImages} broken visible image(s)`);
   if ((summary.incompleteImages ?? 0) > 0) failures.push(`${summary.incompleteImages} incomplete visible image(s)`);
+  if ((summary.specialtyToolImageFailures ?? 0) > 0) failures.push(`${summary.specialtyToolImageFailures} specialty toolbox image audit failure(s)`);
   if (summary.blurryCanvases > 0) failures.push(`${summary.blurryCanvases} undersized visible canvas bitmap(s)`);
   if (summary.webglTargets === 0) failures.push("WebGL unavailable on every audit target");
   else if (typeof summary.targetCount === "number" && summary.targetCount > 0 && summary.webglTargets < summary.targetCount) {
