@@ -3,8 +3,10 @@
 use std::collections::{BTreeSet, HashSet};
 use std::fmt;
 use std::net::IpAddr;
+use std::sync::OnceLock;
 
 use crate::aes_gcm::DerivedSessionCrypto;
+use crate::crypto::{constant_time_eq, hex_encode, random_bytes};
 use crate::pg_read::{parse_pool_max, PgReadSettings};
 use crate::pg_tls::{
     load_root_cert_store, parse_cert_sha256_pin, parse_connection_mode, parse_pg_dsn,
@@ -13,8 +15,30 @@ use crate::pg_tls::{
 
 pub const EDGE_ORIGIN_SECRET_MIN_BYTES: usize = 32;
 pub const SESSION_SECRET_MIN_BYTES: usize = 32;
-pub const DEV_FALLBACK_SESSION_SECRET: &str = "toonstudio-insecure-dev-session-secret";
 pub const DEFAULT_CANONICAL_HOST: &str = "www.toonstudio.cloud";
+
+static EPHEMERAL_DEV_SESSION_SECRET: OnceLock<String> = OnceLock::new();
+
+fn ephemeral_dev_session_secret() -> Result<&'static str, ConfigError> {
+    if let Some(existing) = EPHEMERAL_DEV_SESSION_SECRET.get() {
+        return Ok(existing.as_str());
+    }
+    let bytes = random_bytes(32).map_err(|_| {
+        ConfigError::InvalidAuthSessionSecret(
+            "failed to generate ephemeral development session secret from OS CSPRNG".to_string(),
+        )
+    })?;
+    let candidate = format!("dev-ephemeral-{}", hex_encode(&bytes));
+    Ok(EPHEMERAL_DEV_SESSION_SECRET
+        .get_or_init(|| candidate)
+        .as_str())
+}
+
+pub(crate) fn is_ephemeral_dev_session_secret(secret: &str) -> bool {
+    EPHEMERAL_DEV_SESSION_SECRET
+        .get()
+        .is_some_and(|fallback| constant_time_eq(secret.as_bytes(), fallback.as_bytes()))
+}
 
 const RUST_DB_R2_ENV_VARS: [&str; 9] = [
     "TOONSTUDIO_RUST_DB_R2_ENDPOINT",
@@ -626,7 +650,7 @@ where
             "AUTH_SESSION_SECRET (or AUTH_STATE_SECRET) must be set in production".to_string(),
         ));
     }
-    Ok(DEV_FALLBACK_SESSION_SECRET.to_string())
+    Ok(ephemeral_dev_session_secret()?.to_string())
 }
 pub fn normalize_origin(raw: &str) -> Option<String> {
     let trimmed = raw.trim();

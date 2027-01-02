@@ -1,6 +1,8 @@
 #![forbid(unsafe_code)]
 //! 3D 메시 작업/아티팩트 서명 토큰(v1 · v1a) 및 순수 Rust GLB v2 프리플라이트 검증기.
 
+use std::sync::OnceLock;
+
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
@@ -9,8 +11,10 @@ use super::{
     base64_decode_tolerant, env_trimmed, execute_sidecar_request, is_production_env,
     no_store_json, resolve_sidecar_origin,
 };
-use crate::config::DEV_FALLBACK_SESSION_SECRET;
-use crate::crypto::{base64url_decode, base64url_encode, constant_time_eq, hmac_sha256};
+use crate::config::is_ephemeral_dev_session_secret;
+use crate::crypto::{
+    base64url_decode, base64url_encode, constant_time_eq, hex_encode, hmac_sha256, random_bytes,
+};
 use crate::http_types::{HttpRequest, HttpResponse};
 use crate::outbound_http::{OutboundError, OutboundRequest};
 use crate::routes::CoreState;
@@ -20,7 +24,29 @@ const JOB_TOKEN_VERSION: &str = "v1";
 const JOB_TOKEN_TTL_MS: u64 = 7 * 24 * 60 * 60 * 1_000;
 const ARTIFACT_TOKEN_VERSION: &str = "v1a";
 const ARTIFACT_TOKEN_TTL_MS: u64 = 30 * 24 * 60 * 60 * 1_000;
-const DEVELOPMENT_MESH_SECRET: &str = "toonstudio-creator-intelligence-dev-secret";
+
+static EPHEMERAL_DEV_MESH_SECRET: OnceLock<String> = OnceLock::new();
+
+fn ephemeral_dev_mesh_secret() -> Result<&'static str, ApiError> {
+    if let Some(existing) = EPHEMERAL_DEV_MESH_SECRET.get() {
+        return Ok(existing.as_str());
+    }
+    let bytes = random_bytes(32).map_err(|_| {
+        ApiError::new(
+            503,
+            json!({
+                "statusCode": 503,
+                "error": "Service Unavailable",
+                "code": "creator_intelligence_mesh_token_entropy_unavailable",
+                "message": "Creator Intelligence mesh token signing entropy is unavailable.",
+            }),
+        )
+    })?;
+    let candidate = format!("mesh-dev-ephemeral-{}", hex_encode(&bytes));
+    Ok(EPHEMERAL_DEV_MESH_SECRET
+        .get_or_init(|| candidate)
+        .as_str())
+}
 
 pub(super) const MAX_STUDIO_GLB_BYTES: usize = 200 * 1024 * 1024;
 pub(super) const MAX_STUDIO_GLB_JSON_BYTES: usize = 4 * 1024 * 1024;
@@ -74,10 +100,9 @@ fn mesh_signing_secret(state: &CoreState) -> Result<String, ApiError> {
     if !env_state.is_empty() {
         return Ok(env_state);
     }
-    if !state.config.auth_session_secret.is_empty()
-        && state.config.auth_session_secret != DEV_FALLBACK_SESSION_SECRET
-    {
-        return Ok(state.config.auth_session_secret.clone());
+    let configured = state.config.auth_session_secret.trim();
+    if !configured.is_empty() && !is_ephemeral_dev_session_secret(configured) {
+        return Ok(configured.to_string());
     }
     if is_production_env(state) {
         return Err(ApiError::new(
@@ -90,7 +115,7 @@ fn mesh_signing_secret(state: &CoreState) -> Result<String, ApiError> {
             }),
         ));
     }
-    Ok(DEVELOPMENT_MESH_SECRET.to_string())
+    Ok(ephemeral_dev_mesh_secret()?.to_string())
 }
 
 fn sign_token_body(secret: &str, body: &str) -> String {

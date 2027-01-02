@@ -9,46 +9,35 @@
  */
 
 import {
-  computeOklchDeltaE00,
-  formatOklchSummary,
-  normalizeAngleDeg,
-  shortestAngularDiffDeg,
+  computeOklchDeltaE00, formatOklchSummary, normalizeAngleDeg, shortestAngularDiffDeg,
   type OklchColor,
 } from "./continuity-color-math";
 import { runBatchContinuityFixes, runSingleContinuityFix } from "./continuity-patch-engine";
 import {
-  CONTINUITY_PROP_META,
-  mergeContinuityConfig,
-  type AsymmetricSide,
-  type AttachmentSide,
-  type BatchContinuityFixResult,
-  type CharacterAsymmetricTraits,
-  type CharacterCutSnapshot,
-  type CharacterPropSnapshot,
-  type ContinuityCategoryCounts,
-  type ContinuityExemptTransition,
-  type ContinuityFixResult,
-  type ContinuityGateStatus,
-  type ContinuityGuardConfig,
-  type ContinuityIssue,
-  type ContinuityIssueCategory,
-  type ContinuityIssueMetrics,
-  type ContinuityIssueSubtype,
-  type ContinuityPatch,
-  type ContinuityPatchOperation,
-  type ContinuityPropKind,
-  type ContinuityScanReport,
-  type ContinuitySeverity,
-  type ContinuitySeverityCounts,
-  type KeyLightSnapshot,
-  type WebtoonCutSnapshot,
-  type WebtoonEpisodeTimeline,
+  CONTINUITY_PROP_META, mergeContinuityConfig,
+  type AsymmetricSide, type AttachmentSide, type BatchContinuityFixResult, type CharacterAsymmetricTraits,
+  type CharacterCutSnapshot, type CharacterPropSnapshot, type ContinuityCategoryCounts, type ContinuityExemptTransition,
+  type ContinuityFixResult, type ContinuityGateStatus, type ContinuityGuardConfig, type ContinuityIssue,
+  type ContinuityIssueCategory, type ContinuityIssueMetrics, type ContinuityIssueSubtype, type ContinuityPatch,
+  type ContinuityPatchOperation, type ContinuityPropKind, type ContinuityScanReport, type ContinuitySeverity,
+  type ContinuitySeverityCounts, type KeyLightSnapshot, type WebtoonCutSnapshot, type WebtoonEpisodeTimeline,
 } from "./continuity-types";
 
 import { resolveJosa } from "@/shared/lib/resolve-josa";
 
-export * from "./continuity-color-math";
-export * from "./continuity-types";
+export {
+  clamp01, computeCiede2000, computeOklchDeltaE00, formatOklchCss, formatOklchSummary,
+  normalizeAngleDeg, oklchToCieLab, shortestAngularDiffDeg,
+} from "./continuity-color-math";
+export type { CieLabColor, OklchColor } from "./continuity-color-math";
+export { CONTINUITY_PROP_META, DEFAULT_CONTINUITY_GUARD_CONFIG, mergeContinuityConfig } from "./continuity-types";
+export type {
+  AsymmetricSide, AttachmentSide, BatchContinuityFixResult, CharacterAsymmetricTraits, CharacterCutSnapshot,
+  CharacterPropSnapshot, ContinuityCategoryCounts, ContinuityExemptTransition, ContinuityFixResult, ContinuityGateStatus,
+  ContinuityGuardConfig, ContinuityIssue, ContinuityIssueCategory, ContinuityIssueMetrics, ContinuityIssueSubtype,
+  ContinuityPatch, ContinuityPatchOperation, ContinuityPropKind, ContinuityScanReport, ContinuitySeverity,
+  ContinuitySeverityCounts, CutSceneTag, IntentionalPropEvent, KeyLightSnapshot, WebtoonCutSnapshot, WebtoonEpisodeTimeline,
+} from "./continuity-types";
 export { createDemo60CutEpisode } from "./continuity-demo-episode";
 
 interface CharacterTrackerState {

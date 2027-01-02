@@ -641,7 +641,8 @@ const LESSON_FACTS: readonly LessonFact[] = [
       const engine = readText("apps", "api", "src", "modules", "creator-resources", "resource-engine.ts");
       expect(engine).toContain("AbortSignal.timeout(6000)");
       expect(engine).toContain("MAX_BODY = 2 * 1024 * 1024;");
-      const manifest = /DEVELOPER_API_SCOPES = \[([^\]]*)\]/u.exec(readText("packages", "contracts", "src", "developer-api.ts"))?.[1] ?? "";
+      expect(readText("apps", "api", "src", "modules", "integration-platform", "integration-platform.service.ts")).toContain("DEVELOPER_API_SCOPES");
+      const manifest = /export const DEVELOPER_API_SCOPES = \[([^\]]*)\]/u.exec(readText("packages", "contracts", "src", "developer-api.ts"))?.[1] ?? "";
       expect(countMatches(manifest, /"[a-z.]+"/gu)).toBe(10);
       expect(readText("packages", "contracts", "src", "catalog", "cover-policy.ts")).toContain("COVER_IMAGE_POLICY");
     },

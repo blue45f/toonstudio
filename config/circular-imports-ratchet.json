@@ -2,11 +2,6 @@
   "version": 1,
   "maxCircularSccs": 0,
   "circularSccs": [],
-  "maxWildcardBarrelFiles": 4,
-  "wildcardBarrelFiles": [
-    "apps/api/src/platform/database/index.ts",
-    "apps/api/src/platform/database/schema/index.ts",
-    "apps/web/src/domains/creator/virtual-space/studio-virtual-space-dynamic-sprite-engine.ts",
-    "apps/web/src/domains/creator/webtoon-continuity-guard/webtoon-continuity-guard.ts"
-  ]
+  "maxWildcardBarrelFiles": 0,
+  "wildcardBarrelFiles": []
 }

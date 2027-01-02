@@ -167,15 +167,19 @@ describe("CatalogController cover SSRF boundary", () => {
     expect(res.send).toHaveBeenCalledWith(Buffer.from(png));
   });
 
-  it("does not relay KMAS attachment images through the proxy", async () => {
+  it("rejects a KMAS attachment image because KMAS covers are no longer proxied", async () => {
     vi.stubEnv("COVER_IMAGE_POLICY", "proxy");
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
     const res = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
     await createController().proxyCover(
       "https://www.kmas.or.kr/common/file/atchmnflDownload.ajax?fileImageId=abc",
       res as unknown as Response
     );
     expect(pinnedFetchMock).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
     expect(res.status).toHaveBeenCalledWith(403);
+    expect(res.send).toHaveBeenCalledWith("forbidden host");
   });
 
   it("negotiates the upstream format from the client Accept and marks the response Vary: Accept", async () => {

@@ -86,8 +86,30 @@ describe("Studio ProjectGraph migration contract", () => {
     expect(migration).not.toMatch(/GRANT\s+(?:ALL|SELECT|INSERT|UPDATE|DELETE).*PUBLIC/iu);
   });
 
-  it("registers both the Drizzle schema and Nest module", () => {
-    expect(schemaIndex).toContain('export * from "./studio-project-graph.schema";');
+  it("registers both the Drizzle schema and Nest module", async () => {
+    const ts = await import("typescript");
+    const ast = ts.createSourceFile("schema/index.ts", schemaIndex, ts.ScriptTarget.Latest, true);
+    const reexportedValues: string[] = [];
+    for (const stmt of ast.statements) {
+      if (
+        !ts.isExportDeclaration(stmt)
+        || stmt.isTypeOnly
+        || !stmt.moduleSpecifier
+        || !ts.isStringLiteral(stmt.moduleSpecifier)
+        || stmt.moduleSpecifier.text !== "./studio-project-graph.schema"
+      ) {
+        continue;
+      }
+      expect(stmt.exportClause && ts.isNamedExports(stmt.exportClause)).toBe(true);
+      if (stmt.exportClause && ts.isNamedExports(stmt.exportClause)) {
+        for (const el of stmt.exportClause.elements) {
+          if (!el.isTypeOnly) reexportedValues.push(el.name.text);
+        }
+      }
+    }
+    expect(reexportedValues).toContain("studioProjectGraphs");
+    expect(reexportedValues).toContain("studioCapabilityLedger");
+    expect(reexportedValues).toHaveLength(TABLES.length);
     expect(appModule).toContain("StudioProjectGraphModule");
   });
 });

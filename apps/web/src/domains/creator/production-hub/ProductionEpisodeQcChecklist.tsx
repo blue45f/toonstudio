@@ -14,6 +14,7 @@ import {
   type ProductionSurfaceTarget,
 } from "./production-project-surfaces";
 import { buildStudioPublishHrefFromChecklist } from "./production-publish-qc-link";
+import { PRODUCTION_SAMPLE_PROJECT_ID } from "./production-sample-journey";
 import { ProductionPill, ProductionSectionCard } from "./production-ui";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -178,7 +179,12 @@ export function ProductionEpisodeQcChecklist({
             </Link>
             <Link
               className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-11" })}
-              to={buildStudioPublishHrefFromChecklist(aggregate.projectId, checklist, aggregate.workId)}
+              to={buildStudioPublishHrefFromChecklist(
+                aggregate.projectId,
+                checklist,
+                // 샘플 작업은 실제 작품을 열지 않고 신규 게시 체험으로 이어 간다.
+                aggregate.projectId === PRODUCTION_SAMPLE_PROJECT_ID ? undefined : aggregate.workId,
+              )}
             >
               {bt("회차 게시 설정", "Episode publishing settings")}
             </Link>

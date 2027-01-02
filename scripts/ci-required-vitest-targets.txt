@@ -206,6 +206,7 @@ apps/api/src/modules/traffic-analytics/traffic-analytics.controller.test.ts
 apps/api/src/modules/traffic-analytics/traffic-analytics.service.test.ts
 apps/api/src/platform/adapters/network/pinned-fetch.test.ts
 apps/api/src/platform/adapters/private-object-storage/community-attachments/community-attachment-storage.test.ts
+apps/api/src/platform/database/pg-connection.test.ts
 apps/api/src/platform/federated-data-plane/federated-data-plane-routing.test.ts
 apps/api/src/platform/federated-data-plane/federated-data-plane.module.test.ts
 apps/api/src/platform/http/bounded-response.test.ts
@@ -2378,6 +2379,7 @@ apps/web/src/domains/creator/wasm64/vector-ink-reeditable-width-4k-rerender-kern
 apps/web/src/domains/creator/wasm64/voice-lipsync-viseme-cut-rig/voice-lipsync-viseme-cut-rig.test.ts
 apps/web/src/domains/creator/wasm64/wardrobe-prop-continuity-bible-compiler/wardrobe-prop-continuity-bible-compiler.test.ts
 apps/web/src/domains/creator/wasm64/webgpu-crdt-layout/smart-cut-layout-reflow-solver.test.ts
+apps/web/src/domains/creator/webtoon-continuity-guard/webtoon-continuity-guard.test.tsx
 apps/web/src/domains/creator/work-session
 apps/web/src/domains/creator/work-session/StudioSessionEvidencePanel.test.tsx
 apps/web/src/domains/creator/work-session/studio-session-evidence-client.test.ts
@@ -2696,6 +2698,7 @@ apps/web/src/domains/legal/technology/EngineeringAtlasPage.test.tsx
 apps/web/src/domains/legal/technology/EngineeringDeckSlide.test.tsx
 apps/web/src/domains/legal/technology/EngineeringLibrariesPage.test.tsx
 apps/web/src/domains/legal/technology/EngineeringLicensesPage.test.tsx
+apps/web/src/domains/legal/technology/engineering-architecture-guide-delivery.test.ts
 apps/web/src/domains/legal/technology/engineering-architecture-guide-runtime.facts.test.ts
 apps/web/src/domains/legal/technology/engineering-deck-atlas.test.ts
 apps/web/src/domains/legal/technology/engineering-deck-export.test.ts

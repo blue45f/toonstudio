@@ -243,9 +243,39 @@ describe("assertSeedTargetAllowed", () => {
 describe("drizzle schema manifest completeness", () => {
   it("registers every *.schema.ts file in schema/index.ts or apps/api/drizzle.config.ts", async () => {
     const fs = await import("node:fs");
+    const ts = await import("typescript");
     const dbDir = new URL(".", import.meta.url);
     const schemaDir = new URL("./schema/", import.meta.url);
     const schemaIndexSource = fs.readFileSync(new URL("./schema/index.ts", import.meta.url), "utf8");
+    const schemaIndexAst = ts.createSourceFile("schema/index.ts", schemaIndexSource, ts.ScriptTarget.Latest, true);
+    const wildcardReexports: string[] = [];
+    const valueReexportsBySpecifier = new Map<string, number>();
+    const exportedRuntimeNames = new Set<string>();
+    const duplicateRuntimeNames: string[] = [];
+
+    for (const stmt of schemaIndexAst.statements) {
+      if (!ts.isExportDeclaration(stmt) || !stmt.moduleSpecifier || !ts.isStringLiteral(stmt.moduleSpecifier)) {
+        continue;
+      }
+      const specifier = stmt.moduleSpecifier.text;
+      if (!stmt.exportClause) {
+        if (!stmt.isTypeOnly) wildcardReexports.push(specifier);
+        continue;
+      }
+      if (!ts.isNamedExports(stmt.exportClause) || stmt.isTypeOnly) continue;
+      expect(stmt.exportClause.elements.length, specifier).toBeGreaterThan(0);
+      valueReexportsBySpecifier.set(specifier, (valueReexportsBySpecifier.get(specifier) ?? 0) + 1);
+      for (const element of stmt.exportClause.elements) {
+        if (element.isTypeOnly) continue;
+        const exportedName = element.name.text;
+        if (exportedRuntimeNames.has(exportedName)) duplicateRuntimeNames.push(exportedName);
+        exportedRuntimeNames.add(exportedName);
+      }
+    }
+
+    expect(wildcardReexports).toEqual([]);
+    expect(duplicateRuntimeNames).toEqual([]);
+
     // 실제 설정의 schema 배열만 검사한다. 접속하지 않고 격리된 로컬 주소를 주입한다.
     vi.stubEnv("DATABASE_URL", "postgresql://127.0.0.1:55432/toonstudio");
     const { default: config } = await import("../../../drizzle.config").finally(() => vi.unstubAllEnvs());
@@ -260,7 +290,7 @@ describe("drizzle schema manifest completeness", () => {
       .sort();
     for (const file of nestedSchemas) {
       const moduleSpecifier = `./${file.replace(/\.ts$/u, "")}`;
-      expect(schemaIndexSource).toContain(`export * from "${moduleSpecifier}";`);
+      expect(valueReexportsBySpecifier.get(moduleSpecifier) ?? 0, moduleSpecifier).toBe(1);
     }
 
     const topLevelSchemas = fs
@@ -269,10 +299,10 @@ describe("drizzle schema manifest completeness", () => {
       .sort();
     for (const file of topLevelSchemas) {
       // 첨부처럼 index.ts가 이미 내보낸 테이블은 직접 경로에 중복 등록하지 않는다.
-      const reexport = `export * from "../${file.replace(/\.ts$/u, "")}";`;
-      const throughIndex = schemaIndexSource.split(/\r?\n/u).filter(line => line.trim() === reexport);
-      const direct = paths.filter(path => path === `${root}/${file}`);
-      expect([...throughIndex, ...direct], file).toHaveLength(1);
+      const moduleSpecifier = `../${file.replace(/\.ts$/u, "")}`;
+      const throughIndex = valueReexportsBySpecifier.get(moduleSpecifier) ?? 0;
+      const direct = paths.filter(path => path === `${root}/${file}`).length;
+      expect(throughIndex + direct, file).toBe(1);
     }
   });
 

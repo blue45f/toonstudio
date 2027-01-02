@@ -1,10 +1,12 @@
 //! `traffic-analytics` 및 `og` 모듈 핸들러.
 
+use std::sync::OnceLock;
+
 use serde_json::{json, Value};
 
 use crate::catalog_store::CatalogStore;
-use crate::config::{ServerConfig, DEV_FALLBACK_SESSION_SECRET};
-use crate::crypto::{format_iso8601_utc, hex_encode, hmac_sha256, unix_timestamp_ms};
+use crate::config::{is_ephemeral_dev_session_secret, ServerConfig};
+use crate::crypto::{format_iso8601_utc, hex_encode, hmac_sha256, random_bytes, unix_timestamp_ms};
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
 use crate::pg_rw::traffic_analytics as pg_traffic;
 use crate::pg_rw::{PgRwError, PgRwPool};
@@ -26,7 +28,22 @@ mod render_tests;
 use readers::{CatalogOnlyOgReaders, Pg17OgReaders};
 use render::render_og_response;
 
-const DEV_FALLBACK_TRAFFIC_SECRET: &str = "toonstudio-local-development";
+static EPHEMERAL_DEV_TRAFFIC_SECRET: OnceLock<String> = OnceLock::new();
+
+fn ephemeral_dev_traffic_secret() -> Result<&'static str, ApiError> {
+    if let Some(existing) = EPHEMERAL_DEV_TRAFFIC_SECRET.get() {
+        return Ok(existing.as_str());
+    }
+    let bytes = random_bytes(32).map_err(|_| {
+        ApiError::service_unavailable_message(
+            "트래픽 분석 수집 키 생성에 필요한 난수 생성기를 사용할 수 없어요.",
+        )
+    })?;
+    let candidate = format!("traffic-v1:dev-ephemeral-{}", hex_encode(&bytes));
+    Ok(EPHEMERAL_DEV_TRAFFIC_SECRET
+        .get_or_init(|| candidate)
+        .as_str())
+}
 
 pub fn matches_traffic_path(path: &str) -> bool {
     let normalized = path.trim_end_matches('/');
@@ -138,17 +155,24 @@ fn require_browser_proof(req: &HttpRequest, config: &ServerConfig) -> Result<(),
 }
 
 fn resolve_analytics_secret(config: &ServerConfig) -> Result<String, ApiError> {
-    if let Some(s) = config.traffic_analytics_hash_secret.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+    if let Some(s) = config
+        .traffic_analytics_hash_secret
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
         return Ok(format!("traffic-v1:{s}"));
     }
     let session = config.auth_session_secret.trim();
-    if !session.is_empty() && session != DEV_FALLBACK_SESSION_SECRET {
+    if !session.is_empty() && !is_ephemeral_dev_session_secret(session) {
         return Ok(format!("traffic-v1:{session}"));
     }
     if config.is_production() {
-        return Err(ApiError::service_unavailable_message("트래픽 분석 수집 키가 설정되지 않았어요."));
+        return Err(ApiError::service_unavailable_message(
+            "트래픽 분석 수집 키가 설정되지 않았어요.",
+        ));
     }
-    Ok(format!("traffic-v1:{DEV_FALLBACK_TRAFFIC_SECRET}"))
+    Ok(ephemeral_dev_traffic_secret()?.to_string())
 }
 
 fn hash_traffic_identifier(secret_key: &str, kind: &str, value: &str) -> String {
@@ -365,21 +389,9 @@ fn record_traffic(
         }
     }
 
-    let secret_key = format!(
-        "traffic-v1:{}",
-        config
-            .traffic_analytics_hash_secret
-            .as_deref()
-            .unwrap_or(&config.auth_session_secret)
-    );
-    let visitor_hash = hex_encode(&hmac_sha256(
-        secret_key.as_bytes(),
-        format!("visitor:{visitor_id}").as_bytes(),
-    ));
-    let session_hash = hex_encode(&hmac_sha256(
-        secret_key.as_bytes(),
-        format!("session:{session_id}").as_bytes(),
-    ));
+    let secret_key = resolve_analytics_secret(config)?;
+    let visitor_hash = hash_traffic_identifier(&secret_key, "visitor", visitor_id);
+    let session_hash = hash_traffic_identifier(&secret_key, "session", session_id);
 
     storage
         .record_traffic_event(TrafficEventRecord {
@@ -440,7 +452,37 @@ mod tests {
     #[test]
     fn resolves_hash_secret_redacts_pg_errors_and_excludes_before_db() {
         let cfg = ServerConfig::from_env_map(|_| None).unwrap();
-        assert_eq!(resolve_analytics_secret(&cfg).unwrap(), "traffic-v1:toonstudio-local-development");
+        let cfg_second = ServerConfig::from_env_map(|_| None).unwrap();
+        let dev_secret = resolve_analytics_secret(&cfg).unwrap();
+        assert!(dev_secret.starts_with("traffic-v1:dev-ephemeral-"));
+        assert!(dev_secret.len() >= 75);
+        let dev_hex = dev_secret
+            .strip_prefix("traffic-v1:dev-ephemeral-")
+            .expect("ephemeral traffic secret prefix");
+        assert_eq!(dev_hex.len(), 64);
+        assert!(dev_hex
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)));
+        assert_eq!(resolve_analytics_secret(&cfg_second).unwrap(), dev_secret);
+        assert_ne!(dev_secret, format!("traffic-v1:{}", cfg.auth_session_secret));
+
+        let mut explicit_cfg = cfg.clone();
+        explicit_cfg.set_auth_session_secret("explicit-session-secret-0123456789");
+        assert_eq!(
+            resolve_analytics_secret(&explicit_cfg).unwrap(),
+            "traffic-v1:explicit-session-secret-0123456789"
+        );
+        explicit_cfg.traffic_analytics_hash_secret = Some("explicit-analytics-key".into());
+        assert_eq!(
+            resolve_analytics_secret(&explicit_cfg).unwrap(),
+            "traffic-v1:explicit-analytics-key"
+        );
+
+        let mut prod_from_dev = cfg.clone();
+        prod_from_dev.node_env = "production".into();
+        prod_from_dev.traffic_analytics_hash_secret = None;
+        assert_eq!(resolve_analytics_secret(&prod_from_dev).unwrap_err().status, 503);
+
         let mut prod_missing = cfg.clone();
         prod_missing.node_env = "production".into();
         prod_missing.traffic_analytics_hash_secret = None;
@@ -474,6 +516,20 @@ mod tests {
         assert_eq!(json_of(record_traffic_pg17(pg_traffic::TrafficEventKind::WebVitals, &cwv_non_pub, &cfg, &pool).unwrap()), excl);
 
         let valid_pv = make_req(HttpMethod::Post, "/api/analytics/traffic/page-view", base_headers(), json!({ "path": "/", "visitorId": "visitor_1234567890", "sessionId": "session_1234567890" }));
+        let standalone_storage = crate::storage::InMemoryStorage::new();
+        assert_eq!(
+            record_traffic("page-view", &valid_pv, &cfg, &standalone_storage)
+                .unwrap()
+                .status,
+            202
+        );
+        assert_eq!(
+            record_traffic("page-view", &valid_pv, &prod_from_dev, &standalone_storage)
+                .err()
+                .expect("expected 503 for production fallback")
+                .status,
+            503
+        );
         let db_err = record_traffic_pg17(pg_traffic::TrafficEventKind::PageView, &valid_pv, &cfg, &pool)
             .err()
             .expect("expected 503");

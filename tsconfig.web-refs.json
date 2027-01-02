@@ -144,6 +144,9 @@
       "@toonstudio/contracts/studio-ai-credit-limit": [
         "./packages/contracts/src/studio-ai-credit-limit.d.mts"
       ],
+      "@toonstudio/contracts/studio-story-conti-persistence": [
+        "./packages/contracts/src/studio-story-conti-persistence.ts"
+      ],
       "@toonstudio/contracts/studio-story-tool-catalog": [
         "./packages/contracts/src/studio-story-tool-catalog.d.mts"
       ],
@@ -588,6 +591,9 @@
       "@toonstudio/contracts/creator-marketplace-review-curation-contract": [
         "./packages/contracts/src/creator-marketplace-review-curation-contract.ts"
       ],
+      "@toonstudio/contracts/character-chat-profile": [
+        "./packages/contracts/src/character-chat-profile.ts"
+      ],
       "@toonstudio/contracts/classroom-conversation": [
         "./packages/contracts/src/classroom-conversation.ts"
       ],
@@ -695,6 +701,9 @@
       ],
       "@toonstudio/contracts/derive": [
         "./packages/contracts/src/derive.ts"
+      ],
+      "@toonstudio/contracts/developer-api": [
+        "./packages/contracts/src/developer-api.ts"
       ],
       "@toonstudio/contracts/estimate": [
         "./packages/contracts/src/estimate.ts"
