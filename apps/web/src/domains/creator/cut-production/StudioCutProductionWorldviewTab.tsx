@@ -25,7 +25,10 @@ import { StudioCutMotionBookDrawer } from "./StudioCutMotionBookDrawer";
 
 import type { useStudioCutNovelAndMotionBookActions } from "./useStudioCutNovelAndMotionBookActions";
 import type { useStudioCutProductionPipeline } from "./useStudioCutProductionPipeline";
-import type { useStudioCutWorldviewActions } from "./useStudioCutWorldviewActions";
+import { WORLDVIEW_RIGHTS_BADGE_LABELS, type useStudioCutWorldviewActions } from "./useStudioCutWorldviewActions";
+
+const WIKI_TITLE_MAX_LENGTH = 120;
+const EXTRA_SCRIPT_MAX_LENGTH = 20_000;
 
 const BTN_BASE = "min-h-11 rounded-lg border px-3 py-2 text-sm font-semibold [word-break:keep-all] transition-[background-color,border-color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50";
 const BTN = `${BTN_BASE} border-line bg-card text-fg hover:bg-raised`;
@@ -167,7 +170,19 @@ export function StudioCutProductionWorldviewTab({
       </section>
 
       <section className="space-y-3 rounded-xl border border-line bg-card/60 p-3">
-        <h3 className="text-sm font-bold text-fg">3. 3D 캐릭터·오브젝트 2D 웹툰 평면화</h3>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-bold text-fg">3. 3D 캐릭터·오브젝트 2D 웹툰 평면화</h3>
+          <span
+            data-rights-status={pipe.rightsStatus}
+            className={`rounded-md border px-2 py-1 text-xs font-semibold [word-break:keep-all] ${
+              pipe.rightsStatus === "unknown"
+                ? "border-bad/40 bg-bad/10 text-fg"
+                : "border-line bg-panel text-fg"
+            }`}
+          >
+            권리: {WORLDVIEW_RIGHTS_BADGE_LABELS[pipe.rightsStatus]}
+          </span>
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           <select
             aria-label="평면화 대상"
@@ -218,6 +233,7 @@ export function StudioCutProductionWorldviewTab({
           <input
             type="text"
             aria-label="작품 위키 제목"
+            maxLength={WIKI_TITLE_MAX_LENGTH}
             value={worldview.wikiTitle}
             onChange={(e) => worldview.setWikiTitle(e.target.value)}
             className="min-h-11 rounded-lg border border-line bg-card px-3 text-sm text-fg focus-visible:outline-2 focus-visible:outline-accent"
@@ -232,6 +248,7 @@ export function StudioCutProductionWorldviewTab({
           <textarea
             rows={3}
             aria-label="추가 원고 입력"
+            maxLength={EXTRA_SCRIPT_MAX_LENGTH}
             value={worldview.extraScriptText}
             onChange={(e) => worldview.setExtraScriptText(e.target.value)}
             placeholder="도현: 궁궐의 비밀은 아직 끝나지 않았소."

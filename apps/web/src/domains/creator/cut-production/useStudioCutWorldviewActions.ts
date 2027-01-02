@@ -30,7 +30,19 @@ import {
 } from "./cut-season-environment-engine";
 import { extractSerialWorldviewWiki } from "./serial-worldview-wiki-engine";
 
+import type { StudioLift3dLibraryRights } from "../lift3d/studio-lift3d-library-handoff";
 import type { StudioCutProductionModel, useStudioCutProductionPipeline } from "./useStudioCutProductionPipeline";
+
+export const WORLDVIEW_RIGHTS_BADGE_LABELS: Readonly<Record<StudioLift3dLibraryRights, string>> = Object.freeze({
+  owned: "직접 제작",
+  "public-domain": "퍼블릭 도메인",
+  unknown: "미확인 — 상업 내보내기 전 확인 필요",
+});
+
+export function formatWorldviewRightsNotice(status: StudioLift3dLibraryRights): string {
+  const label = WORLDVIEW_RIGHTS_BADGE_LABELS[status];
+  return status === "unknown" ? `권리 경고: ${label}` : `권리 상태: ${label}`;
+}
 
 let worldviewStampSeq = 0;
 const nextWorldviewStamp = (): string => {
@@ -178,7 +190,7 @@ export function useStudioCutWorldviewActions(
     setFlattenedLayers(res);
     setFlattenedPreviewUrl(compositeLayersToDataUrl(sourceRgba.width, sourceRgba.height, layers));
     pipe.setErrorMessage(null);
-    pipe.setStatusMessage(res.summaryKo);
+    pipe.setStatusMessage(`${res.summaryKo} · ${formatWorldviewRightsNotice(pipe.rightsStatus)}`);
   };
 
   const insertFlattenedLayersToCut = () => {
@@ -186,7 +198,7 @@ export function useStudioCutWorldviewActions(
     commitLayersToCut(
       [flattenedLayers.baseColorLayer, flattenedLayers.celShadowLayer, flattenedLayers.highlightLayer, flattenedLayers.lineartLayer],
       "flat-2d",
-      "평면화한 4층 웹툰 2D 레이어를 말풍선 아래에 삽입했어요.",
+      `평면화한 4층 웹툰 2D 레이어를 말풍선 아래에 삽입했어요. (${formatWorldviewRightsNotice(pipe.rightsStatus)})`,
     );
   };
 

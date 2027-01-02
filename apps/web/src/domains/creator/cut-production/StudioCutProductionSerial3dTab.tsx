@@ -142,6 +142,17 @@ export function StudioCutProductionSerial3dTab({
           ) : null}
         </div>
 
+        {pipe.bundle3d && pipe.bundle3d.warnings.length > 0 ? (
+          <div role="status" className="space-y-1 rounded-lg border border-bad/40 bg-bad/10 px-3 py-2 text-xs text-fg [word-break:keep-all]">
+            <p className="font-semibold">3D 변환 경고 ({pipe.bundle3d.warnings.length}건)</p>
+            <ul className="list-disc space-y-0.5 pl-4">
+              {pipe.bundle3d.warnings.map((warning, idx) => (
+                <li key={`${idx}-${warning}`}>{warning}</li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+
         {framePreviews.length > 0 ? (
           <div className="space-y-3">
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">

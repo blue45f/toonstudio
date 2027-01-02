@@ -214,7 +214,7 @@ export function useStudioCutProductionPipeline(model: StudioCutProductionModel, 
     const nonBgLayers = bgLayer ? output.layers.filter((l) => l !== bgLayer) : output.layers;
     const psd = exportCutProductionToLayeredPsd({ width: output.width, height: output.height, layers: nonBgLayers, ...(bgLayer ? { backgroundRgba: bgLayer.rgba } : {}) });
     triggerBinaryDownload(psd.bytes, "image/vnd.adobe.photoshop", `toonstudio-cut-${Date.now().toString(36)}.psd`);
-    setStatusMessage(`클립 스튜디오 호환 5폴더 PSD(${psd.layerCount}레이어)를 내려받았어요.`);
+    setStatusMessage(`표준 PSD 레이어 호환 5폴더 PSD(${psd.layerCount}레이어)를 내려받았어요.`);
   };
 
   const runAiVisionCritique = async () => {
