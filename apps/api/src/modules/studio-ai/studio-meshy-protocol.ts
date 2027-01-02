@@ -149,12 +149,12 @@ function trimmedString(value: unknown): string | null {
 }
 
 export function isLocalHostname(hostname: string): boolean {
-  const lower = hostname.toLowerCase();
+  const lower = hostname.toLowerCase().replace(/\.+$/u, "");
   return lower === "localhost" || lower === "127.0.0.1" || lower === "::1" || lower === "[::1]";
 }
 
 function isPrivateOrRestrictedHost(hostname: string): boolean {
-  const lower = hostname.toLowerCase().replace(/^\[|\]$/gu, "");
+  const lower = hostname.toLowerCase().replace(/^\[|\]$/gu, "").replace(/\.+$/u, "");
   if (!lower || lower === "0.0.0.0" || lower === "::" || lower === "metadata.google.internal" || lower === "metadata") {
     return true;
   }
