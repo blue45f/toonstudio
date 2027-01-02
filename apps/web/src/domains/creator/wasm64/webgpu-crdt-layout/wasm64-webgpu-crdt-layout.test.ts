@@ -637,6 +637,22 @@ describe("wasm64-wave33-webgpu-crdt-layout", () => {
       expect(shortform.cuts[1]?.durationSec ?? 0).toBeGreaterThan(shortform.cuts[2]?.durationSec ?? 0);
     });
 
+    it.each([
+      [1, 800, 1200, "ltr", [1, 1, 1, 1, 1, 1]],
+      [2, 1200, 800, "rtl", [2, 2, 2]],
+      [3, 1200, 800, "ltr", [3, 3]],
+      [5, 800, 1200, "ltr", [4, 2]],
+    ] as const)("인쇄 행 구성도 페이지당 최대 %d컷 상한을 넘지 않는다", (maxCutsPerPage, pageWidthPx, pageHeightPx, readingDirection, expectedCounts) => {
+      const cuts = Array.from({ length: 6 }, (_, i) => makeCut(`limit-${i}`, i, 1, 0.5, "dialogue", 0.5, 0.5, []));
+      const result = reflowCanonicalCutsToFormat(cuts, { format: "print-manga-page", pageWidthPx, pageHeightPx, readingDirection, maxCutsPerPage });
+      const byPage = Array.from({ length: result.containerCount }, (_, pageIndex) =>
+        result.cuts.filter((cut) => cut.containerIndex === pageIndex).length);
+      expect(byPage).toEqual(expectedCounts);
+      expect(byPage.every((count) => count <= maxCutsPerPage)).toBe(true);
+      expect(result.cuts.map((cut) => cut.cutId)).toEqual(cuts.map((cut) => cut.cutId));
+      expect(verifyReflowReadabilityInvariants(result).valid).toBe(true);
+    });
+
     it("22. 좁은 출판 다단으로 축소될 때 모든 말풍선이 최소 가독 크기(>= 11px)로 자동 보정된다", () => {
       const box = computeBalloonBoxForLegibility({
         balloon: makeBalloon("tiny-test", 0, 42, 12, 0.5, 0.2),
