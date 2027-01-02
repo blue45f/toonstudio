@@ -294,6 +294,9 @@ export class HandoffProofAndGuestService {
     if (current.pins.length >= GUEST_REVIEW_PIN_MAX_ENTRIES) {
       throw new ConflictException("이 검수 링크에 남길 수 있는 수정 요청 수를 넘었어요.");
     }
+    if (!Number.isInteger(input?.cutNumber)) {
+      throw new BadRequestException("컷 번호는 양의 정수로 입력해 주세요.");
+    }
     const pin: GuestReviewPinEntry = {
       pinId: `gpin_${randomBytes(12).toString("hex")}`,
       reviewerLabel: boundedText(input?.reviewerLabel, "검수자 이름", 60, false) || "외부 검수자",
