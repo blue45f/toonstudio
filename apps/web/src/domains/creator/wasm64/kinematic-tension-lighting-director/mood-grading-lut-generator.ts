@@ -328,6 +328,7 @@ function resolveGradingParameters(
   readonly toneCurveParams: MoodToneCurveParams;
   readonly oklchParams: MoodOklchGradeParams;
   readonly reducedMotionMode: boolean;
+  readonly effectiveScale: number;
 } {
   const preset = MOOD_GRADING_PRESETS[rig.mood];
   const intensity = clamp(safeFinite(options.intensity, 1), 0, 1);
@@ -395,7 +396,7 @@ function resolveGradingParameters(
     highlightWarmBias: clamp(rawHighlightBias, -0.06, 0.06),
   };
 
-  return { toneCurveParams, oklchParams, reducedMotionMode };
+  return { toneCurveParams, oklchParams, reducedMotionMode, effectiveScale };
 }
 
 /**
@@ -406,7 +407,7 @@ export function buildMoodColorGradingLut(
   options: MoodColorGradingLutOptions = {},
 ): MoodColorGradingLut {
   const lutSize = Math.round(clamp(safeFinite(options.lutSize, DEFAULT_MOOD_LUT_SIZE), 5, 33));
-  const { toneCurveParams, oklchParams, reducedMotionMode } = resolveGradingParameters(
+  const { toneCurveParams, oklchParams, reducedMotionMode, effectiveScale } = resolveGradingParameters(
     rig,
     options,
   );
@@ -427,6 +428,13 @@ export function buildMoodColorGradingLut(
 
       for (let ri = 0; ri < lutSize; ri += 1) {
         const rIn = ri / maxIndex;
+        // An inactive grade must be an exact identity, without gamut remapping.
+        if (effectiveScale === 0) {
+          table3D[offset++] = rIn;
+          table3D[offset++] = gIn;
+          table3D[offset++] = bIn;
+          continue;
+        }
         const rTone = evaluateMoodToneCurve1D(rIn, toneCurveParams);
         const rLin = srgbToLinear01(rTone);
 
@@ -435,7 +443,7 @@ export function buildMoodColorGradingLut(
         const hueRad = chroma > 1e-7 ? Math.atan2(lab.b, lab.a) : 0;
 
         // 명부 극단에서 채도가 부자연스럽게 번지지 않도록 부드러운 롤오프 가중을 둔다.
-        const highlightDesat = 1 - 0.3 * Math.max(0, (lab.L - 0.8) / 0.2);
+        const highlightDesat = 1 - 0.3 * effectiveScale * Math.max(0, (lab.L - 0.8) / 0.2);
         const scaledChroma = chroma * oklchParams.chromaScale * highlightDesat;
 
         // 중간 톤에 가장 자연스럽게 반응하는 온냉·스플릿 토닝 엔벨로프.
