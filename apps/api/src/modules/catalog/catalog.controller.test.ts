@@ -1,15 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { CatalogController, coverUpstreamAccept, parseCoverWidth } from "./catalog.controller";
+import { CatalogService } from "./catalog.service";
+
+import type { Request, Response } from "express";
+
 const pinnedFetchMock = vi.hoisted(() => vi.fn());
 
 vi.mock("../../platform/adapters/network/pinned-fetch", () => ({
   pinnedPublicFetch: pinnedFetchMock,
 }));
-
-import { CatalogController, coverUpstreamAccept, parseCoverWidth } from "./catalog.controller";
-import { CatalogService } from "./catalog.service";
-
-import type { Request, Response } from "express";
 
 const mockCatalogService = {} as unknown as CatalogService;
 
@@ -203,7 +203,7 @@ describe("CatalogController cover SSRF boundary", () => {
   it("pins the recorded cache policy: revalidatable, no immutable, width variants split by URL", async () => {
     vi.stubEnv("COVER_IMAGE_POLICY", "proxy");
     const png = Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0]);
-    const fetchMock = pinnedFetchMock.mockResolvedValue(
+    pinnedFetchMock.mockResolvedValue(
       pinnedResult(png, { headers: { "content-type": "image/png" } })
     );
         const res = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
@@ -278,7 +278,7 @@ describe("CatalogController cover server transcode", () => {
     const data = new Uint8Array(800 * 1200 * 4);
     for (let i = 0; i < data.length; i++) data[i] = i % 4 === 3 ? 255 : (i >> 2) % 251;
     const jpeg = encode(new Image(800, 1200, { data, colorModel: "RGBA" }), { format: "jpeg" });
-    const fetchMock = pinnedFetchMock.mockResolvedValue(
+    pinnedFetchMock.mockResolvedValue(
       pinnedResult(jpeg, { headers: { "content-type": "image/jpeg" } })
     );
         const res = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
@@ -310,7 +310,7 @@ describe("CatalogController cover server transcode", () => {
     const data = new Uint8Array(800 * 1200 * 4);
     for (let i = 0; i < data.length; i++) data[i] = i % 4 === 3 ? 255 : (i >> 2) % 251;
     const jpeg = encode(new Image(800, 1200, { data, colorModel: "RGBA" }), { format: "jpeg" });
-    const fetchMock = pinnedFetchMock.mockResolvedValue(
+    pinnedFetchMock.mockResolvedValue(
       pinnedResult(jpeg, { headers: { "content-type": "image/jpeg" } })
     );
         const res = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
@@ -329,7 +329,7 @@ describe("CatalogController cover server transcode", () => {
       0x52, 0x49, 0x46, 0x46, 0x1a, 0, 0, 0, 0x57, 0x45, 0x42, 0x50,
       0x56, 0x50, 0x38, 0x20, 0x0e, 0, 0, 0, 0x90, 0x01, 0, 0x9d, 0x01, 0x2a, 0x01, 0, 0x01, 0,
     ]);
-    const fetchMock = pinnedFetchMock.mockResolvedValue(
+    pinnedFetchMock.mockResolvedValue(
       pinnedResult(webp, { headers: { "content-type": "image/webp" } })
     );
         const res = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
@@ -344,7 +344,7 @@ describe("CatalogController cover server transcode", () => {
     "maps upstream %i hotlink/missing cover to cached 404 instead of 502 flood",
     async (status) => {
       vi.stubEnv("COVER_IMAGE_POLICY", "proxy");
-      const fetchMock = pinnedFetchMock.mockResolvedValue(
+      pinnedFetchMock.mockResolvedValue(
         pinnedResult(null, { status, headers: { "content-type": "text/html" } }),
       );
             const res = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
@@ -402,7 +402,7 @@ describe("CatalogController cover server transcode", () => {
 
   it("keeps upstream 503 transient failure as 502 upstream error", async () => {
     vi.stubEnv("COVER_IMAGE_POLICY", "proxy");
-    const fetchMock = pinnedFetchMock.mockResolvedValue(
+    pinnedFetchMock.mockResolvedValue(
       pinnedResult(null, { status: 503 }),
     );
         const res = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
@@ -448,7 +448,7 @@ describe("CatalogController cover byte optimize (separate opt-in)", () => {
       }
     }
     const png = encodePng(new Image(320, 480, { data, colorModel: "RGBA" }));
-    const fetchMock = pinnedFetchMock.mockResolvedValue(
+    pinnedFetchMock.mockResolvedValue(
       pinnedResult(png, { headers: { "content-type": "image/png" } })
     );
         const res = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
@@ -478,7 +478,7 @@ describe("CatalogController cover byte optimize (separate opt-in)", () => {
     const data = new Uint8Array(800 * 1200 * 4);
     for (let i = 0; i < data.length; i++) data[i] = i % 4 === 3 ? 255 : (i >> 2) % 251;
     const jpeg = encode(new Image(800, 1200, { data, colorModel: "RGBA" }), { format: "jpeg" });
-    const fetchMock = pinnedFetchMock.mockResolvedValue(
+    pinnedFetchMock.mockResolvedValue(
       pinnedResult(jpeg, { headers: { "content-type": "image/jpeg" } })
     );
         const res = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
@@ -507,7 +507,7 @@ describe("CatalogController cover byte optimize (separate opt-in)", () => {
     const data = new Uint8Array(320 * 480 * 4);
     for (let i = 0; i < data.length; i++) data[i] = i % 4 === 3 ? 255 : (i >> 2) % 251;
     const png = encodePng(new Image(320, 480, { data, colorModel: "RGBA" }));
-    const fetchMock = pinnedFetchMock.mockResolvedValue(
+    pinnedFetchMock.mockResolvedValue(
       pinnedResult(png, { headers: { "content-type": "image/png" } })
     );
         const res = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
@@ -537,7 +537,7 @@ describe("CatalogController cover byte optimize (separate opt-in)", () => {
     const jpeg = encode(new Image(800, 1200, { data, colorModel: "RGBA" }), { format: "jpeg" });
     const expected = transcodeCoverToWidth(Buffer.from(jpeg), "image/jpeg", 320);
     expect(expected).not.toBeNull();
-    const fetchMock = pinnedFetchMock.mockResolvedValue(
+    pinnedFetchMock.mockResolvedValue(
       pinnedResult(jpeg, { headers: { "content-type": "image/jpeg" } })
     );
         const res = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
@@ -555,7 +555,7 @@ describe("CatalogController cover byte optimize (separate opt-in)", () => {
       0x52, 0x49, 0x46, 0x46, 0x1a, 0, 0, 0, 0x57, 0x45, 0x42, 0x50,
       0x56, 0x50, 0x38, 0x20, 0x0e, 0, 0, 0, 0x90, 0x01, 0, 0x9d, 0x01, 0x2a, 0x01, 0, 0x01, 0,
     ]);
-    const fetchMock = pinnedFetchMock.mockResolvedValue(
+    pinnedFetchMock.mockResolvedValue(
       pinnedResult(webp, { headers: { "content-type": "image/webp" } })
     );
         const res = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };

@@ -6,7 +6,11 @@ import type {
 import type { OrganizationCreditPoolOverview } from "@toonstudio/contracts/organization-credit-pool";
 
 import { getApiErrorMessage } from "@/platform/api";
-import { getCurrentUiLocale, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import {
+  getCurrentUiLocale,
+  translateBilingualPair,
+  useBilingual,
+} from "@/shared/lib/i18n-bilingual-copy";
 import {
   getOrganizationCreditPool,
   setOrganizationCreditAllocation,
@@ -60,7 +64,11 @@ export function OrganizationCreditPoolPanel({
         if (!active) return;
         setError(await getApiErrorMessage(
           caught,
-          bt("조직 풀 지갑을 불러오지 못했어요.", "Couldn't load the organization credit pool."),
+          translateBilingualPair(
+            "OrganizationCreditPoolPanel",
+            "조직 풀 지갑을 불러오지 못했어요.",
+            "Couldn't load the organization credit pool.",
+          ),
         ));
       })
       .finally(() => {

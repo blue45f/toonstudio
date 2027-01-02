@@ -1,3 +1,12 @@
+import {
+  DivisionLayerFolderSchema,
+  DivisionSliceStatusSchema,
+  DivisionQaVerdictSchema,
+  DivisionRoleCodeSchema,
+  DivisionSettlementModelSchema,
+  DivisionStageCodeSchema,
+  DivisionTeamPresetSchema,
+} from "@toonstudio/contracts/production-division";
 import { createZodDto } from "nestjs-zod";
 import { z } from "zod";
 
@@ -30,15 +39,6 @@ export {
   type DivisionSliceStatus,
   type DivisionStageCode,
   type DivisionTeamPreset,
-} from "@toonstudio/contracts/production-division";
-import {
-  DivisionLayerFolderSchema,
-  DivisionSliceStatusSchema,
-  DivisionQaVerdictSchema,
-  DivisionRoleCodeSchema,
-  DivisionSettlementModelSchema,
-  DivisionStageCodeSchema,
-  DivisionTeamPresetSchema,
 } from "@toonstudio/contracts/production-division";
 
 export const DivisionAssetKeySchema = z
