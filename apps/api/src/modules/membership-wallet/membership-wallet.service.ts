@@ -166,6 +166,7 @@ export class MembershipWalletService {
        INNER JOIN wallet_account AS account ON account.id = reservation."accountId"
        WHERE reservation."userId" = $1
          AND account.asset = 'studio_credit'
+         AND reservation."featureKey" IS DISTINCT FROM 'market.purchase'
          AND reservation."createdAt" >= $2
          AND reservation."createdAt" < $3`,
       [userId, creditDayStart, creditDayEnd],
@@ -646,8 +647,11 @@ export class MembershipWalletService {
         }
       }
 
+      // 일일 한도는 AI 생성 공정사용 한도다. 구매한 크레딧으로 소재를 사는
+      // 마켓 구매는 한도 검사와 사용량 집계 모두에서 제외한다.
       if (
         input.asset === "studio_credit"
+        && input.featureKey !== "market.purchase"
         && Number.isSafeInteger(input.dailyLimit)
         && Number(input.dailyLimit) > 0
       ) {
@@ -662,6 +666,7 @@ export class MembershipWalletService {
              ), 0)::bigint AS used
            FROM wallet_reservation
            WHERE "accountId" = $1
+             AND "featureKey" IS DISTINCT FROM 'market.purchase'
              AND "createdAt" >= $2
              AND "createdAt" < $3
              AND NOT EXISTS (SELECT 1 FROM wallet_ledger_entry refund_entry WHERE refund_entry."accountId" = wallet_reservation."accountId" AND refund_entry."entryType" = 'refund' AND refund_entry."referenceKey" = wallet_reservation.id)`,
