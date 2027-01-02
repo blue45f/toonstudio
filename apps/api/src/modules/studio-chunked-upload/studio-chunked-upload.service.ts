@@ -274,6 +274,13 @@ export class StudioChunkedUploadService {
     }
     const existing = await this.store.findChunk(sessionId, chunkIndex);
     if (existing) {
+      if (existing.sha256 !== chunkHash) {
+        // 같은 번호로 다른 바이트가 오면 조용히 옛 청크를 확정하지 않는다.
+        throw new ConflictException({
+          code: "chunk_hash_conflict",
+          message: `${chunkIndex}번 청크가 이미 다른 내용으로 저장돼 있어요. 세션을 새로 만들어 다시 올려주세요.`,
+        });
+      }
       // 멱등 재전송: 이미 받은 청크는 그대로 두고 저장하지 않는다.
       const chunks = await this.store.listChunks(sessionId);
       return {
@@ -370,11 +377,24 @@ export class StudioChunkedUploadService {
           object: reference,
           expiresInSeconds: 3600,
         });
-        const response = await globalThis.fetch(signed.url);
-        if (!response.ok) {
+        const response = await globalThis.fetch(signed.url, {
+          redirect: "error",
+          signal: AbortSignal.timeout(30_000),
+        });
+        if (!response.ok || !response.body) {
           throw new Error(`청크 읽기 실패: ${response.status}`);
         }
-        bytes = Buffer.from(await response.arrayBuffer());
+        // 선언된 청크 크기를 넘는 본문은 메모리에 다 쌓기 전에 끊는다.
+        const parts: Uint8Array[] = [];
+        let receivedBytes = 0;
+        for await (const part of response.body as AsyncIterable<Uint8Array>) {
+          receivedBytes += part.byteLength;
+          if (receivedBytes > chunk.byteLength) {
+            throw new Error("청크 본문이 기록된 크기를 초과했어요.");
+          }
+          parts.push(part);
+        }
+        bytes = Buffer.concat(parts);
       } catch {
         throw new ServiceUnavailableException(
           "저장소에서 청크를 읽지 못했어요. 잠시 뒤 다시 시도하세요.",

@@ -135,6 +135,9 @@ describe("팀 구독 티어·장부 정산 서비스", () => {
     expect(result.charge.receiptUrl).toBe("");
     expect(result.charge.orderId.startsWith("TS_TEAM_LEDGER_")).toBe(true);
 
+    // 같은 정산 기간에 다시 기록하면 중복 DONE 청구를 막는다.
+    await expect(service.recordLedgerCharge(OWNER, ORG_ID)).rejects.toThrow("이미 있어요");
+
     const charges = await service.listCharges(MEMBER, ORG_ID, 10);
     expect(charges.charges).toHaveLength(1);
     expect(charges.charges[0]?.status).toBe("DONE");

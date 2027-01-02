@@ -86,11 +86,9 @@ describe("StudioChunkedUploadService", () => {
         return {
           ok: true,
           status: 200,
-          arrayBuffer: async () =>
-            bytes.buffer.slice(
-              bytes.byteOffset,
-              bytes.byteOffset + bytes.byteLength,
-            ),
+          body: (async function* () {
+            yield new Uint8Array(bytes);
+          })(),
         };
       }),
     );
@@ -182,6 +180,18 @@ describe("StudioChunkedUploadService", () => {
     expect(storedObjects.size).toBe(1);
     const chunks = await store.listChunks(session.sessionId);
     expect(chunks).toHaveLength(1);
+  });
+
+  it("같은 번호로 다른 바이트를 다시 보내면 충돌로 거부한다", async () => {
+    const session = await service.createSession(OWNER, {
+      fileName: "a.bin",
+      contentType: "application/octet-stream",
+      totalBytes: 10,
+    });
+    await service.putChunk(OWNER, session.sessionId, 0, Buffer.alloc(10, 3));
+    await expect(
+      service.putChunk(OWNER, session.sessionId, 0, Buffer.alloc(10, 4)),
+    ).rejects.toThrowError(/다른 내용으로 저장/);
   });
 
   it("마지막 청크가 아니면 8MiB가 아니면 400이다", async () => {

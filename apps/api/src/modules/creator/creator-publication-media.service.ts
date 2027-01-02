@@ -26,6 +26,7 @@ import {
   CreatorPublicationMediaRepository,
   type CreatorPublicationMediaStorageSummary,
 } from "./creator-publication-media.repository";
+import { readBoundedResponseBytes } from "../../platform/http/bounded-response";
 
 export class CreatorPublicationMediaStorageUnavailableError extends Error {
   constructor(readonly reason: "not-configured" | "read-failed" | "write-failed") {
@@ -122,7 +123,12 @@ export async function fetchCreatorPublicationMediaObject(
   if (contentType !== expected.mediaType) {
     throw new CreatorPublicationMediaIntegrityError("content-type");
   }
-  const bytes = Buffer.from(await response.arrayBuffer());
+  let bytes: Buffer;
+  try {
+    bytes = Buffer.from(await readBoundedResponseBytes(response, expected.byteLength));
+  } catch {
+    throw new CreatorPublicationMediaIntegrityError("byte-length");
+  }
   if (bytes.byteLength !== expected.byteLength) {
     throw new CreatorPublicationMediaIntegrityError("byte-length");
   }

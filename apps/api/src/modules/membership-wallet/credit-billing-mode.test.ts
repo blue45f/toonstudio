@@ -18,7 +18,16 @@ import {
 
 vi.mock("../../platform/database", () => ({
   appSettings: {},
-  db: {},
+  users: { id: "id", status: "status" },
+  db: {
+    select: () => ({
+      from: () => ({
+        where: () => ({
+          limit: async () => [{ id: "inviter", status: "active" }],
+        }),
+      }),
+    }),
+  },
   dbPool: { query: vi.fn() },
 }));
 vi.mock("../admin/admin-types", () => ({

@@ -11,7 +11,7 @@
 import { BadRequestException, ConflictException } from "@nestjs/common";
 import { eq } from "drizzle-orm";
 
-import { appSettings, db } from "../../platform/database";
+import { appSettings, db, users } from "../../platform/database";
 import { createSchemaReadinessCheck } from "../health/schema-readiness";
 import {
   MONTHLY_ACTIVITY_CREDIT_POOL_CAP,
@@ -61,7 +61,9 @@ export const defaultReferralClaimStore: ReferralClaimStore = {
 
   async recordClaim(record: ReferralClaimRecord) {
     if (!process.env.DATABASE_URL?.trim()) {
-      inMemoryReferralClaims.push(record);
+      if (!inMemoryReferralClaims.some((item) => item.inviteeUserId === record.inviteeUserId)) {
+        inMemoryReferralClaims.push(record);
+      }
       return { totalClaims: inMemoryReferralClaims.length };
     }
     await ensureSettingsTable();
@@ -72,6 +74,9 @@ export const defaultReferralClaimStore: ReferralClaimStore = {
       .limit(1);
     const existing = (rows[0]?.value ?? {}) as { items?: ReferralClaimRecord[] };
     const items = Array.isArray(existing.items) ? existing.items : [];
+    if (items.some((item) => item.inviteeUserId === record.inviteeUserId)) {
+      return { totalClaims: items.length };
+    }
     const nextItems = [...items.slice(-999), record];
     const updatedAt = new Date();
     await db
@@ -117,6 +122,16 @@ export async function executeReferralCreditClaim(input: {
   }
   if (inviterUserId === input.inviteeUserId) {
     throw new BadRequestException("본인의 초대 코드는 등록할 수 없어요.");
+  }
+  if (process.env.DATABASE_URL?.trim()) {
+    const [inviter] = await db
+      .select({ id: users.id, status: users.status })
+      .from(users)
+      .where(eq(users.id, inviterUserId))
+      .limit(1);
+    if (!inviter || inviter.status !== "active") {
+      throw new BadRequestException("유효한 동료 초대 코드를 입력해 주세요.");
+    }
   }
   if (await input.store.hasClaimed(input.inviteeUserId)) {
     throw new ConflictException("이미 동료 초대 보너스를 수령한 계정이에요.");

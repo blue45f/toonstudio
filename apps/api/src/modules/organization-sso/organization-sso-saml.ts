@@ -112,6 +112,12 @@ class SamlRequestCache implements CacheProvider {
     for (const [key, entry] of this.entries) {
       if (entry.expiresAtMs <= now) this.entries.delete(key);
     }
+    // 만료 전 요청이 무한히 쌓이지 않게 가장 오래된 항목부터 비운다.
+    while (this.entries.size >= 1_000) {
+      const oldest = this.entries.keys().next().value;
+      if (oldest === undefined) break;
+      this.entries.delete(oldest);
+    }
   }
 
   async saveAsync(key: string, value: string): Promise<{ value: string; createdAt: number } | null> {

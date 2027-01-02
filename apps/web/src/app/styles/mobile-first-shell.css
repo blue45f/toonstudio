@@ -517,7 +517,7 @@ body,
    화면을 확대해 레이아웃이 흔들리는데, placeholder 없는 입력(비밀번호·숫자·날짜 등)과 포털로
    #main-content 밖에 뜨는 입력이 기존 규칙 밖에 있었다. 체크박스·라디오·슬라이더·색상·파일은
    글자 크기와 무관하므로 뺀다. 한글 제목·버튼은 어절 단위로 줄바꿈한다. */
-@media (max-width: 767px) {
+@media (max-width: 767px), (pointer: coarse) {
   :is(
     input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="hidden"]),
     textarea,

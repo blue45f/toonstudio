@@ -4,6 +4,7 @@ import type {
   PersonalCloudProviderId,
   PersonalCloudTokenSet,
 } from "./personal-cloud.types";
+import { readBoundedResponseText } from "../../platform/http/bounded-response";
 
 export type PersonalCloudFetch = typeof fetch;
 
@@ -25,8 +26,7 @@ function positiveSeconds(value: unknown, fallback = 3_600): number {
 }
 
 async function responseJson(response: Response): Promise<JsonRecord> {
-  const text = await response.text();
-  if (text.length > 256 * 1024) throw new Error("personal cloud provider response is too large");
+  const text = await readBoundedResponseText(response, 256 * 1024);
   if (!text) return {};
   try {
     return record(JSON.parse(text));

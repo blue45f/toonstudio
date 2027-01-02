@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import { and, eq, ne, sql } from "drizzle-orm";
 
 import { EMPTY_CREATOR_ROLE_PROFILE } from "@toonstudio/contracts/creator-role-contract";
@@ -132,16 +134,19 @@ export async function softDeleteUserAccount(
   reason: string = ""
 ): Promise<UserLifecycleRow | null> {
   if (!userId) return null;
+  void reason;
   await ensureUserLifecycleSchema();
   const now = new Date();
-  const deletedEmail = `deleted+${userId}.${Date.now()}@deleted.local`.slice(0, 240);
+  // 원래 사용자 식별자를 남기지 않는 무작위 tombstone 주소.
+  const deletedEmail = `deleted+${randomUUID()}@deleted.local`;
   const [row] = await db
     .update(users)
     .set({
       status: "deleted",
       deletedAt: now,
       suspendedAt: null,
-      suspensionReason: reason.trim().slice(0, 300) || null,
+      // 탈퇴 사유 원문은 보관하지 않는다.
+      suspensionReason: null,
       sessionVersion: sql`${users.sessionVersion} + 1`,
       role: "user",
       email: deletedEmail,
@@ -164,10 +169,9 @@ export async function softDeleteUserAccount(
     });
   if (!row) return null;
 
-  await Promise.allSettled([
-    db.delete(accounts).where(eq(accounts.userId, userId)),
-    db.delete(sessions).where(eq(sessions.userId, userId)),
-  ]);
+  // OAuth 계정·세션 삭제 실패를 삼키지 않는다. 재시도하면 같은 삭제를 다시 수행한다.
+  await db.delete(accounts).where(eq(accounts.userId, userId));
+  await db.delete(sessions).where(eq(sessions.userId, userId));
   invalidateSessionUser(userId);
   return row;
 }
