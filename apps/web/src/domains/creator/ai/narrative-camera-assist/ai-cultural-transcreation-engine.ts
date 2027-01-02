@@ -164,13 +164,27 @@ export const CULTURAL_TRANSCREATION_JSON_SCHEMA: JsonSchemaContract = Object.fre
   },
 });
 
-const LITERAL_CALQUE_REPAIRS_EN: readonly { readonly bad: string; readonly good: string }[] = [
-  { bad: "drink kimchi soup", good: "get ahead of yourself" },
-  { bad: "drinking kimchi soup", good: "counting chickens early" },
-  { bad: "eating cold porridge", good: "a piece of cake" },
-  { bad: "eat cold porridge", good: "easy as pie" },
-  { bad: "wide feet", good: "well-connected" },
-];
+const LITERAL_CALQUE_NEEDLES_EN = [
+  "drink kimchi soup", "drinking kimchi soup", "eating cold porridge", "eat cold porridge", "wide feet",
+] as const;
+
+// Only rewrite grammatical patterns with a matching source idiom. Other occurrences
+// require a fresh provider response rather than risking a meaning-changing rewrite.
+const LITERAL_CALQUE_REPAIRS_EN = [
+  { cueKo: "김칫국", pattern: /\b((?:don't|don’t|do not|never)\s+)(drink kimchi soup)\b/giu, replacement: "get ahead of yourself" },
+  { cueKo: "김칫국", pattern: /\b((?:stop|no|avoid|quit)\s+)(drinking kimchi soup)\b/giu, replacement: "counting chickens before they hatch" },
+  { cueKo: "식은 죽 먹기", pattern: /\b((?:it's|it’s|it is|this is|that's|that’s|that is)\s+)(eating cold porridge)\b/giu, replacement: "a piece of cake" },
+  { cueKo: "발이 넓", pattern: /\b((?:he|she)\s+)(has wide feet)\b/giu, replacement: "is well-connected" },
+  { cueKo: "발이 넓", pattern: /\b((?:we|you|they)\s+)(have wide feet)\b/giu, replacement: "are well-connected" },
+  { cueKo: "발이 넓", pattern: /\b(i\s+)(have wide feet)\b/giu, replacement: "am well-connected" },
+] as const;
+
+function matchPhraseCase(phrase: string, replacement: string): string {
+  if (phrase === phrase.toUpperCase()) return replacement.toUpperCase();
+  return phrase[0] === phrase[0]?.toUpperCase()
+    ? replacement[0]!.toUpperCase() + replacement.slice(1)
+    : replacement;
+}
 
 interface IdiomPreset {
   readonly cueKo: string;
@@ -373,19 +387,20 @@ function scrubHangulLeakAndCalques(
   rawText: string,
   locale: TargetTranscreationLocale,
   fallbackText: string,
-): string {
+  sourceKo: string,
+): string | null {
   // 번역 결과에 한글 음절이 그대로 남아 있으면 현지화 누락이므로 즉시 대체안을 사용한다.
   const withoutHangul = rawText.replace(/[가-힣ㄱ-ㅎㅏ-ㅣ]+/gu, "").replace(/\s{2,}/gu, " ").trim();
   let candidate = withoutHangul.length >= 2 ? withoutHangul : fallbackText;
 
   if (locale === "en") {
-    const lower = candidate.toLowerCase();
-    for (const pair of LITERAL_CALQUE_REPAIRS_EN) {
-      if (lower.includes(pair.bad)) {
-        candidate = pair.good;
-        break;
-      }
+    for (const rule of LITERAL_CALQUE_REPAIRS_EN) {
+      if (!sourceKo.includes(rule.cueKo)) continue;
+      candidate = candidate.replace(rule.pattern, (_match, lead: string, phrase: string) =>
+        lead + matchPhraseCase(phrase, rule.replacement));
     }
+    const lower = candidate.toLowerCase();
+    if (LITERAL_CALQUE_NEEDLES_EN.some(needle => lower.includes(needle))) return null;
   }
   return candidate;
 }
@@ -528,7 +543,7 @@ function normalizeCulturalTranscreationParsed(
     rawById.set(item.id, item);
   }
 
-  const items: TranscreatedBalloonItem[] =
+  const items: (TranscreatedBalloonItem | null)[] =
     rawItems.length > 0
       ? cleanInput.items.slice(0, 32).map((srcItem, idx) => {
           const obj = rawById.get(srcItem.id)!;
@@ -539,13 +554,15 @@ function normalizeCulturalTranscreationParsed(
             locale: TargetTranscreationLocale,
             rawField: unknown,
             fallbackText: string,
-          ): LocalizedBalloonText => {
+          ): LocalizedBalloonText | null => {
             const candidateStr = typeof rawField === "string" ? rawField.trim() : "";
             const cleaned = scrubHangulLeakAndCalques(
               candidateStr || fallbackText,
               locale,
               fallbackText,
+              srcItem.sourceKo,
             );
+            if (cleaned === null) return null;
             return fitTextToBalloonBudget(
               cleaned,
               maxLines,
@@ -572,23 +589,26 @@ function normalizeCulturalTranscreationParsed(
             detectKoreanTranslationese(noteCandidate).length === 0 &&
             detectKoreanTranslationese(sfxCandidate).length === 0;
 
+          const en = wrapLocale("en", obj.enText, refItem.translations.en.text);
+          const ja = wrapLocale("ja", obj.jaText, refItem.translations.ja.text);
+          const es = wrapLocale("es", obj.esText, refItem.translations.es.text);
+          const fr = wrapLocale("fr", obj.frText, refItem.translations.fr.text);
+          if (!en || !ja || !es || !fr) return null;
           return {
             id: srcItem.id.trim().slice(0, 80) || refItem.id,
             cutNumber: Math.max(1, Math.min(1_000, Math.trunc(srcItem.cutNumber))),
             kind: srcItem.kind,
             sourceKo: srcItem.sourceKo.trim().slice(0, 320) || refItem.sourceKo,
-            translations: {
-              en: wrapLocale("en", obj.enText, refItem.translations.en.text),
-              ja: wrapLocale("ja", obj.jaText, refItem.translations.ja.text),
-              es: wrapLocale("es", obj.esText, refItem.translations.es.text),
-              fr: wrapLocale("fr", obj.frText, refItem.translations.fr.text),
-            },
+            translations: { en, ja, es, fr },
             culturalAdaptationNoteKo: noteCandidate,
             sfxTypographyTipKo: sfxCandidate,
             zeroTranslationeseVerified: zeroVerified,
           };
         })
       : localRef.items;
+
+  const completeItems = items.filter((item): item is TranscreatedBalloonItem => item !== null);
+  if (completeItems.length !== items.length) return null;
 
   const summaryRaw =
     typeof raw.localizationSummaryKo === "string" && raw.localizationSummaryKo.trim()
@@ -598,14 +618,14 @@ function normalizeCulturalTranscreationParsed(
 
   const zeroPassed =
     detectKoreanTranslationese(summaryRaw).length === 0 &&
-    items.every((entry) => entry.zeroTranslationeseVerified);
+    completeItems.every((entry) => entry.zeroTranslationeseVerified);
 
   return {
     localizationSummaryKo: summaryRaw,
     supportedLocales: ["ko", "en", "ja", "es", "fr"] as const,
     allBalloonsWithinBudget: true as const,
     zeroTranslationesePassed: zeroPassed,
-    items,
+    items: completeItems,
   };
 }
 
