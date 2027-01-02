@@ -21,6 +21,7 @@ apps/api/src/modules/admin-production-changes
 apps/api/src/modules/admin-workspace
 apps/api/src/modules/admin/admin-cloud-workboard.integration.test.ts
 apps/api/src/modules/admin/admin-cloud-workboard.test.ts
+apps/api/src/modules/admin/admin-metrics.service.test.ts
 apps/api/src/modules/admin/admin-traffic-d1-query.test.ts
 apps/api/src/modules/admin/admin-traffic-query.test.ts
 apps/api/src/modules/admin/admin-traffic.service.test.ts
