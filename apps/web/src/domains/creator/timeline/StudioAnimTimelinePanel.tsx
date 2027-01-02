@@ -76,9 +76,17 @@ function printTimesheet(sheet: StudioAnimTimesheet): void {
     downloadTimesheetFile("timesheet.html", html, "text/html;charset=utf-8");
     return;
   }
-  printWindow.document.open();
-  printWindow.document.write(html);
-  printWindow.document.close();
+  try {
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    const targetDoc = printWindow.document;
+    if (!parsed.documentElement || !targetDoc.documentElement) {
+      throw new Error("타임시트 인쇄 문서를 구성하지 못했어요.");
+    }
+    targetDoc.replaceChild(targetDoc.importNode(parsed.documentElement, true), targetDoc.documentElement);
+  } catch {
+    downloadTimesheetFile("timesheet.html", html, "text/html;charset=utf-8");
+    return;
+  }
   printWindow.focus();
   printWindow.print();
 }

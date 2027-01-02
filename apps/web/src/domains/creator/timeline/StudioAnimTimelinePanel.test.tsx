@@ -152,6 +152,10 @@ describe("StudioAnimTimelinePanel motion coach", () => {
     expect(source).toContain("renderStudioAnimTimesheetSvg");
     expect(source).toContain("renderStudioAnimTimesheetText");
     expect(source).toContain("renderStudioAnimTimesheetPrintHtml");
+    expect(source).not.toContain("document.write");
+    expect(source).toContain('new DOMParser().parseFromString(html, "text/html")');
+    expect(source).toContain("targetDoc.replaceChild(targetDoc.importNode(parsed.documentElement, true), targetDoc.documentElement)");
+    expect(source).toContain('downloadTimesheetFile("timesheet.html", html, "text/html;charset=utf-8")');
 
     // 키프레임 1장(프레임 1)이 6프레임 전체에 노출 → 시트에 "셀 1 · 1–6f · 6프레임" 행이 도출된다.
     const html = renderTimeline(6, {
