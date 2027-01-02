@@ -444,6 +444,8 @@ function solvePrintMangaPages(sortedCuts: ReadonlyArray<CanonicalCutSpec>, spec:
   const colGutter = Math.max(6, spec.columnGutterPx ?? Math.round(pageW * 0.015));
   const rowGutter = Math.max(8, spec.rowGutterPx ?? Math.round(pageH * 0.016));
   const maxCutsPerPage = Math.max(1, Math.min(8, spec.maxCutsPerPage ?? 5));
+  // 페이지 분할은 완성된 행을 나누지 않으므로 DP 후보부터 페이지 상한을 지킨다.
+  const maxCutsPerRow = maxCutsPerPage < 3 ? maxCutsPerPage : 3;
   const innerW = Math.max(200, pageW - margin * 2);
   const innerH = Math.max(280, pageH - margin * 2);
   const targetRowH = innerH * 0.31;
@@ -454,7 +456,7 @@ function solvePrintMangaPages(sortedCuts: ReadonlyArray<CanonicalCutSpec>, spec:
   dpCost[0] = 0;
 
   for (let end = 1; end <= n; end += 1) {
-    for (let k = 1; k <= 3 && end - k >= 0; k += 1) {
+    for (let k = 1; k <= maxCutsPerRow && end - k >= 0; k += 1) {
       const start = end - k;
       const rowCuts = sortedCuts.slice(start, end);
       const availRowW = innerW - colGutter * (k - 1);
