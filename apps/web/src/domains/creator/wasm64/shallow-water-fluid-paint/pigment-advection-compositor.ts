@@ -268,14 +268,26 @@ export function evaluateKubelkaMunkChannelReflectance(
   const s = Math.max(0, Number.isFinite(scatteringS) ? scatteringS : 0);
   const rg = clamp(Number.isFinite(substrateReflectance) ? substrateReflectance : 0.95, 0, 1);
   if (k <= 1e-7 && s <= 1e-7) return rg;
+  // γ→0, K=0에서 rL=S/(1+S), tL=1/(1+S). 기저 반사율까지 합성한 해석적 극한.
+  if (k === 0) return 1 - (1 - rg) / (1 + s * (1 - rg));
 
   const gamma = Math.sqrt(Math.max(0, k * (k + 2.0 * s)));
   const cg = Math.min(gamma, 24.0);
   const tanhG = Math.tanh(cg);
   const invCoshG = cg > 18.0 ? 0.0 : 1.0 / Math.cosh(cg);
-  const denom = Math.max(1e-7, (k + s) * tanhG + gamma);
-  const rLayer = (s * tanhG) / denom;
-  const tLayer = (gamma * invCoshG) / denom;
+  const denom = (k + s) * tanhG + gamma;
+  let rLayer: number;
+  let tLayer: number;
+  if (denom < 1e-7) {
+    // 작은 양의 K에서는 분자·분모를 γ로 나누어 기존 분모 하한의 불연속을 피한다.
+    const ratio = gamma > 0 ? tanhG / gamma : 1;
+    const stableDenom = 1 + (k + s) * ratio;
+    rLayer = s * ratio / stableDenom;
+    tLayer = invCoshG / stableDenom;
+  } else {
+    rLayer = (s * tanhG) / denom;
+    tLayer = (gamma * invCoshG) / denom;
+  }
   return clamp(rLayer + (tLayer * tLayer * rg) / Math.max(1e-5, 1.0 - rLayer * rg), 0, 1);
 }
 

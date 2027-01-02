@@ -383,6 +383,33 @@ describe("Wave 68: 실시간 2D 얕은 물방정식 유체 수채화·유화 Web
     expect(safe).toBeLessThanOrEqual(1);
   });
 
+  it.each([0, 0.42, 1])("흡수 없는 안료와 미소 흡수의 연속 극한을 보존한다 (종이 반사율 %s)", (rg) => {
+    for (const s of [0.1, 1, 10]) {
+      const expected = (s * (1 - rg) + rg) / (1 + s * (1 - rg));
+      for (const k of [0, 1e-30, 1e-20, 1e-12, 1e-9]) {
+        expect(evaluateKubelkaMunkChannelReflectance(k, s, rg)).toBeCloseTo(expected, 8);
+      }
+    }
+    expect(evaluateKubelkaMunkChannelReflectance(0, 0, rg)).toBe(rg);
+    // 안료량과 광학 두께를 합성한 K/S가 채널 함수의 단위층 계수다.
+    const nonAbsorbing = { id: "white", nameKo: "무흡수", absorptionK: [0, 0, 0], scatteringS: [1, 1, 1] } as const;
+    const rgb = evaluateKubelkaMunkPigmentRgb([1, 0, 0, 0], [nonAbsorbing, nonAbsorbing, nonAbsorbing, nonAbsorbing], [rg, rg, rg], 2);
+    expect(rgb.linearRgb[0]).toBeCloseTo((2 * (1 - rg) + rg) / (1 + 2 * (1 - rg)), 10);
+    expect(rgb.linearRgb[1]).toBe(rgb.linearRgb[0]);
+    expect(rgb.linearRgb[2]).toBe(rgb.linearRgb[0]);
+  });
+
+  it("일반 흡수 채널의 기존 수치와 GPU 바인딩 계약을 보존하고 동일한 특이점 공식을 사용한다", () => {
+    expect(evaluateKubelkaMunkChannelReflectance(0.1, 1, 0.42)).toBe(0.5643078007858613);
+    expect(evaluateKubelkaMunkChannelReflectance(1, 1, 1)).toBe(0.29676133629353735);
+    expect(evaluateKubelkaMunkChannelReflectance(20, 1, 0)).toBe(0.02382303659696906);
+    expect(WET_MEDIA_COMPOSITE_WGSL).toContain("1.0 - (1.0 - rg) / (1.0 + s * (1.0 - rg))");
+    expect(WET_MEDIA_COMPOSITE_WGSL).toContain("if (denom < 0.000001)");
+    expect(WET_MEDIA_COMPOSITE_WGSL).toContain("ratio = tg / gamma");
+    expect(WET_MEDIA_COMPOSITE_WGSL).toContain("let stable_denom = 1.0 + (k + s) * ratio");
+    expect(validateFluidWgslContracts().valid).toBe(true);
+  });
+
   it("20. 파랑·노랑 두 젖은 물방울이 충돌해 섞일 때 혼합 경계 RGBA 픽셀이 선명한 녹색으로 합성된다", () => {
     const field = createShallowWaterPaintField(32, 24);
     depositFluidPaintDrop(field, {
