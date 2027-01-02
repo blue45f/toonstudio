@@ -65,6 +65,19 @@ function sha256Hex(bytes: Uint8Array): string {
   return createHash("sha256").update(bytes).digest("hex");
 }
 
+function assertChunkMatches(
+  recorded: StudioUploadSessionChunkRecord,
+  sha256: string,
+  byteLength: number,
+): void {
+  if (recorded.sha256 !== sha256 || recorded.byteLength !== byteLength) {
+    throw new ConflictException({
+      code: "chunk_hash_conflict",
+      message: `${recorded.chunkIndex}번 청크가 이미 다른 내용으로 저장돼 있어요. 세션을 새로 만들어 다시 올려주세요.`,
+    });
+  }
+}
+
 function chunkReference(
   chunk: StudioUploadSessionChunkRecord,
   contentType: string,
@@ -274,13 +287,7 @@ export class StudioChunkedUploadService {
     }
     const existing = await this.store.findChunk(sessionId, chunkIndex);
     if (existing) {
-      if (existing.sha256 !== chunkHash) {
-        // 같은 번호로 다른 바이트가 오면 조용히 옛 청크를 확정하지 않는다.
-        throw new ConflictException({
-          code: "chunk_hash_conflict",
-          message: `${chunkIndex}번 청크가 이미 다른 내용으로 저장돼 있어요. 세션을 새로 만들어 다시 올려주세요.`,
-        });
-      }
+      assertChunkMatches(existing, chunkHash, expectedByteLength);
       // 멱등 재전송: 이미 받은 청크는 그대로 두고 저장하지 않는다.
       const chunks = await this.store.listChunks(sessionId);
       return {
@@ -320,6 +327,10 @@ export class StudioChunkedUploadService {
       sha256: chunkHash,
       providerId: reference.providerId,
     });
+    // A concurrent insert may have won after the initial lookup. Verify the
+    // actual row returned by the store before acknowledging these bytes.
+    // Never delete the uploaded content here: another session may share it.
+    assertChunkMatches(recorded, chunkHash, expectedByteLength);
     await this.store.touchSession(
       sessionId,
       new Date(Date.now() + STUDIO_CHUNKED_UPLOAD_TTL_MS),

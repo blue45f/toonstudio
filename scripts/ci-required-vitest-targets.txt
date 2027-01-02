@@ -39,6 +39,8 @@ apps/api/src/modules/catalog/cover-transcode-policy.test.ts
 apps/api/src/modules/catalog/cover-transcode.decode-limit.test.ts
 apps/api/src/modules/catalog/cover-transcode.jpeg-equivalence.test.ts
 apps/api/src/modules/catalog/cover-transcode.png-equivalence.test.ts
+apps/api/src/modules/commerce/commerce-library-consumption.test.ts
+apps/api/src/modules/commerce/commerce-order-guards.test.ts
 apps/api/src/modules/community-participation
 apps/api/src/modules/community/community-attachment-file.test.ts
 apps/api/src/modules/community/community-attachment-http.test.ts
@@ -141,6 +143,7 @@ apps/api/src/modules/studio-ai/studio-meshy-lifecycle.test.ts
 apps/api/src/modules/studio-ai/studio-meshy-protocol.test.ts
 apps/api/src/modules/studio-ai/studio-meshy-provider.test.ts
 apps/api/src/modules/studio-ai/studio-openai-creative-assist.test.ts
+apps/api/src/modules/studio-chunked-upload/studio-chunked-upload.service.test.ts
 apps/api/src/modules/studio-project-graph
 apps/api/src/modules/studio-project-graph/manuscript-version-share/manuscript-version-share.controller.test.ts
 apps/api/src/modules/studio-project-graph/manuscript-version-share/manuscript-version-share.http.test.ts
@@ -166,6 +169,7 @@ apps/api/src/modules/traffic-analytics/traffic-analytics.service.test.ts
 apps/api/src/platform/adapters/private-object-storage/community-attachments/community-attachment-storage.test.ts
 apps/api/src/platform/federated-data-plane/federated-data-plane-routing.test.ts
 apps/api/src/platform/federated-data-plane/federated-data-plane.module.test.ts
+apps/api/src/platform/http/bounded-response.test.ts
 apps/api/src/runtime/runtime-boundary.test.ts
 apps/api/src/server/creator-story-document-policy.test.ts
 apps/api/src/server/creator/publication-schedule.test.ts

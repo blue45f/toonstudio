@@ -194,6 +194,105 @@ describe("StudioChunkedUploadService", () => {
     ).rejects.toThrowError(/다른 내용으로 저장/);
   });
 
+  it("동시 청크 기록 경쟁에서 다른 바이트를 거부하고 공유 객체를 삭제하지 않는다", async () => {
+    const session = await service.createSession(OWNER, {
+      fileName: "race.bin",
+      contentType: "application/octet-stream",
+      totalBytes: 10,
+    });
+    const winnerBytes = Buffer.alloc(10, 3);
+    const loserBytes = Buffer.alloc(10, 4);
+    const record = store.recordChunk.bind(store);
+    let releaseWinner: () => void = () => undefined;
+    const winnerRecorded = new Promise<void>((resolve) => { releaseWinner = resolve; });
+    let releaseBoth: () => void = () => undefined;
+    const bothRecording = new Promise<void>((resolve) => { releaseBoth = resolve; });
+    let entered = 0;
+    const winnerHash = createHash("sha256").update(winnerBytes).digest("hex");
+    vi.spyOn(store, "recordChunk").mockImplementation(async (input) => {
+      entered += 1;
+      if (entered === 2) releaseBoth();
+      await bothRecording;
+      if (input.sha256 === winnerHash) {
+        const result = await record(input);
+        releaseWinner();
+        return result;
+      }
+      await winnerRecorded;
+      return record(input);
+    });
+
+    const results = await Promise.allSettled([
+      service.putChunk(OWNER, session.sessionId, 0, winnerBytes),
+      service.putChunk(OWNER, session.sessionId, 0, loserBytes),
+    ]);
+    expect(entered).toBe(2);
+    expect(results[0]).toMatchObject({ status: "fulfilled", value: { sha256: winnerHash } });
+    expect(results[1]).toMatchObject({
+      status: "rejected",
+      reason: { response: { code: "chunk_hash_conflict" } },
+    });
+    expect(await store.listChunks(session.sessionId)).toEqual([
+      expect.objectContaining({ sha256: winnerHash, byteLength: 10 }),
+    ]);
+    expect(storedObjects.get(`sha256:${winnerHash}`)).toEqual(winnerBytes);
+    expect(deletedObjects).toEqual([]);
+  });
+
+  it("동시 동일 청크 재전송은 둘 다 같은 바이트를 확인하고 한 행만 남긴다", async () => {
+    const session = await service.createSession(OWNER, {
+      fileName: "same.bin",
+      contentType: "application/octet-stream",
+      totalBytes: 10,
+    });
+    const bytes = Buffer.alloc(10, 3);
+    const hash = createHash("sha256").update(bytes).digest("hex");
+    const record = store.recordChunk.bind(store);
+    let releaseBoth: () => void = () => undefined;
+    const bothRecording = new Promise<void>((resolve) => { releaseBoth = resolve; });
+    let entered = 0;
+    vi.spyOn(store, "recordChunk").mockImplementation(async (input) => {
+      entered += 1;
+      if (entered === 2) releaseBoth();
+      await bothRecording;
+      return record(input);
+    });
+    const results = await Promise.all([
+      service.putChunk(OWNER, session.sessionId, 0, bytes),
+      service.putChunk(OWNER, session.sessionId, 0, bytes),
+    ]);
+    expect(entered).toBe(2);
+    expect(results).toEqual([
+      expect.objectContaining({ sha256: hash, byteLength: 10, receivedChunks: 1 }),
+      expect.objectContaining({ sha256: hash, byteLength: 10, receivedChunks: 1 }),
+    ]);
+    expect(await store.listChunks(session.sessionId)).toHaveLength(1);
+    expect(storedObjects.size).toBe(1);
+    expect(deletedObjects).toEqual([]);
+  });
+
+  it("해시가 같아도 기록된 크기가 다르면 성공으로 확인하지 않는다", async () => {
+    const session = await service.createSession(OWNER, {
+      fileName: "length.bin",
+      contentType: "application/octet-stream",
+      totalBytes: 10,
+    });
+    const bytes = Buffer.alloc(10, 3);
+    const record = store.recordChunk.bind(store);
+    vi.spyOn(store, "recordChunk").mockImplementation((input) =>
+      record({ ...input, byteLength: 9 }),
+    );
+    const touch = vi.spyOn(store, "touchSession");
+    await expect(service.putChunk(OWNER, session.sessionId, 0, bytes)).rejects.toMatchObject({
+      response: { code: "chunk_hash_conflict" },
+    });
+    await expect(service.putChunk(OWNER, session.sessionId, 0, bytes)).rejects.toMatchObject({
+      response: { code: "chunk_hash_conflict" },
+    });
+    expect(touch).not.toHaveBeenCalled();
+    expect(deletedObjects).toEqual([]);
+  });
+
   it("마지막 청크가 아니면 8MiB가 아니면 400이다", async () => {
     const session = await service.createSession(OWNER, {
       fileName: "a.bin",
