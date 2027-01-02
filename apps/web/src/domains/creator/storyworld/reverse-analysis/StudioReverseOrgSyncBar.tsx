@@ -55,10 +55,13 @@ export function StudioReverseOrgSyncBar({
   const [loadingOrgs, setLoadingOrgs] = useState(false);
   const [organizations, setOrganizations] = useState<readonly OrganizationSummary[]>([]);
   const [selectedOrgId, setSelectedOrgId] = useState("");
+  const mountedRef = useRef(true);
   const orgScope = useRef({ id: "", generation: 0 });
   const orgLoadSequence = useRef(0);
   const retainedWorldview = useRef<{ organizationId: string; id: string } | null>(null);
   const [worldviewsOrgId, setWorldviewsOrgId] = useState<string | null>(null);
+  const [worldviewLoadFailed, setWorldviewLoadFailed] = useState(false);
+  const [worldviewReloadToken, setWorldviewReloadToken] = useState(0);
   const [worldviews, setWorldviews] = useState<readonly OrgWorldviewListItem[]>([]);
   const [selectedWorldviewId, setSelectedWorldviewId] = useState(CREATE_NEW_WORLDVIEW_VALUE);
   const [workId, setWorkId] = useState(defaultWorkId);
@@ -68,14 +71,24 @@ export function StudioReverseOrgSyncBar({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [syncResult, setSyncResult] = useState<ReverseOrgServerSyncResult | null>(null);
 
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      orgLoadSequence.current += 1;
+      orgScope.current = { id: "", generation: orgScope.current.generation + 1 };
+    };
+  }, []);
+
   const selectOrganization = useCallback((id: string) => {
-    if (orgScope.current.id === id) return;
+    if (!mountedRef.current || orgScope.current.id === id) return;
     // 초기 조직 선택에서는 작품 컨텍스트의 기본값을 유지하되, 다른 조직으로 넘기지 않는다.
     if (orgScope.current.id) setWorkId("");
     orgScope.current = { id, generation: orgScope.current.generation + 1 };
     retainedWorldview.current = null;
     setSelectedOrgId(id);
     setWorldviewsOrgId(null);
+    setWorldviewLoadFailed(false);
     setWorldviews([]);
     setSelectedWorldviewId(CREATE_NEW_WORLDVIEW_VALUE);
     setSyncResult(null);
@@ -89,12 +102,12 @@ export function StudioReverseOrgSyncBar({
     setErrorMessage(null);
     try {
       const list = await listSyncOrganizations(deps);
-      if (sequence !== orgLoadSequence.current) return;
+      if (!mountedRef.current || sequence !== orgLoadSequence.current) return;
       setOrganizations(list);
       const previous = orgScope.current.id;
       selectOrganization(list.some(org => org.id === previous) ? previous : (list[0]?.id ?? ""));
     } catch (caught) {
-      if (sequence !== orgLoadSequence.current) return;
+      if (!mountedRef.current || sequence !== orgLoadSequence.current) return;
       setOrganizations([]);
       selectOrganization("");
       const status = extractHttpStatus(caught);
@@ -107,10 +120,10 @@ export function StudioReverseOrgSyncBar({
           caught,
           "조직 목록을 불러오지 못했어요. 네트워크 연결을 확인하거나 JSON 초안을 내려받아 주세요.",
         );
-        if (sequence === orgLoadSequence.current) setErrorMessage(message);
+        if (mountedRef.current && sequence === orgLoadSequence.current) setErrorMessage(message);
       }
     } finally {
-      if (sequence === orgLoadSequence.current) setLoadingOrgs(false);
+      if (mountedRef.current && sequence === orgLoadSequence.current) setLoadingOrgs(false);
     }
   }, [deps, selectOrganization]);
 
@@ -123,8 +136,10 @@ export function StudioReverseOrgSyncBar({
     if (!opened || !selectedOrgId) return;
     let active = true;
     const scope = orgScope.current;
-    const isCurrent = () => active && scope.id === selectedOrgId && orgScope.current === scope;
+    const isCurrent = () =>
+      active && mountedRef.current && scope.id === selectedOrgId && orgScope.current === scope;
     setWorldviewsOrgId(null);
+    setWorldviewLoadFailed(false);
     listSyncOrgWorldviews(selectedOrgId, deps)
       .then((items) => {
         if (!isCurrent()) return;
@@ -135,20 +150,22 @@ export function StudioReverseOrgSyncBar({
             ? prev
             : CREATE_NEW_WORLDVIEW_VALUE,
         );
+        setWorldviewLoadFailed(false);
         setWorldviewsOrgId(selectedOrgId);
       })
       .catch(async (caught: unknown) => {
         if (!isCurrent()) return;
         setWorldviews([]);
+        setSelectedWorldviewId(CREATE_NEW_WORLDVIEW_VALUE);
+        setWorldviewLoadFailed(true);
         const message = await getApiErrorMessage(caught, "선택한 조직의 세계관 목록을 불러오지 못했어요.");
         if (!isCurrent()) return;
         setErrorMessage(message);
-        setWorldviewsOrgId(selectedOrgId);
       });
     return () => {
       active = false;
     };
-  }, [opened, selectedOrgId, deps]);
+  }, [opened, selectedOrgId, deps, worldviewReloadToken]);
 
   const selectedOrg = organizations.find((org) => org.id === selectedOrgId) ?? null;
   const selectedWorldview = selectedWorldviewId === CREATE_NEW_WORLDVIEW_VALUE
@@ -174,7 +191,7 @@ export function StudioReverseOrgSyncBar({
     if (!selectedOrg || !canSync || syncing) return;
     const scope = orgScope.current;
     if (scope.id !== selectedOrg.id) return;
-    const isCurrent = () => orgScope.current === scope;
+    const isCurrent = () => mountedRef.current && orgScope.current === scope;
     const retain = (id: string) => {
       retainedWorldview.current = { organizationId: scope.id, id };
       setSelectedWorldviewId(id);
@@ -196,35 +213,58 @@ export function StudioReverseOrgSyncBar({
       if (!isCurrent()) return;
       setSyncResult(outcome);
       retain(outcome.worldviewId);
-      const refreshed = await listSyncOrgWorldviews(selectedOrg.id, deps).catch(() => null);
-      if (!isCurrent()) return;
-      if (refreshed) {
+      try {
+        const refreshed = await listSyncOrgWorldviews(selectedOrg.id, deps);
+        if (!isCurrent()) return;
         setWorldviews(refreshed);
-      } else {
+      } catch (refreshError) {
+        if (!isCurrent()) return;
+        const refreshMessage = await getApiErrorMessage(
+          refreshError,
+          "세계관 목록을 새로 불러오지 못했어요.",
+        );
+        if (!isCurrent()) return;
+        const suffix = refreshMessage.includes("목록을 새로 불러오지 못했어요")
+          ? ""
+          : " (세계관 목록을 새로 불러오지 못했어요.)";
         setErrorMessage(
-          "동기화는 완료했지만 세계관 목록을 새로 불러오지 못했어요. 만든 세계관은 그대로 선택해 두었어요.",
+          `동기화는 완료했지만 ${refreshMessage}${suffix} 만든 세계관은 그대로 선택해 두었어요.`,
         );
       }
     } catch (caught) {
       if (!isCurrent()) return;
       if (caught instanceof ReverseOrgSyncPartialError) {
         retain(caught.worldviewId);
-        const refreshed = await listSyncOrgWorldviews(selectedOrg.id, deps).catch(() => null);
-        if (!isCurrent()) return;
-        if (refreshed) setWorldviews(refreshed);
+        let refreshSuffix = "";
+        try {
+          const refreshed = await listSyncOrgWorldviews(selectedOrg.id, deps);
+          if (!isCurrent()) return;
+          setWorldviews(refreshed);
+        } catch (refreshError) {
+          if (!isCurrent()) return;
+          const refreshMessage = await getApiErrorMessage(
+            refreshError,
+            "세계관 목록을 새로 불러오지 못했어요.",
+          );
+          if (!isCurrent()) return;
+          refreshSuffix = ` (목록 재조회 실패: ${refreshMessage})`;
+        }
         const baseMessage = await getApiErrorMessage(
           caught.cause ?? caught,
           "조직 서버 동기화를 완료하지 못했어요. 권한과 연결을 확인해 주세요.",
         );
-        if (isCurrent()) setErrorMessage(
-          `${baseMessage} 만든 세계관을 선택해 두었어요. 다시 동기화하면 이어서 갱신해요.`,
-        );
+        if (isCurrent()) {
+          const progressNote = caught.partial.createdWorldview
+            ? "만든 세계관을 선택해 두었어요. 다시 동기화하면 이어서 갱신해요."
+            : `기존 세계관에 일부 반영(리비전 ${caught.partial.lastRevision}, 추가 ${caught.partial.addedCharacters}명·갱신 ${caught.partial.updatedCharacters}명)된 뒤 중단됐어요. 다시 동기화하면 이어서 갱신해요.`;
+          setErrorMessage(`${baseMessage} ${progressNote}${refreshSuffix}`);
+        }
       } else {
         const message = await getApiErrorMessage(caught, "조직 서버 동기화를 완료하지 못했어요. 권한과 연결을 확인해 주세요.");
         if (isCurrent()) setErrorMessage(message);
       }
     } finally {
-      setSyncing(false);
+      if (mountedRef.current) setSyncing(false);
     }
   };
 
@@ -360,8 +400,24 @@ export function StudioReverseOrgSyncBar({
                 <span>반복 로케이션·소품 메타데이터도 조직 공용 라이브러리에 게시 (중복 자동 건너뜀)</span>
               </label>
 
-              {!worldviewListReady && selectedOrg ? (
+              {!worldviewListReady && selectedOrg && !worldviewLoadFailed ? (
                 <p className="text-[var(--color-fg-2)]" role="status">선택한 조직의 세계관 목록을 확인하는 중이에요…</p>
+              ) : null}
+              {worldviewLoadFailed && selectedOrg ? (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warn bg-warning-soft p-2.5 text-warn" role="status">
+                  <span>중복 생성을 막기 위해 세계관 목록을 확인한 뒤 동기화할 수 있어요.</span>
+                  <button
+                    className="storyworld-button min-h-11 px-3 text-xs"
+                    disabled={loadingOrgs || syncing}
+                    onClick={() => {
+                      setErrorMessage(null);
+                      setWorldviewReloadToken((token) => token + 1);
+                    }}
+                    type="button"
+                  >
+                    <RefreshCw aria-hidden size={14} /> 세계관 목록 다시 불러오기
+                  </button>
+                </div>
               ) : null}
               {worldviewListReady && !loadingOrgs && !canSync && selectedOrg ? (
                 <p className="rounded-lg border border-warn bg-warning-soft p-2.5 text-warn" role="status">

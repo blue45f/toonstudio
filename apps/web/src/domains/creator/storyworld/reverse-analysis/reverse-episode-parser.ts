@@ -210,11 +210,58 @@ export interface UploadedEpisodeFileInput {
 export interface MergedUploadedEpisodeFiles {
   readonly episodes: readonly EpisodeSource[];
   readonly displaySourceText: string;
+  readonly warnings: readonly string[];
+}
+
+export type ParseJsonEpisodeTextResult =
+  | { readonly ok: true; readonly episodes: readonly EpisodeSource[] }
+  | { readonly ok: false; readonly warning: string };
+
+/**
+ * `.json` 확장자 업로드 파일의 원문을 엄격하게 JSON으로 파싱한다.
+ * 문법 오류나 미지원 구조는 일반 산문으로 조용히 폴백하지 않고 경고로 돌려준다.
+ */
+export function parseEpisodeSourcesFromJsonText(
+  rawText: string,
+  fallbackTitle = "연재 원고",
+  fileName = "원고.json",
+): ParseJsonEpisodeTextResult {
+  const trimmed = rawText.trim();
+  if (!trimmed) {
+    return { ok: false, warning: `${fileName}: 파일 내용이 비어 있어 건너뛰었어요.` };
+  }
+  let parsedRaw: unknown;
+  try {
+    parsedRaw = JSON.parse(trimmed);
+  } catch {
+    return {
+      ok: false,
+      warning: `${fileName}: JSON 문법을 해석하지 못해 건너뛰었어요. 괄호·따옴표·쉼표를 확인해 주세요.`,
+    };
+  }
+  const parsedEpisodes = parseJsonEpisodeList(parsedRaw, fallbackTitle);
+  if (!parsedEpisodes) {
+    return {
+      ok: false,
+      warning: `${fileName}: 지원하는 회차 배열 또는 스토리월드 JSON 형식이 아니어서 건너뛰었어요.`,
+    };
+  }
+  const nonEmpty = parsedEpisodes.filter((episode) => episode.rawText.trim().length > 0);
+  if (nonEmpty.length === 0) {
+    return {
+      ok: false,
+      warning: `${fileName}: JSON에 분석할 회차 텍스트나 장면이 비어 있어 건너뛰었어요.`,
+    };
+  }
+  return { ok: true, episodes: nonEmpty };
+}
+
+function isJsonExtensionFile(fileName: string): boolean {
+  return fileName.trim().toLowerCase().endsWith(".json");
 }
 
 function isJsonFileCandidate(file: UploadedEpisodeFileInput): boolean {
-  const lowerName = file.name.trim().toLowerCase();
-  if (lowerName.endsWith(".json")) return true;
+  if (isJsonExtensionFile(file.name)) return true;
   const trimmed = file.text.trim();
   return trimmed.startsWith("{") || trimmed.startsWith("[");
 }
@@ -240,9 +287,11 @@ export function mergeUploadedEpisodeFiles(
   fallbackTitle = "연재 원고",
 ): MergedUploadedEpisodeFiles {
   if (files.length === 0) {
-    return { episodes: [], displaySourceText: "" };
+    return { episodes: [], displaySourceText: "", warnings: [] };
   }
   const merged: EpisodeSource[] = [];
+  const warnings: string[] = [];
+  const validFiles: UploadedEpisodeFileInput[] = [];
   const usedEpisodeNumbers = new Set<number>();
   let maxEpisodeNumber = 0;
   let hasAnyJsonFile = false;
@@ -251,10 +300,23 @@ export function mergeUploadedEpisodeFiles(
     const trimmed = file.text.trim();
     if (!trimmed) continue;
     const stem = file.name.replace(/\.[^.]+$/u, "").trim() || fallbackTitle;
+    const jsonExtension = isJsonExtensionFile(file.name);
     const jsonCandidate = isJsonFileCandidate(file);
     if (jsonCandidate) hasAnyJsonFile = true;
 
-    const parsed = parseEpisodeSourcesFromText(trimmed, stem);
+    let parsed: readonly EpisodeSource[];
+    if (jsonExtension) {
+      const jsonResult = parseEpisodeSourcesFromJsonText(trimmed, stem, file.name);
+      if (!jsonResult.ok) {
+        warnings.push(jsonResult.warning);
+        continue;
+      }
+      parsed = jsonResult.episodes;
+    } else {
+      parsed = parseEpisodeSourcesFromText(trimmed, stem);
+    }
+
+    validFiles.push(file);
     for (const episode of parsed) {
       if (!episode.rawText.trim()) continue;
       let nextNumber = episode.episodeNumber;
@@ -271,19 +333,31 @@ export function mergeUploadedEpisodeFiles(
   }
 
   const ordered = [...merged].sort((a, b) => a.episodeNumber - b.episodeNumber);
-  if (files.length === 1) {
+  if (validFiles.length === 0) {
+    return { episodes: [], displaySourceText: "", warnings };
+  }
+  if (validFiles.length === 1 && !hasAnyJsonFile) {
     return {
       episodes: ordered,
-      displaySourceText: files[0]!.text.trim(),
+      displaySourceText: validFiles[0]!.text.trim(),
+      warnings,
     };
   }
   if (hasAnyJsonFile) {
+    if (validFiles.length === 1 && files.length === 1) {
+      return {
+        episodes: ordered,
+        displaySourceText: validFiles[0]!.text.trim(),
+        warnings,
+      };
+    }
     return {
       episodes: ordered,
       displaySourceText: formatMergedEpisodesAsScript(ordered),
+      warnings,
     };
   }
-  const displaySourceText = files
+  const displaySourceText = validFiles
     .map((file) => {
       const trimmed = file.text.trim();
       if (!trimmed) return "";
@@ -294,7 +368,7 @@ export function mergeUploadedEpisodeFiles(
     })
     .filter(Boolean)
     .join("\n\n");
-  return { episodes: ordered, displaySourceText };
+  return { episodes: ordered, displaySourceText, warnings };
 }
 
 export function collectTimeCues(text: string): readonly string[] {

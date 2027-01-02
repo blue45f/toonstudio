@@ -502,5 +502,77 @@ describe("reverse-org-server-sync", () => {
     expect(partial.worldviewId).toBe("wv-new");
     expect(partial.cause).toBe(cause);
     expect(partial.message).toBe("character command failed");
+    expect(partial.partial.createdWorldview).toBe(true);
+  });
+
+  it("기존 세계관 갱신 도중 실패하면 부분 반영 진행 상태가 담긴 ReverseOrgSyncPartialError를 던진다", async () => {
+    const report = buildFixtureReport();
+    const { deps, commandOrgWorldview } = makeDeps({
+      existingDetail: {
+        myPermission: "approve",
+        worldview: {
+          id: "wv-existing",
+          organizationId: "org-1",
+          title: "기존 세계관",
+          summary: "기존 요약",
+          revision: 3,
+          createdBy: "user-1",
+          createdAt: "2026-12-01T00:00:00Z",
+          updatedAt: "2026-12-01T00:00:00Z",
+        },
+        characters: [
+          {
+            id: "srv-char-1",
+            worldviewId: "wv-existing",
+            name: "서준",
+            roleTitle: "주인공",
+            faction: "수기 세력",
+            description: "기존 설명",
+            revision: 1,
+            createdBy: "user-1",
+            createdAt: "2026-12-01T00:00:00Z",
+            updatedAt: "2026-12-01T00:00:00Z",
+          },
+        ],
+      },
+    });
+    commandOrgWorldview
+      .mockResolvedValueOnce({ organizationId: "org-1", worldviewId: "wv-existing", revision: 4 })
+      .mockResolvedValueOnce({ organizationId: "org-1", worldviewId: "wv-existing", revision: 5 })
+      .mockRejectedValueOnce(new Error("add character failed"));
+
+    let caught: unknown;
+    try {
+      await syncReverseWorldviewToOrganization(
+        {
+          report,
+          organizationId: "org-1",
+          targetWorldviewId: "wv-existing",
+          publishSharedLibrary: false,
+        },
+        deps,
+      );
+    } catch (err) {
+      caught = err;
+    }
+
+    expect(caught).toBeInstanceOf(ReverseOrgSyncPartialError);
+    const partialError = caught as ReverseOrgSyncPartialError;
+    expect(partialError.worldviewId).toBe("wv-existing");
+    expect(partialError.partial).toEqual({
+      createdWorldview: false,
+      updatedWorldview: true,
+      addedCharacters: 0,
+      updatedCharacters: 1,
+      skippedOverflowCharacters: 0,
+      workLinked: false,
+      lastRevision: 5,
+    });
+    // 기존 수기 faction은 빈 초안으로 덮어쓰지 않아야 한다.
+    expect(commandOrgWorldview.mock.calls[1]?.[3]).toMatchObject({
+      type: "update-character",
+      characterId: "srv-char-1",
+      faction: "수기 세력",
+    });
   });
 });

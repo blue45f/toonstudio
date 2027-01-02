@@ -1972,8 +1972,11 @@ apps/web/src/domains/creator/storyworld/StudioStoryPreRenderContiGate.test.tsx
 apps/web/src/domains/creator/storyworld/StudioStoryworldLabPage.plausibility.test.tsx
 apps/web/src/domains/creator/storyworld/StudioStoryworldLabPage.test.tsx
 apps/web/src/domains/creator/storyworld/plausibility/StudioStoryPlausibilityHub.test.tsx
+apps/web/src/domains/creator/storyworld/reverse-analysis/StudioReverseOrgSyncBar.test.tsx
 apps/web/src/domains/creator/storyworld/reverse-analysis/StudioReverseWorldviewPanel.test.tsx
+apps/web/src/domains/creator/storyworld/reverse-analysis/reverse-episode-parser.test.ts
 apps/web/src/domains/creator/storyworld/reverse-analysis/reverse-foreshadows.test.ts
+apps/web/src/domains/creator/storyworld/reverse-analysis/reverse-org-server-sync.test.ts
 apps/web/src/domains/creator/storyworld/reverse-analysis/reverse-style-dna-extractor.test.ts
 apps/web/src/domains/creator/storyworld/reverse-analysis/reverse-worldview-export.test.ts
 apps/web/src/domains/creator/storyworld/reverse-analysis/reverse-worldview-extractor.test.ts

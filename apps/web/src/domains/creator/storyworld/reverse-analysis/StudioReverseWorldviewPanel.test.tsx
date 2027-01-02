@@ -12,7 +12,12 @@ import {
 import { parseEpisodeSourcesFromText } from "./reverse-episode-parser";
 import { analyzeReverseWorldview } from "./reverse-style-dna-extractor";
 import { StudioReverseOrgSyncBar } from "./StudioReverseOrgSyncBar";
-import { StudioReverseWorldviewPanel } from "./StudioReverseWorldviewPanel";
+import {
+  MAX_REVERSE_UPLOAD_FILES,
+  MAX_REVERSE_UPLOAD_FILE_BYTES,
+  MAX_REVERSE_UPLOAD_TOTAL_BYTES,
+  StudioReverseWorldviewPanel,
+} from "./StudioReverseWorldviewPanel";
 
 const aiMock = vi.hoisted(() => ({ enrich: vi.fn() }));
 vi.mock("./reverse-worldview-ai-enricher", () => ({
@@ -388,5 +393,54 @@ describe("StudioReverseWorldviewPanel", () => {
     await waitFor(() => {
       expect(screen.getByTestId("reverse-org-sync-result").textContent).toContain("리비전 3");
     });
+  });
+
+  it("파일 개수·개별 용량·총합 용량 상한을 초과하면 파일을 읽지 않고 경고한다", async () => {
+    render(<StudioReverseWorldviewPanel project={STORYWORLD_DEMO_PROJECT} />);
+    const fileInput = screen.getByLabelText("역분석 파일 고르기");
+
+    const tooMany = Array.from({ length: MAX_REVERSE_UPLOAD_FILES + 1 }, (_, i) => {
+      const f = new File(["1화\n서준: \"안녕\""], `ep${i}.txt`, { type: "text/plain" });
+      Object.defineProperty(f, "text", { value: vi.fn().mockResolvedValue("x") });
+      return f;
+    });
+    fireEvent.change(fileInput, { target: { files: tooMany } });
+    expect(screen.getByTestId("reverse-upload-warnings").textContent).toContain(`${MAX_REVERSE_UPLOAD_FILES}개`);
+    expect((tooMany[0] as unknown as { text: ReturnType<typeof vi.fn> }).text).not.toHaveBeenCalled();
+
+    const oversized = new File(["x"], "huge.txt", { type: "text/plain" });
+    Object.defineProperty(oversized, "size", { value: MAX_REVERSE_UPLOAD_FILE_BYTES + 1 });
+    const readSpy = vi.fn().mockResolvedValue("x");
+    Object.defineProperty(oversized, "text", { value: readSpy });
+    fireEvent.change(fileInput, { target: { files: [oversized] } });
+    expect(screen.getByTestId("reverse-upload-warnings").textContent).toContain("huge.txt");
+    expect(readSpy).not.toHaveBeenCalled();
+
+    const totalFiles = Array.from({ length: 5 }, (_, i) => {
+      const f = new File(["x"], `part${i}.txt`, { type: "text/plain" });
+      Object.defineProperty(f, "size", { value: Math.ceil(MAX_REVERSE_UPLOAD_TOTAL_BYTES / 4) });
+      Object.defineProperty(f, "text", { value: vi.fn().mockResolvedValue("x") });
+      return f;
+    });
+    fireEvent.change(fileInput, { target: { files: totalFiles } });
+    expect(screen.getByTestId("reverse-upload-warnings").textContent).toContain("총합");
+  });
+
+  it("깨진 .json 업로드 시 일반 원고로 분석하지 않고 경고하며, 저장소 쓰기 실패를 알린다", async () => {
+    render(<StudioReverseWorldviewPanel project={STORYWORLD_DEMO_PROJECT} />);
+    const brokenFile = new File(["{ broken json"], "broken.json", { type: "application/json" });
+    Object.defineProperty(brokenFile, "text", { value: async () => "{ broken json" });
+    fireEvent.change(screen.getByLabelText("역분석 파일 고르기"), { target: { files: [brokenFile] } });
+    await waitFor(() => {
+      expect(screen.getByTestId("reverse-upload-warnings").textContent).toContain("broken.json");
+    });
+    expect(screen.queryByRole("img", { name: "인물 동시 출현 관계망 그래프" })).toBeNull();
+
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("QuotaExceededError", "QuotaExceededError");
+    });
+    fireEvent.change(screen.getByLabelText("역분석할 연재 회차 원고"), { target: { value: SAMPLE } });
+    fireEvent.click(screen.getByRole("button", { name: "역분석 실행 (₩0 온디바이스)" }));
+    expect(screen.getByRole("status").textContent).toContain("브라우저 저장소");
   });
 });
