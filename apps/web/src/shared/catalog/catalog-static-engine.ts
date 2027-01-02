@@ -120,6 +120,23 @@ function clampLimit(raw: string | null | undefined) {
 let cachedStaticCoverage: Array<{ id: PlatformId; count: number; share: number }> | null = null;
 let cachedStaticCoverageRevision = -1;
 
+// 정적 스냅샷은 리비전이 바뀔 때까지 불변이라 정렬 결과를 재사용한다.
+const sortedTitlesCache = new Map<SortKey, Title[]>();
+let sortedTitlesCacheRevision = -1;
+function sortedStaticTitles(sort: SortKey): Title[] {
+  const { revision } = getCatalogState();
+  if (sortedTitlesCacheRevision !== revision) {
+    sortedTitlesCache.clear();
+    sortedTitlesCacheRevision = revision;
+  }
+  let cached = sortedTitlesCache.get(sort);
+  if (!cached) {
+    cached = sortTitles(TITLES, sort);
+    sortedTitlesCache.set(sort, cached);
+  }
+  return cached;
+}
+
 function platformCoverage(titles: Title[]) {
   const isStaticTitles = titles === TITLES;
   const state = getCatalogState();
@@ -218,7 +235,7 @@ function titlesData(sp: URLSearchParams) {
   } else if (q) {
     items = suggest(TITLES, q, limit);
   } else {
-    items = sortTitles(TITLES, sort).slice(0, limit);
+    items = sortedStaticTitles(sort).slice(0, limit);
   }
   return { items, meta: { total: items.length, query: q || null, ids, sort, generatedAt: new Date().toISOString(), source: "static-catalog" } };
 }
@@ -296,7 +313,7 @@ function recommendData(body: Record<string, unknown>) {
     ? TITLES.filter((t) => t.genres.some((g) => genres.includes(g)) && !seen.has(t.id)).sort((a, b) => bayes(b) - bayes(a)).slice(0, 15)
     : TITLES.filter((t) => t.featured).slice(0, 12);
   const tasteRecs = recommendForTaste(TITLES, profile, seen, 12);
-  const popular = [...TITLES].sort((a, b) => b.stats.views - a.stats.views).slice(0, 12);
+  const popular = sortedStaticTitles("popular").slice(0, 12);
   const seed = (seedId && getTitle(seedId)) || popular[0] || null;
   const similar = seed ? similarTitles(TITLES, seed, 12) : [];
   return { pickedRecs, pickedLabelGenres: genres, tasteRecs, reading, popular, seed, similar, profile: { ratedCount: profile.ratedCount, readCount: Object.keys(reads).length, topGenres: profile.topGenres }, generatedAt: new Date().toISOString() };

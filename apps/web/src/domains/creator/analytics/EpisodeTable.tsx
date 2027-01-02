@@ -45,7 +45,12 @@ export function EpisodeTable({
   ] as const;
 
   return (
-    <div className="-mx-5 overflow-x-auto px-5 sm:-mx-6 sm:px-6">
+    <div
+      className="-mx-5 overflow-x-auto px-5 sm:-mx-6 sm:px-6"
+      role="region"
+      tabIndex={0}
+      aria-label={t("creatorAnalytics.episodes.title", "회차별 성과")}
+    >
       <table className="w-full min-w-[560px] border-collapse text-sm">
         <caption className="sr-only">
           {t("creatorAnalytics.episodes.title", "회차별 성과")}
