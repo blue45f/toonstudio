@@ -2347,27 +2347,31 @@ describe("Studio VRM texture-paint runtime", () => {
   });
 
   it("keeps active strokes suffix-only without retaining the full sample prefix", () => {
-    const source = readFileSync(
-      new URL("./studio-vrm-texture-paint-runtime.ts", import.meta.url),
+    const contractsSource = readFileSync(
+      new URL("./texture-paint-runtime/runtime-contracts.ts", import.meta.url),
       "utf8",
     );
-    const activeStart = source.indexOf("interface ActiveStroke {");
-    const activeEnd = source.indexOf("interface PendingColorSample", activeStart);
-    const applyStart = source.indexOf("private applyIncrementalSample(");
-    const applyEnd = source.indexOf("private rollbackActiveStroke(", applyStart);
+    const strokeSource = readFileSync(
+      new URL("./texture-paint-runtime/stroke-operations.ts", import.meta.url),
+      "utf8",
+    );
+    const activeStart = contractsSource.indexOf("export interface ActiveStroke {");
+    const activeEnd = contractsSource.indexOf("export interface SurfacePaintSessionState", activeStart);
+    const applyStart = strokeSource.indexOf("function applyIncrementalSample(");
+    const applyEnd = strokeSource.indexOf("function rollbackActiveStroke(", applyStart);
 
     expect(activeStart).toBeGreaterThan(-1);
     expect(activeEnd).toBeGreaterThan(activeStart);
     expect(applyStart).toBeGreaterThan(-1);
     expect(applyEnd).toBeGreaterThan(applyStart);
-    expect(source.slice(activeStart, activeEnd)).toContain(
+    expect(contractsSource.slice(activeStart, activeEnd)).toContain(
       "readonly walker: StudioVrmTextureStrokeWalker",
     );
-    expect(source.slice(activeStart, activeEnd)).not.toContain(
+    expect(contractsSource.slice(activeStart, activeEnd)).not.toContain(
       "readonly samples: StudioVrmTextureStrokeSample[]",
     );
-    expect(source.slice(applyStart, applyEnd)).toContain("stroke.walker.append(sample)");
-    expect(source.slice(applyStart, applyEnd)).not.toContain("planStudioVrmTextureStroke(");
+    expect(strokeSource.slice(applyStart, applyEnd)).toContain("stroke.walker.append(sample)");
+    expect(strokeSource.slice(applyStart, applyEnd)).not.toContain("planStudioVrmTextureStroke(");
   });
 
   it("rejects pointer mismatches without stealing or completing the owned stroke", async () => {

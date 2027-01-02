@@ -273,7 +273,6 @@
     "apps/web/src/domains/creator/vrm/studio-vrm-skinned-garment.ts": 1392,
     "apps/web/src/domains/creator/vrm/studio-vrm-texture-paint-artifact.ts": 1379,
     "apps/web/src/domains/creator/vrm/studio-vrm-texture-paint-project-library.ts": 1638,
-    "apps/web/src/domains/creator/vrm/studio-vrm-texture-paint-runtime.ts": 2539,
     "apps/web/src/domains/creator/vrm/studio-vrm-wardrobe.ts": 1633,
     "apps/web/src/domains/creator/vrm/studio-vrm-webcam-tracking.ts": 1093,
     "apps/web/src/domains/creator/vrm/studio-vrm-xpbd-garment-bake.ts": 1511,
