@@ -19,7 +19,7 @@ import {
 
 
 import { adminButtonClass, adminFetch, formatDate } from "../../../platform/http/admin-console-client";
-import { useAdminToast } from "../../../platform/http/admin-gate-state";
+import { useAdminToast, useAdminMutationEpoch } from "../../../platform/http/admin-gate-state";
 import { useI18n, useT } from "../../../shared/lib/i18n";
 import { translateBilingualValueForActiveLocale } from "../../../shared/lib/i18n-bilingual-copy";
 import { cn } from "../../../shared/lib/utils";
@@ -105,6 +105,11 @@ export function AdminAnnouncements({ userId }: AdminAnnouncementsProps) {
   const lang = useI18n((state) => state.lang);
   const copy = getAdminAdvancedCopy(lang);
   const { showToast } = useAdminToast();
+  const { canWrite, epoch } = useAdminMutationEpoch(userId);
+
+  useEffect(() => {
+    setDraft(null); setDeleting(null); setSaving(false); setDeleteBusy(false); setScheduleError(null);
+  }, [canWrite, userId]);
 
   const loadData = useCallback(
     async (background = false) => {
@@ -165,16 +170,19 @@ export function AdminAnnouncements({ userId }: AdminAnnouncementsProps) {
   }, [items]);
 
   const openCreate = () => {
+    if (!canWrite) return;
     setScheduleError(null);
     setDraft(createDraft());
   };
 
   const openEdit = (item: AnnouncementItem) => {
+    if (!canWrite) return;
     setScheduleError(null);
     setDraft(createDraft(item));
   };
 
   const duplicate = (item: AnnouncementItem) => {
+    if (!canWrite) return;
     setScheduleError(null);
     setDraft({
       ...createDraft(item),
@@ -192,7 +200,8 @@ export function AdminAnnouncements({ userId }: AdminAnnouncementsProps) {
 
   const saveAnnouncement = async (event: FormEvent) => {
     event.preventDefault();
-    if (!draft || !draft.title.trim()) return;
+    const authority = epoch.current;
+    if (!authority || !draft || !draft.title.trim()) return;
 
     const startsAt = toIsoDate(draft.startsAt);
     const endsAt = toIsoDate(draft.endsAt);
@@ -222,27 +231,32 @@ export function AdminAnnouncements({ userId }: AdminAnnouncementsProps) {
           endsAt,
         }),
       });
+      if (epoch.current !== authority) return;
       setDraft(null);
       showToast(copy.announcements.saveSuccess);
       await loadData(true);
     } catch (requestError) {
+      if (epoch.current !== authority) return;
       showToast(
         t("admin.announcements.title"),
         requestError instanceof Error ? requestError.message : "Error",
         "error",
       );
     } finally {
-      setSaving(false);
+      if (epoch.current === authority) setSaving(false);
     }
   };
 
   const toggleAnnouncement = async (item: AnnouncementItem) => {
+    const authority = epoch.current;
+    if (!authority) return;
     try {
       const response = await adminFetch<{ isActive?: boolean }>(
         `/announcements/${encodeURIComponent(item.id)}/toggle`,
         userId,
         { method: "POST" },
       );
+      if (epoch.current !== authority) return;
       setItems((current) =>
         current.map((entry) =>
           entry.id === item.id
@@ -255,6 +269,7 @@ export function AdminAnnouncements({ userId }: AdminAnnouncementsProps) {
       );
       showToast(copy.announcements.toggleSuccess);
     } catch (requestError) {
+      if (epoch.current !== authority) return;
       showToast(
         t("admin.announcements.title"),
         requestError instanceof Error ? requestError.message : "Error",
@@ -264,7 +279,8 @@ export function AdminAnnouncements({ userId }: AdminAnnouncementsProps) {
   };
 
   const deleteAnnouncement = async () => {
-    if (!deleting) return;
+    const authority = epoch.current;
+    if (!authority || !deleting) return;
     setDeleteBusy(true);
     try {
       await adminFetch(
@@ -272,19 +288,21 @@ export function AdminAnnouncements({ userId }: AdminAnnouncementsProps) {
         userId,
         { method: "DELETE" },
       );
+      if (epoch.current !== authority) return;
       setItems((current) =>
         current.filter((item) => item.id !== deleting.id),
       );
       setDeleting(null);
       showToast(copy.announcements.deleteSuccess);
     } catch (requestError) {
+      if (epoch.current !== authority) return;
       showToast(
         copy.announcements.deleteConfirmTitle,
         requestError instanceof Error ? requestError.message : "Error",
         "error",
       );
     } finally {
-      setDeleteBusy(false);
+      if (epoch.current === authority) setDeleteBusy(false);
     }
   };
 
@@ -342,14 +360,14 @@ export function AdminAnnouncements({ userId }: AdminAnnouncementsProps) {
               />
               {copy.common.refresh}
             </button>
-            <button
+            {canWrite && <button
               type="button"
               onClick={openCreate}
               className={adminButtonClass("accent")}
             >
               <Plus size={14} />
               {copy.announcements.create}
-            </button>
+            </button>}
           </div>
         </div>
 
@@ -378,6 +396,7 @@ export function AdminAnnouncements({ userId }: AdminAnnouncementsProps) {
           ))}
         </div>
       </section>
+      {!canWrite && <p role="status" className="rounded-xl border border-line bg-panel px-4 py-3 text-sm text-fg-2">{bi("읽기 전용: 공지사항은 조회할 수 있으며 변경은 관리자만 할 수 있어요.", "Read-only: announcements are visible; only administrators can change them.")}</p>}
 
       {error ? (
         <div
@@ -427,7 +446,7 @@ export function AdminAnnouncements({ userId }: AdminAnnouncementsProps) {
               : copy.announcements.emptyFiltered
           }
         >
-          {items.length === 0 ? (
+          {canWrite && items.length === 0 ? (
             <button
               type="button"
               onClick={openCreate}
@@ -505,7 +524,7 @@ export function AdminAnnouncements({ userId }: AdminAnnouncementsProps) {
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+                  {canWrite && <div className="flex flex-wrap items-center gap-2 lg:justify-end">
                     <button
                       type="button"
                       onClick={() => openEdit(item)}
@@ -546,7 +565,7 @@ export function AdminAnnouncements({ userId }: AdminAnnouncementsProps) {
                       <Trash2 size={13} />
                       {copy.common.delete}
                     </button>
-                  </div>
+                  </div>}
                 </div>
               </article>
             );
@@ -554,7 +573,7 @@ export function AdminAnnouncements({ userId }: AdminAnnouncementsProps) {
         </div>
       )}
       <AdminAnnouncementEditorDialog
-        draft={draft}
+        draft={canWrite ? draft : null}
         setDraft={setDraft}
         saving={saving}
         scheduleError={scheduleError}
@@ -565,7 +584,7 @@ export function AdminAnnouncements({ userId }: AdminAnnouncementsProps) {
       />
 
       <AdminDialog
-        open={deleting != null}
+        open={canWrite && deleting != null}
         onClose={() => {
           if (!deleteBusy) setDeleting(null);
         }}
