@@ -1,7 +1,6 @@
 import { Focus } from "lucide-react";
 import {
   Suspense,
-  lazy,
   useCallback,
   useRef,
   useState,
@@ -10,6 +9,7 @@ import {
 import { createPortal } from "react-dom";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 
 import {
@@ -31,10 +31,12 @@ import { useStudioCanvasFocusMode } from "./studio-canvas-focus-mode";
 
 const DEFAULT_SLOT_IDS: readonly StudioMenubarStatusSlotId[] = ["sync", "save", "endurance"];
 
-const LazyStudioLocalSaveRescueCard = lazy(() =>
-  import("../save-first/StudioLocalSaveRescueCard").then((module) => ({
-    default: module.StudioLocalSaveRescueCard,
-  })),
+const LazyStudioLocalSaveRescueCard = lazyRetry(
+  () =>
+    import("../save-first/StudioLocalSaveRescueCard").then((module) => ({
+      default: module.StudioLocalSaveRescueCard,
+    })),
+  "StudioLocalSaveRescueCard",
 );
 
 const LIVE_SAVE_BUTTON_LABELS = new Set([

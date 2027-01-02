@@ -14,7 +14,7 @@ import {
   ShieldCheck,
   Users,
 } from "lucide-react";
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 
 import {
   getAuthSessionRevision,
@@ -24,6 +24,7 @@ import {
 } from "@/domains/auth/public/session/auth-session-state";
 import { useAuthActorId } from "@/domains/auth/public/session/use-auth-actor-id";
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 import { r5CreatorStatusText } from "../r5-cat1-status-i18n";
 
@@ -38,12 +39,18 @@ import type { ProductionManuscriptProcess } from "./production-manuscript-model"
 import { useT } from "@/shared/lib/i18n";
 import { hubText } from "./production-hub-text";
 
-const StudioPinnedReviewShareManager = lazy(async () => ({
-  default: (await import("../review/share/StudioPinnedReviewShareManager")).StudioPinnedReviewShareManager,
-}));
-const StudioReviewExport = lazy(async () => ({
-  default: (await import("../review/export/StudioReviewExport")).StudioReviewExport,
-}));
+const StudioPinnedReviewShareManager = lazyRetry(
+  async () => ({
+    default: (await import("../review/share/StudioPinnedReviewShareManager")).StudioPinnedReviewShareManager,
+  }),
+  "ProductionDeliveryHubReviewShareManager",
+);
+const StudioReviewExport = lazyRetry(
+  async () => ({
+    default: (await import("../review/export/StudioReviewExport")).StudioReviewExport,
+  }),
+  "ProductionDeliveryHubReviewExport",
+);
 
 interface Props {
   readonly projectId: string;

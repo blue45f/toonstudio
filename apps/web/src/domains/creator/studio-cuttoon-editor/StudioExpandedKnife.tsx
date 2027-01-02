@@ -1,5 +1,5 @@
 import { ChevronDown } from "lucide-react";
-import { lazy, Suspense, useId, useLayoutEffect, useRef, useState } from "react";
+import { Suspense, useId, useLayoutEffect, useRef, useState } from "react";
 
 import { groupOfItem, isEffectivelyLocked } from "../layer/layers";
 import { createSampleKnifeFrame } from "./studio-expanded-tool-ui-samples";
@@ -8,6 +8,7 @@ import type { StudioPanelKnifeControlSectionProps } from "../comic/StudioPanelKn
 import type { PanelKnifeCommitResult, PanelKnifeFrameEl } from "../comic/studio-panel-knife-pointer";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 export type StudioExpandedKnifeTarget = Pick<
   StudioPanelKnifeControlSectionProps,
@@ -23,9 +24,12 @@ interface DrawerProps {
 
 const BUTTON = "flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-line bg-card px-3 py-2 text-xs font-semibold text-fg hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
-const KnifeSection = lazy(() => import("../comic/StudioPanelKnifeControlSection").then(
-  ({ StudioPanelKnifeControlSection }) => ({ default: StudioPanelKnifeControlSection }),
-));
+const KnifeSection = lazyRetry(
+  () => import("../comic/StudioPanelKnifeControlSection").then(
+    ({ StudioPanelKnifeControlSection }) => ({ default: StudioPanelKnifeControlSection }),
+  ),
+  "StudioPanelKnifeControlSection",
+);
 
 function KnifeControls(props: StudioPanelKnifeControlSectionProps) {
   const bt = useBilingual("studio.expandedKnife");

@@ -1,4 +1,5 @@
-import { lazy, Suspense, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { Suspense, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { StudioScopedWriteAuthorityContext, canParticipantEdit } from "../team-collab/studio-scoped-write-context";
 import { useStudioOfflineConflictSession, type StudioLiveOfflineSession } from "./use-studio-offline-conflict-session";
 import { useStudioLiveAutoReconnect } from "./use-studio-live-auto-reconnect";
@@ -38,12 +39,9 @@ import type {
   StudioLiveLock,
   StudioLivePeer,
 } from "./studio-live-collaboration-room";
-import type {
-  StudioLiveTransportFactory,
-  StudioLiveTransportMode,
-} from "./studio-live-collaboration-transport";
+import type { StudioLiveTransportFactory, StudioLiveTransportMode } from "./studio-live-collaboration-transport";
 
-const StudioP2pHuddleLauncher = lazy(() => import("./huddle/StudioP2pHuddleLauncher"));
+const StudioP2pHuddleLauncher = lazyRetry(() => import("./huddle/StudioP2pHuddleLauncher"), "StudioP2pHuddleLauncher");
 
 export type { StudioCrdtAuthoritativeSaveBarrier, StudioCrdtSceneGraphRuntime } from "./studio-crdt-scene-graph-runtime";
 

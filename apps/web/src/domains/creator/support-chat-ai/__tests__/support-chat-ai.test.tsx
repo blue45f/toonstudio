@@ -452,9 +452,9 @@ describe("StudioAiSupportCenterChat UI · 멀티턴·빠른 칩·티켓 자동�
     expect(componentSource).toContain('aria-live="polite"');
   });
 
-  it("StudioCreatorSupportPage는 AI 채팅상담실을 React.lazy로만 지연 마운트하고 정적 import하지 않는다", () => {
+  it("StudioCreatorSupportPage는 AI 채팅상담실을 lazyRetry로만 지연 마운트하고 정적 import하지 않는다", () => {
     const pageSource = readSupportChatFile("../../studio-shell/StudioCreatorSupportPage.tsx");
-    expect(pageSource).toMatch(/React\.lazy\(\s*\(\)\s*=>\s*import\(\s*["']\.\.\/support-chat-ai\/StudioAiSupportCenterChat["']\s*\)/u);
+    expect(pageSource).toMatch(/lazyRetry\(\s*\(\)\s*=>\s*import\(\s*["']\.\.\/support-chat-ai\/StudioAiSupportCenterChat["']\s*\)/u);
     expect(pageSource).not.toMatch(/^\s*import\s+.*from\s+["'][^"']*support-chat-ai/mu);
   });
 

@@ -1,7 +1,8 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 
 import { useServiceCapabilityState } from "@/platform/service-capability-state";
 import { offerFirstVisitSiteBetaNotice } from "@/shared/components/site-header-beta-notice-store";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import {
   acknowledgeStudioBetaNotice,
@@ -10,10 +11,12 @@ import {
 import { isStudioRoutePathname } from "./project/workspace-route";
 
 /** 몰입 에디터처럼 머리가 없는 화면에서도 말풍선을 그릴 자리. 머리·작업공간 탐색에 자리가 있으면 그쪽이 그린다. */
-const SiteBetaNoticeHost = lazy(() =>
-  import("@/shared/components/site-header-beta-notice").then((mod) => ({
-    default: mod.SiteBetaNoticeHost,
-  })),
+const SiteBetaNoticeHost = lazyRetry(
+  () =>
+    import("@/shared/components/site-header-beta-notice").then((mod) => ({
+      default: mod.SiteBetaNoticeHost,
+    })),
+  "StudioBetaNoticeGateHost",
 );
 
 interface StudioBetaNoticeGateProps {

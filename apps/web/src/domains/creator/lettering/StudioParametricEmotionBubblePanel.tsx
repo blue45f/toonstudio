@@ -1,8 +1,9 @@
 /** 감정 말풍선을 만드는 패널. 모양과 감정을 고르고 다듬으면, 미리보기에 보이는 그대로 캔버스에 넣는다. */
 import { Check, GalleryHorizontalEnd, Plus, Spline } from "lucide-react";
-import { lazy, Suspense, useEffect, useId, useState, type ReactElement } from "react";
+import { Suspense, useEffect, useId, useState, type ReactElement } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import { studioBubbleBody, studioBubblePartBox } from "./studio-bubble-body";
 import {
@@ -22,7 +23,10 @@ import type { StudioShapedBalloon } from "./studio-shaped-balloon";
 import { StudioBubbleStyleSection } from "./StudioBubbleStyleSection";
 import "./studio-emotion-balloon.css";
 
-const LazyStudioBubbleEmotionGallery = lazy(() => import("./StudioBubbleEmotionGallery").then((mod) => ({ default: mod.StudioBubbleEmotionGallery })));
+const LazyStudioBubbleEmotionGallery = lazyRetry(
+  () => import("./StudioBubbleEmotionGallery").then((mod) => ({ default: mod.StudioBubbleEmotionGallery })),
+  "StudioBubbleEmotionGallery",
+);
 
 export interface StudioParametricEmotionBubblePanelProps {
   /** 보이는 말풍선을 열린 원고에 넣는다. 원고가 열려 있지 않으면 주지 않는다. */

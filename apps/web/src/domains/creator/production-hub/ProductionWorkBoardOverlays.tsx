@@ -1,5 +1,5 @@
 import type { ProductionProjectAggregate, ProductionTask, ProductionTaskStatus } from "@toonstudio/contracts/production";
-import { lazy, Suspense } from "react";
+import { Suspense } from "react";
 
 import { ProductionTaskBulkEditor } from "./ProductionTaskBulkEditor";
 import { ProductionTaskEditor } from "./ProductionTaskEditor";
@@ -11,8 +11,9 @@ import { BoardToast, type BoardToastMessage } from "./board/BoardToast";
 import type { ProductionClientCommand } from "./production-api";
 
 import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
-const ProductionTaskOutputEntry = lazy(() => import("./ProductionTaskOutputEntry"));
+const ProductionTaskOutputEntry = lazyRetry(() => import("./ProductionTaskOutputEntry"), "ProductionWorkBoardTaskOutputEntry");
 
 export function ProductionWorkBoardDragPreview({
   drag,
