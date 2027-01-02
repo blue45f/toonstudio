@@ -55,6 +55,12 @@ describe("runAccountDeletionPurge", () => {
     expect(deletes.length).toBeGreaterThanOrEqual(13);
     expect(deletes.some((call) => call.text.includes("creator_collection_item"))).toBe(true);
     expect(deletes.some((call) => call.text.includes("character_chat_profile"))).toBe(true);
+    const organizationDelete = deletes.find((call) =>
+      call.text.includes("production_organization organization"),
+    );
+    expect(organizationDelete?.text).toContain("member.user_id <> $1");
+    expect(organizationDelete?.text).toContain("organization_credit_account pool");
+    expect(organizationDelete?.text).toContain("pool.available_amount > 0");
     const mark = calls.at(-1);
     expect(mark?.params).toEqual(["user-1", "blocked", "awaiting_classification"]);
   });

@@ -83,6 +83,34 @@ async function markJob(
   );
 }
 
+/**
+ * 혼자 쓰는 조직 정리. 다른 구성원이 있거나 조직 풀 잔액·예약이 남아 있으면
+ * 건드리지 않는다. 원장 보관 정책이 확정되기 전 잔액 있는 조직을 지우면
+ * 정산 근거가 사라지기 때문이다. 조직 행 삭제는 구성원·초대·연결·공지·
+ * 영수증·세계관·풀 계정을 FK cascade로 함께 정리한다.
+ */
+async function deleteSoleMemberOrganizations(query: Query, userId: string): Promise<void> {
+  if (!(await tableExists(query, "production_organization"))) return;
+  const poolGuard = (await tableExists(query, "organization_credit_account"))
+    ? `AND NOT EXISTS (
+         SELECT 1 FROM public.organization_credit_account pool
+          WHERE pool.organization_id = organization.id
+            AND (pool.available_amount > 0 OR pool.reserved_amount > 0)
+       )`
+    : "";
+  await query(
+    `DELETE FROM public.production_organization organization
+      WHERE organization.owner_user_id = $1
+        AND NOT EXISTS (
+          SELECT 1 FROM public.production_organization_member member
+           WHERE member.organization_id = organization.id
+             AND member.user_id <> $1
+        )
+        ${poolGuard}`,
+    [userId],
+  );
+}
+
 export async function runAccountDeletionPurge(
   query: Query = defaultQuery,
   limit = 20,
@@ -134,6 +162,7 @@ export async function runAccountDeletionPurge(
           await query(optional.sql, [job.userId]);
         }
       }
+      await deleteSoleMemberOrganizations(query, job.userId);
       await markJob(query, job.userId, "blocked", "awaiting_classification");
       blocked += 1;
     } catch {
