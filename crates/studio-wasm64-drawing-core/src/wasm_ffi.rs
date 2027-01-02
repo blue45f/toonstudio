@@ -65,7 +65,7 @@ fn ranges_overlap(a_start: usize, a_len: usize, b_start: usize, b_len: usize) ->
 }
 
 /// 앞 `mut_count`개 가변 구간이 나머지 모든 구간과 겹치는지 검사한다(단일 비인라인 구현으로 코드 크기 최소화).
-#[cfg(any(feature = "pro-raster-tools", feature = "virtual-3d-physics"))]
+#[cfg(any(feature = "extended-suite", feature = "virtual-3d-physics"))]
 #[inline(never)]
 fn has_mut_alias(ranges: &[(usize, usize)], mut_count: usize) -> bool {
     let mut i = 0;

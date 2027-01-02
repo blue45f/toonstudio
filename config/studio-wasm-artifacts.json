@@ -6,7 +6,7 @@
     "pathPrefix": "/assets/studio/wasm-cas"
   },
   "source": {
-    "sha256": "b233e8c9da65f601240b53cf6520cd6f521002f30f2a2bf8a028c50b9e6c49aa",
+    "sha256": "d87fe78c3fdb73e6518508c1242ef53509ecadb1343173098c2f6829355b48f9",
     "roots": [
       {
         "path": "crates/Cargo.lock",
@@ -51,7 +51,7 @@
       {
         "path": "crates/studio-wasm64-drawing-core/src",
         "files": 86,
-        "sha256": "a5d21c4ecadb7e7c8505ce3c64eeee5c14933288ee3484af9817317282a369db"
+        "sha256": "245697ef8f0f928e501ee0a80a477b265695dc7356422bd904f60f71d6550c97"
       },
       {
         "path": "crates/studio-wasm64-fast-kernels/Cargo.toml",
