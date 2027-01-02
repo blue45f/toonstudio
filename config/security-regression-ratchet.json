@@ -3,22 +3,16 @@
   "description": "반복 보안 이슈 재발 방지 단방향 래칫 기준선 (감축은 --tighten, 수동 증가·재초기화 금지)",
   "rules": {
     "js-dom-xss-sink": {
-      "total": 7,
-      "files": {
-        "apps/web/src/domains/creator/catalog/StudioIllustrationScenePreview.tsx": 1,
-        "apps/web/src/domains/creator/vector-layer/VectorStrokeEditor.tsx": 2,
-        "apps/web/src/domains/creator/virtual-space/StudioVirtualDynamicSpriteAvatar.tsx": 4
-      }
+      "total": 0,
+      "files": {}
     },
     "js-shell-injection": {
       "total": 0,
       "files": {}
     },
     "js-postmessage-wildcard": {
-      "total": 1,
-      "files": {
-        "apps/web/src/domains/creator/virtual-space/studio-virtual-space-map-script.ts": 1
-      }
+      "total": 0,
+      "files": {}
     },
     "js-wasm-free-before-zero": {
       "total": 0,

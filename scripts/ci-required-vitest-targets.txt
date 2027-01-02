@@ -1239,6 +1239,7 @@ apps/web/src/domains/creator/color/studio-color-proof.test.ts
 apps/web/src/domains/creator/color/studio-screen-color.test.ts
 apps/web/src/domains/creator/comic/StudioCharacterInlineQuickBar.test.tsx
 apps/web/src/domains/creator/components/AssetBoardShareButton.test.tsx
+apps/web/src/domains/creator/components/SafeInlineSvg.test.tsx
 apps/web/src/domains/creator/components/Studio3dLocalLimitNotice.test.tsx
 apps/web/src/domains/creator/components/StudioToolHintPreview.test.tsx
 apps/web/src/domains/creator/contracts/character-document/character-surface-ink-part-scope.test.ts
@@ -2138,6 +2139,7 @@ apps/web/src/domains/creator/transform/StudioLayerWarpPanel.test.tsx
 apps/web/src/domains/creator/transform/StudioOnCanvasMeshWarpOverlay.test.tsx
 apps/web/src/domains/creator/transform/studio-layer-warp.test.ts
 apps/web/src/domains/creator/transform/studio-raster-mesh-transform.test.ts
+apps/web/src/domains/creator/vector-layer/VectorStrokeEditor.test.tsx
 apps/web/src/domains/creator/vector/studio-node-edit-pointer-ownership.test.tsx
 apps/web/src/domains/creator/virtual-space
 apps/web/src/domains/creator/virtual-space/StudioReviewPolicyHistory.test.tsx
