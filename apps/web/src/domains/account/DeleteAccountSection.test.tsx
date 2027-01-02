@@ -83,6 +83,7 @@ describe("DeleteAccountSection", () => {
       (button) => button.textContent?.includes("account.profile.deleteTitle"),
     );
     expect(confirm).toBeTruthy();
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "계정 삭제" } });
     fireEvent.click(confirm as HTMLButtonElement);
     await waitFor(() => expect(deleteMyAccount).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(signOut).toHaveBeenCalledTimes(1));

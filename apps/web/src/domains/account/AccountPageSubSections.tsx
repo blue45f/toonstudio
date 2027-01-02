@@ -587,9 +587,14 @@ export function DeleteAccountDialog({
   open: boolean;
   deleting: boolean;
   onCancel: () => void;
-  onConfirm: () => void;
+  onConfirm: (confirmation: string) => void;
 }) {
   const t = useT();
+  const [confirmation, setConfirmation] = useState("");
+  const confirmationPhrase = bi("계정 삭제", "DELETE ACCOUNT");
+  const confirmationMatches =
+    confirmation.trim() === "계정 삭제" ||
+    confirmation.trim() === "DELETE ACCOUNT";
   const dialogRef = useRef<HTMLDivElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
   const onCancelRef = useRef(onCancel);
@@ -674,6 +679,18 @@ export function DeleteAccountDialog({
         <p className="mt-3 rounded-xl border border-bad/30 bg-bad/5 px-3.5 py-2.5 text-xs font-semibold leading-5 text-bad [word-break:keep-all]">
           {bi("탈퇴 후에는 계정을 복구할 수 없어요.", "You cannot recover your account after deletion.")}
         </p>
+        <label className="mt-4 block text-sm text-fg-2">
+          {bi(
+            `계속하려면 "${confirmationPhrase}"를 입력해 주세요.`,
+            `Type "${confirmationPhrase}" to continue.`,
+          )}
+          <input
+            className="mt-1.5 min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-base text-fg"
+            value={confirmation}
+            onChange={(event) => setConfirmation(event.target.value)}
+            autoComplete="off"
+          />
+        </label>
         <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <button
             ref={cancelRef}
@@ -686,8 +703,8 @@ export function DeleteAccountDialog({
           </button>
           <button
             type="button"
-            onClick={onConfirm}
-            disabled={deleting}
+            onClick={() => onConfirm(confirmation.trim())}
+            disabled={deleting || !confirmationMatches}
             className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-bad px-4 text-sm font-semibold text-on-accent transition-opacity hover:opacity-90 disabled:opacity-50 motion-reduce:transition-none [word-break:keep-all]"
           >
             {deleting ? <Loader2 size={16} className="animate-spin motion-reduce:animate-none" aria-hidden /> : <Trash2 size={16} aria-hidden />}

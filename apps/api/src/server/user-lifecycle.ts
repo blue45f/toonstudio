@@ -173,6 +173,7 @@ export async function softDeleteUserAccount(
       sessionVersion: sql`${users.sessionVersion} + 1`,
       role: "user",
       email: deletedEmail,
+      emailVerified: null,
       passwordHash: null,
       name: "탈퇴한 사용자",
       image: null,

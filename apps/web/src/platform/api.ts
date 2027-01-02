@@ -290,9 +290,15 @@ export const api = {
   post: jsonWriter("post", "요청을 처리하지 못했어요."),
   patch: jsonWriter("patch"),
   put: jsonWriter("put"),
-  delete: <T = void>(path: string, options?: ApiOptions): Promise<T> =>
+  delete: <T = void>(
+    path: string,
+    options?: ApiOptions & { readonly json?: unknown },
+  ): Promise<T> =>
     requestJson<T>(
-      client.delete(apiPath(path), writeOptions(options)),
+      client.delete(apiPath(path), {
+        ...writeOptions(options),
+        ...(options?.json !== undefined ? { json: options.json } : {}),
+      }),
       errorFallback(options, "삭제 요청을 처리하지 못했어요."),
     ),
 };

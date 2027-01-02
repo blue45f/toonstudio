@@ -88,8 +88,23 @@ export class MeController {
   }
 
   @Delete("account")
-  async deleteAccount(@Headers("x-user-id") userId: string | undefined) {
+  async deleteAccount(
+    @Headers("x-user-id") userId: string | undefined,
+    @Body() body: unknown,
+  ) {
     const uid = this.userIdFromHeader(userId);
+    // 세션만으로 즉시 지우지 않는다. 화면에서 직접 입력한 확인 문구를
+    // 서버에서도 검사해 우발적·자동화된 삭제를 막는다.
+    const confirmation =
+      body && typeof body === "object"
+        ? (body as { confirmation?: unknown }).confirmation
+        : undefined;
+    if (confirmation !== "계정 삭제" && confirmation !== "DELETE ACCOUNT") {
+      throw new BadRequestException({
+        code: "delete_confirmation_required",
+        message: "확인 문구를 정확히 입력해 주세요.",
+      });
+    }
     return this.meService.deleteAccount(uid);
   }
 
