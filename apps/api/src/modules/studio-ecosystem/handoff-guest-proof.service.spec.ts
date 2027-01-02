@@ -91,6 +91,18 @@ describe("HandoffProofAndGuestService", () => {
     }, undefined)).toThrow(/로그인/);
   });
 
+  it("requires an exact positive integer review cut without changing shared TTL rounding", () => {
+    const svc = makeService();
+    const link = svc.createGuestReviewLink({ workspaceId: "fixture", episodeCutLabel: "fixture", ttlHours: 24.3 }, "owner-1");
+    for (const cutNumber of [undefined, Number.NaN, Infinity, 0, 0.6, 1.2, 100000.1, 100001, "8"]) {
+      expect(() => svc.submitGuestReviewPin(link.token!, { reviewerLabel: "fixture", cutNumber: cutNumber as number, noteKo: "fixture" })).toThrow();
+    }
+    expect(svc.getGuestReviewSession(link.token!).pins).toHaveLength(0);
+    for (const cutNumber of [1, 8, 100000]) svc.submitGuestReviewPin(link.token!, { reviewerLabel: "fixture", cutNumber, noteKo: "fixture" });
+    expect(svc.getGuestReviewSession(link.token!).pins.map(pin => pin.cutNumber)).toEqual([1, 8, 100000]);
+    expect(Date.parse(link.expiresAt) - Date.parse(link.createdAt)).toBe(24 * 3600000);
+  });
+
   it("mints zero-signup guest review link, accepts mandatory pin, and blocks access immediately on revoke", () => {
     const svc = makeService();
     const link = svc.createGuestReviewLink({
