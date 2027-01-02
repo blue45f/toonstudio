@@ -1209,6 +1209,7 @@ apps/web/src/domains/creator/contracts/studio-stage-render-credit.test.ts
 apps/web/src/domains/creator/contracts/studio-work-asset-contract.test.ts
 apps/web/src/domains/creator/creator-promo-kit/serialization-buffer-planner.test.ts
 apps/web/src/domains/creator/cut-production/StudioCutGlobalProDrawers.test.tsx
+apps/web/src/domains/creator/cut-production/StudioCutNovelAndMotionBookDrawers.test.tsx
 apps/web/src/domains/creator/cut-production/StudioCutProductionCharacterTab.test.tsx
 apps/web/src/domains/creator/cut-production/StudioCutProductionDialog.test.tsx
 apps/web/src/domains/creator/cut-production/StudioCutProductionDirectorTab.test.tsx
@@ -1233,8 +1234,10 @@ apps/web/src/domains/creator/cut-production/cut-inline-mannequin-3d-studio-engin
 apps/web/src/domains/creator/cut-production/cut-layered-coloring-engine.test.ts
 apps/web/src/domains/creator/cut-production/cut-lineart-extractor.test.ts
 apps/web/src/domains/creator/cut-production/cut-localization-motion-bridge.test.ts
+apps/web/src/domains/creator/cut-production/cut-motionbook-picturebook-engine.test.ts
 apps/web/src/domains/creator/cut-production/cut-multicolor-pin-and-style-preset-engine.test.ts
 apps/web/src/domains/creator/cut-production/cut-multiformat-export-and-drama-bridge.test.ts
+apps/web/src/domains/creator/cut-production/cut-novel-episode-and-branch-engine.test.ts
 apps/web/src/domains/creator/cut-production/cut-production-psd-and-canvas-plan.test.ts
 apps/web/src/domains/creator/cut-production/cut-puppet-warp-smart-fill-lt-engine.test.ts
 apps/web/src/domains/creator/cut-production/cut-regional-inpaint-and-auto-typeset-engine.test.ts
