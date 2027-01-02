@@ -15,12 +15,14 @@ export type SessionContextValue =
   | {
       data: NonNullable<Session>;
       ready: boolean;
+      error: string | null;
       status: "authenticated";
       update: () => Promise<Session>;
     }
   | {
       data: null;
       ready: boolean;
+      error: string | null;
       status: "unauthenticated";
       update: () => Promise<Session>;
     };
@@ -31,6 +33,7 @@ const SESSION_FETCH_TIMEOUT_MS = 10_000;
 let currentSession: Session = readStoredSession();
 let sessionReady = typeof window === "undefined";
 let sessionRevision = 0;
+let sessionError: string | null = null;
 const sessionListeners = new Set<() => void>();
 
 function readStoredSession(): Session {
@@ -75,12 +78,22 @@ export function persistSession(session: Session): void {
   sessionRevision += 1;
   currentSession = session?.user?.id ? { user: { ...session.user }, token: null } : null;
   sessionReady = true;
+  sessionError = null;
   writeStoredSession(currentSession);
   notifySessionListeners();
 }
 
 export async function refreshAdminSession(): Promise<Session> {
   const revisionAtStart = sessionRevision;
+  sessionReady = false;
+  sessionError = null;
+  notifySessionListeners();
+  const fail = (message: string) => {
+    if (revisionAtStart !== sessionRevision) return;
+    sessionReady = true;
+    sessionError = message;
+    notifySessionListeners();
+  };
   const controller = new AbortController();
   const timer = globalThis.setTimeout(
     () => controller.abort(new DOMException("세션 확인 시간이 초과됐어요.", "TimeoutError")),
@@ -93,16 +106,23 @@ export async function refreshAdminSession(): Promise<Session> {
       signal: controller.signal,
     });
     if (!response.ok) {
-      if (revisionAtStart === sessionRevision && response.status === 401) persistSession(null);
+      if (revisionAtStart === sessionRevision) {
+        if (response.status === 401 || response.status === 403) persistSession(null);
+        else fail(`로그인 상태를 확인하지 못했어요. (HTTP ${response.status}) 잠시 후 다시 시도해 주세요.`);
+      }
       return currentSession;
     }
     const payload = (await response.json()) as { authenticated?: boolean; user?: NonNullable<Session>["user"] };
     if (revisionAtStart === sessionRevision) {
-      persistSession(payload?.authenticated && payload.user?.id ? { user: payload.user, token: null } : null);
+      if (payload?.authenticated === false) persistSession(null);
+      else if (payload?.authenticated === true && typeof payload.user?.id === "string" && payload.user.id.trim()) {
+        persistSession({ user: payload.user, token: null });
+      } else fail("로그인 상태 응답을 확인하지 못했어요. 잠시 후 다시 시도해 주세요.");
     }
   } catch {
-    sessionReady = true;
-    notifySessionListeners();
+    fail(controller.signal.aborted
+      ? "로그인 상태 확인 시간이 초과됐어요. 잠시 후 다시 시도해 주세요."
+      : "로그인 상태를 확인하지 못했어요. 네트워크를 확인하고 다시 시도해 주세요.");
   } finally {
     globalThis.clearTimeout(timer);
   }
@@ -118,20 +138,22 @@ function subscribeSession(listener: () => void): () => void {
 
 let cachedSnapshotSession: Session | undefined;
 let cachedSnapshotReady = false;
-let cachedSnapshot: SessionContextValue = buildSnapshot(currentSession, sessionReady);
+let cachedSnapshotError: string | null = null;
+let cachedSnapshot: SessionContextValue = buildSnapshot(currentSession, sessionReady, sessionError);
 
-function buildSnapshot(session: Session, ready: boolean): SessionContextValue {
+function buildSnapshot(session: Session, ready: boolean, error: string | null): SessionContextValue {
   if (session?.user?.id) {
-    return { data: session, ready, status: "authenticated", update: refreshAdminSession };
+    return { data: session, ready, error, status: "authenticated", update: refreshAdminSession };
   }
-  return { data: null, ready, status: "unauthenticated", update: refreshAdminSession };
+  return { data: null, ready, error, status: "unauthenticated", update: refreshAdminSession };
 }
 
 function getSessionSnapshot(): SessionContextValue {
-  if (cachedSnapshotSession !== currentSession || cachedSnapshotReady !== sessionReady) {
+  if (cachedSnapshotSession !== currentSession || cachedSnapshotReady !== sessionReady || cachedSnapshotError !== sessionError) {
     cachedSnapshotSession = currentSession;
     cachedSnapshotReady = sessionReady;
-    cachedSnapshot = buildSnapshot(currentSession, sessionReady);
+    cachedSnapshotError = sessionError;
+    cachedSnapshot = buildSnapshot(currentSession, sessionReady, sessionError);
   }
   return cachedSnapshot;
 }

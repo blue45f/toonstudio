@@ -244,3 +244,49 @@ test("관리자 목록을 읽지 못하면 빈 목록 안내를 숨기고, 다�
   await expect(page.getByText("지급대행 비활성")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
 });
+
+// Temporary session infrastructure errors are recoverable without exposing cached admin UI.
+for (const width of [1440, 390]) {
+  test(`세션 조회 장애에서 관리자 대시보드 재진입: ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.addInitScript(() => {
+      localStorage.setItem("toonstudio-lang", JSON.stringify({ state: { lang: "ko" }, version: 0 }));
+    });
+    const user = { id: "recovery-fixture", name: "검증용 관리자", email: "fixture@example.test", role: "admin" };
+    let sessionUnavailable = true;
+    let adminReads = 0;
+    const pageErrors: string[] = [];
+    page.on("pageerror", (error) => pageErrors.push(error.message));
+    await page.route(isApi, async (route) => {
+      const path = new URL(route.request().url()).pathname;
+      if (path === "/api/auth/session") {
+        return await route.fulfill(sessionUnavailable
+          ? { status: 503, json: { message: "temporary fixture failure" } }
+          : { status: 200, json: { authenticated: true, user } });
+      }
+      if (path.startsWith("/api/admin/")) adminReads++;
+      if (path === "/api/admin/me") return await route.fulfill({ json: user });
+      if (path === "/api/admin/dashboard") return await route.fulfill({ json: {
+        updatedAt: "2027-01-01T00:00:00.000Z",
+        users: { total: 7, activeLast7d: 3, activeLast30d: 4, admins: 1, creators: 2 },
+        community: { fanPosts: 1, fanReplies: 2, reviewReplies: 3, reviews: 4, userActivity: 5 },
+        monetization: { planCount: 2, activePlanCount: 1, campaignCount: 3, revenuePendingCents: 100, revenuePaidCents: 200, pendingEvents: 1, periodDays: 30 },
+      } });
+      if (path === "/api/admin/reports" || path === "/api/admin/announcements") return await route.fulfill({ json: { items: [] } });
+      if (path === "/api/admin/system/health") return await route.fulfill({ json: { status: "ok" } });
+      return await route.fulfill({ status: 503, json: { message: "fixture unavailable" } });
+    });
+    await page.goto(overviewPath, { waitUntil: "domcontentloaded" });
+    const error = page.locator('[data-admin-access-state="error"]');
+    await expect(error.getByText(/HTTP 503/)).toBeVisible();
+    const shell = page.locator('[data-admin-shell="true"]');
+    await expect(shell).toHaveCount(0);
+    expect(adminReads).toBe(0);
+    sessionUnavailable = false;
+    await error.getByRole("button", { name: "다시 시도" }).click();
+    await expect(shell).toBeVisible();
+    await expect(shell.getByRole("region", { name: "대시보드", exact: true }).getByText("7", { exact: true })).toBeVisible();
+    expect(adminReads).toBeGreaterThanOrEqual(5);
+    expect(pageErrors).toEqual([]);
+  });
+}
