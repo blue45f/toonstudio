@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 
+import { SafeInlineSvg } from "../components/SafeInlineSvg";
+
 import {
   computeDynamicSpriteFrameKinematics,
   getDynamicCreatorPersonaSpec,
@@ -207,7 +209,7 @@ export function StudioVirtualDynamicSpriteAvatar({
       >
         {/* 역동적 2단 잔상 또는 어니언 스킨 전·후 프레임 — compositor transform & opacity 전용 */}
         {nextOrTrailMarkup ? (
-          <div
+          <SafeInlineSvg
             aria-hidden="true"
             className="pointer-events-none absolute inset-0"
             style={{
@@ -216,11 +218,11 @@ export function StudioVirtualDynamicSpriteAvatar({
                 : "translate3d(-18px, 4px, 0) scale(0.92)",
               opacity: onionSkin ? 0.16 : 0.18,
             }}
-            dangerouslySetInnerHTML={{ __html: nextOrTrailMarkup }}
+            markup={nextOrTrailMarkup}
           />
         ) : null}
         {prevFrameMarkup ? (
-          <div
+          <SafeInlineSvg
             aria-hidden="true"
             className="pointer-events-none absolute inset-0"
             style={{
@@ -229,19 +231,19 @@ export function StudioVirtualDynamicSpriteAvatar({
                 : "translate3d(-10px, 2px, 0) scale(0.96)",
               opacity: onionSkin ? 0.26 : 0.34,
             }}
-            dangerouslySetInnerHTML={{ __html: prevFrameMarkup }}
+            markup={prevFrameMarkup}
           />
         ) : null}
 
         {/* 메인 다중프레임 소두 캐릭터 스프라이트 SVG */}
-        <div
+        <SafeInlineSvg
           role="img"
           aria-label={`${persona.characterNameKo} · 표정 ${expressionId} · 동작 ${actionId} · 특수효과 ${vfxId} (프레임 ${frameIndex + 1}/8)`}
           className="relative h-full w-full"
           style={{
             transform: "translate3d(0, 0, 0)",
           }}
-          dangerouslySetInnerHTML={{ __html: mainSvgMarkup }}
+          markup={mainSvgMarkup}
         />
 
         {typeof comboCount === "number" && comboCount > 0 ? (
@@ -339,10 +341,7 @@ export function StudioVirtualDynamicSpriteSheetStrip({
             }`}
           >
             <span className="font-mono text-xs tabular-nums">F{frame.frameIndex + 1}</span>
-            <div
-              className="h-14 w-14"
-              dangerouslySetInnerHTML={{ __html: frame.svg }}
-            />
+            <SafeInlineSvg className="h-14 w-14" markup={frame.svg} />
             <span className="mt-0.5 truncate text-xs text-fg-3 tabular-nums">
               {frame.kinematics.isBlinkFrame ? "깜빡임" : `${frame.kinematics.bodyOffsetY}px`}
             </span>

@@ -370,15 +370,35 @@ function requestIdOf(message: MapScriptIncomingMessage): string | null {
   return typeof message.requestId === "string" && message.requestId.length <= 64 ? message.requestId : null;
 }
 
+function resolveMapScriptTargetOrigin(explicitOrigin?: string): string | null {
+  const candidate =
+    typeof explicitOrigin === "string"
+      ? explicitOrigin
+      : typeof window !== "undefined"
+        ? window.location?.origin
+        : undefined;
+  if (!candidate || candidate === "*" || candidate === "null") return null;
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
+    return parsed.origin;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * iframe 안에서 실행되는 TS shim 소스.
  * parent.postMessage로만 호스트와 통신하며, DOM·네트워크·스토리지에 직접 닿지 않는다.
  * (iframe 자체가 sandbox="allow-scripts"라 allow-same-origin이 없어 opaque origin이다.)
+ * targetOrigin은 호스트 출처로 고정하며 유효한 http(s) 출처가 없으면 fail-closed로 송신하지 않는다.
  */
-export function mapScriptShimSource(): string {
+export function mapScriptShimSource(targetOrigin?: string): string {
+  const resolvedOrigin = resolveMapScriptTargetOrigin(targetOrigin);
   return `(function(){
 "use strict";
 var PROTOCOL=${JSON.stringify(MAP_SCRIPT_PROTOCOL)};
+var TARGET_ORIGIN=${JSON.stringify(resolvedOrigin)};
 var zoneEnterHandlers={};
 var zoneLeaveHandlers={};
 var eventHandlers={};
@@ -386,8 +406,9 @@ var stateHandlers={};
 var pendingState={};
 var seq=0;
 function post(message){
+  if(!TARGET_ORIGIN) return;
   message.protocol=PROTOCOL;
-  parent.postMessage(message,"*");
+  parent.postMessage(message,TARGET_ORIGIN);
 }
 function addHandler(bucket, key, cb){
   if(typeof cb!=="function") return function(){};
@@ -401,6 +422,7 @@ function addHandler(bucket, key, cb){
 }
 window.addEventListener("message",function(event){
   if(event.source!==parent) return;
+  if(!TARGET_ORIGIN||event.origin!==TARGET_ORIGIN) return;
   var data=event.data;
   if(!data||data.protocol!==PROTOCOL) return;
   var run=function(list){ for(var i=0;i<list.length;i++){ try{ list[i](); }catch(e){} } };
@@ -464,10 +486,10 @@ window.TS={
  * 샌드박스 iframe용 srcdoc을 만든다. 사용자 스크립트에 `</script>`가 들어 있으면
  * 탈출로 간주해 null을 반환한다.
  */
-export function mapScriptSandboxSrcdoc(userScript: string): string | null {
+export function mapScriptSandboxSrcdoc(userScript: string, targetOrigin?: string): string | null {
   if (typeof userScript !== "string" || userScript.length === 0 || userScript.length > 65536) return null;
   if (/<\/script/i.test(userScript)) return null;
-  const shim = mapScriptShimSource().replace(/<\/script/gi, "<\\/script");
+  const shim = mapScriptShimSource(targetOrigin).replace(/<\/script/gi, "<\\/script");
   return `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body><script>${shim}</script><script>${userScript}</script></body></html>`;
 }
 
