@@ -9,7 +9,7 @@ import {
   type ProductionCalendarEvent,
 } from "./production-integration-artifacts";
 import {
-  externalFetchJson,
+  pinnedExternalFetchJson,
   ProductionExternalHttpError,
 } from "./production-integration-http";
 import type {
@@ -91,7 +91,7 @@ export async function exchangeGoogleAuthorizationCode(
     redirect_uri: required.redirectUri,
     grant_type: "authorization_code",
   });
-  const token = await externalFetchJson<GoogleTokenResponse>(
+  const token = await pinnedExternalFetchJson<GoogleTokenResponse>(
     "https://oauth2.googleapis.com/token",
     {
       method: "POST",
@@ -118,7 +118,7 @@ export async function exchangeGoogleAuthorizationCode(
     refresh_token: credential.refreshToken,
     grant_type: "refresh_token",
   });
-  const token = await externalFetchJson<GoogleTokenResponse>(
+  const token = await pinnedExternalFetchJson<GoogleTokenResponse>(
     "https://oauth2.googleapis.com/token",
     {
       method: "POST",
@@ -134,9 +134,10 @@ export async function googleUserInfo(
   config: ProductionIntegrationConfig,
   credential: GoogleCredentialEnvelope,
 ): Promise<GoogleUserInfo> {
-  return externalFetchJson<GoogleUserInfo>(
+  return pinnedExternalFetchJson<GoogleUserInfo>(
     "https://openidconnect.googleapis.com/v1/userinfo",
     {
+      method: "GET",
       headers: {
         Authorization: `${credential.tokenType} ${credential.accessToken}`,
       },
@@ -181,7 +182,7 @@ interface GoogleCalendarEventResponse {
     "Content-Type": "application/json",
   };
   try {
-    return await externalFetchJson<GoogleCalendarEventResponse>(
+    return await pinnedExternalFetchJson<GoogleCalendarEventResponse>(
       "https://www.googleapis.com/calendar/v3/calendars/primary/events",
       { method: "POST", headers, body: JSON.stringify(payload) },
       input.config.timeoutMs,
@@ -189,7 +190,7 @@ interface GoogleCalendarEventResponse {
   } catch (error) {
     if (!(error instanceof ProductionExternalHttpError)
       || error.status !== 409) throw error;
-    return externalFetchJson<GoogleCalendarEventResponse>(
+    return pinnedExternalFetchJson<GoogleCalendarEventResponse>(
       `https://www.googleapis.com/calendar/v3/calendars/primary/events/${id}`,
       { method: "PUT", headers, body: JSON.stringify(payload) },
       input.config.timeoutMs,
@@ -228,7 +229,7 @@ export async function createGoogleGmailDraft(input: {
   readonly body: string;
 }): Promise<GmailDraftResponse> {
   const raw = buildGoogleRawMessage(input);
-  return externalFetchJson<GmailDraftResponse>(
+  return pinnedExternalFetchJson<GmailDraftResponse>(
     "https://gmail.googleapis.com/gmail/v1/users/me/drafts",
     {
       method: "POST",
@@ -308,9 +309,9 @@ async function findGoogleDriveArtifact(input: {
     orderBy: "modifiedTime desc",
     fields: "files(id,name,mimeType,webViewLink,createdTime,modifiedTime,size)",
   });
-  const response = await externalFetchJson<GoogleDriveFileListResponse>(
+  const response = await pinnedExternalFetchJson<GoogleDriveFileListResponse>(
     `https://www.googleapis.com/drive/v3/files?${params.toString()}`,
-    { headers: driveAuthorizationHeaders(input.credential) },
+    { method: "GET", headers: driveAuthorizationHeaders(input.credential) },
     input.config.timeoutMs,
   );
   return response.files?.[0] ?? null;
@@ -383,7 +384,7 @@ export async function uploadGoogleDriveArtifact(input: {
   const url = existing
     ? `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(existing.id)}?uploadType=multipart&fields=${encodeURIComponent(fields)}`
     : `https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=${encodeURIComponent(fields)}`;
-  const file = await externalFetchJson<GoogleDriveFileResponse>(
+  const file = await pinnedExternalFetchJson<GoogleDriveFileResponse>(
     url,
     {
       method: existing ? "PATCH" : "POST",

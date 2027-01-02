@@ -8,7 +8,7 @@
  * 재사용한다. 같은 Toss 시크릿 키와 apiBaseUrl을 쓴다.
  * 빌링키는 서버에서만 보관하고 클라이언트에는 절대 반환하지 않는다.
  */
-import { externalFetchJson } from "../production-collaboration/production-integration-http";
+import { pinnedExternalFetchJson } from "../production-collaboration/production-integration-http";
 
 import type { SupporterPaymentConfig } from "../supporter-payment/supporter-payment.config";
 
@@ -50,7 +50,7 @@ export async function issueTossBillingKey(input: {
   customerKey: string;
 }): Promise<TossBillingAuthorization> {
   const secretKey = requireServer(input.config);
-  return externalFetchJson<TossBillingAuthorization>(
+  return pinnedExternalFetchJson<TossBillingAuthorization>(
     `${input.config.apiBaseUrl}/v1/billing/authorizations/issue`,
     {
       method: "POST",
@@ -75,7 +75,7 @@ export async function chargeTossBillingKey(input: {
   idempotencyKey: string;
 }): Promise<TossBillingPayment> {
   const secretKey = requireServer(input.config);
-  return externalFetchJson<TossBillingPayment>(
+  return pinnedExternalFetchJson<TossBillingPayment>(
     `${input.config.apiBaseUrl}/v1/billing/${encodeURIComponent(input.billingKey)}`,
     {
       method: "POST",
@@ -101,7 +101,7 @@ export async function queryTossBillingPaymentByOrderId(input: {
   orderId: string;
 }): Promise<TossBillingPayment> {
   const secretKey = requireServer(input.config);
-  return externalFetchJson<TossBillingPayment>(
+  return pinnedExternalFetchJson<TossBillingPayment>(
     `${input.config.apiBaseUrl}/v1/payments/orders/${encodeURIComponent(input.orderId)}`,
     {
       method: "GET",

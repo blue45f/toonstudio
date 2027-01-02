@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+const pinned = vi.hoisted(() => ({ fetch: vi.fn() }));
+vi.mock("../../platform/adapters/network/pinned-fetch", () => ({
+  pinnedPublicFetch: pinned.fetch,
+}));
+
 import {
   chargeTossBillingKey,
   issueTossBillingKey,
@@ -21,22 +26,24 @@ const config: SupporterPaymentConfig = {
 };
 
 function jsonResponse(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
+  return {
     status,
-    headers: { "Content-Type": "application/json" },
-  });
+    ok: status >= 200 && status < 300,
+    body: Buffer.from(JSON.stringify(body)),
+    headers: {},
+  };
 }
 
 describe("Toss 빌링키 프로바이더", () => {
   beforeEach(() => {
-    vi.stubGlobal("fetch", vi.fn());
+    pinned.fetch.mockReset();
   });
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
   it("빌링키 발급은 /v1/billing/authorizations/issue에 authKey와 customerKey를 보낸다", async () => {
-    const fetchMock = vi.mocked(globalThis.fetch).mockResolvedValue(
+    const fetchMock = pinned.fetch.mockResolvedValue(
       jsonResponse({ billingKey: "billing-key-1", customerKey: "customer-team-1" }),
     );
     const result = await issueTossBillingKey({
@@ -58,7 +65,7 @@ describe("Toss 빌링키 프로바이더", () => {
   });
 
   it("빌링키 과금은 /v1/billing/{billingKey}에 금액·주문번호와 멱등성 키를 보낸다", async () => {
-    const fetchMock = vi.mocked(globalThis.fetch).mockResolvedValue(
+    const fetchMock = pinned.fetch.mockResolvedValue(
       jsonResponse({
         paymentKey: "pay_1",
         orderId: "TS_TEAM_SUB_1",
@@ -89,7 +96,7 @@ describe("Toss 빌링키 프로바이더", () => {
   });
 
   it("주문 조회는 /v1/payments/orders/{orderId}를 조회한다", async () => {
-    const fetchMock = vi.mocked(globalThis.fetch).mockResolvedValue(
+    const fetchMock = pinned.fetch.mockResolvedValue(
       jsonResponse({
         paymentKey: "pay_1",
         orderId: "TS_TEAM_SUB_1",
@@ -106,7 +113,7 @@ describe("Toss 빌링키 프로바이더", () => {
   });
 
   it("서버 설정이 없으면 Toss를 호출하지 않고 실패한다", async () => {
-    const fetchMock = vi.mocked(globalThis.fetch);
+    const fetchMock = pinned.fetch;
     await expect(
       issueTossBillingKey({
         config: { ...config, serverReady: false, secretKey: null },

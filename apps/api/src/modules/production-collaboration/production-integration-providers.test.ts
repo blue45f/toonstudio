@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+const pinned = vi.hoisted(() => ({ fetch: vi.fn() }));
+vi.mock("../../platform/adapters/network/pinned-fetch", () => ({
+  pinnedPublicFetch: pinned.fetch,
+}));
+
 import { resolveProductionIntegrationConfig } from "./production-integration-config";
 import {
   createDocumensoEnvelope,
@@ -17,7 +22,17 @@ import { confirmTossPayment } from "./production-toss-provider";
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  pinned.fetch.mockReset();
 });
+
+function pinnedJson(value: unknown, status = 200) {
+  return {
+    status,
+    ok: status >= 200 && status < 300,
+    body: Buffer.from(JSON.stringify(value)),
+    headers: {},
+  };
+}
 
 function jsonResponse(value: unknown, status = 200): Response {
   return new Response(JSON.stringify(value), {
@@ -28,7 +43,7 @@ function jsonResponse(value: unknown, status = 200): Response {
 
 describe("production external providers", () => {
   it("uses the official Toss confirmation boundary with test keys", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({
+    const fetchMock = pinned.fetch.mockResolvedValue(pinnedJson({
       paymentKey: "test-payment-key",
       orderId: "order_123456",
       status: "DONE",
@@ -37,7 +52,6 @@ describe("production external providers", () => {
       approvedAt: "2026-09-15T12:00:00.000Z",
       receipt: { url: "https://dashboard.tosspayments.com/receipt/test" },
     }));
-    vi.stubGlobal("fetch", fetchMock);
     const config = resolveProductionIntegrationConfig({
       TOSS_PAYMENTS_SECRET_KEY: "test_placeholder_key",
     });
@@ -52,9 +66,9 @@ describe("production external providers", () => {
       },
     });
     expect(result.status).toBe("DONE");
-    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const [url, init] = fetchMock.mock.calls[0] as [string, { headers: Record<string, string>; body: string }];
     expect(url).toBe("https://api.tosspayments.com/v1/payments/confirm");
-    expect(new Headers(init.headers).get("authorization")).toMatch(/^Basic /u);
+    expect(init.headers.Authorization).toMatch(/^Basic /u);
     expect(JSON.parse(String(init.body))).toEqual({
       paymentKey: "test-payment-key",
       orderId: "order_123456",
@@ -63,8 +77,7 @@ describe("production external providers", () => {
   });
 
   it("blocks live Toss credentials unless the deployment explicitly opts in", async () => {
-    const fetchMock = vi.fn();
-    vi.stubGlobal("fetch", fetchMock);
+    const fetchMock = pinned.fetch;
     const config = resolveProductionIntegrationConfig({
       TOSS_PAYMENTS_SECRET_KEY: "live_placeholder_key",
       PRODUCTION_TOSS_ALLOW_LIVE: "false",
@@ -173,8 +186,7 @@ describe("production signature and notification providers", () => {
   });
 
   it("RFC 2047 로 인코딩해 한글 제목도 ntfy 로 보낸다", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ id: "msg-1" }));
-    vi.stubGlobal("fetch", fetchMock);
+    const fetchMock = pinned.fetch.mockResolvedValue(pinnedJson({ id: "msg-1" }));
     const config = resolveProductionIntegrationConfig({
       PRODUCTION_NTFY_BASE_URL: "https://ntfy.example.com",
       PRODUCTION_NTFY_TOPIC: "toonstudio-production",
@@ -194,11 +206,11 @@ describe("production signature and notification providers", () => {
       subscriptions: [],
     });
     expect(result.sent).toBe(1);
-    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const [url, init] = fetchMock.mock.calls[0] as [string, { headers: Record<string, string>; body: string }];
     expect(url).toBe("https://ntfy.example.com/toonstudio-production");
     expect(init.body).toBe("새 제출본을 확인해 주세요.");
     // 원문 한글을 그대로 넣으면 Headers 생성이 ByteString 오류로 throw 한다.
-    const encoded = new Headers(init.headers).get("title") ?? "";
+    const encoded = init.headers.Title ?? init.headers.title ?? "";
     const words = encoded.split(" ");
     expect(words.length).toBeGreaterThan(1);
     for (const word of words) {
@@ -238,15 +250,14 @@ describe("Google Workspace authorization", () => {
 
 describe("Google Drive no-cost artifact upload", () => {
   it("uses a multipart upload and converts CSV to a new Sheet", async () => {
-    const fetchMock = vi.fn()
-      .mockResolvedValueOnce(jsonResponse({ files: [] }))
-      .mockResolvedValueOnce(jsonResponse({
+    const fetchMock = pinned.fetch
+      .mockResolvedValueOnce(pinnedJson({ files: [] }))
+      .mockResolvedValueOnce(pinnedJson({
         id: "drive-file-1",
         name: "tax-invoices",
         mimeType: "application/vnd.google-apps.spreadsheet",
         webViewLink: "https://docs.google.com/spreadsheets/d/drive-file-1",
       }));
-    vi.stubGlobal("fetch", fetchMock);
     const result = await uploadGoogleDriveArtifact({
       config: resolveProductionIntegrationConfig({}),
       credential: {} as never,
@@ -262,13 +273,13 @@ describe("Google Drive no-cost artifact upload", () => {
       created: true,
       mimeType: "application/vnd.google-apps.spreadsheet",
     });
-    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const [url, init] = fetchMock.mock.calls[0] as [string, { method: string; headers: Record<string, string>; body?: string }];
     expect(url).toContain("drive/v3/files?");
-    expect(init.method).toBeUndefined();
-    const [uploadUrl, uploadInit] = fetchMock.mock.calls[1] as [string, RequestInit];
+    expect(init.method).toBe("GET");
+    const [uploadUrl, uploadInit] = fetchMock.mock.calls[1] as [string, { method: string; headers: Record<string, string>; body: string }];
     expect(uploadUrl).toContain("upload/drive/v3/files?uploadType=multipart");
     expect(uploadInit.method).toBe("POST");
-    expect(new Headers(uploadInit.headers).get("content-type"))
+    expect(uploadInit.headers["Content-Type"])
       .toMatch(/^multipart\/related; boundary=/u);
     expect(String(uploadInit.body)).toContain(
       "application/vnd.google-apps.spreadsheet",
@@ -277,13 +288,12 @@ describe("Google Drive no-cost artifact upload", () => {
   });
 
   it("reuses an exact converted Sheet digest without creating a duplicate", async () => {
-    const fetchMock = vi.fn().mockResolvedValueOnce(jsonResponse({ files: [{
+    const fetchMock = pinned.fetch.mockResolvedValueOnce(pinnedJson({ files: [{
       id: "drive-sheet-existing",
       name: "tax-invoices",
       mimeType: "application/vnd.google-apps.spreadsheet",
       webViewLink: "https://docs.google.com/spreadsheets/d/drive-sheet-existing",
     }] }));
-    vi.stubGlobal("fetch", fetchMock);
 
     const result = await uploadGoogleDriveArtifact({
       config: resolveProductionIntegrationConfig({}),

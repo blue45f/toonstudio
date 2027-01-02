@@ -1,4 +1,4 @@
-import { externalFetchJson } from "../production-collaboration/production-integration-http";
+import { pinnedExternalFetchJson } from "../production-collaboration/production-integration-http";
 
 import type { SupporterPaymentConfig } from "./supporter-payment.config";
 
@@ -38,7 +38,7 @@ export async function confirmSupporterTossPayment(input: {
   idempotencyKey: string;
 }): Promise<SupporterTossPayment> {
   const secretKey = requireServer(input.config);
-  return externalFetchJson<SupporterTossPayment>(
+  return pinnedExternalFetchJson<SupporterTossPayment>(
     `${input.config.apiBaseUrl}/v1/payments/confirm`,
     {
       method: "POST",
@@ -61,7 +61,7 @@ export async function querySupporterTossPayment(input: {
   paymentKey: string;
 }): Promise<SupporterTossPayment> {
   const secretKey = requireServer(input.config);
-  return externalFetchJson<SupporterTossPayment>(
+  return pinnedExternalFetchJson<SupporterTossPayment>(
     `${input.config.apiBaseUrl}/v1/payments/${encodeURIComponent(input.paymentKey)}`,
     {
       method: "GET",
@@ -78,7 +78,7 @@ export async function cancelSupporterTossPayment(input: {
   idempotencyKey: string;
 }): Promise<SupporterTossPayment> {
   const secretKey = requireServer(input.config);
-  return externalFetchJson<SupporterTossPayment>(
+  return pinnedExternalFetchJson<SupporterTossPayment>(
     `${input.config.apiBaseUrl}/v1/payments/${encodeURIComponent(input.paymentKey)}/cancel`,
     {
       method: "POST",
