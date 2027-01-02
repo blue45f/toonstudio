@@ -167,18 +167,20 @@ function downsampleRgbaHalfBox(
         for (let rx = 0; rx < xCount; rx += 1) {
           const px = rx === 0 ? sx0 : sx1;
           const off = (py * srcW + px) * 4;
-          rSum += src[off] ?? 0;
-          gSum += src[off + 1] ?? 0;
-          bSum += src[off + 2] ?? 0;
-          aSum += src[off + 3] ?? 0;
+          const alpha = src[off + 3] ?? 0;
+          rSum += (src[off] ?? 0) * alpha;
+          gSum += (src[off + 1] ?? 0) * alpha;
+          bSum += (src[off + 2] ?? 0) * alpha;
+          aSum += alpha;
           sampleCount += 1;
         }
       }
 
       const dOff = (y * dstW + x) * 4;
-      dst[dOff] = Math.round(rSum / sampleCount);
-      dst[dOff + 1] = Math.round(gSum / sampleCount);
-      dst[dOff + 2] = Math.round(bSum / sampleCount);
+      // Filter in premultiplied space, then return straight RGBA.
+      dst[dOff] = aSum > 0 ? Math.round(rSum / aSum) : 0;
+      dst[dOff + 1] = aSum > 0 ? Math.round(gSum / aSum) : 0;
+      dst[dOff + 2] = aSum > 0 ? Math.round(bSum / aSum) : 0;
       dst[dOff + 3] = Math.round(aSum / sampleCount);
     }
   }

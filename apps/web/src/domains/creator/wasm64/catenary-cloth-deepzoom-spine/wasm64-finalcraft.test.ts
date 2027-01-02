@@ -400,6 +400,20 @@ describe("wasm64-wave17-finalcraft: 인쇄 프리플라이트 · 탄성 말풍�
     expect(movedTail.anchorDistanceToMouthPx).toBeCloseTo(10, 5);
   });
 
+  it.each([
+    { pixels: [255,0,0,255,0,0,0,0], expected: [255,0,0,128] },
+    { pixels: [255,0,0,255,0,255,0,0], expected: [255,0,0,128] },
+    { pixels: [255,0,0,64,0,0,255,192], expected: [64,0,191,128] },
+    { pixels: [255,0,0,0,0,255,0,0], expected: [0,0,0,0] },
+    { pixels: [12,34,56,255,65,43,21,255], expected: [39,39,39,255] },
+  ])("DeepZoom straight RGBA box sampling weights colors by alpha: $pixels", ({ pixels, expected }) => {
+    const sourceRgba = new Uint8Array(pixels);
+    const result = buildDeepZoomTilePyramid({ assetId: "alpha", width: 2, height: 1, sourceRgba });
+    expect(Array.from(result.tiles.find(tile => tile.level === 0)?.rgbaPixels ?? [])).toEqual(expected);
+    expect(Array.from(result.tiles.find(tile => tile.level === result.maxLevel)?.rgbaPixels ?? [])).toEqual(pixels);
+    expect(Array.from(sourceRgba)).toEqual(pixels);
+  });
+
   it("초광폭 일러스트를 DeepZoom level 0..L(256x256 + 1px 중첩) 정적 타일 피라미드와 IIIF level0 매니페스트로 내보낸다", () => {
     const width = 600;
     const height = 300;
