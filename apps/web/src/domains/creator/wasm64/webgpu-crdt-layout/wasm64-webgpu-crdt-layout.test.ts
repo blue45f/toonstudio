@@ -268,6 +268,31 @@ describe("wasm64-wave33-webgpu-crdt-layout", () => {
       expect(compositor.pendingDirtyTileCount).toBe(0);
     });
 
+    it.each([
+      [DEFAULT_BYTES_PER_TILE, DEFAULT_BYTES_PER_TILE - 1],
+      [DEFAULT_BYTES_PER_TILE, 0],
+      [DEFAULT_BYTES_PER_TILE, -1],
+      [1024, 1023],
+    ])("타일 1개보다 작은 VRAM 예산에서는 더티 타일을 보존한다 (%d/%d)", (bytesPerTile, maxTransientVramBytesPerFrame) => {
+      const compositor = new WebGpuDirtyTileMipmapCompositor({
+        canvasWidthPx: WEBGPU_TILE_SIZE_PX, canvasHeightPx: WEBGPU_TILE_SIZE_PX,
+      });
+      compositor.markDirtyPixelRect({ x: 0, y: 0, width: 1, height: 1 });
+      const viewport = { viewportRectPx: { x: 0, y: 0, width: WEBGPU_TILE_SIZE_PX, height: WEBGPU_TILE_SIZE_PX } };
+      const budget = { maxTilesPerFrame: 1, maxDispatchCountPerFrame: 1, bytesPerTile, maxTransientVramBytesPerFrame };
+      const denied = compositor.scheduleFrameComposition(viewport, budget);
+      expect(denied.scheduledTiles).toEqual([]);
+      expect(denied.coalescedDispatches).toEqual([]);
+      expect(denied.consumedVramBytes).toBe(0);
+      expect(denied.deferredTileCount).toBe(1);
+      expect(compositor.pendingDirtyTileCount).toBe(1);
+      const exactFit = compositor.scheduleFrameComposition(viewport, { ...budget, maxTransientVramBytesPerFrame: bytesPerTile });
+      expect(exactFit.scheduledTiles).toEqual([{ tileX: 0, tileY: 0 }]);
+      expect(exactFit.consumedVramBytes).toBe(bytesPerTile);
+      expect(exactFit.deferredTileCount).toBe(0);
+      expect(compositor.pendingDirtyTileCount).toBe(0);
+    });
+
     it("9. 4096x8192 고해상도 캔버스에서 120Hz 스타일러스 더티 타일 스케줄링이 < 1ms 안에 완료된다", () => {
       const compositor = new WebGpuDirtyTileMipmapCompositor({ canvasWidthPx: 4096, canvasHeightPx: 8192 });
       const viewport = { viewportRectPx: { x: 1024, y: 2048, width: 1280, height: 1600 }, focusX: 1600, focusY: 2800 };
