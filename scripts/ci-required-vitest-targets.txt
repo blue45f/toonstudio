@@ -2110,6 +2110,7 @@ apps/web/src/domains/creator/studio-shell/StudioStageHandoffBar.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioStoryDevelopmentPanel.continuation.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioStoryDevelopmentPanel.sequence.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioStoryDevelopmentPanel.test.tsx
+apps/web/src/domains/creator/studio-shell/StudioStoryToWebtoonStartupWorkbench.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioThumbRibbonDrop.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioVisualGuidance.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioVisualIdentity.contract.test.ts
