@@ -394,6 +394,29 @@ describe("Wave 70 — 순수 동기 FIPS 180-4 SHA-256 및 암호화 머클-DAG 
     expect(ledger.exportDeltaForKnownIds(new Set([first.nodeId]))[0]!.parentIds).toEqual([first.nodeId]);
   });
 
+  it("복제할 수 없는 로컬 연산은 시계나 루트를 갱신하기 전에 거부한다", () => {
+    const ledger = new MerkleCrdtAssetLedger("local");
+    const root = ledger.getMerkleRoot();
+    const malformed = { kind: "layer-property-set" as const, targetId: "layer", field: "opacity", value: 1, unsupported: () => 0 };
+    expect(() => ledger.commitLocalOperation(malformed)).toThrow();
+    expect(ledger.getNodeCount()).toBe(0);
+    expect(ledger.getLamportClock()).toBe(0);
+    expect(ledger.getVectorClock()).toEqual({});
+    expect(ledger.getMerkleRoot()).toBe(root);
+  });
+
+  it("연산의 구조적으로 추가된 중첩 데이터도 외부 참조에서 격리한다", () => {
+    const ledger = new MerkleCrdtAssetLedger("local");
+    const operation = { kind: "layer-property-set" as const, targetId: "layer", field: "opacity", value: 1, metadata: { note: ["original"] } };
+    const node = ledger.commitLocalOperation(operation);
+    operation.metadata.note[0] = "changed";
+    const exported = ledger.exportNodes()[0]!;
+    (exported.operation as typeof operation).metadata.note[0] = "export-changed";
+    expect((node.operation as typeof operation).metadata.note).toEqual(["original"]);
+    expect((ledger.getOrderedNodes()[0]!.operation as typeof operation).metadata.note).toEqual(["original"]);
+    expect(ledger.verifyChainIntegrity().valid).toBe(true);
+  });
+
   it("복제할 수 없는 원격 노드가 있으면 배치 전체를 원자적으로 거부한다", () => {
     const sender = new MerkleCrdtAssetLedger("sender");
     const receiver = new MerkleCrdtAssetLedger("receiver");
