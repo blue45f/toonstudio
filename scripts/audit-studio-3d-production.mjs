@@ -10,6 +10,7 @@ import {
   studio3dProductionAuditFailures,
   summarizeStudio3dProductionAudit,
 } from "./lib/studio-3d-production-audit-policy.mjs";
+import { auditStudio3dSpecialtyToolImages, inspectRenderedStudio3dImages } from "./lib/studio-3d-production-image-audit.mjs";
 
 export const DEFAULT_STUDIO_3D_AUDIT_URL = "https://www.toonstudio.cloud/studio";
 export const DEFAULT_STUDIO_3D_AUDIT_OUTPUT = "artifacts/studio-3d-production-audit";
@@ -328,11 +329,8 @@ function matchesEntrypointKeyword(text) {
 }
 
 async function inspectPage(page, target) {
-  await page.waitForFunction(() => [...document.images].every((img) => {
-    const rect = img.getBoundingClientRect();
-    return rect.width < 48 || rect.height < 48 || img.complete;
-  }), undefined, { timeout: 2_000 }).catch(() => undefined);
-  return page.evaluate(({ deviceScaleFactor, keywords }) => {
+  const images = await inspectRenderedStudio3dImages(page, target);
+  const inspected = await page.evaluate(({ deviceScaleFactor, keywords }) => {
     const matchesKeyword = (value) => {
       const lower = String(value ?? "").toLowerCase();
       return keywords.some((keyword) => lower.includes(keyword));
@@ -356,21 +354,6 @@ async function inspectPage(page, target) {
         cssHeight: rect.height,
         bitmapWidth: canvas.width,
         bitmapHeight: canvas.height,
-        deviceScaleFactor,
-      };
-    });
-    const images = [...document.images].map((image, index) => {
-      const rect = image.getBoundingClientRect();
-      return {
-        index,
-        visible: isVisible(image),
-        src: image.currentSrc || image.src,
-        alt: image.alt,
-        displayedWidth: rect.width,
-        displayedHeight: rect.height,
-        naturalWidth: image.naturalWidth,
-        naturalHeight: image.naturalHeight,
-        complete: image.complete,
         deviceScaleFactor,
       };
     });
@@ -415,11 +398,11 @@ async function inspectPage(page, target) {
       location: location.href,
       bodyTextLength: document.body?.innerText.length ?? 0,
       canvases,
-      images,
       webgl,
       threeDEntrypoints: interactive.filter((entry) => matchesKeyword(entry.text)),
     };
   }, { deviceScaleFactor: target.deviceScaleFactor, keywords: ENTRYPOINT_KEYWORDS });
+  return { ...inspected, images };
 }
 
 async function waitForSurfaceSettle(page, settleTimeoutMs, tracker = null) {
@@ -542,6 +525,7 @@ export function buildStudio3dAuditMarkdown(report) {
     `- Uncaught page errors: ${summary.pageErrors}`,
     `- Broken visible images: ${summary.brokenImages}`,
     `- Incomplete visible images: ${summary.incompleteImages ?? 0}`,
+    `- Specialty toolbox image audit failures: ${summary.specialtyToolImageFailures ?? 0}`,
     `- Potentially upscaled visible images: ${summary.upscaledImages}`,
     `- Undersized visible canvas bitmaps: ${summary.blurryCanvases}`,
     `- Targets with relevant canvas: ${summary.targetsWithRelevantCanvas ?? 0}/${targets.length}`,
@@ -567,6 +551,10 @@ export function buildStudio3dAuditMarkdown(report) {
         `- Failed requests: ${target.failedRequests.length}`,
         `- Failed request breakdown: aborted(ERR_ABORTED)=${grouped.abortedCount}, actionable(network/policy)=${grouped.actionableCount}, httpErrors(4xx/5xx)=${grouped.httpErrorCount}`,
       ];
+      if (target.specialtyToolImageAudit) {
+        const receipt = target.specialtyToolImageAudit;
+        lines.push(`- Specialty tools: opened=${receipt.opened}, samples=${receipt.images.length}, error=${receipt.error ?? "none"}`);
+      }
       if (target.preNavigationSettle) {
         const settle = target.preNavigationSettle;
         lines.push(`- Pre-navigation settle: quiescent=${settle.quiescent}, drained=${settle.drainedCount}, remaining=${settle.remainingPending}, elapsed=${settle.elapsedMs}ms`);
@@ -648,12 +636,15 @@ export async function runStudio3dProductionAudit(options) {
       }).catch(() => undefined);
 
       let rootAudit = null;
+      let specialtyToolImageAudit = null;
       let openedSurface = null;
       let surfaceAudit = null;
       let preNavigationSettle = null;
       let characterCanvasAudit = null;
       if (!navigationError) {
         rootAudit = await inspectPage(page, target);
+        setPhase("specialty-tools-images");
+        specialtyToolImageAudit = await auditStudio3dSpecialtyToolImages(page, target);
         openedSurface = await openFirstUseful3dSurface(page, options.url, options.settleTimeoutMs, setPhase, surfaceTracker);
         if (openedSurface) {
           await page.screenshot({
@@ -733,7 +724,8 @@ export async function runStudio3dProductionAudit(options) {
         webgl: audit.webgl,
         threeDEntrypoints: rootAudit?.threeDEntrypoints ?? [],
         canvases: mergedCanvases,
-        images: (audit.images ?? []).map(classifyStudio3dImage),
+        specialtyToolImageAudit,
+        images: [...(rootAudit?.images ?? []), ...(surfaceAudit?.images ?? []), ...(specialtyToolImageAudit?.images ?? [])].map(classifyStudio3dImage),
         consoleErrors: buckets.consoleErrors,
         pageErrors: buckets.pageErrors,
         failedRequests: buckets.failedRequests,

@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { runInNewContext } from "node:vm";
+import { sampleStudio3dAuditImages } from "./studio-3d-production-image-audit.mjs";
 import { test } from "vitest";
 
 import {
@@ -7,6 +9,57 @@ import {
   studio3dProductionAuditFailures,
   summarizeStudio3dProductionAudit,
 } from "./studio-3d-production-audit-policy.mjs";
+
+test("닫힌 details의 양수 이미지 사각형과 실제 summary 그림을 혼동하지 않는다", () => {
+  // Chromium can return nonzero layout bounds for native collapsed disclosure contents.
+  const node = (tagName, parentElement = null) => {
+    const element = { tagName, parentElement, children: [], contains(target) {
+      for (let current = target; current; current = current.parentElement) if (current === this) return true;
+      return false;
+    } };
+    parentElement?.children.push(element);
+    return element;
+  };
+  const details = node("DETAILS"); details.open = false;
+  const summary = node("SUMMARY", details);
+  const inner = node("DETAILS", details); inner.open = true;
+  const img = (parent, complete, naturalWidth) => ({
+    ...node("IMG", parent), complete, naturalWidth, naturalHeight: naturalWidth, alt: "",
+    currentSrc: "", src: "/fixture.webp", getBoundingClientRect: () => ({ width: 128, height: 128 }),
+  });
+  const collapsed = img(details, false, 0);
+  const nested = img(inner, false, 0);
+  const paintedSummary = img(summary, false, 0);
+  const paintedBroken = img(null, true, 0);
+  const document = { images: [collapsed, nested, paintedSummary, paintedBroken] };
+  const sample = () => JSON.parse(JSON.stringify(runInNewContext(
+    `(${sampleStudio3dAuditImages.toString()})({deviceScaleFactor: 1})`,
+    { document, getComputedStyle: () => ({ visibility: "visible", display: "block", opacity: "1" }) },
+  )));
+  const before = sample().map(classifyStudio3dImage);
+  assert.deepEqual(before.map(item => item.visible), [false, false, true, true]);
+  assert.deepEqual(before.map(item => item.incomplete), [false, false, true, false]);
+  assert.equal(before[3].broken, true);
+  details.open = true;
+  const opened = sample().map(classifyStudio3dImage);
+  assert.equal(opened[0].incomplete, true);
+  assert.equal(opened[2].incomplete, true);
+  assert.equal(opened[3].broken, true);
+});
+
+test("도구 모음 표본이 열렸지만 이미지가 실패하거나 도구를 열지 못하면 감사를 차단한다", () => {
+  const failed = classifyStudio3dImage({ visible: true, displayedWidth: 96, displayedHeight: 54,
+    complete: false, naturalWidth: 0, naturalHeight: 0, deviceScaleFactor: 2 });
+  const broken = classifyStudio3dImage({ ...failed, complete: true });
+  const summary = summarizeStudio3dProductionAudit([{
+    images: [failed, broken], canvases: [{ relevant: true, potentiallyBlurry: false }], webgl: { available: true },
+    specialtyToolImageAudit: { opened: false, images: [], error: "fixture disclosure unreachable" },
+  }]);
+  assert.equal(summary.specialtyToolImageFailures, 1);
+  assert.deepEqual(studio3dProductionAuditFailures(summary), [
+    "1 broken visible image(s)", "1 incomplete visible image(s)", "1 specialty toolbox image audit failure(s)",
+  ]);
+});
 
 test("canvas quality uses a deliberate 2x audit ceiling on high-DPR devices", () => {
   const sample = classifyStudio3dCanvas({
