@@ -602,10 +602,12 @@ export function ProductionEpisodeOperationsWorkspace({
         <ProductionFold icon={TrafficCone} label={bt("미완성 컷 신호등 규칙 점검", "Incomplete cut signal lights check")} count={cutSignalInputs.length} testId="episode-operations-cut-signal-lights-disclosure">
           <LazyCutSignalLightsPanel cuts={cutSignalInputs} />
         </ProductionFold>
-        <ProductionFold icon={ListChecks} label={bt("스프린트·문서 흐름", "Sprint and docs flow")}><ProductionJiraConfluenceWorkflowSuite /></ProductionFold>
-        <ProductionFold icon={CalendarDays} label={bt("콘텐츠 달력", "Content calendar")}><ProductionNotionContentCalendarSuite /></ProductionFold>
-        <ProductionFold icon={BookOpenText} label={bt("설정집", "Story wiki")}><ProductionNotionLorebookWikiSuite /></ProductionFold>
-        <ProductionFold icon={Table2} label={bt("시트·파일함", "Sheets and drive")}><ProductionWorkspaceSheetDriveSuite /></ProductionFold>
+        {aggregate.projectId === "sample-project" ? (<>
+        <ProductionFold icon={ListChecks} label={bt("스프린트·문서 흐름 (샘플)", "Sprint and docs flow (sample)")}><ProductionJiraConfluenceWorkflowSuite /></ProductionFold>
+        <ProductionFold icon={CalendarDays} label={bt("콘텐츠 달력 (샘플)", "Content calendar (sample)")}><ProductionNotionContentCalendarSuite /></ProductionFold>
+        <ProductionFold icon={BookOpenText} label={bt("설정집 (샘플)", "Story wiki (sample)")}><ProductionNotionLorebookWikiSuite /></ProductionFold>
+        <ProductionFold icon={Table2} label={bt("시트·파일함 (샘플)", "Sheets and drive (sample)")}><ProductionWorkspaceSheetDriveSuite /></ProductionFold>
+        </>) : null}
       </ProductionFold>
 
       {adding ? (

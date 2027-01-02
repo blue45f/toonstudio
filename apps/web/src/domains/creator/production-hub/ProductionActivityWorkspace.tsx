@@ -243,11 +243,14 @@ export function ProductionActivityWorkspace({
       content: () => <ul className="space-y-2">{renderItem(item)}</ul>,
     };
   });
+  const isSample = aggregate.projectId === "sample-project";
   const panels: readonly DeskPanel[] = [
     ...recordRows,
-    { id: "monitoring", label: bt("진행 살펴보기", "Monitoring"), icon: Activity, wide: true, content: () => <ProductionMonitoringSuite /> },
-    { id: "bottleneck", label: bt("막힌 공정 찾기", "Bottlenecks"), icon: TrafficCone, wide: true, content: () => <ProductionStudioErpBottleneckSuite /> },
-    { id: "workflow", label: bt("작업 흐름판", "Workflow board"), icon: SquareKanban, wide: true, content: () => <ProductionJiraAgileWorkflowSuite /> },
+    ...(isSample ? [
+      { id: "monitoring", label: bt("진행 살펴보기 (샘플)", "Monitoring (sample)"), icon: Activity, wide: true, content: () => <ProductionMonitoringSuite /> },
+      { id: "bottleneck", label: bt("막힌 공정 찾기 (샘플)", "Bottlenecks (sample)"), icon: TrafficCone, wide: true, content: () => <ProductionStudioErpBottleneckSuite /> },
+      { id: "workflow", label: bt("작업 흐름판 (샘플)", "Workflow board (sample)"), icon: SquareKanban, wide: true, content: () => <ProductionJiraAgileWorkflowSuite /> },
+    ] satisfies DeskPanel[] : []),
     { id: "all", label: bt("모든 기록", "All records"), title: bt("프로젝트 활동", "Project activity"), icon: History, content: allRecords },
   ];
   const picker = (

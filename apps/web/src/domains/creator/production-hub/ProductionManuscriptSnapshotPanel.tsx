@@ -44,9 +44,6 @@ import {
   updateProductionManuscriptSnapshotMemo,
   type ProductionManuscriptSnapshot,
 } from "./production-manuscript-snapshots";
-import { ProductionShotGridMediaMatrixSuite } from "./ProductionShotGridMediaMatrixSuite";
-import { ProductionShotGridVersionLineageSuite } from "./ProductionShotGridVersionLineageSuite";
-import { ProductionSnapshotLifecycleSuite } from "./ProductionSnapshotLifecycleSuite";
 import { useManuscriptVersionShareSync } from "./production-manuscript-version-share-sync";
 import {
   productionManuscriptRevisionLabel,
@@ -555,10 +552,5 @@ export function ProductionManuscriptSnapshotPanel({
       </div> : null}
     </dialog>
 
-    <div className="mt-5 space-y-5">
-      <ProductionSnapshotLifecycleSuite />
-      <ProductionShotGridVersionLineageSuite />
-      <ProductionShotGridMediaMatrixSuite />
-    </div>
   </section>;
 }

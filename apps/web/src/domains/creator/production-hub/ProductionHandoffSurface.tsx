@@ -284,10 +284,10 @@ export function ProductionHandoffSurface({
           canEdit={canEdit} execute={execute} refresh={refresh} hasUnconfirmedCommand={hasUnconfirmedCommand} />
       ),
     },
-    {
-      id: "layers", label: bt("레이어 승인·합치기", "Layer approvals & merge"), title: bt("레이어 오너 승인 라우팅 · 보호 회차 병합 게이트", "Layer owner review routing · Protected merge gate"), icon: Layers, wide: true,
+    ...(isDemo ? [{
+      id: "layers", label: bt("레이어 승인·합치기 (샘플)", "Layer approvals & merge (sample)"), title: bt("레이어 오너 승인 라우팅 · 보호 회차 병합 게이트", "Layer owner review routing · Protected merge gate"), icon: Layers, wide: true,
       content: () => <LazyLayerOwnersMergeGateSuite />,
-    },
+    }] : []),
   ];
   const action: DeskAction = readiness.ready && nextBoardHref && nextProcessLabel
     ? { label: formatI18nTemplate(bt("다음 공정 열기 · {v0}", "Open the next process · {v0}"), { v0: nextProcessLabel }), icon: ArrowRight, to: nextBoardHref, testId: "handoff-open-next-process" }
