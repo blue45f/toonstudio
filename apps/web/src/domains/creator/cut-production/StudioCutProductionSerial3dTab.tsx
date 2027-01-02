@@ -5,9 +5,11 @@ import {
   CUT_RELIGHT_LIGHT_LABELS,
 } from "./cut-3d-relight-bridge";
 import { StudioCutProductionAssetDrawerSection } from "./StudioCutProductionAssetDrawerSection";
+import { StudioCutSerialBoardAgentDrawer } from "./StudioCutSerialBoardAgentDrawer";
 import { encodeRgbaToPngDataUrl } from "./cut-production-psd-and-canvas-plan";
 import type { useStudioCutDirectorActions } from "./useStudioCutDirectorActions";
 import type { useStudioCutProductionPipeline } from "./useStudioCutProductionPipeline";
+import type { useStudioCutSerialBoardAndAgentActions } from "./useStudioCutSerialBoardAndAgentActions";
 
 import type { StudioLift3dLibraryRights } from "../lift3d/studio-lift3d-library-handoff";
 
@@ -23,9 +25,11 @@ const RIGHTS_LABELS: Readonly<Record<StudioLift3dLibraryRights, string>> = {
 export function StudioCutProductionSerial3dTab({
   pipe,
   director,
+  serialAgent,
 }: {
   readonly pipe: ReturnType<typeof useStudioCutProductionPipeline>;
   readonly director: ReturnType<typeof useStudioCutDirectorActions>;
+  readonly serialAgent: ReturnType<typeof useStudioCutSerialBoardAndAgentActions>;
 }) {
   const framePreviews = useMemo(() => {
     if (!pipe.bundle3d) return [];
@@ -193,6 +197,7 @@ export function StudioCutProductionSerial3dTab({
       </div>
 
       <StudioCutProductionAssetDrawerSection pipe={pipe} director={director} />
+      <StudioCutSerialBoardAgentDrawer serialAgent={serialAgent} />
     </div>
   );
 }
