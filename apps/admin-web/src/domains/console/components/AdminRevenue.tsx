@@ -11,6 +11,7 @@ import {
   type RevenueResponse,
   type RevenueStatus,
 } from "../../../platform/http/admin-console-client";
+import { useAdminMutationEpoch } from "../../../platform/http/admin-gate-state";
 import { useI18n, useT } from "../../../shared/lib/i18n";
 import { translateCurrentStaticSourceText } from "../../../shared/lib/i18n-bilingual-copy";
 import { cn } from "../../../shared/lib/utils";
@@ -38,6 +39,8 @@ export function AdminRevenue({ uid }: { uid: string }) {
   const lang = useI18n((state) => state.lang);
   const copy = getAdminRevenueCopy(lang);
   const t = useT();
+  const { canWrite, epoch } = useAdminMutationEpoch(uid);
+  useEffect(() => setBusyIds(new Set()), [canWrite, uid]);
 
   const filters: { value: RevenueStatus | "all"; label: string }[] = [
     { value: "all", label: t("admin.revenue.filterAll") },
@@ -103,6 +106,8 @@ export function AdminRevenue({ uid }: { uid: string }) {
       | { kind: "status"; status: RevenueStatus }
       | { kind: "settle" },
   ) => {
+    const authority = epoch.current;
+    if (!authority) return;
     const startFilter = filter;
     // busy는 행별 집합으로 든다 — 단일 문자열이면 다른 행 액션이 먼저 끝날 때
     // 실행 중인 행의 busy가 풀려 중복 제출이 가능해진다.
@@ -120,11 +125,11 @@ export function AdminRevenue({ uid }: { uid: string }) {
           body: JSON.stringify({ status: action.status }),
         });
       }
-      if (filterRef.current === startFilter) load();
+      if (epoch.current === authority && filterRef.current === startFilter) load();
     } catch (requestError) {
-      setError((requestError as AdminApiError).message);
+      if (epoch.current === authority) setError((requestError as AdminApiError).message);
     } finally {
-      setBusyIds((previous) => {
+      if (epoch.current === authority) setBusyIds((previous) => {
         const next = new Set(previous);
         next.delete(event.id);
         return next;
@@ -163,6 +168,7 @@ export function AdminRevenue({ uid }: { uid: string }) {
       <AdminCommercePayments uid={uid} />
       <AdminMarketplaceSettlements uid={uid} />
 
+      {!canWrite && <p role="status" className="rounded-xl border border-line bg-panel px-4 py-3 text-sm text-fg-2">{lang === "ko" ? "읽기 전용: 수익 장부는 조회할 수 있으며 상태 변경과 정산은 관리자만 할 수 있어요." : "Read-only: the revenue ledger is visible; only administrators can change statuses or settle entries."}</p>}
       <StatGroup label={t("admin.revenue.summaryTitle")}>
         <Stat
           label={t("admin.revenue.filterPending")}
@@ -240,7 +246,7 @@ export function AdminRevenue({ uid }: { uid: string }) {
               <th scope="col" className="px-4 py-2.5 font-medium">{translateCurrentStaticSourceText("domains.admin.components.AdminRevenue", "en", "Amount")}</th>
               <th scope="col" className="px-4 py-2.5 font-medium">{translateCurrentStaticSourceText("domains.admin.components.AdminRevenue", "en", "Status")}</th>
               <th scope="col" className="px-4 py-2.5 font-medium">{translateCurrentStaticSourceText("domains.admin.components.AdminRevenue", "en", "Date")}</th>
-              <th scope="col" className="px-4 py-2.5 font-medium">{translateCurrentStaticSourceText("domains.admin.components.AdminRevenue", "en", "Action")}</th>
+              {canWrite && <th scope="col" className="px-4 py-2.5 font-medium">{translateCurrentStaticSourceText("domains.admin.components.AdminRevenue", "en", "Action")}</th>}
             </tr>
           </thead>
           <tbody>
@@ -261,7 +267,7 @@ export function AdminRevenue({ uid }: { uid: string }) {
                 <td className="px-4 py-3 text-xs text-fg-3">
                   {new Date(event.createdAt).toLocaleDateString(lang === "ko" ? "ko-KR" : "en-US")}
                 </td>
-                <td className="px-4 py-3">
+                {canWrite && <td className="px-4 py-3">
                   <div className="flex flex-wrap gap-1.5">
                     {event.status === "pending" ? (
                       <>
@@ -319,7 +325,7 @@ export function AdminRevenue({ uid }: { uid: string }) {
                       <span className="text-xs text-fg-3">—</span>
                     ) : null}
                   </div>
-                </td>
+                </td>}
               </tr>
             ))}
           </tbody>

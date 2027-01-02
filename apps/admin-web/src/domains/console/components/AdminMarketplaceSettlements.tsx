@@ -2,6 +2,7 @@ import { AlertTriangle, CalendarPlus, Eye, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { adminButtonClass, formatDate, type AdminApiError } from "../../../platform/http/admin-console-client";
+import { useAdminMutationEpoch } from "../../../platform/http/admin-gate-state";
 import {
   approveAdminMarketplaceSettlement,
   formatSettlementKrw,
@@ -85,6 +86,10 @@ export function AdminMarketplaceSettlements({ uid }: { readonly uid: string }) {
   const [payoutReference, setPayoutReference] = useState("");
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionBusy, setActionBusy] = useState(false);
+  const { canWrite, epoch } = useAdminMutationEpoch(uid);
+  useEffect(() => {
+    setPendingAction(null); setActionNote(""); setPayoutReference(""); setActionError(null); setActionBusy(false); setGenerating(false); setStatusNotice(null);
+  }, [canWrite, uid]);
   const loadSeqRef = useRef(0);
   const detailSeqRef = useRef(0);
 
@@ -132,6 +137,8 @@ export function AdminMarketplaceSettlements({ uid }: { readonly uid: string }) {
   );
 
   const handleGenerate = async () => {
+    const authority = epoch.current;
+    if (!authority) return;
     const period = periodInput.trim();
     if (!isValidSettlementPeriod(period)) {
       setError("정산 기간은 YYYY-MM 형식으로 입력해 주세요.");
@@ -142,6 +149,7 @@ export function AdminMarketplaceSettlements({ uid }: { readonly uid: string }) {
     setStatusNotice(null);
     try {
       const result = await generateAdminMarketplaceSettlements(uid, period);
+      if (epoch.current !== authority) return;
       setStatusNotice(
         result.created.length === 0 && result.skipped.length === 0
           ? `${result.period} 기간에 새로 정산할 매출이 없어요.`
@@ -149,13 +157,14 @@ export function AdminMarketplaceSettlements({ uid }: { readonly uid: string }) {
       );
       await loadList();
     } catch (caught) {
-      setError(messageOf(caught as AdminApiError, "월 정산을 생성하지 못했어요."));
+      if (epoch.current === authority) setError(messageOf(caught as AdminApiError, "월 정산을 생성하지 못했어요."));
     } finally {
-      setGenerating(false);
+      if (epoch.current === authority) setGenerating(false);
     }
   };
 
   const openActionModal = (kind: SettlementActionKind, settlement: AdminMarketplaceSettlement) => {
+    if (!canWrite) return;
     setPendingAction({ kind, settlement });
     setActionNote("");
     setPayoutReference(settlement.payoutReference || "");
@@ -163,7 +172,8 @@ export function AdminMarketplaceSettlements({ uid }: { readonly uid: string }) {
   };
 
   const submitAction = async () => {
-    if (!pendingAction) return;
+    const authority = epoch.current;
+    if (!authority || !pendingAction) return;
     const { kind, settlement } = pendingAction;
     const trimmed = actionNote.trim();
     if (ACTION_META[kind].requireNote && !trimmed) {
@@ -176,27 +186,32 @@ export function AdminMarketplaceSettlements({ uid }: { readonly uid: string }) {
     try {
       if (kind === "approve") {
         await approveAdminMarketplaceSettlement(uid, settlement.id, { note: trimmed });
+        if (epoch.current !== authority) return;
         setStatusNotice(`${settlement.period} 정산을 승인했어요.`);
       } else if (kind === "pay") {
         const res = await payAdminMarketplaceSettlement(uid, settlement.id, { payoutReference: payoutReference.trim(), note: trimmed });
+        if (epoch.current !== authority) return;
         setStatusNotice(`${settlement.period} 정산을 지급 완료로 기록했어요.${res.paymentNote ? ` ${res.paymentNote}` : ""}`);
       } else if (kind === "return") {
         await returnAdminMarketplaceSettlement(uid, settlement.id, { note: trimmed });
+        if (epoch.current !== authority) return;
         setStatusNotice(`${settlement.period} 정산을 반려해 대기 상태로 되돌렸어요.`);
       } else if (kind === "hold") {
         await holdAdminMarketplaceSettlement(uid, settlement.id, { reason: trimmed });
+        if (epoch.current !== authority) return;
         setStatusNotice(`${settlement.period} 정산을 보류 처리했어요.`);
       } else {
         const res = await releaseAdminMarketplaceSettlement(uid, settlement.id, { note: trimmed });
+        if (epoch.current !== authority) return;
         setStatusNotice(`${settlement.period} 정산 보류를 해제했어요 (${STATUS_LABELS[res.settlement.status]}).`);
       }
       setPendingAction(null);
       await loadList();
-      if (detailTargetId === settlement.id) await loadDetail(settlement.id);
+      if (epoch.current === authority && detailTargetId === settlement.id) await loadDetail(settlement.id);
     } catch (caught) {
-      setActionError(messageOf(caught as AdminApiError, "정산 상태를 변경하지 못했어요."));
+      if (epoch.current === authority) setActionError(messageOf(caught as AdminApiError, "정산 상태를 변경하지 못했어요."));
     } finally {
-      setActionBusy(false);
+      if (epoch.current === authority) setActionBusy(false);
     }
   };
 
@@ -215,11 +230,11 @@ export function AdminMarketplaceSettlements({ uid }: { readonly uid: string }) {
           <Eye size={14} aria-hidden="true" /> 상세 보기
         </button>
       ) : null}
-      {row.status === "requested" ? <button type="button" onClick={() => openActionModal("approve", row)} className={adminButtonClass("accent")}>승인</button> : null}
-      {row.status === "approved" ? <button type="button" onClick={() => openActionModal("pay", row)} className={adminButtonClass("accent")}>지급 완료</button> : null}
-      {(row.status === "requested" || row.status === "approved") ? <button type="button" onClick={() => openActionModal("return", row)} className={adminButtonClass("danger")}>반려</button> : null}
-      {(row.status === "pending" || row.status === "requested" || row.status === "approved") ? <button type="button" onClick={() => openActionModal("hold", row)} className={adminButtonClass("danger")}>보류</button> : null}
-      {row.status === "on_hold" ? <button type="button" onClick={() => openActionModal("release", row)} className={adminButtonClass("accent")}>보류 해제</button> : null}
+      {canWrite && row.status === "requested" ? <button type="button" onClick={() => openActionModal("approve", row)} className={adminButtonClass("accent")}>승인</button> : null}
+      {canWrite && row.status === "approved" ? <button type="button" onClick={() => openActionModal("pay", row)} className={adminButtonClass("accent")}>지급 완료</button> : null}
+      {canWrite && (row.status === "requested" || row.status === "approved") ? <button type="button" onClick={() => openActionModal("return", row)} className={adminButtonClass("danger")}>반려</button> : null}
+      {canWrite && (row.status === "pending" || row.status === "requested" || row.status === "approved") ? <button type="button" onClick={() => openActionModal("hold", row)} className={adminButtonClass("danger")}>보류</button> : null}
+      {canWrite && row.status === "on_hold" ? <button type="button" onClick={() => openActionModal("release", row)} className={adminButtonClass("accent")}>보류 해제</button> : null}
     </div>
   );
 
@@ -234,19 +249,21 @@ export function AdminMarketplaceSettlements({ uid }: { readonly uid: string }) {
           </p>
         </div>
         <div className="flex flex-wrap items-end gap-2">
+          {canWrite && <>
           <label className="flex flex-col gap-1 text-xs font-semibold text-fg">
             정산 기간 (YYYY-MM)
             <input type="text" inputMode="numeric" value={periodInput} onChange={(e) => setPeriodInput(e.target.value)} placeholder="2026-11" className="min-h-11 w-36 rounded-lg border border-line bg-panel px-3 text-sm tabular-nums text-fg outline-none focus:border-accent/60" />
           </label>
           <button type="button" disabled={generating} onClick={() => void handleGenerate()} className={adminButtonClass("accent")}>
             <CalendarPlus size={14} aria-hidden="true" /> {generating ? "생성 중…" : "월 정산 생성"}
-          </button>
+          </button></>}
           <button type="button" disabled={loading} onClick={() => void loadList()} className={adminButtonClass("ghost")}>
             <RefreshCw size={14} aria-hidden="true" /> 새로고침
           </button>
         </div>
       </div>
 
+      {!canWrite && <p role="status" className="mt-4 rounded-xl border border-line bg-panel px-4 py-3 text-sm text-fg-2">읽기 전용: 판매자 정산 내역은 조회할 수 있으며 월 정산 생성과 상태 변경은 관리자만 할 수 있어요.</p>}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="정산 상태 필터">
           {FILTER_OPTIONS.map(([value, label]) => (
@@ -392,7 +409,7 @@ export function AdminMarketplaceSettlements({ uid }: { readonly uid: string }) {
       </AdminDialog>
 
       <AdminDialog
-        open={pendingAction !== null}
+        open={canWrite && pendingAction !== null}
         onClose={() => !actionBusy && setPendingAction(null)}
         title={pendingAction ? ACTION_META[pendingAction.kind].title : ""}
         description={pendingAction ? ACTION_META[pendingAction.kind].description : undefined}

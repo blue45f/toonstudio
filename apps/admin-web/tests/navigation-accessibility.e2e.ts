@@ -466,3 +466,70 @@ for (const role of ["operator", "admin"] as const) {
     expect(errors).toEqual([]);
   });
 }
+
+for (const role of ["operator", "admin"] as const) {
+  test(`수익·판매자 정산 변경 권한 안내: ${role}`, async ({ page }) => {
+    await page.setViewportSize({ width: role === "operator" ? 390 : 1440, height: 844 });
+    await page.addInitScript(() => {
+      localStorage.setItem("toonstudio-lang", JSON.stringify({ state: { lang: "ko" }, version: 0 }));
+    });
+    const user = { id: "fixture-ledger", name: "검증 계정", email: "fixture@example.test", role };
+    const mutations: string[] = [];
+    const pageErrors: string[] = [];
+    page.on("pageerror", (error) => pageErrors.push(error.message));
+    const settlements = ["requested", "approved", "on_hold"].map((status) => ({
+      id: status, sellerId: "s-" + status, period: "2026-12", status, statusLabel: status, inProgress: true,
+      orderCount: 1, grossAmountKrw: 1000, platformFeeKrw: 100, netAmountKrw: 900, feeRateNumerator: 10, feeRateDenominator: 100,
+      currency: "KRW", requestedAt: null, approvedAt: null, paidAt: null, heldAt: null, holdReason: "", payoutReference: "", adminNote: "", reviewedBy: null,
+      createdAt: "2027-01-01T00:00:00Z", updatedAt: "2027-01-01T00:00:00Z",
+    }));
+    await page.route(isApi, async (route) => {
+      const path = new URL(route.request().url()).pathname;
+      if (route.request().method() !== "GET") {
+        mutations.push(path);
+        return await route.fulfill({ status: 403, json: { message: "fixture denies all writes" } });
+      }
+      if (path === "/api/auth/session") return await route.fulfill({ json: { authenticated: true, user } });
+      if (path === "/api/admin/me") return await route.fulfill({ json: user });
+      if (path === "/api/admin/marketplace/settlements") return await route.fulfill({ json: { items: settlements } });
+      if (path === "/api/admin/marketplace/settlements/requested") return await route.fulfill({ json: { settlement: settlements[0], refundDetected: false, items: [] } });
+      if (path === "/api/admin/revenue") return await route.fulfill({ json: {
+        summary: { pendingAmountCents: 100, approvedAmountCents: 100, paidAmountCents: 100, rejectedAmountCents: 0, revokedAmountCents: 0, pendingEvents: 1, approvedEvents: 1, paidEvents: 1, rejectedEvents: 0, revokedEvents: 0, totalEvents: 3 },
+        plans: [], generatedAt: "2027-01-01T00:00:00Z",
+        events: ["pending", "approved", "paid"].map((status) => ({ id: status, status, kind: "plan", amountCents: 100, currency: "KRW", planId: null, campaignId: null, payerId: "p-" + status, recipientId: "seller", reviewNote: null, settledAt: null, createdAt: "2027-01-01T00:00:00Z" })),
+      } });
+      return await route.fulfill({ status: 503, json: { message: "fixture unavailable" } });
+    });
+    await page.goto("/admin/monetization/revenue", { waitUntil: "domcontentloaded" });
+    const shell = page.locator('[data-admin-shell="true"]');
+    await expect(shell.getByText("s-requested", { exact: true })).toBeVisible();
+    await expect(shell.getByText("p-pending → seller", { exact: true })).toBeVisible();
+    if (role === "operator") {
+      await expect.soft(shell.getByText(/읽기 전용: 수익 장부/)).toBeVisible({ timeout: 1000 });
+      await expect.soft(shell.getByText(/읽기 전용: 판매자 정산/)).toBeVisible({ timeout: 1000 });
+    }
+    const generate = shell.getByRole("button", { name: "월 정산 생성" });
+    if (role === "operator") await expect.soft(generate).toHaveCount(0, { timeout: 1000 });
+    else await expect.soft(generate).toBeEnabled();
+    for (const [rowText, names] of [
+      ["s-requested", ["승인", "반려", "보류"]],
+      ["s-approved", ["지급 완료", "반려", "보류"]],
+      ["s-on_hold", ["보류 해제"]],
+      ["p-pending → seller", ["승인", "반려"]],
+      ["p-approved → seller", ["지급 완료 처리", "취소"]],
+      ["p-paid → seller", ["정산완료"]],
+    ] as const) {
+      const row = shell.getByRole("row").filter({ hasText: rowText });
+      for (const name of names) {
+        const action = row.getByRole("button", { name, exact: true });
+        if (role === "operator") await expect.soft(action).toHaveCount(0, { timeout: 1000 });
+        else await expect.soft(action).toBeEnabled({ timeout: 1000 });
+      }
+    }
+    await shell.getByRole("row").filter({ hasText: "s-requested" }).getByRole("button", { name: "상세 보기" }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    expect(mutations).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
+}
