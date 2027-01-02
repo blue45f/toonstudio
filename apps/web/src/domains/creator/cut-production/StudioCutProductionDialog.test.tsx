@@ -102,7 +102,7 @@ describe("StudioCutProductionDialog", () => {
       expect(dialog.textContent).toContain("오늘 180/180회");
     });
 
-    fireEvent.click(screen.getByRole("radio", { name: /무료 클라우드 AI/u }));
+    fireEvent.click(screen.getByRole("radio", { name: /무료 클라우드 한도/u }));
     fireEvent.click(screen.getByRole("button", { name: "5단계 컷 작화 실행" }));
 
     const alert = await screen.findByRole("alert");

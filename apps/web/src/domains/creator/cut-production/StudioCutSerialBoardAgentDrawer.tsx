@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 import {
   PRODUCTION_TRACK_IDS,
   PRODUCTION_TRACK_LABELS,
@@ -17,8 +19,10 @@ export function StudioCutSerialBoardAgentDrawer({
 }: {
   readonly serialAgent: ReturnType<typeof useStudioCutSerialBoardAndAgentActions>;
 }) {
+  const [episodeDraft, setEpisodeDraft] = useState<string | null>(null);
   const result = serialAgent.agentResult;
   const imported = serialAgent.importedWorldview;
+  const displayedEpisodeNumber = episodeDraft ?? String(serialAgent.episodeNumber);
 
   return (
     <details className="group rounded-xl border border-line bg-card/60 p-3">
@@ -161,11 +165,24 @@ export function StudioCutSerialBoardAgentDrawer({
                 min={1}
                 max={9999}
                 aria-label="회차 번호"
-                value={serialAgent.episodeNumber}
+                value={displayedEpisodeNumber}
                 onChange={(e) => {
-                  const parsed = Math.round(Number(e.target.value));
+                  const raw = e.target.value;
+                  setEpisodeDraft(raw);
+                  if (raw.trim() !== "") {
+                    const parsed = Math.round(Number(raw));
+                    if (Number.isFinite(parsed) && parsed >= 1 && parsed <= 9999) {
+                      serialAgent.setEpisodeNumber(parsed);
+                    }
+                  }
+                }}
+                onBlur={() => {
+                  if (episodeDraft === null) return;
+                  const raw = episodeDraft.trim();
+                  const parsed = raw === "" ? NaN : Math.round(Number(raw));
                   const clamped = Number.isFinite(parsed) ? Math.max(1, Math.min(9999, parsed)) : 1;
                   serialAgent.setEpisodeNumber(clamped);
+                  setEpisodeDraft(null);
                 }}
                 className={`${INPUT} tabular-nums`}
               />
@@ -201,14 +218,29 @@ export function StudioCutSerialBoardAgentDrawer({
               />
             </label>
           </div>
-          <button
-            type="button"
-            disabled={serialAgent.boardBusy}
-            className={`${BTN} w-full sm:w-auto`}
-            onClick={() => void serialAgent.saveCurrentEpisodeToBoard()}
-          >
-            {serialAgent.isDuplicateEpisode ? "회차 정보 덮어쓰기" : "회차 보드에 추가"}
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={serialAgent.boardBusy}
+              className={`${BTN} w-full sm:w-auto`}
+              onClick={() => void serialAgent.saveCurrentEpisodeToBoard()}
+            >
+              {serialAgent.isDuplicateEpisode ? "회차 정보 덮어쓰기" : "회차 보드에 추가"}
+            </button>
+            {serialAgent.matchingEpisode ? (
+              <button
+                type="button"
+                disabled={serialAgent.boardBusy}
+                className={`${BTN} w-full sm:w-auto`}
+                onClick={() => {
+                  setEpisodeDraft(null);
+                  serialAgent.loadEpisodeIntoForm(serialAgent.matchingEpisode!);
+                }}
+              >
+                기존 회차 불러오기
+              </button>
+            ) : null}
+          </div>
 
           {serialAgent.episodes.length === 0 ? (
             <p className="text-xs text-fg-2 [word-break:keep-all]">아직 등록된 연재 회차가 없어요. 자율 제작 에이전트를 실행하거나 회차를 추가해 보세요.</p>
@@ -230,6 +262,18 @@ export function StudioCutSerialBoardAgentDrawer({
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      aria-label={`${ep.episodeNumber}화 ${ep.titleKo} 불러오기`}
+                      disabled={serialAgent.boardBusy}
+                      className={BTN}
+                      onClick={() => {
+                        setEpisodeDraft(null);
+                        serialAgent.loadEpisodeIntoForm(ep);
+                      }}
+                    >
+                      불러오기
+                    </button>
                     <button
                       type="button"
                       aria-label={`${ep.episodeNumber}화 ${ep.titleKo} 다음 단계`}

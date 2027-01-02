@@ -200,10 +200,15 @@ const mainRun = (id, status = "in_progress") => ({
   created_at: `2026-09-20T00:0${id}:00Z`, pull_requests: [],
 });
 
-test("external cleanup cannot cancel running, superseded or old queued main core", () => {
-  for (const status of ["in_progress", "queued", "pending"]) {
-    assert.deepEqual(selectSupersededActionsRuns([mainRun(1, status), mainRun(2, status)],
-      { now: Date.parse("2026-09-21T00:00:00Z") }), []);
+test("external cleanup protects in_progress and latest main core while cancelling superseded waiting runs", () => {
+  const now = Date.parse("2026-09-21T00:00:00Z");
+  assert.deepEqual(selectSupersededActionsRuns([mainRun(1, "in_progress"), mainRun(2, "in_progress")], { now }), []);
+  for (const status of ["queued", "pending"]) {
+    assert.deepEqual(selectSupersededActionsRuns([mainRun(1, status)], { now }), []);
+    assert.deepEqual(
+      selectSupersededActionsRuns([mainRun(1, status), mainRun(2, status)], { now }).map(({ run, reason }) => [run.id, reason]),
+      [[1, "superseded"]],
+    );
   }
 });
 

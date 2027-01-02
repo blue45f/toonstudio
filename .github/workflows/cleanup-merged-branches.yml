@@ -16,8 +16,10 @@ on:
 permissions: {}
 
 concurrency:
-  group: merged-branch-cleanup-${{ github.event.pull_request.number || github.event_name }}
-  cancel-in-progress: false
+  # PR이 닫힐 때마다 독립 그룹으로 적체되지 않도록 이벤트 단위로 통합한다.
+  # 미병합 PR 종료가 진행 중인 병합 PR 정리를 끊지 않게 cancel-in-progress는 병합된 PR에만 켠다.
+  group: merged-branch-cleanup-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.pull_request.merged == true }}
 
 jobs:
   cleanup:

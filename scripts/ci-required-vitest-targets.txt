@@ -36,6 +36,11 @@ apps/api/src/modules/admin/ai-operations
 apps/api/src/modules/auth/anonymous-client-limit.test.ts
 apps/api/src/modules/auth/auth-client-ip.test.ts
 apps/api/src/modules/auth/auth-session-profile.test.ts
+apps/api/src/modules/auth/auth.controller.oauth-google.test.ts
+apps/api/src/modules/auth/auth.controller.providers.test.ts
+apps/api/src/modules/auth/auth.controller.rate-limit.test.ts
+apps/api/src/modules/auth/auth.controller.session.test.ts
+apps/api/src/modules/auth/auth.controller.welcome.test.ts
 apps/api/src/modules/business-inquiry/business-inquiry.rate-limit.test.ts
 apps/api/src/modules/business-plan/business-plan.integration.test.ts
 apps/api/src/modules/business-plan/business-plan.test.ts

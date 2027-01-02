@@ -88,14 +88,14 @@ export function StudioCutProductionMannequinEditorTab({
           <button type="button" disabled={pipe.locked} className={BTN} onClick={studio.runLiveSketchAndRegionInsert}>마네킹 선화 보정({studio.assistSnapshot.stabilizerPercent}%) + 고정 영역 예시 삽입</button>
         </div>
         {studio.roughReport ? (
-          <p className="rounded-lg border border-line bg-panel px-3 py-2 text-xs text-fg-2 tabular-nums">
+          <p role="status" className="rounded-lg border border-line bg-panel px-3 py-2 text-xs text-fg-2 tabular-nums">
             {studio.roughReport.summaryKo} · 긴장도 {studio.roughReport.tensionScore}점 · 수평선 {Math.round(studio.roughReport.horizonYRatio * 100)}%
           </p>
         ) : null}
       </section>
 
       <section className="space-y-3 rounded-xl border border-line bg-card/60 p-3">
-        <h3 className="text-sm font-bold text-fg">2. 인라인 3D 마네킹 (21체형·19관절·5손가락·4렌즈) → 5슬라이더 2D 평면화</h3>
+        <h3 className="text-sm font-bold text-fg">2. 인라인 3D 마네킹 (5종·21개 비례·19관절·5손가락·4렌즈) → 5슬라이더 2D 평면화</h3>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-[160px_minmax(0,1fr)]">
           <div className="space-y-2 text-center">
             {studio.mannequinPreviewUrl ? (
@@ -106,8 +106,8 @@ export function StudioCutProductionMannequinEditorTab({
           <div className="space-y-3">
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               <label className="space-y-1 text-xs font-semibold text-fg-2">
-                <span>21체형 프리셋</span>
-                <select aria-label="21체형 프리셋" value={studio.bodyPreset} className={SELECT}
+                <span>체형 프리셋 (5종 · 21개 비례)</span>
+                <select aria-label="체형 프리셋 (5종 · 21개 비례)" value={studio.bodyPreset} className={SELECT}
                   onChange={(e) => { const v = MANNEQUIN_BODY_PRESET_IDS.find((id) => id === e.target.value); if (v) studio.selectBodyPreset(v); }}>
                   {MANNEQUIN_BODY_PRESET_IDS.map((id) => <option key={id} value={id}>{BODY_LABELS[id]}</option>)}
                 </select>
@@ -270,8 +270,8 @@ export function StudioCutProductionMannequinEditorTab({
           <button type="button" className={BTN} onClick={() => studio.exportMultiformatArtifact("sheet2x2")}>현재 컷 2×2 배치 미리보기 PNG</button>
           <button type="button" className={BTN} onClick={() => studio.exportMultiformatArtifact("strip")}>현재 컷 반복 스트립 PNG</button>
           <button type="button" className={BTN} onClick={() => studio.exportMultiformatArtifact("dual-psd")}>듀얼 PSD 내려받기</button>
-          <label className="block w-full text-xs text-fg-2">공유할 기존 링크 (선택, 비우면 현재 주소의 쿼리·해시 제외)
-            <input aria-label="기존 작업 링크" type="url" value={studio.qrShareUrl} onChange={e => studio.setQrShareUrl(e.target.value)} className="min-h-11 w-full rounded-lg border border-line bg-card px-2" />
+          <label className="block w-full text-xs text-fg-2">공유할 기존 링크 (선택, 비우면 현재 화면 주소만 담아요)
+            <input aria-label="기존 작업 링크" type="url" value={studio.qrShareUrl} onChange={e => studio.setQrShareUrl(e.target.value)} className="min-h-11 w-full rounded-lg border border-line bg-card px-2 text-sm text-fg focus-visible:outline-2 focus-visible:outline-accent" />
           </label>
           <button type="button" className={BTN} onClick={() => studio.exportMultiformatArtifact("qr")}>작업 링크 QR SVG</button>
         </div>
