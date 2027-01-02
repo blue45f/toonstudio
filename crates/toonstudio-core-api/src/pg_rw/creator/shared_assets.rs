@@ -7,31 +7,30 @@
 
 use serde_json::{json, Value};
 
-use crate::crypto::random_uuid_v4;
 use crate::pg_rw::creator::shared_asset_media::{
     assert_response_budget, asset_license_meta, escape_like_pattern, is_valid_asset_kind,
     is_valid_asset_license_db, is_valid_asset_moderation_status, is_valid_asset_report_reason,
     is_valid_asset_report_status, is_valid_asset_sort, normalize_asset_tags,
-    resolve_preview_projection, validate_asset_payload, validate_preview_payload,
-    CATALOG_MAX_PAGE_SIZE, LEGACY_FULL_MAX_PAGE_SIZE, MAX_ASSET_ATTRIBUTION_CHARS,
-    MAX_ASSET_DESC_CHARS, MAX_ASSET_MODERATION_NOTE_CHARS, MAX_ASSET_NAME_CHARS,
-    MAX_ASSET_REPORT_DETAILS_CHARS, MODERATION_MAX_PAGE_SIZE, QA_USER_ID_PREFIX,
+    resolve_preview_projection, validate_asset_payload, CATALOG_MAX_PAGE_SIZE,
+    LEGACY_FULL_MAX_PAGE_SIZE, MODERATION_MAX_PAGE_SIZE, QA_USER_ID_PREFIX,
 };
 use crate::pg_rw::creator::{
-    clamp_limit, conflict_with_code, decode_err, map_creator_pg_error, normalize_bounded_text,
-    normalize_id, normalize_non_empty_text, optional_viewer_id, require_active_user_for_share_tx,
-    require_actor_id, unique_violation_constraint, ERR_CODE_CONSTRAINT_VIOLATION,
-    ERR_CODE_DUPLICATE_CONFLICT, INVALID_INPUT_MSG, MAX_ID_UTF16_LEN,
+    clamp_limit, decode_err, map_creator_pg_error, normalize_id, optional_viewer_id,
+    require_actor_id, INVALID_INPUT_MSG, MAX_ID_UTF16_LEN,
 };
 use crate::pg_rw::{PgRwError, PgRwPool};
 
-const ASSET_NOT_FOUND_MSG: &str = "사용할 수 있는 공개 소재를 찾지 못했어요.";
-const ASSET_MOD_FORBIDDEN_MSG: &str = "관리자만 소재 신고를 검수할 수 있어요.";
-const ASSET_DUP_MSG: &str = "같은 소재를 이미 공유했어요.";
-const ASSET_REPORT_DUP_MSG: &str = "이미 이 소재를 신고했어요.";
-const ASSET_SELF_REPORT_MSG: &str = "자신이 공유한 소재는 신고할 수 없어요.";
-const ASSET_DELETE_FORBIDDEN_MSG: &str = "올린 사람만 삭제할 수 있어요.";
-const ASSET_MOD_NOT_FOUND_MSG: &str = "검수할 소재를 찾지 못했어요.";
+#[path = "shared_assets_mutations.rs"]
+mod mutations;
+
+pub use mutations::{
+    delete_shared_asset, moderate_shared_asset, publish_shared_asset, report_shared_asset,
+    use_shared_asset,
+};
+
+pub(super) const ASSET_NOT_FOUND_MSG: &str = "사용할 수 있는 공개 소재를 찾지 못했어요.";
+pub(super) const ASSET_MOD_FORBIDDEN_MSG: &str = "관리자만 소재 신고를 검수할 수 있어요.";
+pub(super) const ASSET_MOD_NOT_FOUND_MSG: &str = "검수할 소재를 찾지 못했어요.";
 
 const CHECK_ACTIVE_STAFF_CLIENT_SQL: &str = r#"SELECT LOWER("role")::text FROM public."user" WHERE "id" = $1::text AND "status" = 'active' AND "deletedAt" IS NULL AND "mergedIntoUserId" IS NULL LIMIT 1"#;
 
@@ -42,27 +41,6 @@ const SELECT_SHARED_ASSET_CATALOG_SQL: &str = r#"SELECT a."id"::text, a."userId"
 const SELECT_ASSET_CONTENT_SQL: &str = r#"SELECT a."id"::text, a."userId"::text, a."dataUrl"::text, a."width"::int4, a."height"::int4, a."kind"::text, a."mimeType"::text, a."byteSize"::int4, a."contentHash"::text, a."hidden"::bool, a."moderationStatus"::text, (a."rightsConfirmedAt" IS NOT NULL) FROM public."creator_asset" AS a WHERE a."id" = $1::text LIMIT 1"#;
 
 const LIST_ASSET_MODERATION_QUEUE_SQL: &str = r#"SELECT r."id"::text, r."reason"::text, r."details"::text, r."status"::text, to_char((r."createdAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), r."reporterId"::text, a."id"::text, a."userId"::text, a."name"::text, a."description"::text, a."tags", CASE WHEN octet_length(a."previewDataUrl") BETWEEN 1 AND 180000 THEN a."previewDataUrl" ELSE NULL END::text, a."previewWidth"::int4, a."previewHeight"::int4, a."previewMimeType"::text, a."previewByteSize"::int4, a."previewContentHash"::text, a."width"::int4, a."height"::int4, a."kind"::text, a."license"::text, a."attributionText"::text, a."containsAi"::bool, a."moderationStatus"::text, a."reportCount"::int4, a."downloads"::int4, to_char(a."createdAt", 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), u."name"::text, u."avatar"::text FROM public."creator_asset_report" AS r INNER JOIN public."creator_asset" AS a ON a."id" = r."assetId" LEFT JOIN public."user" AS u ON u."id" = a."userId" WHERE r."status" = $1::text ORDER BY r."createdAt" DESC, r."id" DESC LIMIT $2::int8 OFFSET $3::int8"#;
-
-const SELECT_ACTOR_DISPLAY_SQL: &str = r#"SELECT "name"::text, "avatar"::text FROM public."user" WHERE "id" = $1::text AND "status" = 'active' AND "deletedAt" IS NULL AND "mergedIntoUserId" IS NULL LIMIT 1"#;
-
-const INSERT_SHARED_ASSET_SQL: &str = r#"INSERT INTO public."creator_asset" ("id", "userId", "name", "description", "tags", "dataUrl", "width", "height", "kind", "mimeType", "byteSize", "contentHash", "previewDataUrl", "previewWidth", "previewHeight", "previewMimeType", "previewByteSize", "previewContentHash", "license", "attributionText", "containsAi", "rightsConfirmedAt", "moderationStatus", "createdAt") VALUES ($1::text, $2::text, $3::text, $4::text, $5::jsonb, $6::text, $7::int4, $8::int4, $9::text, $10::text, $11::int4, $12::text, $13::text, $14::int4, $15::int4, $16::text, $17::int4, $18::text, $19::text, $20::text, $21::bool, now(), 'published', timezone('UTC', now())) RETURNING to_char("createdAt", 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')"#;
-
-const LOCK_ASSET_FOR_DELETE_SQL: &str = r#"SELECT "userId"::text, "reportCount"::int4, "moderationStatus"::text, ("reviewedAt" IS NOT NULL) FROM public."creator_asset" WHERE "id" = $1::text LIMIT 1 FOR UPDATE"#;
-const CHECK_OPEN_ASSET_REPORT_SQL: &str = r#"SELECT 1 FROM public."creator_asset_report" WHERE "assetId" = $1::text AND "status" = 'open' LIMIT 1"#;
-const HIDE_ASSET_ADMIN_SQL: &str = r#"UPDATE public."creator_asset" SET "hidden" = true, "moderationStatus" = 'rejected', "moderationNote" = '관리자가 신고 증거를 보존한 채 에셋을 비공개 처리했습니다.', "reviewedBy" = $2::text, "reviewedAt" = now() WHERE "id" = $1::text"#;
-const HIDE_ASSET_WITHDRAW_SQL: &str = r#"UPDATE public."creator_asset" SET "hidden" = true, "moderationStatus" = 'under_review', "moderationNote" = '소유자가 신고 검수 중 공유를 철회했습니다.' WHERE "id" = $1::text"#;
-const HIDE_ASSET_ONLY_SQL: &str = r#"UPDATE public."creator_asset" SET "hidden" = true WHERE "id" = $1::text"#;
-const DELETE_ASSET_SQL: &str = r#"DELETE FROM public."creator_asset" WHERE "id" = $1::text"#;
-
-const LOCK_ASSET_FOR_REPORT_SQL: &str = r#"SELECT "userId"::text, "hidden"::bool, "moderationStatus"::text FROM public."creator_asset" WHERE "id" = $1::text LIMIT 1 FOR UPDATE"#;
-const INSERT_ASSET_REPORT_SQL: &str = r#"INSERT INTO public."creator_asset_report" ("id", "assetId", "reporterId", "reason", "details", "status", "createdAt") VALUES ($1::text, $2::text, $3::text, $4::text, $5::text, 'open', now())"#;
-const INCREMENT_ASSET_REPORT_COUNT_SQL: &str = r#"UPDATE public."creator_asset" SET "reportCount" = "reportCount" + 1 WHERE "id" = $1::text RETURNING "reportCount"::int4"#;
-
-const LOCK_ASSET_FOR_MOD_SQL: &str = r#"SELECT ("rightsConfirmedAt" IS NOT NULL) FROM public."creator_asset" WHERE "id" = $1::text LIMIT 1 FOR UPDATE"#;
-const UPDATE_ASSET_MODERATION_SQL: &str = r#"UPDATE public."creator_asset" SET "moderationStatus" = $2::text, "moderationNote" = $3::text, "reviewedBy" = $4::text, "reviewedAt" = now() WHERE "id" = $1::text"#;
-const RESOLVE_OPEN_ASSET_REPORTS_SQL: &str = r#"UPDATE public."creator_asset_report" SET "status" = $2::text, "resolutionNote" = $3::text, "reviewedBy" = $4::text, "reviewedAt" = now() WHERE "assetId" = $1::text AND "status" = 'open'"#;
-
-const BUMP_ASSET_DOWNLOADS_SQL: &str = r#"UPDATE public."creator_asset" SET "downloads" = "downloads" + 1 WHERE "id" = $1::text AND "hidden" = false AND "moderationStatus" = 'published' AND "rightsConfirmedAt" IS NOT NULL AND COALESCE("userId", '') NOT LIKE 'test-user-%'"#;
 
 #[derive(Debug, Clone, Default)]
 pub struct SharedAssetListFilter {
@@ -95,8 +73,14 @@ pub struct PublishSharedAssetInput {
 }
 
 struct CleanAssetListFilter {
-    mine_uid: String, owner_view: bool, search: String, tag: String,
-    license: String, kind: String, sort: String, offset: i64,
+    mine_uid: String,
+    owner_view: bool,
+    search: String,
+    tag: String,
+    license: String,
+    kind: String,
+    sort: String,
+    offset: i64,
 }
 
 fn clean_list_filter(
@@ -120,7 +104,12 @@ fn clean_list_filter(
     let tag = f
         .tag
         .as_deref()
-        .map(|t| normalize_asset_tags(&Value::String(t.to_string())).into_iter().next().unwrap_or_default())
+        .map(|t| {
+            normalize_asset_tags(&Value::String(t.to_string()))
+                .into_iter()
+                .next()
+                .unwrap_or_default()
+        })
         .unwrap_or_default();
     let license = match f.license.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
         Some(l) if is_valid_asset_license_db(l) => l.to_string(),
@@ -138,10 +127,19 @@ fn clean_list_filter(
         None => "newest".to_string(),
     };
     let offset = f.offset.unwrap_or(0).clamp(0, 1_000_000);
-    Ok(CleanAssetListFilter { mine_uid, owner_view, search, tag, license, kind, sort, offset })
+    Ok(CleanAssetListFilter {
+        mine_uid,
+        owner_view,
+        search,
+        tag,
+        license,
+        kind,
+        sort,
+        offset,
+    })
 }
 
-fn format_author(user_id: &str, name: Option<&str>, avatar: Option<&str>) -> Value {
+pub(super) fn format_author(user_id: &str, name: Option<&str>, avatar: Option<&str>) -> Value {
     json!({
         "id": user_id,
         "name": name.filter(|s| !s.is_empty()).unwrap_or("익명"),
@@ -156,8 +154,16 @@ pub fn list_shared_assets(
 ) -> Result<Value, PgRwError> {
     let viewer = optional_viewer_id(viewer_id);
     let lim = clamp_limit(filter.limit, LEGACY_FULL_MAX_PAGE_SIZE, LEGACY_FULL_MAX_PAGE_SIZE);
-    let CleanAssetListFilter { mine_uid, owner_view, search, tag, license, kind, sort, offset } =
-        clean_list_filter(viewer_id, filter)?;
+    let CleanAssetListFilter {
+        mine_uid,
+        owner_view,
+        search,
+        tag,
+        license,
+        kind,
+        sort,
+        offset,
+    } = clean_list_filter(viewer_id, filter)?;
     pool.with_query_client(move |client| {
         Box::pin(async move {
             let rows = client
@@ -172,7 +178,11 @@ pub fn list_shared_assets(
                 let uid: String = r.try_get(1).map_err(decode_err)?;
                 let lic = asset_license_meta(&r.try_get::<_, String>(9).map_err(decode_err)?);
                 let mod_status = r.try_get::<_, String>(12).map_err(decode_err)?;
-                let mod_norm = if is_valid_asset_moderation_status(&mod_status) { mod_status } else { "under_review".to_string() };
+                let mod_norm = if is_valid_asset_moderation_status(&mod_status) {
+                    mod_status
+                } else {
+                    "under_review".to_string()
+                };
                 let u_name: Option<String> = r.try_get(16).map_err(decode_err)?;
                 let u_avatar: Option<String> = r.try_get(17).map_err(decode_err)?;
                 items.push(json!({
@@ -214,14 +224,32 @@ pub fn list_shared_asset_catalog(
     let viewer = optional_viewer_id(viewer_id);
     let lim = clamp_limit(filter.limit, CATALOG_MAX_PAGE_SIZE, CATALOG_MAX_PAGE_SIZE);
     let fetch_lim = lim + 1;
-    let CleanAssetListFilter { mine_uid, owner_view, search, tag, license, kind, sort, offset } =
-        clean_list_filter(viewer_id, filter)?;
+    let CleanAssetListFilter {
+        mine_uid,
+        owner_view,
+        search,
+        tag,
+        license,
+        kind,
+        sort,
+        offset,
+    } = clean_list_filter(viewer_id, filter)?;
     pool.with_query_client(move |client| {
         Box::pin(async move {
             let rows = client
                 .query(
                     SELECT_SHARED_ASSET_CATALOG_SQL,
-                    &[&mine_uid, &owner_view, &search, &tag, &license, &kind, &sort, &fetch_lim, &offset],
+                    &[
+                        &mine_uid,
+                        &owner_view,
+                        &search,
+                        &tag,
+                        &license,
+                        &kind,
+                        &sort,
+                        &fetch_lim,
+                        &offset,
+                    ],
                 )
                 .await
                 .map_err(map_creator_pg_error)?;
@@ -239,7 +267,11 @@ pub fn list_shared_asset_catalog(
                     r.try_get::<_, Option<String>>(10).map_err(decode_err)?.as_deref(),
                 );
                 let mod_status = r.try_get::<_, String>(17).map_err(decode_err)?;
-                let mod_norm = if is_valid_asset_moderation_status(&mod_status) { mod_status } else { "under_review".to_string() };
+                let mod_norm = if is_valid_asset_moderation_status(&mod_status) {
+                    mod_status
+                } else {
+                    "under_review".to_string()
+                };
                 let u_name: Option<String> = r.try_get(21).map_err(decode_err)?;
                 let u_avatar: Option<String> = r.try_get(22).map_err(decode_err)?;
                 items.push(json!({
@@ -300,7 +332,11 @@ pub fn get_shared_asset_content(
                     .is_some_and(|role| matches!(role.as_str(), "admin" | "operator")),
                 None => false,
             };
-            let Some(r) = client.query_opt(SELECT_ASSET_CONTENT_SQL, &[&aid]).await.map_err(map_creator_pg_error)? else {
+            let Some(r) = client
+                .query_opt(SELECT_ASSET_CONTENT_SQL, &[&aid])
+                .await
+                .map_err(map_creator_pg_error)?
+            else {
                 return Err(PgRwError::NotFound(ASSET_NOT_FOUND_MSG.to_string()));
             };
             let owner_id: String = r.try_get(1).map_err(decode_err)?;
@@ -389,7 +425,11 @@ pub fn list_asset_moderation_queue(
                     r.try_get::<_, Option<String>>(16).map_err(decode_err)?.as_deref(),
                 );
                 let mod_status = r.try_get::<_, String>(23).map_err(decode_err)?;
-                let mod_norm = if is_valid_asset_moderation_status(&mod_status) { mod_status } else { "under_review".to_string() };
+                let mod_norm = if is_valid_asset_moderation_status(&mod_status) {
+                    mod_status
+                } else {
+                    "under_review".to_string()
+                };
                 let u_name: Option<String> = r.try_get(27).map_err(decode_err)?;
                 let u_avatar: Option<String> = r.try_get(28).map_err(decode_err)?;
                 items.push(json!({
@@ -398,11 +438,7 @@ pub fn list_asset_moderation_queue(
                     "details": r.try_get::<_, String>(2).map_err(decode_err)?,
                     "reportStatus": if is_valid_asset_report_status(&report_status) { report_status } else { "open".to_string() },
                     "reportedAt": r.try_get::<_, String>(4).map_err(decode_err)?,
-                    "reporter": {
-                        "id": r.try_get::<_, String>(5).map_err(decode_err)?,
-                        "name": "신고 회원",
-                        "avatar": "#64748b",
-                    },
+                    "reporter": { "id": r.try_get::<_, String>(5).map_err(decode_err)?, "name": "신고 회원", "avatar": "#64748b" },
                     "asset": {
                         "id": r.try_get::<_, String>(6).map_err(decode_err)?,
                         "name": r.try_get::<_, String>(8).map_err(decode_err)?,
@@ -438,361 +474,6 @@ pub fn list_asset_moderation_queue(
     })
 }
 
-pub fn publish_shared_asset(
-    pool: &PgRwPool,
-    actor_id: &str,
-    input: PublishSharedAssetInput,
-) -> Result<Value, PgRwError> {
-    let actor = require_actor_id(actor_id)?;
-    if !input.rights_confirmed {
-        return Err(PgRwError::BadRequest(
-            "직접 제작했거나 공유 권한을 가진 소재인지 확인해 주세요.".to_string(),
-        ));
-    }
-    let name = normalize_non_empty_text(&input.name, MAX_ASSET_NAME_CHARS, INVALID_INPUT_MSG)?;
-    let description = normalize_bounded_text(&input.description, MAX_ASSET_DESC_CHARS, INVALID_INPUT_MSG)?;
-    let tags = Value::Array(
-        normalize_asset_tags(&input.tags)
-            .into_iter()
-            .map(Value::String)
-            .collect(),
-    );
-    if !is_valid_asset_license_db(&input.license) {
-        return Err(PgRwError::BadRequest("소재 사용권을 선택해 주세요.".to_string()));
-    }
-    let kind = if is_valid_asset_kind(&input.kind) { input.kind } else { "image".to_string() };
-    let inspected = validate_asset_payload(&input.data_url, &kind, input.width, input.height)?;
-    let preview = validate_preview_payload(
-        &input.preview_data_url,
-        input.preview_width,
-        input.preview_height,
-        inspected.width,
-        inspected.height,
-    )?;
-    let raw_attr = normalize_bounded_text(&input.attribution_text, MAX_ASSET_ATTRIBUTION_CHARS, INVALID_INPUT_MSG)?;
-    let lic = asset_license_meta(&input.license);
-    let asset_id = random_uuid_v4();
-    pool.with_rw_tx(move |tx| {
-        Box::pin(async move {
-            let _ = require_active_user_for_share_tx(tx, &actor).await?;
-            let user_row = tx
-                .query_opt(SELECT_ACTOR_DISPLAY_SQL, &[&actor])
-                .await
-                .map_err(map_creator_pg_error)?;
-            let u_name = user_row.as_ref().and_then(|r| r.try_get::<_, Option<String>>(0).ok().flatten());
-            let u_avatar = user_row.as_ref().and_then(|r| r.try_get::<_, Option<String>>(1).ok().flatten());
-            let attribution_text = if !raw_attr.is_empty() {
-                raw_attr
-            } else if lic.attribution_required {
-                u_name.clone().filter(|s| !s.is_empty()).unwrap_or_else(|| "원저작자".to_string())
-            } else {
-                String::new()
-            };
-            let row = tx
-                .query_one(
-                    INSERT_SHARED_ASSET_SQL,
-                    &[
-                        &asset_id,
-                        &actor,
-                        &name,
-                        &description,
-                        &tags,
-                        &inspected.data_url,
-                        &inspected.width,
-                        &inspected.height,
-                        &kind,
-                        &inspected.mime_type,
-                        &inspected.byte_size,
-                        &inspected.sha256,
-                        &preview.data_url,
-                        &preview.width,
-                        &preview.height,
-                        &preview.mime_type,
-                        &preview.byte_size,
-                        &preview.sha256,
-                        &input.license,
-                        &attribution_text,
-                        &input.contains_ai,
-                    ],
-                )
-                .await
-                .map_err(|err| {
-                    if unique_violation_constraint(&err).is_some() {
-                        conflict_with_code(ERR_CODE_DUPLICATE_CONFLICT, ASSET_DUP_MSG)
-                    } else {
-                        map_creator_pg_error(err)
-                    }
-                })?;
-            let created_at: Option<String> = row.try_get(0).map_err(decode_err)?;
-            Ok(json!({
-                "id": asset_id,
-                "name": name,
-                "description": description,
-                "tags": tags,
-                "dataUrl": inspected.data_url,
-                "width": inspected.width,
-                "height": inspected.height,
-                "kind": kind,
-                "license": lic.id,
-                "licenseLabel": lic.short_label,
-                "licenseUrl": lic.url,
-                "attributionRequired": lic.attribution_required,
-                "commercialUse": lic.commercial_use,
-                "attributionText": attribution_text,
-                "containsAi": input.contains_ai,
-                "moderationStatus": "published",
-                "reportCount": 0,
-                "downloads": 0,
-                "author": format_author(&actor, u_name.as_deref(), u_avatar.as_deref()),
-                "isOwner": true,
-                "createdAt": created_at,
-            }))
-        })
-    })
-}
-
-pub fn delete_shared_asset(pool: &PgRwPool, actor_id: &str, asset_id: &str) -> Result<Value, PgRwError> {
-    let actor = require_actor_id(actor_id)?;
-    let aid = normalize_id(asset_id, MAX_ID_UTF16_LEN, ASSET_NOT_FOUND_MSG)?;
-    pool.with_rw_tx(move |tx| {
-        Box::pin(async move {
-            let locked_actor = require_active_user_for_share_tx(tx, &actor).await?;
-            let Some(row) = tx
-                .query_opt(LOCK_ASSET_FOR_DELETE_SQL, &[&aid])
-                .await
-                .map_err(map_creator_pg_error)?
-            else {
-                return Ok(crate::http_types::json_deleted(false));
-            };
-            let owner_id: String = row.try_get(0).map_err(decode_err)?;
-            let report_count: i32 = row.try_get(1).map_err(decode_err)?;
-            let mod_status: String = row.try_get(2).map_err(decode_err)?;
-            let has_reviewed_at: bool = row.try_get(3).map_err(decode_err)?;
-            let is_admin = locked_actor.is_admin();
-            if owner_id != locked_actor.user_id && !is_admin {
-                return Err(PgRwError::Forbidden(ASSET_DELETE_FORBIDDEN_MSG.to_string()));
-            }
-            if report_count > 0 {
-                if is_admin {
-                    tx.execute(HIDE_ASSET_ADMIN_SQL, &[&aid, &locked_actor.user_id])
-                        .await
-                        .map_err(map_creator_pg_error)?;
-                } else {
-                    let has_open_report = if mod_status == "published" && has_reviewed_at {
-                        tx.query_opt(CHECK_OPEN_ASSET_REPORT_SQL, &[&aid])
-                            .await
-                            .map_err(map_creator_pg_error)?
-                            .is_some()
-                    } else {
-                        false
-                    };
-                    let preserve_final = mod_status == "rejected"
-                        || (mod_status == "published" && has_reviewed_at && !has_open_report);
-                    if preserve_final {
-                        tx.execute(HIDE_ASSET_ONLY_SQL, &[&aid])
-                            .await
-                            .map_err(map_creator_pg_error)?;
-                    } else {
-                        tx.execute(HIDE_ASSET_WITHDRAW_SQL, &[&aid])
-                            .await
-                            .map_err(map_creator_pg_error)?;
-                    }
-                }
-                return Ok(crate::http_types::json_deleted(true));
-            }
-            tx.execute(DELETE_ASSET_SQL, &[&aid])
-                .await
-                .map_err(map_creator_pg_error)?;
-            Ok(crate::http_types::json_deleted(true))
-        })
-    })
-}
-
-pub fn report_shared_asset(
-    pool: &PgRwPool,
-    actor_id: &str,
-    asset_id: &str,
-    reason: &str,
-    details: &str,
-) -> Result<Value, PgRwError> {
-    let actor = require_actor_id(actor_id)?;
-    let aid = normalize_id(asset_id, MAX_ID_UTF16_LEN, ASSET_NOT_FOUND_MSG)?;
-    if !is_valid_asset_report_reason(reason) {
-        return Err(PgRwError::BadRequest("신고 사유를 선택해 주세요.".to_string()));
-    }
-    let clean_details = normalize_bounded_text(details, MAX_ASSET_REPORT_DETAILS_CHARS, INVALID_INPUT_MSG)?;
-    let reason_owned = reason.to_string();
-    let report_id = random_uuid_v4();
-    pool.with_rw_tx(move |tx| {
-        Box::pin(async move {
-            let locked_actor = require_active_user_for_share_tx(tx, &actor).await?;
-            let Some(asset) = tx
-                .query_opt(LOCK_ASSET_FOR_REPORT_SQL, &[&aid])
-                .await
-                .map_err(map_creator_pg_error)?
-            else {
-                return Err(PgRwError::NotFound(ASSET_NOT_FOUND_MSG.to_string()));
-            };
-            let owner_id: String = asset.try_get(0).map_err(decode_err)?;
-            let hidden: bool = asset.try_get(1).map_err(decode_err)?;
-            let mod_status: String = asset.try_get(2).map_err(decode_err)?;
-            if hidden || mod_status != "published" {
-                return Err(PgRwError::NotFound(ASSET_NOT_FOUND_MSG.to_string()));
-            }
-            if owner_id == locked_actor.user_id {
-                return Err(PgRwError::BadRequest(ASSET_SELF_REPORT_MSG.to_string()));
-            }
-            tx.execute(
-                INSERT_ASSET_REPORT_SQL,
-                &[&report_id, &aid, &locked_actor.user_id, &reason_owned, &clean_details],
-            )
-            .await
-            .map_err(|err| {
-                if unique_violation_constraint(&err).is_some() {
-                    conflict_with_code(ERR_CODE_DUPLICATE_CONFLICT, ASSET_REPORT_DUP_MSG)
-                } else {
-                    map_creator_pg_error(err)
-                }
-            })?;
-            let updated = tx
-                .query_one(INCREMENT_ASSET_REPORT_COUNT_SQL, &[&aid])
-                .await
-                .map_err(map_creator_pg_error)?;
-            let report_count: i32 = updated.try_get(0).map_err(decode_err)?;
-            Ok(json!({ "reported": true, "reportCount": report_count }))
-        })
-    })
-}
-
-pub fn moderate_shared_asset(
-    pool: &PgRwPool,
-    actor_id: &str,
-    asset_id: &str,
-    status: &str,
-    note: &str,
-) -> Result<Value, PgRwError> {
-    let actor = require_actor_id(actor_id)?;
-    let aid = normalize_id(asset_id, MAX_ID_UTF16_LEN, ASSET_MOD_NOT_FOUND_MSG)?;
-    if !is_valid_asset_moderation_status(status) {
-        return Err(PgRwError::BadRequest("검수 상태가 올바르지 않아요.".to_string()));
-    }
-    let clean_note = normalize_bounded_text(note, MAX_ASSET_MODERATION_NOTE_CHARS, INVALID_INPUT_MSG)?;
-    let status_owned = status.to_string();
-    pool.with_rw_tx(move |tx| {
-        Box::pin(async move {
-            let locked_actor = require_active_user_for_share_tx(tx, &actor).await?;
-            if !locked_actor.is_admin() {
-                return Err(PgRwError::Forbidden(ASSET_MOD_FORBIDDEN_MSG.to_string()));
-            }
-            let Some(row) = tx
-                .query_opt(LOCK_ASSET_FOR_MOD_SQL, &[&aid])
-                .await
-                .map_err(map_creator_pg_error)?
-            else {
-                return Err(PgRwError::NotFound(ASSET_MOD_NOT_FOUND_MSG.to_string()));
-            };
-            let rights_confirmed: bool = row.try_get(0).map_err(decode_err)?;
-            if status_owned == "published" && !rights_confirmed {
-                return Err(conflict_with_code(
-                    ERR_CODE_CONSTRAINT_VIOLATION,
-                    "권리 확인 기록이 없는 소재는 공개할 수 없어요.",
-                ));
-            }
-            tx.execute(
-                UPDATE_ASSET_MODERATION_SQL,
-                &[&aid, &status_owned, &clean_note, &locked_actor.user_id],
-            )
-            .await
-            .map_err(map_creator_pg_error)?;
-            if status_owned != "under_review" {
-                let resolution = if status_owned == "rejected" { "resolved" } else { "dismissed" };
-                tx.execute(
-                    RESOLVE_OPEN_ASSET_REPORTS_SQL,
-                    &[&aid, &resolution, &clean_note, &locked_actor.user_id],
-                )
-                .await
-                .map_err(map_creator_pg_error)?;
-            }
-            Ok(json!({ "updated": true, "status": status_owned }))
-        })
-    })
-}
-
-pub fn use_shared_asset(pool: &PgRwPool, actor_id: &str, asset_id: &str) -> Result<Value, PgRwError> {
-    let actor = require_actor_id(actor_id)?;
-    let aid = normalize_id(asset_id, MAX_ID_UTF16_LEN, ASSET_NOT_FOUND_MSG)?;
-    pool.with_rw_tx(move |tx| {
-        Box::pin(async move {
-            let _ = require_active_user_for_share_tx(tx, &actor).await?;
-            tx.execute(BUMP_ASSET_DOWNLOADS_SQL, &[&aid])
-                .await
-                .map_err(map_creator_pg_error)?;
-            Ok(crate::http_types::json_ok())
-        })
-    })
-}
-
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::pg_rw::creator::{
-        assert_lock_free_read_sql, assert_naive_utc_sql, assert_no_runtime_ddl,
-        assert_no_secret_or_object_path_projection, assert_sequential_placeholders,
-        assert_tz_utc_to_char,
-    };
-
-    const ALL_SQL: [(&str, usize); 17] = [
-        (CHECK_ACTIVE_STAFF_CLIENT_SQL, 1),
-        (SELECT_SHARED_ASSETS_FULL_SQL, 9),
-        (SELECT_SHARED_ASSET_CATALOG_SQL, 9),
-        (SELECT_ASSET_CONTENT_SQL, 1),
-        (LIST_ASSET_MODERATION_QUEUE_SQL, 3),
-        (SELECT_ACTOR_DISPLAY_SQL, 1),
-        (INSERT_SHARED_ASSET_SQL, 21),
-        (LOCK_ASSET_FOR_DELETE_SQL, 1),
-        (CHECK_OPEN_ASSET_REPORT_SQL, 1),
-        (HIDE_ASSET_ADMIN_SQL, 2),
-        (HIDE_ASSET_WITHDRAW_SQL, 1),
-        (HIDE_ASSET_ONLY_SQL, 1),
-        (DELETE_ASSET_SQL, 1),
-        (LOCK_ASSET_FOR_REPORT_SQL, 1),
-        (INSERT_ASSET_REPORT_SQL, 5),
-        (INCREMENT_ASSET_REPORT_COUNT_SQL, 1),
-        (LOCK_ASSET_FOR_MOD_SQL, 1),
-    ];
-
-    #[test]
-    fn enforces_zero_ddl_and_timestamp_separation_for_shared_assets() {
-        for (sql, count) in ALL_SQL {
-            assert_no_runtime_ddl(sql);
-            assert_no_secret_or_object_path_projection(sql);
-            assert_sequential_placeholders(sql, count);
-        }
-        for (sql, count) in [
-            (UPDATE_ASSET_MODERATION_SQL, 4),
-            (RESOLVE_OPEN_ASSET_REPORTS_SQL, 4),
-            (BUMP_ASSET_DOWNLOADS_SQL, 1),
-        ] {
-            assert_no_runtime_ddl(sql);
-            assert_no_secret_or_object_path_projection(sql);
-            assert_sequential_placeholders(sql, count);
-        }
-        for sql in [
-            CHECK_ACTIVE_STAFF_CLIENT_SQL,
-            SELECT_SHARED_ASSETS_FULL_SQL,
-            SELECT_SHARED_ASSET_CATALOG_SQL,
-            SELECT_ASSET_CONTENT_SQL,
-            LIST_ASSET_MODERATION_QUEUE_SQL,
-            SELECT_ACTOR_DISPLAY_SQL,
-        ] {
-            assert_lock_free_read_sql(sql);
-        }
-        assert_naive_utc_sql(SELECT_SHARED_ASSETS_FULL_SQL);
-        assert_naive_utc_sql(SELECT_SHARED_ASSET_CATALOG_SQL);
-        assert_tz_utc_to_char(LIST_ASSET_MODERATION_QUEUE_SQL, r#"r."createdAt""#);
-        assert!(LIST_ASSET_MODERATION_QUEUE_SQL.contains(r#"to_char(a."createdAt","#));
-        assert!(SELECT_SHARED_ASSET_CATALOG_SQL.contains("octet_length("));
-        assert!(!SELECT_SHARED_ASSET_CATALOG_SQL.contains(r#"a."dataUrl""#));
-        assert!(CHECK_ACTIVE_STAFF_CLIENT_SQL.contains(r#""mergedIntoUserId" IS NULL"#));
-    }
-}
+#[path = "shared_assets_tests.rs"]
+mod tests;
