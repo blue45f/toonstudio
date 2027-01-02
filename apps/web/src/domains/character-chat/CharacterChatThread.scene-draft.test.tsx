@@ -17,7 +17,7 @@ vi.mock("@/domains/auth/public/session/auth-session-state", () => ({
   getAuthSessionRevision: () => actor.revision,
 }));
 vi.mock("@/domains/auth/public/session/use-auth-actor-id", () => ({ useAuthActorId: () => actor.id }));
-vi.mock("@/shared/lib/store-api-post", () => ({ apiPost: vi.fn() }));
+vi.mock("@/shared/lib/store-api-post", () => ({ apiPost: vi.fn(), apiGetJson: vi.fn(async () => null) }));
 vi.mock("./character-chat-store", async (importOriginal) => {
   const original = await importOriginal<typeof import("./character-chat-store")>();
   return { ...original, useCharacterChatHydrated: () => actor.hydrated };

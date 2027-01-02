@@ -19,7 +19,7 @@ import { persist } from "zustand/middleware";
 
 import { getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
 import { idbJsonStorage } from "@/shared/lib/idb-json-storage";
-import { apiPost } from "@/shared/lib/store-api-post";
+import { apiGetJson, apiPost } from "@/shared/lib/store-api-post";
 import { createSecureRandomUuid } from "@/shared/lib/secure-random-id";
 
 import {
@@ -32,6 +32,7 @@ import {
   reviseCharacterChatProfile,
 } from "./character-chat-profile";
 import { buildSeedCharacterChatProfiles } from "./character-chat-seed";
+import { mergeServerCharacterChatProfiles } from "./character-chat-server-merge";
 import { CHARACTER_CONVERSATION_PARTICIPANT_LIMIT, characterConversationParticipantIds } from "./character-chat-conversation";
 import type {
   CharacterChatActivitySummary,
@@ -88,6 +89,8 @@ interface CharacterChatState {
   activitySummary: (profileId: string) => CharacterChatActivitySummary;
   /** 소유자 개념 도입 전·게스트 작성을 현재 계정 소유로 확정한다(데모 시드 제외). */
   claimUnownedProfiles: (ownerId: string) => void;
+  /** 로그인 계정의 서버 프로필을 불러와 로컬과 병합하고, 로컬이 최신인 건 올린다. */
+  syncProfilesFromServer: () => Promise<void>;
   resetForTests: () => void;
 }
 
@@ -343,6 +346,19 @@ export const useCharacterChatStore = create<CharacterChatState>()(
               : profile,
           ),
         });
+      },
+
+      syncProfilesFromServer: async () => {
+        const ownerId = currentActorId();
+        if (!ownerId) return;
+        const payload = await apiGetJson(CHARACTER_CHAT_PROFILES_SERVER_PATH);
+        if (!payload || typeof payload !== "object") return;
+        // 응답이 오는 사이 계정이 바뀌었으면 남의 스냅샷을 섞지 않는다.
+        if (currentActorId() !== ownerId) return;
+        const items = (payload as { items?: unknown }).items;
+        const merged = mergeServerCharacterChatProfiles(get().profiles, items, ownerId);
+        set({ profiles: merged.profiles });
+        for (const profile of merged.toUpload) writeThroughProfile(profile);
       },
 
       resetForTests: () => set({ ...initialState() }),

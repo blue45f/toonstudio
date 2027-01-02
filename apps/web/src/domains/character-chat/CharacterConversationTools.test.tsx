@@ -22,7 +22,7 @@ vi.mock("@/domains/auth/public/session/auth-session-state", () => ({
   getAuthSessionRevision: () => mocked.revision,
 }));
 vi.mock("@/domains/auth/public/session/use-auth-actor-id", () => ({ useAuthActorId: () => mocked.actor }));
-vi.mock("@/shared/lib/store-api-post", () => ({ apiPost: vi.fn() }));
+vi.mock("@/shared/lib/store-api-post", () => ({ apiPost: vi.fn(), apiGetJson: vi.fn(async () => null) }));
 vi.mock("@/domains/community/public/creation-share", () => ({ stageCreationShareDraft: mocked.stage }));
 vi.mock("./character-chat-summary", () => ({ summarizeCharacterConversation: mocked.summarize }));
 vi.mock("@/domains/learn/public/conversation-sharing", () => ({

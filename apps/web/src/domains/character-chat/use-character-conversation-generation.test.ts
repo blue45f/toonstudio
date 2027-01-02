@@ -13,7 +13,7 @@ vi.mock("@/domains/auth/public/session/auth-session-state", () => ({
   getAuthUserId: () => actor.id,
   getAuthSessionRevision: () => actor.revision,
 }));
-vi.mock("@/shared/lib/store-api-post", () => ({ apiPost: vi.fn() }));
+vi.mock("@/shared/lib/store-api-post", () => ({ apiPost: vi.fn(), apiGetJson: vi.fn(async () => null) }));
 
 beforeEach(() => {
   actor.id = null;
