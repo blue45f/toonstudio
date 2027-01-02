@@ -196,4 +196,34 @@ describe("serial-worldview-wiki-engine", () => {
     expect(report.worldRules.find((r) => r.category === "장소" && r.labelKo === "병원")?.evidenceCount).toBe(1);
     expect(report.worldRules.some((r) => r.labelKo === "사진")).toBe(false);
   });
+
+  it("이 유지 서술·연결 어미와 중첩 보조사를 인식하면서 어휘 충돌 및 오탐을 계속 차단한다", () => {
+    const report = extractSerialWorldviewWiki({
+      elements: [
+        makeFrame("f-endings", 0, 0),
+        makeBubble(
+          "b-endings",
+          [
+            "카페입니다 모자입니까 학교인가 카드인지 모자이든 학교인",
+            "사진인데 카페인데 비밀인데 카페들인데",
+            "사진이면 비밀이면 카페이면",
+            "카페라는 사진이라는 사진이지만 카페지만 사진이었던 카페였던",
+            "카페에서만 교실로만 사진으로만 학교까지만 비밀만은",
+            "모자이크 카페인 사진가 카페들이크 부적가 부적이크 검가 검이크 비밀번호로크 모자란 예산",
+          ].join(" "),
+          40,
+          40,
+        ),
+      ],
+    });
+    expect(report.worldRules.find((r) => r.category === "장소" && r.labelKo === "카페")?.evidenceCount).toBe(8);
+    expect(report.worldRules.find((r) => r.category === "소품" && r.labelKo === "모자")?.evidenceCount).toBe(2);
+    expect(report.worldRules.find((r) => r.category === "장소" && r.labelKo === "학교")?.evidenceCount).toBe(3);
+    expect(report.worldRules.find((r) => r.category === "소품" && r.labelKo === "카드")?.evidenceCount).toBe(1);
+    expect(report.worldRules.find((r) => r.category === "소품" && r.labelKo === "사진")?.evidenceCount).toBe(6);
+    expect(report.worldRules.find((r) => r.category === "복선" && r.labelKo === "비밀")?.evidenceCount).toBe(3);
+    expect(report.worldRules.find((r) => r.category === "장소" && r.labelKo === "교실")?.evidenceCount).toBe(1);
+    expect(report.worldRules.some((r) => r.labelKo === "부적")).toBe(false);
+    expect(report.worldRules.some((r) => r.labelKo === "검")).toBe(false);
+  });
 });
