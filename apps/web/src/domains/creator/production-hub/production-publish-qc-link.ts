@@ -43,6 +43,7 @@ const KNOWN_QC_ITEM_IDS: ReadonlySet<string> = new Set(EPISODE_QC_ITEM_IDS);
 
 export interface EpisodePublishQcSnapshot {
   readonly projectId: string;
+  readonly workId?: string;
   readonly episodeId: string;
   readonly published: boolean;
   /** blocked가 하나도 없을 때만 true — 항상 blockedIds에서 재계산한 값이다. */
@@ -55,12 +56,14 @@ export interface EpisodePublishQcSnapshot {
 export function buildEpisodePublishQcSnapshot(
   projectId: string,
   checklist: EpisodeQcChecklist,
+  workId?: string,
 ): EpisodePublishQcSnapshot {
   const passedIds = checklist.items.filter((item) => item.status === "pass").map((item) => item.id);
   const blockedIds = checklist.items.filter((item) => item.status === "blocked").map((item) => item.id);
   const skippedIds = checklist.items.filter((item) => item.status === "skipped").map((item) => item.id);
   return {
     projectId,
+    ...(workId ? { workId } : {}),
     episodeId: checklist.episodeId,
     published: checklist.published,
     ready: blockedIds.length === 0,
@@ -73,6 +76,7 @@ export function buildEpisodePublishQcSnapshot(
 /** 검수 → 게시 센터 링크. 회차 맥락(projectId·episodeId)과 QC 스냅샷을 함께 싣는다. */
 export function buildStudioPublishHref(snapshot: EpisodePublishQcSnapshot): string {
   const search = new URLSearchParams();
+  if (snapshot.workId) search.set("id", snapshot.workId);
   search.set("projectId", snapshot.projectId);
   search.set("episodeId", snapshot.episodeId);
   if (snapshot.passedIds.length > 0) search.set("qcPassed", snapshot.passedIds.join(","));
@@ -85,8 +89,9 @@ export function buildStudioPublishHref(snapshot: EpisodePublishQcSnapshot): stri
 export function buildStudioPublishHrefFromChecklist(
   projectId: string,
   checklist: EpisodeQcChecklist,
+  workId?: string,
 ): string {
-  return buildStudioPublishHref(buildEpisodePublishQcSnapshot(projectId, checklist));
+  return buildStudioPublishHref(buildEpisodePublishQcSnapshot(projectId, checklist, workId));
 }
 
 function parseQcIdList(raw: string | null): readonly EpisodeQcItemId[] | null {
@@ -109,7 +114,8 @@ export function parseEpisodePublishQcSnapshot(
 ): EpisodePublishQcSnapshot | null {
   const projectId = params.get("projectId")?.trim() ?? "";
   const episodeId = params.get("episodeId")?.trim() ?? "";
-  const keys = ["projectId", "episodeId", "qcPassed", "qcBlocked", "qcSkipped", "qcPublished"];
+  const keys = ["projectId", "episodeId", "qcPassed", "qcBlocked", "qcSkipped", "qcPublished", "id"];
+  const workId = params.get("id")?.trim() ?? "";
   if (keys.some((key) => (params.getAll?.(key).length ?? 0) > 1)) return null;
   if ([projectId, episodeId].some((id) => !id || id === "." || id === "..")) return null;
   const passedIds = parseQcIdList(params.get("qcPassed"));
@@ -124,6 +130,7 @@ export function parseEpisodePublishQcSnapshot(
   if (seen.size === 0) return null;
   return {
     projectId,
+    ...(workId && workId !== "." && workId !== ".." ? { workId } : {}),
     episodeId,
     published: params.get("qcPublished") === "1",
     ready: blockedIds.length === 0,
