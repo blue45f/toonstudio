@@ -11,6 +11,7 @@ import {
   resolveAuthRateLimitConfig,
   type AuthRateLimitConfig,
 } from "./auth-rate-limit.config";
+import { AccountDeletionPurgeWorker } from "./account-deletion-purge";
 import { AuthController } from "./auth.controller";
 import { KakaoUnlinkWebhookController } from "./kakao-unlink-webhook.controller";
 import { NaverUnlinkWebhookController } from "./naver-unlink-webhook.controller";
@@ -34,6 +35,7 @@ const upstashCoordinationModule = authRateLimitConfig.distributed
     ...(upstashCoordinationModule ? [upstashCoordinationModule] : []),
   ],
   providers: [
+    AccountDeletionPurgeWorker,
     ...(
       upstashCoordinationModule
         ? []
