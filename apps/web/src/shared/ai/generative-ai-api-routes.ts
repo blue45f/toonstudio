@@ -38,8 +38,6 @@ export const GENERATIVE_API_OPEN_ROUTES = [
   "POST /studio-ai/credit-cascade/cross-pipeline-plan",
   "POST /studio-ai/credit-cascade/burn-rate-plan",
   "POST /studio/ai/lora-eligibility",
-  "POST /studio/ai/monthly-credits/activity-reward",
-  "POST /studio/ai/monthly-credits/check-gpu-budget",
   "POST /creator-intelligence/preflight/safe-search",
   "POST /creator-intelligence/glb/preflight",
 ] as const;
