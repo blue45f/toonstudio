@@ -11,7 +11,7 @@ import { AUTH_SERVICE_UNAVAILABLE_MESSAGE } from "@/shared/lib/auth-service-avai
 import { useI18n } from "@/shared/lib/i18n";
 
 const SCOPE = "domains.auth.components.auth.modal";
-const FORM_SOURCE = ["auth-form.tsx", "auth-form-schema.ts", "auth-mode-tabs.tsx"]
+const FORM_SOURCE = ["auth-form.tsx", "auth-form-schema.ts", "auth-mode-tabs.tsx", "auth-signup-validation.ts"]
   .map((file) => readFileSync(resolve(__dirname, file), "utf8"))
   .join("\n");
 
@@ -47,6 +47,7 @@ describe("로그인 폼 문구 ko/en 쌍", () => {
     const literal = String.raw`"((?:[^"\\]|\\.)*[가-힣](?:[^"\\]|\\.)*)"`;
     const patterns = [
       new RegExp(String.raw`set(?:Err|ImageErr)\(\s*` + literal, "gu"),
+      new RegExp(String.raw`\breturn\s+` + literal, "gu"),
       new RegExp(String.raw`\.(?:min|max|email)\((?:\s*\d+,)?\s*` + literal, "gu"),
       new RegExp(String.raw`"auth-failed"\s*\?\s*` + literal, "gu"),
     ];

@@ -15,6 +15,7 @@ export const AUTH_FORM_MESSAGE_EN: Readonly<Record<string, string>> = {
   "비밀번호를 입력해 주세요.": "Enter your password.",
   "비밀번호가 너무 길어요. 128자 이하로 입력해 주세요.": "That password is too long. Use 128 characters or fewer.",
   "비밀번호는 15자 이상이어야 해요.": "Your password needs at least 15 characters.",
+  "만 14세 이상인지 확인해 주세요. 베타 기간에는 만 14세 미만 가입을 받지 않아요.": "Confirm you are 14 or older. Sign-up is limited to ages 14 and up during the beta.",
   "이메일 또는 비밀번호를 확인해 주세요.": "Check your email or password.",
   "이메일 인증을 완료한 뒤 로그인해 주세요.": "Verify your email, then sign in.",
   "문제가 발생했어요. 다시 시도해 주세요.": "Something went wrong. Please try again.",
