@@ -1,12 +1,15 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import {
   subscribeAccountNudge,
   type AccountNudgeDetail,
 } from "./account-nudge-bus";
 
-const AccountNudgeDialog = lazy(() =>
+const AccountNudgeDialog = lazyRetry(() =>
   import("./account-nudge-dialog").then((module) => ({ default: module.AccountNudgeDialog })),
+  "AccountNudgeDialog",
 );
 
 /**

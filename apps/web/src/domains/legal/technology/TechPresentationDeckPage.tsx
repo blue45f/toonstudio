@@ -1,5 +1,5 @@
 import { ArrowUpRight, ChevronLeft, ChevronRight, Download, FileText, Film, Minimize2, Pause, Play, Presentation, Printer } from "lucide-react";
-import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
 import { DocumentToneSurface } from "../document-tone-surface";
@@ -19,11 +19,13 @@ import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { Container } from "@/shared/components/section";
 import { cx } from "@/shared/lib/cx";
 import { useI18n } from "@/shared/lib/i18n";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
-const TechPresentationRemotionPreview = lazy(
+const TechPresentationRemotionPreview = lazyRetry(
   () => import("./TechPresentationRemotionPreview"),
+  "TechPresentationRemotionPreview",
 );
 
 const AUTO_ADVANCE_INTERVAL_MS = 8000;

@@ -1,11 +1,12 @@
 import { Clapperboard, FolderKanban, Plus } from "lucide-react";
-import { lazy, Suspense, useLayoutEffect, useRef } from "react";
+import { Suspense, useLayoutEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
 
 import { ProductIntentStart } from "@/domains/creator-resources/public/product-intent-start";
 import { PageEntrance } from "@/shared/components/page-entrance/PageEntrance";
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n } from "@/shared/lib/i18n";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { PRODUCT_IDENTITY } from "@/shared/lib/product-identity";
 
 import { creatorSectionFromHash } from "./creator-home-navigation";
@@ -23,10 +24,11 @@ import "./studio-tour.css";
  * 경쟁 비교·기술 도감까지 끌어오므로 별도 청크로 나눠, 소개가 펼쳐질 때
  * 첫 렌더를 막지 않는다.
  */
-const StudioTourDownload = lazy(() =>
+const StudioTourDownload = lazyRetry(() =>
   import("./StudioTourDownload").then((module) => ({
     default: module.StudioTourDownload,
   })),
+  "StudioTourDownload",
 );
 
 const SCOPE = "domains.marketing.CreatorHomeExperience";

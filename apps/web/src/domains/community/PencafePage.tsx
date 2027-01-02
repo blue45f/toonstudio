@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from "react";
+import { Component, Suspense, useEffect, useState, type ReactNode } from "react";
 import { Brush, Check, Compass, Copy, Link2, UsersRound } from "lucide-react";
 import { useParams, useSearchParams } from "react-router-dom";
 
@@ -27,11 +27,12 @@ import {
 import { useI18n, useT } from "@/shared/lib/i18n";
 import { useDocumentTitle, useMetaDescription, usePageSocialMeta } from "@/shared/seo/use-document-title";
 import { copyText } from "@/shared/lib/copy-text";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
-const SharePageButton = lazy(async () => {
+const SharePageButton = lazyRetry(async () => {
   const module = await import("@/shared/components/share-page-button");
   return { default: module.SharePageButton };
-});
+}, "PencafeSharePageButton");
 
 const COPY = {
   eyebrow: defineBilingualText("pencafePage", "eyebrow", "팬카페", "FAN CAFE"),

@@ -1,7 +1,8 @@
 import { ArrowRight, Check, ChevronDown, Film, ImageOff, X } from "lucide-react";
-import { lazy, Suspense, useCallback, useId, useState } from "react";
+import { Suspense, useCallback, useId, useState } from "react";
 import { useInRouterContext } from "react-router-dom";
 
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import Link from "@/shared/navigation/router-link";
 
 import { PageMotionStoryboard } from "./PageMotionStoryboard";
@@ -14,7 +15,7 @@ import {
 import "./page-motion-explainer.css";
 
 // 녹화 부품은 지연 청크로 — 배너를 정적으로 부르는 화면(BG3D 편집기 모달)의 활성화 묶음을 키우지 않는다.
-const BannerFootage = lazy(() => import("./PageMotionExplainerBannerFootage"));
+const BannerFootage = lazyRetry(() => import("./PageMotionExplainerBannerFootage"), "PageMotionExplainerBannerFootage");
 
 export interface PageMotionExplainerStep {
   readonly id: string;

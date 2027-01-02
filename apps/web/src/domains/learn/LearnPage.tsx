@@ -1,5 +1,5 @@
 import { Check, Copy, Download } from "lucide-react";
-import { lazy, Suspense } from "react";
+import { Suspense } from "react";
 import { useLocation } from "react-router-dom";
 
 import { AccessibleWebtoonGuidePage } from "./AccessibleWebtoonGuidePage";
@@ -17,17 +17,19 @@ import { TracePracticePage } from "./TracePracticePage";
 import { WebtoonCareerPage } from "./WebtoonCareerPage";
 import { WebtoonProcessPage } from "./WebtoonProcessPage";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { trimTrailingSlashes } from "@/shared/lib/trim-trailing-slashes";
 
 import "./learning-academy.css";
 
-const LazyLtiDeepLinkingPage = lazy(() =>
+const LazyLtiDeepLinkingPage = lazyRetry(() =>
   import("./LtiDeepLinkingPage").then((m) => ({
     default: m.LtiDeepLinkingPage,
   })),
+  "LtiDeepLinkingPage",
 );
 
-const LazyDirectionLearningPage = lazy(() => import("./direction/DirectionLearningPage"));
+const LazyDirectionLearningPage = lazyRetry(() => import("./direction/DirectionLearningPage"), "DirectionLearningPage");
 
 /**
  * 학습 본문 전환 — 섹션 셸(내비·배너·진행 스트립)은 LearnSectionShell이 소유하고,
