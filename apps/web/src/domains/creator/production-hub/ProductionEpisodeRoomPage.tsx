@@ -77,6 +77,9 @@ import {
 import { createProductionTaskDraft } from "./production-workboard-model";
 import { productionSurfacePath } from "./production-project-surfaces";
 import { deriveEpisodeStageStates } from "./production-episode-stage";
+import { listStageGates } from "./production-api";
+import { stageGatePublishSummary } from "./stage-gate-sync";
+import type { StageGateStageId } from "./stage-consensus-gate-model";
 import { buildProductionReviewDeepLinkPath } from "./production-review-deep-link-model";
 import { episodeListPath } from "./production-work-focus";
 import { ProductionAvatar, ProductionEmptyState, ProductionPill } from "./production-ui";
@@ -177,6 +180,27 @@ export function ProductionEpisodeRoomPage() {
   const compareEpisodeId = params.episodeId ?? null;
   const compareProjectId = project.aggregate?.projectId ?? null;
   const compareIsDemo = project.isDemo;
+  // 단계 합의 게이트 요약은 QC 게시 판정에도 닿아야 한다. 패널이 접혀
+  // 있어도 판정이 게이트를 놓치지 않게 룸이 한 번 읽어 소유한다.
+  // 읽기 실패는 null로 두고 QC가 통과로 치지 않는다.
+  const [stageGateSummary, setStageGateSummary] = useState<{
+    readonly publishBlockedBy: readonly StageGateStageId[];
+  } | null>(null);
+  useEffect(() => {
+    if (compareIsDemo || !compareProjectId || !compareEpisodeId) {
+      setStageGateSummary(null);
+      return;
+    }
+    let cancelled = false;
+    void listStageGates(compareProjectId, compareEpisodeId)
+      .then((bundle) => {
+        if (!cancelled) setStageGateSummary(stageGatePublishSummary(bundle));
+      })
+      .catch(() => {
+        if (!cancelled) setStageGateSummary(null);
+      });
+    return () => { cancelled = true; };
+  }, [compareEpisodeId, compareIsDemo, compareProjectId]);
   const previousEpisode = useMemo(
     () => (project.aggregate && compareEpisodeId ? findPreviousEpisode(project.aggregate, compareEpisodeId) : null),
     [project.aggregate, compareEpisodeId],
@@ -519,7 +543,7 @@ export function ProductionEpisodeRoomPage() {
         </ProductionFold>
 
         <ProductionFold id="production-episode-qc" className="scroll-mt-24" icon={ListChecks} label={bt("공개 전 점검", "Before release")} testId="episode-room-qc" defaultOpen={hash === "#production-episode-qc"} openSignal={hash === "#production-episode-qc" ? locationKey : null}>
-          <ProductionEpisodeQcChecklist aggregate={aggregate} episodeId={episode.episodeId} />
+          <ProductionEpisodeQcChecklist aggregate={aggregate} episodeId={episode.episodeId} stageGateSummary={stageGateSummary} />
         </ProductionFold>
 
         <ProductionFold icon={Vote} label={bt("단계 합의 게이트", "Stage consensus gates")} testId="episode-room-stage-gates">

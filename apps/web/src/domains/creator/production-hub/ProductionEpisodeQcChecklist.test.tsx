@@ -85,6 +85,22 @@ describe("게시 전 QC 체크리스트 컴포넌트", () => {
     expect(screen.queryByText("제작·검수 기준은 모두 통과했어요.")).toBeNull();
   });
 
+  it("단계 합의 게이트가 막고 있으면 준비 완료로 표시하지 않는다", () => {
+    render(
+      <MemoryRouter>
+        <ProductionEpisodeQcChecklist
+          aggregate={readyAggregate()}
+          episodeId="episode-13"
+          stageGateSummary={{ publishBlockedBy: ["plan"] }}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByText("게시 준비 완료")).toBeNull();
+    expect(screen.getByText(/막힌 항목 \d+개/)).toBeTruthy();
+    const fixes = within(screen.getByRole("list", { name: "남은 점검" }));
+    expect(fixes.getByText("단계 합의 확인")).toBeTruthy();
+  });
+
   it("전부 통과한 회차는 준비 완료와 납품·게시 동선을 보여 준다", () => {
     const view = mount(readyAggregate(), "episode-13");
     expect(screen.getByText("게시 준비 완료")).toBeTruthy();
