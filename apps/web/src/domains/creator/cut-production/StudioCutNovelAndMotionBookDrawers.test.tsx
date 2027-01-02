@@ -3,6 +3,7 @@
 import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { StudioCutMotionBookDrawer } from "./StudioCutMotionBookDrawer";
 import { StudioCutProductionDialog } from "./StudioCutProductionDialog";
 import { useStudioCutNovelAndMotionBookActions } from "./useStudioCutNovelAndMotionBookActions";
 import type { StudioCutProductionModel } from "./useStudioCutProductionPipeline";
@@ -202,5 +203,33 @@ describe("StudioCutNovelAndMotionBookDrawers", () => {
       URL.createObjectURL = origCreate;
       URL.revokeObjectURL = origRevoke;
     }
+  });
+
+  it("미리보기 이미지가 있는 첫 페이지에서도 장면 내레이션을 함께 표시한다", () => {
+    type Args = Parameters<typeof useStudioCutNovelAndMotionBookActions>;
+    const narration = "빗줄기가 창문을 두드리며 첫 장면이 열린다.";
+    const previewUrl = "data:image/png;base64,CCCC";
+    const studio = {
+      format: "webtoon-scroll",
+      genreKo: "드라마",
+      scriptText: `[컷 1]\n지문: ${narration}`,
+    } as Args[1];
+    const worldview = {
+      wikiTitle: "내레이션 검증",
+      wikiReport: { worldRules: [], soundtrackCueKo: "" },
+    } as unknown as Args[2];
+    const pipe = {
+      output: { afterPreviewUrl: previewUrl },
+      setStatusMessage: vi.fn(),
+      setErrorMessage: vi.fn(),
+    } as unknown as Args[0];
+
+    const { result } = renderHook(() => useStudioCutNovelAndMotionBookActions(pipe, studio, worldview));
+    act(() => result.current.buildMotionBookPreview());
+
+    render(<StudioCutMotionBookDrawer storyFlow={result.current} />);
+    const img = screen.getByRole("img");
+    expect(img.getAttribute("src")).toBe(previewUrl);
+    expect(screen.getByText(narration)).toBeTruthy();
   });
 });

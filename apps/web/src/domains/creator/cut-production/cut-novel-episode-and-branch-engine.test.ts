@@ -121,4 +121,53 @@ describe("cut-novel-episode-and-branch-engine", () => {
     expect(branches[0]!.appendedScriptText).not.toContain("[컷 50]");
     expect(branches[0]!.appendedScriptText).toContain("밤에는 금지");
   });
+
+  it("단일 줄바꿈 원고와 다문단 첫 줄의 장 제목만 제거하고 이어지는 본문을 모두 보존한다", () => {
+    const singleNewline = "제 1화 비 오는 궁궐\n빗줄기가 내렸다.\n서연이 걸었다.";
+    const singleRes = convertNovelToSerializedEpisodes({ novelText: singleNewline, cutsPerEpisode: 4 });
+    expect(singleRes.episodes).toHaveLength(1);
+    expect(singleRes.episodes[0]!.cutCount).toBe(2);
+    expect(singleRes.episodes[0]!.scriptText).not.toContain("비 오는 궁궐");
+    expect(singleRes.episodes[0]!.scriptText).toContain("빗줄기가 내렸다.");
+    expect(singleRes.episodes[0]!.scriptText).toContain("서연이 걸었다.");
+
+    const attachedHeading = "제 1화: 밤의 편지\n빗줄기가 궁궐을 적셨다.\n\n도현이 걸음을 멈췄다.";
+    const attachedRes = convertNovelToSerializedEpisodes({ novelText: attachedHeading, cutsPerEpisode: 4 });
+    expect(attachedRes.episodes[0]!.cutCount).toBe(2);
+    expect(attachedRes.episodes[0]!.scriptText).not.toContain("밤의 편지");
+    expect(attachedRes.episodes[0]!.scriptText).toContain("빗줄기가 궁궐을 적셨다.");
+    expect(attachedRes.episodes[0]!.scriptText).toContain("도현이 걸음을 멈췄다.");
+  });
+
+  it("[컷 N] 헤더가 없는 다문단 대본에 분기를 이어붙여도 원본 장면들이 뭉치지 않는다", () => {
+    const unheaded = "서연이 창밖의 비를 바라보았다.\n\n도현이 조용히 문을 열고 들어왔다.";
+    const initialCuts = analyzeScriptToStoryboardCuts({
+      text: unheaded,
+      inputMode: "script",
+      format: "webtoon-scroll",
+    });
+    expect(initialCuts).toHaveLength(2);
+
+    const branches = proposeMultiBranchScenarios({
+      scriptText: unheaded,
+      cuts: initialCuts,
+      format: "webtoon-scroll",
+      genreKo: "드라마",
+    });
+    expect(branches[0]!.startCutNumber).toBe(3);
+
+    const merged = appendBranchToScript(unheaded, branches[0]!);
+    expect(merged).toContain("[컷 1]");
+    expect(merged).toContain("[컷 2]");
+    expect(merged).toContain("[컷 3]");
+
+    const reparsed = analyzeScriptToStoryboardCuts({
+      text: merged,
+      inputMode: "script",
+      format: "webtoon-scroll",
+    });
+    expect(reparsed).toHaveLength(5);
+    expect(reparsed[0]!.actionSummaryKo).toContain("서연이 창밖의 비를 바라보았다.");
+    expect(reparsed[1]!.actionSummaryKo).toContain("도현이 조용히 문을 열고 들어왔다.");
+  });
 });
