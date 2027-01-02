@@ -138,6 +138,22 @@ fn matches_prefix(path: &str, prefix: &str) -> bool {
             .is_some_and(|rest| rest.starts_with('/'))
 }
 
+fn is_org_credit_pool_path(path: &str) -> bool {
+    let lower = path.to_ascii_lowercase();
+    let segs: Vec<&str> = lower
+        .split('?')
+        .next()
+        .unwrap_or(&lower)
+        .split('/')
+        .filter(|s| !s.is_empty())
+        .collect();
+    matches!(
+        segs.as_slice(),
+        ["api", "production", "organizations", _, "credit-pool", ..]
+            | ["api", "admin", "organizations", _, "credit-pool", "grants"]
+    )
+}
+
 fn is_title_reviews_subpath(path: &str) -> bool {
     let Some(rest) = path.strip_prefix("/api/titles/") else {
         return false;
@@ -177,6 +193,9 @@ pub fn identify_remaining_module_with_mode(
             | "/api/admin/production/operation-policy/apply"
     ) {
         return (!rust_db_authoritative).then_some("operation-policy");
+    }
+    if is_org_credit_pool_path(path) {
+        return (!rust_db_authoritative).then_some("membership-wallet");
     }
     if super::production_collaboration::matches_path(path) {
         return (!rust_db_authoritative).then_some("production-collaboration");
