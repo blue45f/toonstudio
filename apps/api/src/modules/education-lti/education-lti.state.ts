@@ -105,11 +105,9 @@ export async function consumeLtiNonce(nonce: string, now = Date.now()): Promise<
     return true;
   }
   if (consumedNonces.has(nonce)) return false;
-  while (consumedNonces.size >= 10_000) {
-    const oldest = consumedNonces.keys().next().value;
-    if (oldest === undefined) break;
-    consumedNonces.delete(oldest);
-  }
+  // 만료되지 않은 소비 기록을 축출하면 이전 런치를 다시 사용할 수 있다.
+  // 로컬 용량이 가득 찼으면 새 런치를 거부하고 다음 만료 정리까지 기다린다.
+  if (consumedNonces.size >= 10_000) return false;
   consumedNonces.set(nonce, now + STATE_TTL_MS);
   return true;
 }
