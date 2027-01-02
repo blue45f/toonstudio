@@ -32,14 +32,12 @@
       }
     },
     "js-decompression-stream-unbounded": {
-      "total": 6,
+      "total": 4,
       "files": {
         "apps/web/src/domains/creator/planning/story-beats/story-color-png-decode.ts": 1,
         "apps/web/src/domains/creator/presentation-ooxml/pptx-ooxml/ooxml-zip-codec.ts": 1,
-        "apps/web/src/domains/creator/studio-zip-reader.ts": 1,
         "apps/web/tools/browser-harnesses/studio-scene3d-tiled-output.ts": 1,
-        "packages/studio-format-gateway/src/aseprite-sprite-pixels.ts": 1,
-        "packages/studio-format-gateway/src/bounded-zip.ts": 1
+        "packages/studio-format-gateway/src/aseprite-sprite-pixels.ts": 1
       }
     },
     "rust-cleartext-logging": {

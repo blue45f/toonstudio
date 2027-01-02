@@ -52,8 +52,7 @@ function canStartRegex(source, slashIdx) {
   while (k >= 0 && /\s/u.test(source[k])) k -= 1;
   if (k < 0 || REGEX_PREV_CHAR.has(source[k])) return true;
   if (/[A-Za-z_$]/u.test(source[k])) {
-    let start = k;
-    while (start > 0 && /[\w$]/u.test(source[start - 1])) start -= 1;
+    let start = k; while (start > 0 && /[\w$]/u.test(source[start - 1])) start -= 1;
     return REGEX_PREV_KW.has(source.slice(start, k + 1));
   }
   return false;
@@ -105,84 +104,89 @@ function maskJs(source, { blankStrings = true, blankTemplates = true } = {}) {
   return out.join("");
 }
 
-/** Rust 주석(line/block)과 선택적으로 문자열·cfg(test) 항목을 줄 번호 보존 공백화한다. */
+/** Rust 주석(line/block), 문자열/raw string, 문자 리터럴 및 cfg(test) 항목을 줄 번호 보존 공백화한다. */
 function maskRust(source, { blankStrings = false, stripCfgTest = true } = {}) {
-  const out = [];
+  const commentsOnly = [];
+  const braceSafe = [];
   const len = source.length;
   let i = 0;
+  const pushBoth = (c, safe = c) => { commentsOnly.push(c); braceSafe.push(safe); };
   while (i < len) {
     const ch = source[i];
     const next = source[i + 1];
     if (ch === "/" && next === "/") {
-      while (i < len && source[i] !== "\n") { out.push(" "); i += 1; }
+      while (i < len && source[i] !== "\n") { pushBoth(" "); i += 1; }
     } else if (ch === "/" && next === "*") {
-      let depth = 1;
-      out.push(" ", " "); i += 2;
+      let depth = 1; pushBoth(" "); pushBoth(" "); i += 2;
       while (i < len && depth > 0) {
-        if (source[i] === "/" && source[i + 1] === "*") { depth += 1; out.push(" ", " "); i += 2; }
-        else if (source[i] === "*" && source[i + 1] === "/") { depth -= 1; out.push(" ", " "); i += 2; }
-        else { out.push(blankChar(source[i])); i += 1; }
+        if (source[i] === "/" && source[i + 1] === "*") { depth += 1; pushBoth(" "); pushBoth(" "); i += 2; }
+        else if (source[i] === "*" && source[i + 1] === "/") { depth -= 1; pushBoth(" "); pushBoth(" "); i += 2; }
+        else { pushBoth(blankChar(source[i])); i += 1; }
       }
     } else if (ch === "r" && (next === '"' || next === "#")) {
       let hashes = 0; let j = i + 1;
       while (source[j] === "#") { hashes += 1; j += 1; }
       if (source[j] === '"') {
-        const close = `"${"#".repeat(hashes)}`; out.push(source.slice(i, j + 1)); i = j + 1;
-        while (i < len && !source.startsWith(close, i)) { out.push(blankStrings ? blankChar(source[i]) : source[i]); i += 1; }
-        if (i < len) { out.push(close); i += close.length; }
-      } else { out.push(ch); i += 1; }
+        const close = `"${"#".repeat(hashes)}`; const open = source.slice(i, j + 1);
+        commentsOnly.push(open); braceSafe.push(open); i = j + 1;
+        while (i < len && !source.startsWith(close, i)) { pushBoth(blankStrings ? blankChar(source[i]) : source[i], blankChar(source[i])); i += 1; }
+        if (i < len) { commentsOnly.push(close); braceSafe.push(close); i += close.length; }
+      } else { pushBoth(ch); i += 1; }
     } else if (ch === '"') {
-      out.push('"'); i += 1;
+      pushBoth('"'); i += 1;
       for (; i < len && source[i] !== '"'; i += 1) {
-        if (source[i] === "\\" && i + 1 < len) { out.push(blankStrings ? " " : source[i], blankStrings ? blankChar(source[i + 1]) : source[i + 1]); i += 1; continue; }
-        out.push(blankStrings ? blankChar(source[i]) : source[i]);
+        if (source[i] === "\\" && i + 1 < len) { pushBoth(blankStrings ? " " : source[i], " "); pushBoth(blankStrings ? blankChar(source[i + 1]) : source[i + 1], blankChar(source[i + 1])); i += 1; continue; }
+        pushBoth(blankStrings ? blankChar(source[i]) : source[i], blankChar(source[i]));
       }
-      if (i < len && source[i] === '"') { out.push('"'); i += 1; }
-    } else { out.push(ch); i += 1; }
+      if (i < len && source[i] === '"') { pushBoth('"'); i += 1; }
+    } else if (ch === "'") {
+      const charLit = /^'(?:\\(?:x[0-9a-fA-F]{2}|u\{[0-9a-fA-F_]+\}|.)|[^'\n\\])'/u.exec(source.slice(i, i + 16));
+      if (charLit) {
+        const lit = charLit[0];
+        commentsOnly.push(blankStrings ? `'${" ".repeat(lit.length - 2)}'` : lit);
+        braceSafe.push(`'${" ".repeat(lit.length - 2)}'`);
+        i += lit.length;
+      } else { pushBoth(ch); i += 1; }
+    } else { pushBoth(ch); i += 1; }
   }
-  const commented = out.join("");
-  return stripCfgTest ? stripRustCfgTestItems(commented) : commented;
+  const target = blankStrings ? braceSafe.join("") : commentsOnly.join("");
+  return stripCfgTest ? stripRustCfgTestItems(target, braceSafe.join("")) : target;
 }
 
-/** cfg(test) 단일 선언(`;`) 또는 블록(`{...}`)만 줄 번호를 보존해 비운다. */
-function stripRustCfgTestItems(source) {
-  const chars = [...source];
-  const cfgRe = /#\[\s*cfg\s*\(\s*test\s*\)\s*\]/gu;
-  let match;
-  while ((match = cfgRe.exec(source)) !== null) {
+/** cfg(test) 단일 선언(`;`) 또는 블록(`{...}`)의 범위를 braceSafe 기준으로 계산해 원본에서 공백화한다. */
+function stripRustCfgTestItems(target, braceSafe) {
+  const chars = [...target];
+  for (const match of braceSafe.matchAll(/#\[\s*cfg\s*\(\s*test\s*\)\s*\]/gu)) {
     let i = match.index + match[0].length;
-    while (i < source.length) {
-      if (/\s/u.test(source[i])) { i += 1; continue; }
-      if (source[i] === "#") {
-        const endAttr = source.indexOf("]", i);
-        if (endAttr >= 0) { i = endAttr + 1; continue; }
-      }
+    while (i < braceSafe.length) {
+      if (/\s/u.test(braceSafe[i])) { i += 1; continue; }
+      if (braceSafe[i] === "#") { const endAttr = braceSafe.indexOf("]", i); if (endAttr >= 0) { i = endAttr + 1; continue; } }
       break;
     }
-    let braceDepth = 0;
-    let sawBrace = false;
-    while (i < source.length) {
-      const ch = source[i];
-      if (ch === '"') {
-        i += 1;
-        while (i < source.length && source[i] !== '"') i += source[i] === "\\" ? 2 : 1;
-      } else if (ch === "{") { braceDepth += 1; sawBrace = true; }
-      else if (ch === "}") {
-        braceDepth -= 1;
-        if (sawBrace && braceDepth === 0) { i += 1; break; }
-      } else if (ch === ";" && braceDepth === 0 && !sawBrace) { i += 1; break; }
+    let braceDepth = 0; let sawBrace = false;
+    while (i < braceSafe.length) {
+      const ch = braceSafe[i];
+      if (ch === "{") { braceDepth += 1; sawBrace = true; }
+      else if (ch === "}") { braceDepth -= 1; if (sawBrace && braceDepth === 0) { i += 1; break; } }
+      else if (ch === ";" && braceDepth === 0 && !sawBrace) { i += 1; break; }
       i += 1;
     }
-    for (let k = match.index; k < Math.min(i, chars.length); k += 1) {
-      if (chars[k] !== "\n") chars[k] = " ";
-    }
+    for (let k = match.index; k < Math.min(i, chars.length); k += 1) if (chars[k] !== "\n") chars[k] = " ";
   }
   return chars.join("");
 }
 
+function hasCargoForbidUnsafe(cargoText) {
+  let inLintsRust = false;
+  for (const rawLine of cargoText.split(/\r?\n/u)) {
+    const line = rawLine.replace(/#.*$/u, "").trim(); if (!line) continue;
+    if (line.startsWith("[")) { inLintsRust = line === "[lints.rust]"; continue; }
+    if (inLintsRust && /^unsafe_code\s*=\s*"forbid"$/u.test(line)) return true;
+  }
+  return false;
+}
 function lineOf(source, index) {
-  let line = 1;
-  for (let i = 0; i < index; i += 1) if (source.charCodeAt(i) === 10) line += 1;
+  let line = 1; for (let i = 0; i < index; i += 1) if (source.charCodeAt(i) === 10) line += 1;
   return line;
 }
 
@@ -211,7 +215,7 @@ const RULE_DEFS = [
     quickTest: (s) => /innerHTML|outerHTML|document\.write|(?<![.\w$])eval\s*\(|new\s+Function\s*\(|dangerouslySetInnerHTML/u.test(s),
     scan(_file, content) {
       const lines = maskJs(content).split("\n");
-      const sinkRe = /\.innerHTML\s*=|\.outerHTML\s*=|\bdocument\.write\s*\(|(?<![.\w$])eval\s*\(|\bnew\s+Function\s*\(|\bdangerouslySetInnerHTML\b/gu;
+      const sinkRe = /\.innerHTML\s*\+?=|\.outerHTML\s*\+?=|\bdocument\.write\s*\(|(?<![.\w$])eval\s*\(|\bnew\s+Function\s*\(|\bdangerouslySetInnerHTML\b/gu;
       const evalMethodRe = /(?:^|[{;])\s*(?:(?:public|private|protected|static|async|override|abstract|get|set)\s+)*eval\s*\([^)]*\)\s*(?::\s*[^{;\n]+[{;]|\{)/u;
       const hits = [];
       for (let idx = 0; idx < lines.length; idx += 1) {
@@ -241,8 +245,9 @@ const RULE_DEFS = [
         const openIdx = noComments.indexOf("(", m.index);
         if (openIdx < 0) continue;
         const firstArg = extractCallSpan(noComments, openIdx, { firstArgOnly: true });
-        if (firstArg.includes("`") && firstArg.includes("${")) {
-          hits.push({ line: lineOf(codeOnly, m.index), detail: `${m[0].trim()} 템플릿 보간` });
+        const firstArgCode = extractCallSpan(codeOnly, openIdx, { firstArgOnly: true });
+        if ((firstArg.includes("`") && firstArg.includes("${")) || /(?<![+\w$])\+(?![+=])/u.test(firstArgCode) || /["'`]\s*\+|\+\s*["'`]/u.test(firstArgCode)) {
+          hits.push({ line: lineOf(codeOnly, m.index), detail: `${m[0].trim()} 동적 문자열` });
         }
       }
       return hits;
@@ -290,7 +295,7 @@ const RULE_DEFS = [
     scan(_file, content) {
       const codeOnly = maskJs(content);
       const m = /\bnew\s+DecompressionStream\s*\(/u.exec(codeOnly);
-      if (!m || /\b(?:maxBytes|maxOutputBytes)\b|\bMAX_[A-Z0-9_]*/u.test(codeOnly)) return [];
+      if (!m || /\b(?:maxBytes|maxOutputBytes|maxEntryUncompressedBytes)\b|\bMAX_[A-Z0-9_]*(?:BYTES|SIZE|DECOMPRESS|UNCOMPRESS|OUTPUT)\b/u.test(codeOnly)) return [];
       return [{ line: lineOf(codeOnly, m.index), detail: "바이트 상한 미확인 DecompressionStream" }];
     },
   },
@@ -346,14 +351,14 @@ const RULE_DEFS = [
           let hasCargoForbid = false;
           if (!hasAttr && fs.existsSync(path.join(root, cargoPath))) {
             const cargoText = file === cargoPath ? content : fs.readFileSync(path.join(root, cargoPath), "utf8");
-            hasCargoForbid = /\[lints\.rust\][\s\S]*?\bunsafe_code\s*=\s*"forbid"/u.test(cargoText);
+            hasCargoForbid = hasCargoForbidUnsafe(cargoText);
           }
           if (!hasAttr && !hasCargoForbid) hits.push({ line: 1, detail: `${libPath} unsafe_code forbid 누락` });
         }
       }
       if (SERVER_RS_RE.test(file) && content.includes("unsafe")) {
         const codeOnly = maskRust(content, { blankStrings: true, stripCfgTest: false });
-        for (const m of codeOnly.matchAll(/\bunsafe\s*(?:\{|fn\b)/gu)) {
+        for (const m of codeOnly.matchAll(/\bunsafe\s*(?:\{|fn\b|impl\b|trait\b|extern\b)/gu)) {
           hits.push({ line: lineOf(codeOnly, m.index), detail: m[0].replace(/\s+/gu, " ") });
         }
       }
@@ -527,17 +532,10 @@ export function evaluateScanAgainstBaseline(scan, baseline) {
 
 function parseArguments(argv) {
   const opts = { mode: null, json: false, dryRun: false, help: false, root: ROOT, baseline: DEFAULT_BASELINE };
-  const setMode = (next) => {
-    if (opts.mode && opts.mode !== next) throw new UsageError(`--${opts.mode} 와 --${next} 는 함께 사용할 수 없습니다.`);
-    opts.mode = next;
-  };
+  const setMode = (next) => { if (opts.mode && opts.mode !== next) throw new UsageError(`--${opts.mode} 와 --${next} 는 함께 사용할 수 없습니다.`); opts.mode = next; };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
-    const take = () => {
-      const val = argv[i + 1];
-      if (val === undefined || val.startsWith("--")) throw new UsageError(`${arg} 에는 값이 필요합니다.`);
-      i += 1; return val;
-    };
+    const take = () => { const v = argv[i + 1]; if (v === undefined || v.startsWith("--")) throw new UsageError(`${arg} 에는 값이 필요합니다.`); i += 1; return v; };
     if (arg === "--all") setMode("all");
     else if (arg === "--staged") setMode("staged");
     else if (arg === "--tighten") setMode("tighten");
@@ -549,8 +547,7 @@ function parseArguments(argv) {
     else if (arg === "--help" || arg === "-h") opts.help = true;
     else throw new UsageError(`알 수 없는 인자: ${arg}`);
   }
-  opts.mode ??= "all";
-  return opts;
+  opts.mode ??= "all"; return opts;
 }
 
 const formatSummary = (scan) => RULE_DEFS.map((r) => `  - ${r.id}${r.hardZero ? " (하드 0)" : ""}: ${scan[r.id].total}건 / ${Object.keys(scan[r.id].files).length}파일`);
