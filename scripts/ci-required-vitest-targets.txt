@@ -1026,6 +1026,7 @@ apps/web/src/domains/creator/brush/studio-dynamic-brush-coverage-relief-cache.te
 apps/web/src/domains/creator/brush/studio-fx-glow-bloom-runtime.test.ts
 apps/web/src/domains/creator/brush/studio-fx-luminous-flat-slab.test.ts
 apps/web/src/domains/creator/brush/studio-inkwash-fluid-fast-step.test.ts
+apps/web/src/domains/creator/brush/studio-inkwash-wash-reconcile.test.ts
 apps/web/src/domains/creator/brush/studio-inkwash-water-pickup.test.ts
 apps/web/src/domains/creator/brush/studio-legacy-pigment-stroke-migration.test.ts
 apps/web/src/domains/creator/brush/studio-material-brush-runtime.test.ts
