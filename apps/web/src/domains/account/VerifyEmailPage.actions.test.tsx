@@ -24,9 +24,14 @@ afterEach(() => {
 
 describe("VerifyEmailPage 재시도·안전 복귀 경로·인증 확인서 CSV", () => {
   it("sanitizeVerifyReturnPath와 buildEmailVerificationReceiptCsv가 보안 규칙을 준수한다", () => {
-    expect(sanitizeVerifyReturnPath("/studio")).toBe("/studio");
+    expect(sanitizeVerifyReturnPath("/studio?tab=1#top")).toBe("/studio?tab=1#top");
+    expect(sanitizeVerifyReturnPath("/a/../studio")).toBe("/studio");
     expect(sanitizeVerifyReturnPath("//phish.test")).toBeNull();
+    expect(sanitizeVerifyReturnPath("/\\phish.test")).toBeNull();
+    expect(sanitizeVerifyReturnPath("/studio\r\nLocation: https://evil.test")).toBeNull();
+    expect(sanitizeVerifyReturnPath("/studio\0")).toBeNull();
     expect(sanitizeVerifyReturnPath("/auth/verify-email")).toBeNull();
+    expect(sanitizeVerifyReturnPath("/a/../auth/verify-email")).toBeNull();
 
     const csv = buildEmailVerificationReceiptCsv("2026-12-06T00:00:00.000Z", "=next");
     expect(csv.startsWith("\uFEFFfield,value\r\n")).toBe(true);

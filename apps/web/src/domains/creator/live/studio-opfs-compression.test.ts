@@ -177,6 +177,17 @@ describe("studio-opfs-compression", () => {
     );
   });
 
+  it("maxOutputBytes 상한 초과 시 스트림 해제를 즉시 취소하고 거절한다", async () => {
+    const original = new TextEncoder().encode("A".repeat(4096));
+    const compressed = await compressStudioOpfsBytes(original, "gzip");
+    await expect(
+      decompressStudioOpfsBytes(compressed, "gzip", globalThis, 512),
+    ).rejects.toThrow(/압축을 풀지 못했어요/u);
+    await expect(
+      decompressStudioOpfsBytes(new Uint8Array(128), "identity", globalThis, 64),
+    ).rejects.toThrow(/허용 상한/u);
+  });
+
   it("코덱 이름 판별", () => {
     expect(isStudioOpfsCodec("gzip")).toBe(true);
     expect(isStudioOpfsCodec("brotli")).toBe(false);

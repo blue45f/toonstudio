@@ -18,6 +18,7 @@ import {
   getStudioWasmDrawingToolsTelemetry,
   resetStudioWasmDrawingToolsBridge,
   setStudioWasmDrawingToolsAccelerationEnabled,
+  tryWasmApplyImpastoSobelReliefRgba,
   tryWasmApplyRgbLut256,
 } from "./studio-wasm64-drawing-tools-bridge";
 import { inspectWasmBinaryMemorySection } from "./wasm64-memory64-abi-adapter";
@@ -259,6 +260,59 @@ describe("Studio 프로 드로잉 툴 Native wasm64(memory64) 실런타임 통�
       for (const [key, count] of freeCounts) {
         expect(count, `double-free detected on ${key}`).toBe(1);
       }
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("ensureImpastoSobelScratch 다중 할당 중 실패 시 부분 할당을 즉시 회수해 누수·이중 해제가 0건이다", async () => {
+    const origInstantiate = WebAssembly.instantiate.bind(WebAssembly);
+    const activeAllocs = new Map<string, number>();
+    let allocSeq = 0;
+    let failOnSeq = 4;
+
+    const spy = vi.spyOn(WebAssembly, "instantiate").mockImplementation((async (
+      source: BufferSource | WebAssembly.Module,
+      imports?: WebAssembly.Imports,
+    ) => {
+      const result = await origInstantiate(source as BufferSource, imports);
+      const inst = "instance" in result ? result.instance : result;
+      const origExports = inst.exports;
+      const wrappedExports: WebAssembly.Exports = {
+        ...origExports,
+        wasm_alloc: (len: number | bigint) => {
+          allocSeq += 1;
+          if (allocSeq === failOnSeq) throw new Error("injected partial OOM");
+          const ptr = (origExports.wasm_alloc as (n: number | bigint) => number | bigint)(len);
+          const key = `${String(ptr)}:${String(len)}`;
+          activeAllocs.set(key, (activeAllocs.get(key) ?? 0) + 1);
+          return ptr;
+        },
+        wasm_free: (ptr: number | bigint, len: number | bigint) => {
+          const key = `${String(ptr)}:${String(len)}`;
+          activeAllocs.set(key, (activeAllocs.get(key) ?? 0) - 1);
+          (origExports.wasm_free as (p: number | bigint, n: number | bigint) => void)(ptr, len);
+        },
+      };
+      return "instance" in result
+        ? { module: result.module, instance: { exports: wrappedExports } as WebAssembly.Instance }
+        : ({ exports: wrappedExports } as WebAssembly.Instance);
+    }) as typeof WebAssembly.instantiate);
+
+    try {
+      await attachStudioWasmDrawingToolsFromBytes(memory64Bytes);
+      const w = 16, h = 16;
+      const src = makeTestPattern(w, h);
+      const eff = new Float32Array(w * h);
+      // params(1), metrics(2), srcPtr(3) 성공 후 effPtr(4)에서 실패 → srcPtr 즉시 회수
+      expect(tryWasmApplyImpastoSobelReliefRgba(src, eff, eff, w, h, [1, 0, 0, 0, 0])).toBeNull();
+      // 잔여 활성 할당은 params(1) + metrics(2)만 남아야 함(srcPtr 누수 0건).
+      expect([...activeAllocs.values()].reduce((a, b) => a + b, 0)).toBe(2);
+      resetStudioWasmDrawingToolsBridge();
+      for (const [key, bal] of activeAllocs) {
+        expect(bal, `leak or double-free on ${key}`).toBe(0);
+      }
+      failOnSeq = -1;
     } finally {
       spy.mockRestore();
     }

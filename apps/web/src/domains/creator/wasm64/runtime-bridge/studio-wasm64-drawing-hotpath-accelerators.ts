@@ -182,14 +182,14 @@ function getReadyHotpathState(): HotpathExportsState | null {
 function ensureScratch(state: HotpathExportsState, slotIndex: number, minBytes: number): number {
   let current = state.slots[slotIndex];
   if (current && current.ptr > 0 && current.capacity >= minBytes) return current.ptr;
-  if (current && current.ptr > 0) {
-    state.wasmFree(ptrArgOf(state, current.ptr), sizeArgOf(state, current.capacity));
+  const prevPtr = current?.ptr ?? 0;
+  const prevCap = current?.capacity ?? 0;
+  state.slots[slotIndex] = { ptr: 0, capacity: 0 };
+  if (prevPtr > 0 && prevCap > 0) {
+    state.wasmFree(ptrArgOf(state, prevPtr), sizeArgOf(state, prevCap));
   }
   const ptr = normalizeAllocatedPtr(state.memory64Active, state.wasmAlloc(sizeArgOf(state, minBytes)));
-  if (ptr <= 0) {
-    state.slots[slotIndex] = { ptr: 0, capacity: 0 };
-    return 0;
-  }
+  if (ptr <= 0) return 0;
   current = { ptr, capacity: minBytes };
   state.slots[slotIndex] = current;
   return ptr;

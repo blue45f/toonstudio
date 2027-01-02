@@ -58,10 +58,16 @@ afterEach(() => {
 
 describe("AuthEntryPage 안전 복귀 경로 검증 및 로컬 작업 점검 CSV", () => {
   it("sanitizeAuthReturnPath가 외부 스킴·이중 슬래시·인증 루프를 차단하고 안전한 내부 경로만 허용한다", () => {
-    expect(sanitizeAuthReturnPath("/market/library?newer=1")).toBe("/market/library?newer=1");
+    expect(sanitizeAuthReturnPath("/market/library?newer=1#top")).toBe("/market/library?newer=1#top");
+    expect(sanitizeAuthReturnPath("/a/../market/library")).toBe("/market/library");
     expect(sanitizeAuthReturnPath("//evil.test/phish")).toBeNull();
+    expect(sanitizeAuthReturnPath("/\\evil.test")).toBeNull();
+    expect(sanitizeAuthReturnPath("/market\r\n/evil")).toBeNull();
+    expect(sanitizeAuthReturnPath("/market\t/evil")).toBeNull();
+    expect(sanitizeAuthReturnPath("/market\0/evil")).toBeNull();
     expect(sanitizeAuthReturnPath("https://evil.test")).toBeNull();
     expect(sanitizeAuthReturnPath("/auth/login")).toBeNull();
+    expect(sanitizeAuthReturnPath("/x/../auth/login")).toBeNull();
   });
 
   it("buildGuestStorageAuditCsv가 UTF-8 BOM과 수식 인젝션 방어를 적용한다", () => {

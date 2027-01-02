@@ -207,9 +207,11 @@ apps/web/src/app/studio-cross-origin-isolation.test.ts
 apps/web/src/app/studio-immersive-shell.test.ts
 apps/web/src/app/styles/layout-token-contract.contract.test.ts
 apps/web/src/app/styles/reference-visual-system.test.ts
+apps/web/src/domains/account/AuthEntryPage.actions.test.tsx
 apps/web/src/domains/account/SettingsPage.export.test.tsx
 apps/web/src/domains/account/SettingsPage.test.tsx
 apps/web/src/domains/account/UserProfilePage.test.tsx
+apps/web/src/domains/account/VerifyEmailPage.actions.test.tsx
 apps/web/src/domains/admin/router/AdminRouter.test.tsx
 apps/web/src/domains/auth/components/in-app-browser-notice.test.tsx
 apps/web/src/domains/author-notices/AuthorNoticeManager.test.tsx
@@ -1574,6 +1576,7 @@ apps/web/src/domains/creator/live/studio-live-socket-wire.test.ts
 apps/web/src/domains/creator/live/studio-live-stamp-overlay.test.ts
 apps/web/src/domains/creator/live/studio-live-transform-*.test.ts
 apps/web/src/domains/creator/live/studio-opfs-asset-store.test.ts
+apps/web/src/domains/creator/live/studio-opfs-compression.test.ts
 apps/web/src/domains/creator/live/studio-pages-history-command-journal.test.ts
 apps/web/src/domains/creator/live/studio-pages-history-durable-runtime.test.ts
 apps/web/src/domains/creator/live/studio-pages-history-journal-long-session.test.ts
@@ -2276,6 +2279,7 @@ apps/web/src/domains/creator/wasm64/runtime-bridge/wasm64-extended-kernels-loade
 apps/web/src/domains/creator/wasm64/runtime-bridge/wasm64-extended-suite-loader.test.ts
 apps/web/src/domains/creator/wasm64/runtime-bridge/wasm64-fast-kernels-ext-loader.test.ts
 apps/web/src/domains/creator/wasm64/runtime-bridge/wasm64-memory64-binary-contract.test.ts
+apps/web/src/domains/creator/wasm64/runtime-bridge/wasm64-tile-scratch-pool.test.ts
 apps/web/src/domains/creator/wasm64/runtime-bridge/wasm64-watercolor-edge-bridge.test.ts
 apps/web/src/domains/creator/wasm64/runtime-bridge/wasm64-wet-mix-bridge.test.ts
 apps/web/src/domains/creator/wasm64/scene3d-accelerator/scene3d-wasm64-lift3d-ops.test.ts

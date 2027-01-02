@@ -15,6 +15,10 @@ const UTF8_FILENAME_FLAG = 0x0800;
 const METHOD_STORE = 0;
 const METHOD_DEFLATE = 8;
 const VERSION_20 = 20;
+const MAX_ZIP_ENTRIES = 2048;
+const MAX_COMPRESSION_RATIO = 100;
+const MAX_ENTRY_UNCOMPRESSED_BYTES = 32 * 1024 * 1024;
+const MAX_ARCHIVE_UNCOMPRESSED_BYTES = 128 * 1024 * 1024;
 
 const TEXT_ENCODER = new TextEncoder();
 const TEXT_DECODER = new TextDecoder("utf-8");
@@ -36,6 +40,8 @@ export interface ZipArchiveEntry {
 
 export interface ReadZipOptions {
   readonly verifyCrc?: boolean;
+  readonly maxEntryBytes?: number;
+  readonly maxArchiveBytes?: number;
 }
 
 interface ParsedCentralRecord {
@@ -61,14 +67,19 @@ export function computeCrc32(data: Uint8Array): number {
 }
 
 function normalizeZipPath(rawPath: string): string {
-  const normalized = rawPath.replaceAll("\\", "/").replace(/^\/+/, "");
-  if (normalized.length === 0) {
-    throw new Error("ZIP 엔트리 경로는 비어 있을 수 없어요.");
-  }
-  if (normalized.includes("../") || normalized === "..") {
+  if (
+    rawPath.length === 0 ||
+    rawPath.includes("\0") ||
+    rawPath.includes("\\") ||
+    rawPath.startsWith("/") ||
+    /^[a-zA-Z]:/.test(rawPath)
+  ) {
     throw new Error(`안전하지 않은 ZIP 엔트리 경로예요: ${rawPath}`);
   }
-  return normalized;
+  if (rawPath.split("/").some((segment) => segment === "..")) {
+    throw new Error(`안전하지 않은 ZIP 엔트리 경로예요: ${rawPath}`);
+  }
+  return rawPath;
 }
 
 function encodeDosDateTime(date: Date): { readonly dosTime: number; readonly dosDate: number } {
@@ -224,10 +235,14 @@ function parseCentralDirectory(bytes: Uint8Array, view: DataView): readonly Pars
   const centralDirSize = view.getUint32(eocdOffset + 12, true);
   const centralDirOffset = view.getUint32(eocdOffset + 16, true);
 
+  if (totalEntries > MAX_ZIP_ENTRIES) {
+    throw new Error(`ZIP 엔트리 수가 허용 상한(${MAX_ZIP_ENTRIES})을 초과해요.`);
+  }
   if (centralDirOffset + centralDirSize > bytes.length) {
     throw new Error("ZIP Central Directory 범위가 파일 크기를 초과해요.");
   }
 
+  const seenPaths = new Set<string>();
   const records: ParsedCentralRecord[] = [];
   let cursor = centralDirOffset;
 
@@ -255,7 +270,17 @@ function parseCentralDirectory(bytes: Uint8Array, view: DataView): readonly Pars
     if (nameEnd + extraLen + commentLen > bytes.length) {
       throw new Error("ZIP 파일명 메타데이터가 파일 범위를 초과해요.");
     }
-    const path = decodeUtf8(bytes.subarray(nameStart, nameEnd));
+    const path = normalizeZipPath(decodeUtf8(bytes.subarray(nameStart, nameEnd)));
+    if (seenPaths.has(path)) {
+      throw new Error(`중복된 ZIP 엔트리 경로예요: ${path}`);
+    }
+    seenPaths.add(path);
+    if (
+      uncompressedSize > 0 &&
+      (compressedSize === 0 || uncompressedSize / compressedSize > MAX_COMPRESSION_RATIO)
+    ) {
+      throw new Error(`ZIP 엔트리 압축률이 허용 상한(${MAX_COMPRESSION_RATIO}x)을 초과해요: ${path}`);
+    }
     records.push({
       path,
       compressionMethod,
@@ -311,9 +336,12 @@ export function readZipArchive(
   options: ReadZipOptions = {},
 ): readonly ZipArchiveEntry[] {
   const verifyCrc = options.verifyCrc ?? true;
+  const maxEntryBytes = options.maxEntryBytes ?? MAX_ENTRY_UNCOMPRESSED_BYTES;
+  const maxArchiveBytes = options.maxArchiveBytes ?? MAX_ARCHIVE_UNCOMPRESSED_BYTES;
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const records = parseCentralDirectory(bytes, view);
   const entries: ZipArchiveEntry[] = [];
+  let totalUncompressedBytes = 0;
 
   for (const record of records) {
     if (record.compressionMethod !== METHOD_STORE) {
@@ -321,7 +349,17 @@ export function readZipArchive(
         `동기 readZipArchive는 Store(0) 엔트리만 지원해요(${record.path}, method=${record.compressionMethod}). Deflate 압축 .pptx는 readZipArchiveAsync를 사용하세요.`,
       );
     }
+    if (record.uncompressedSize > maxEntryBytes) {
+      throw new Error(`ZIP 엔트리 해제 크기가 허용 상한(${maxEntryBytes} B)을 초과했어요: ${record.path}`);
+    }
     const payload = extractRawPayload(bytes, view, record);
+    if (payload.byteLength !== record.uncompressedSize) {
+      throw new Error(`ZIP 엔트리 크기 불일치(${record.path}): expected=${record.uncompressedSize}, actual=${payload.byteLength}`);
+    }
+    totalUncompressedBytes += payload.byteLength;
+    if (totalUncompressedBytes > maxArchiveBytes) {
+      throw new Error(`ZIP 아카이브 총 해제 크기가 허용 상한(${maxArchiveBytes} B)을 초과했어요.`);
+    }
     if (verifyCrc) {
       assertValidCrc(record.path, payload, record.crc32);
     }
@@ -338,7 +376,10 @@ export function readZipArchive(
   return entries;
 }
 
-async function inflateRawBytes(compressed: Uint8Array): Promise<Uint8Array> {
+async function inflateRawBytes(
+  compressed: Uint8Array,
+  maxEntryBytes = MAX_ENTRY_UNCOMPRESSED_BYTES,
+): Promise<Uint8Array> {
   if (typeof DecompressionStream === "undefined") {
     throw new Error("이 런타임은 Deflate 해제용 DecompressionStream을 지원하지 않아요.");
   }
@@ -346,18 +387,31 @@ async function inflateRawBytes(compressed: Uint8Array): Promise<Uint8Array> {
   const writer = stream.writable.getWriter();
   const payloadCopy = new Uint8Array(compressed.byteLength);
   payloadCopy.set(compressed);
-  await writer.write(payloadCopy);
-  await writer.close();
+  // 백프레셔 교착을 피하기 위해 write/close와 reader.read() 루프를 동시에 구동한다.
+  const pump = (async () => {
+    await writer.write(payloadCopy);
+    await writer.close();
+  })();
 
   const reader = stream.readable.getReader();
   const chunks: Uint8Array[] = [];
   let totalLength = 0;
-  for (;;) {
-    const next = await reader.read();
-    if (next.done) break;
-    chunks.push(next.value);
-    totalLength += next.value.byteLength;
+  try {
+    for (;;) {
+      const next = await reader.read();
+      if (next.done) break;
+      if (!next.value) continue;
+      totalLength += next.value.byteLength;
+      if (totalLength > maxEntryBytes) {
+        await reader.cancel("ZIP 엔트리 해제 크기 상한 초과");
+        throw new Error(`ZIP 엔트리 해제 크기가 허용 상한(${maxEntryBytes} B)을 초과했어요.`);
+      }
+      chunks.push(next.value);
+    }
+  } finally {
+    await pump.catch(() => undefined);
   }
+  await pump;
 
   const combined = new Uint8Array(totalLength);
   let offset = 0;
@@ -377,21 +431,36 @@ export async function readZipArchiveAsync(
   options: ReadZipOptions = {},
 ): Promise<readonly ZipArchiveEntry[]> {
   const verifyCrc = options.verifyCrc ?? true;
+  const maxEntryBytes = options.maxEntryBytes ?? MAX_ENTRY_UNCOMPRESSED_BYTES;
+  const maxArchiveBytes = options.maxArchiveBytes ?? MAX_ARCHIVE_UNCOMPRESSED_BYTES;
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const records = parseCentralDirectory(bytes, view);
   const entries: ZipArchiveEntry[] = [];
+  let totalUncompressedBytes = 0;
 
   for (const record of records) {
+    if (record.uncompressedSize > maxEntryBytes) {
+      throw new Error(`ZIP 엔트리 해제 크기가 허용 상한(${maxEntryBytes} B)을 초과했어요: ${record.path}`);
+    }
     const rawPayload = extractRawPayload(bytes, view, record);
     let data: Uint8Array;
     if (record.compressionMethod === METHOD_STORE) {
       data = rawPayload;
     } else if (record.compressionMethod === METHOD_DEFLATE) {
-      data = await inflateRawBytes(rawPayload);
+      data = await inflateRawBytes(rawPayload, maxEntryBytes);
     } else {
       throw new Error(
         `지원하지 않는 ZIP 압축 방식이에요(${record.path}, method=${record.compressionMethod}).`,
       );
+    }
+    if (data.byteLength !== record.uncompressedSize) {
+      throw new Error(
+        `ZIP 해제 크기 불일치(${record.path}): expected=${record.uncompressedSize}, actual=${data.byteLength}`,
+      );
+    }
+    totalUncompressedBytes += data.byteLength;
+    if (totalUncompressedBytes > maxArchiveBytes) {
+      throw new Error(`ZIP 아카이브 총 해제 크기가 허용 상한(${maxArchiveBytes} B)을 초과했어요.`);
     }
     if (verifyCrc) {
       assertValidCrc(record.path, data, record.crc32);

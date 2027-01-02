@@ -48,18 +48,10 @@ import type { StudioPsdFolder } from "./export/studio-psd-folder-structure";
 export type { PsdImportedElement, PsdImportedAdjustmentLayer, PsdImportResult, PsdImportEncodedPngMemory, PsdInterchangeContainer, PsdInterchangeDisposition, PsdInterchangeFeature, PsdInterchangeProfile, PsdInterchangeLossDecision, PsdInterchangeLossManifest, PsdHeaderInfo, PsdImportPreflight, PsdImportDeps, FlattenedPsdLayer };
 export { StudioPsdImportError } from "./export/psd-import-error";
 export type { PsdAlternativeCode, PsdBlockingReason, PsdBlockingReasonCode, PsdImportSkipCode, PsdImportSkipEntry, PsdLossDecisionCode, StudioPsdImportErrorCode } from "./export/psd-import-error";
-
-
-function clamp01(n: number): number {
-  if (!Number.isFinite(n)) return 1;
-  return Math.min(1, Math.max(0, n));
-}
-
-// 그룹(폴더) 레이어 판별 — ag-psd 는 리프 레이어엔 children 필드를 아예 만들지 않고(undefined),
-// 그룹에만 배열(빈 배열 포함)을 채운다(ag-psd psdReader.ts 의 SectionDivider 처리 확인 완료).
-function isGroupLayer(layer: Layer): layer is Layer & { children: Layer[] } {
-  return Array.isArray(layer.children);
-}
+export const MAX_PSD_GROUP_DEPTH = 64;
+function clamp01(n: number): number { return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 1; }
+// 그룹 판별: ag-psd는 그룹 레이어에만 children 배열(빈 배열 포함)을 채운다.
+function isGroupLayer(layer: Layer): layer is Layer & { children: Layer[] } { return Array.isArray(layer.children); }
 
 function flattenInto(
   layers: readonly Layer[],
@@ -73,6 +65,7 @@ function flattenInto(
     const hidden = inheritedHidden || !!layer.hidden;
 
     if (isGroupLayer(layer)) {
+      if (folderPath.length >= MAX_PSD_GROUP_DEPTH) throw new Error(`PSD 폴더 중첩 깊이가 허용 상한(${MAX_PSD_GROUP_DEPTH})을 초과했어요.`);
       const folder = { id: createImportedLayerId(), name: layer.name?.trim() || "이름 없는 폴더" };
       flattenInto(layer.children, opacity, hidden, out, [...folderPath, folder]);
       continue;
@@ -533,6 +526,7 @@ interface PsdImportLossMetrics {
 }
 
 function psdGroupCompositingWarnings(layers: readonly Layer[], ancestors: readonly string[] = []): PsdImportSkipEntry[] {
+  if (ancestors.length >= MAX_PSD_GROUP_DEPTH) throw new Error(`PSD 폴더 중첩 깊이가 허용 상한(${MAX_PSD_GROUP_DEPTH})을 초과했어요.`);
   const warnings: PsdImportSkipEntry[] = [];
   for (const layer of layers) {
     if (!isGroupLayer(layer)) continue;
@@ -558,11 +552,12 @@ function psdGroupCompositingWarnings(layers: readonly Layer[], ancestors: readon
   return warnings;
 }
 
-function countPsdGroups(layers: readonly Layer[]): number {
+function countPsdGroups(layers: readonly Layer[], depth = 0): number {
+  if (depth >= MAX_PSD_GROUP_DEPTH) throw new Error(`PSD 폴더 중첩 깊이가 허용 상한(${MAX_PSD_GROUP_DEPTH})을 초과했어요.`);
   let count = 0;
   for (const layer of layers) {
     if (!isGroupLayer(layer)) continue;
-    count += 1 + countPsdGroups(layer.children);
+    count += 1 + countPsdGroups(layer.children, depth + 1);
   }
   return count;
 }

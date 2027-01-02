@@ -252,9 +252,12 @@ function buildWasmExtRuntime(
     if (disposed) throw new Error("해제된 FastKernelsExtRuntime 인스턴스는 호출할 수 없어요.");
     const required = Math.max(16, minBytes), slot = slots[slotIdx];
     if (slot.ptr > 0 && slot.capacity >= required) return slot.ptr;
-    if (slot.ptr > 0 && slot.capacity > 0) exportsObj.wasm_free(slot.ptr, slot.capacity);
+    const prevPtr = slot.ptr, prevCap = slot.capacity;
+    // 해제 전 선초기화해 free/alloc 실패 시 dispose() 이중 해제를 차단한다.
+    slot.ptr = 0; slot.capacity = 0;
+    if (prevPtr > 0 && prevCap > 0) exportsObj.wasm_free(prevPtr, prevCap);
     const ptr = exportsObj.wasm_alloc(required);
-    if (ptr <= 0) { slot.ptr = 0; slot.capacity = 0; throw new Error(`WASM 확장 커널 선형 메모리 할당 실패 (${String(required)} B)`); }
+    if (ptr <= 0) throw new Error(`WASM 확장 커널 선형 메모리 할당 실패 (${String(required)} B)`);
     slot.ptr = ptr; slot.capacity = required;
     return ptr;
   };

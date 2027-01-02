@@ -108,7 +108,8 @@ export function StudioVirtualSpaceAppEmbedPanel({ effect, worldId, locale = "ko"
     if (!target || target.type !== "iframe") return;
     const onMessage = (event: MessageEvent) => {
       const frame = iframeRef.current;
-      if (!frame || !shouldHandleStudioAppBridgeMessage(effect.allowApi, event.source, frame.contentWindow)) return;
+      // sandbox="allow-scripts"(allow-same-origin 미부여) 프레임은 항상 opaque origin("null")을 보낸다.
+      if (!frame || !shouldHandleStudioAppBridgeMessage(effect.allowApi, event.source, frame.contentWindow, event.origin, "null")) return;
       const message = parseStudioAppBridgeMessage(event.data);
       if (!message || message.type !== STUDIO_APP_BRIDGE_REQUEST) return;
       const origin = studioAppEmbedTargetOrigin(target.src);

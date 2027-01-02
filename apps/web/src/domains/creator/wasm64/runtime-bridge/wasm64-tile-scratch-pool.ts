@@ -220,12 +220,12 @@ function buildPersistentTilePool(
         existing.byteLen = byteLen;
         return existing;
       }
-      exportsObj.wasm_free(existing.ptr, existing.capacity);
+      tiles.delete(tileId);
       residentBytes -= existing.capacity;
+      exportsObj.wasm_free(existing.ptr, existing.capacity);
     }
     const ptr = exportsObj.wasm_alloc(byteLen);
     if (ptr <= 0) {
-      if (existing) tiles.delete(tileId);
       throw new Error(`WASM 타일 풀 슬롯 할당 실패 (${String(byteLen)} B)`);
     }
     residentBytes += byteLen;
