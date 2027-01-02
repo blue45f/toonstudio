@@ -148,17 +148,22 @@ export function createStudioAppBridgeResponse(
 }
 
 /**
- * 프레임 메시지 수신 게이트. allowApi가 꺼져 있거나 출처 윈도우가 다르면 무시한다.
+ * 프레임 메시지 수신 게이트. allowApi·출처 윈도우·origin(opaque sandbox는 "null")을 검증한다.
  * @param expectedWindow 패널 iframe의 contentWindow
+ * @param eventOrigin MessageEvent.origin
+ * @param expectedOrigin 허용할 정확한 origin (와일드카드 "*" 금지, 기본 "null")
  */
 export function shouldHandleStudioAppBridgeMessage(
   allowApi: boolean,
   eventSource: unknown,
   expectedWindow: unknown,
+  eventOrigin: unknown,
+  expectedOrigin = "null",
 ): boolean {
-  if (!allowApi) return false;
-  if (!expectedWindow) return false;
-  return eventSource === expectedWindow;
+  if (!allowApi || !expectedWindow || eventSource !== expectedWindow) return false;
+  if (typeof eventOrigin !== "string" || eventOrigin.length === 0) return false;
+  if (typeof expectedOrigin !== "string" || expectedOrigin.length === 0 || expectedOrigin === "*") return false;
+  return eventOrigin === expectedOrigin;
 }
 
 /** 패널 제목 문구. effect title이 비면 내장 앱 이름으로 대체한다. */

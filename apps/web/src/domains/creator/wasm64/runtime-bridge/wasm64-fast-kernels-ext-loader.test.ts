@@ -689,4 +689,24 @@ describe("Track-2 Real Rust WASM64 Fast-Kernels 확장 3종 (À-Trous · 600DPI 
       streamSpy.mockRestore();
     }
   });
+
+  it("28. [Slot OOM] ensureSlot 확장 실패 시 dispose() 이중 해제가 0건이다", async () => {
+    const freeCounts = new Map<string, number>();
+    let failAlloc = false;
+    const orig = WebAssembly.instantiate.bind(WebAssembly);
+    const spy = vi.spyOn(WebAssembly, "instantiate").mockImplementation((async (s: BufferSource, i?: WebAssembly.Imports) => {
+      const r = await orig(s, i), e = r.instance.exports;
+      const w = { ...e, wasm_alloc: (n: number) => (failAlloc ? 0 : (e.wasm_alloc as (x: number) => number)(n)),
+        wasm_free: (p: number, n: number) => { const k = `${p}:${n}`; freeCounts.set(k, (freeCounts.get(k) ?? 0) + 1); (e.wasm_free as (a: number, b: number) => void)(p, n); } };
+      return { module: r.module, instance: { exports: w } as WebAssembly.Instance };
+    }) as typeof WebAssembly.instantiate);
+    try {
+      const rt = await createFastKernelsExtFromBytes(wasm32Bytes, { expectMemory64: false });
+      rt.crc32IeeeU8(new Uint8Array(64));
+      failAlloc = true;
+      expect(() => rt.crc32IeeeU8(new Uint8Array(256))).toThrow(/할당 실패/);
+      rt.dispose();
+      for (const [k, c] of freeCounts) expect(c, k).toBe(1);
+    } finally { spy.mockRestore(); }
+  });
 });

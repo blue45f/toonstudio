@@ -17,6 +17,7 @@ import {
   decodeUtf8,
   encodeUtf8,
   readZipArchive,
+  readZipArchiveAsync,
 } from "./ooxml-zip-codec";
 import {
   BUILD_ANIMATION_OPTIONS,
@@ -564,5 +565,59 @@ describe("PptxDeckStudioTab UI 인터랙션 및 CSS 규율 검증", () => {
       expect(css).not.toMatch(/\brgba?\s*\(/i);
       expect(css).toContain("prefers-reduced-motion");
     }
+  });
+
+  it("ZIP 보안 가드: 경로 탈출(a/.. 등)·중복 엔트리·엔트리 수 초과·압축 폭탄·크기 불일치·업로드 상한을 거부한다", async () => {
+    for (const badPath of ["a/..", "../evil.xml", "/abs.xml", "a\\b.xml", "C:/win.xml", "a\0b.xml"]) {
+      expect(() => buildZipArchive([{ path: badPath, data: "x" }]), badPath).toThrow();
+    }
+
+    // Central Directory 경로 탈출("a/..") 직접 조작
+    const baseZip = buildZipArchive([{ path: "a/xy", data: "ok" }]);
+    const pathBytes = encodeUtf8("a/..");
+    const travZip = new Uint8Array(baseZip);
+    const lfhNameLen = new DataView(travZip.buffer).getUint16(26, true);
+    travZip.set(pathBytes, 30);
+    const cdOff = 30 + lfhNameLen + 2;
+    travZip.set(pathBytes, cdOff + 46);
+    expect(() => readZipArchive(travZip)).toThrow(/안전하지 않은/);
+
+    // Central Directory 중복 엔트리 거부
+    const two = buildZipArchive([{ path: "a.xml", data: "1" }, { path: "b.xml", data: "2" }]);
+    const dupZip = new Uint8Array(two);
+    const dupView = new DataView(dupZip.buffer);
+    const dupCdOff = dupView.getUint32(dupZip.length - 6, true);
+    const secondCdOff = dupCdOff + 46 + 5;
+    dupZip.set(encodeUtf8("a.xml"), secondCdOff + 46);
+    expect(() => readZipArchive(dupZip)).toThrow(/중복/);
+
+    // 엔트리 수 상한(> 2048) 거부
+    const manyEocd = new Uint8Array(22);
+    const manyView = new DataView(manyEocd.buffer);
+    manyView.setUint32(0, 0x06054b50, true);
+    manyView.setUint16(10, 2049, true);
+    expect(() => readZipArchive(manyEocd)).toThrow(/엔트리 수/);
+
+    // Deflate 압축 폭탄(압축률 > 100x) 및 maxEntryBytes 초과 거부
+    const bomb = await buildDeflateZipForTest([{ path: "bomb.xml", text: "A".repeat(200_000) }]);
+    await expect(readZipArchiveAsync(bomb)).rejects.toThrow(/압축률/);
+
+    const medium = await buildDeflateZipForTest([{ path: "mid.xml", text: "Hello World! ".repeat(200) }]);
+    await expect(readZipArchiveAsync(medium, { maxEntryBytes: 128 })).rejects.toThrow(/허용 상한/);
+
+    // uncompressedSize 변조 불일치 거부
+    const tampered = new Uint8Array(medium);
+    const tView = new DataView(tampered.buffer);
+    const tCdOff = tView.getUint32(tampered.length - 6, true);
+    tView.setUint32(tCdOff + 24, tView.getUint32(tCdOff + 24, true) - 1, true);
+    await expect(readZipArchiveAsync(tampered)).rejects.toThrow(/크기 불일치/);
+
+    // 64 MiB 초과 파일 업로드는 읽기 전에 차단
+    render(<PptxDeckStudioTab />);
+    const oversized = { name: "huge.pptx", size: 65 * 1024 * 1024 } as File;
+    fireEvent.change(screen.getByTestId("pptx-import-input"), { target: { files: [oversized] } });
+    await waitFor(() => {
+      expect(screen.getByTestId("pptx-studio-status").textContent).toContain("64 MB");
+    });
   });
 });

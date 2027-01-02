@@ -220,15 +220,12 @@ function freeImpastoPtr(s: ImpastoSobelScratch, ptr: number, bytes: number): voi
 function releaseImpastoPixelBuffers(s: ImpastoSobelScratch): void {
   const px = s.capacityPixels;
   if (px <= 0) return;
-  freeImpastoPtr(s, s.outPtr, px * 4);
-  freeImpastoPtr(s, s.rawPtr, px * 4);
-  freeImpastoPtr(s, s.effPtr, px * 4);
-  freeImpastoPtr(s, s.srcPtr, px * 4);
-  s.srcPtr = 0;
-  s.effPtr = 0;
-  s.rawPtr = 0;
-  s.outPtr = 0;
-  s.capacityPixels = 0;
+  const { outPtr, rawPtr, effPtr, srcPtr } = s;
+  s.srcPtr = 0; s.effPtr = 0; s.rawPtr = 0; s.outPtr = 0; s.capacityPixels = 0;
+  freeImpastoPtr(s, outPtr, px * 4);
+  freeImpastoPtr(s, rawPtr, px * 4);
+  freeImpastoPtr(s, effPtr, px * 4);
+  freeImpastoPtr(s, srcPtr, px * 4);
 }
 
 function releaseImpastoSobelScratch(): void {
@@ -239,9 +236,7 @@ function releaseImpastoSobelScratch(): void {
     releaseImpastoPixelBuffers(s);
     freeImpastoPtr(s, s.metricsPtr, 32);
     freeImpastoPtr(s, s.paramsPtr, 32);
-  } catch {
-    // 해제 중 오류는 무시한다.
-  }
+  } catch { /* 해제 중 오류 무시 */ }
 }
 
 function allocImpastoOffset(s: ImpastoSobelScratch, bytes: number): number {
@@ -259,50 +254,45 @@ function ensureImpastoSobelScratch(
   needSeparateRaw: boolean,
 ): ImpastoSobelScratch | null {
   const exp = suite.getRawExports?.();
-  if (
-    !exp ||
-    !(exp.memory instanceof WebAssembly.Memory) ||
-    typeof exp.wasm_alloc !== "function" ||
-    typeof exp.wasm_free !== "function" ||
-    typeof exp.wasm_apply_impasto_sobel_relief_rgba !== "function"
-  ) {
-    return null;
-  }
-  if (impastoScratch && impastoScratch.suite !== suite) {
-    releaseImpastoSobelScratch();
-  }
+  if (!exp || !(exp.memory instanceof WebAssembly.Memory) ||
+    typeof exp.wasm_alloc !== "function" || typeof exp.wasm_free !== "function" ||
+    typeof exp.wasm_apply_impasto_sobel_relief_rgba !== "function") return null;
+  if (impastoScratch && impastoScratch.suite !== suite) releaseImpastoSobelScratch();
   if (!impastoScratch) {
-    const isMem64 = suite.getMetadata().memory64Active;
     const s: ImpastoSobelScratch = {
       suite,
       viewCache: createWasmLinearMemoryViewCache(exp.memory),
-      isMem64,
+      isMem64: suite.getMetadata().memory64Active,
       rawAlloc: exp.wasm_alloc as (len: number | bigint) => number | bigint,
       rawFree: exp.wasm_free as (ptr: number | bigint, len: number | bigint) => void,
       fnSobel: exp.wasm_apply_impasto_sobel_relief_rgba as (...args: (number | bigint)[]) => number,
-      capacityPixels: 0,
-      srcPtr: 0,
-      effPtr: 0,
-      rawPtr: 0,
-      outPtr: 0,
-      paramsPtr: 0,
-      metricsPtr: 0,
+      capacityPixels: 0, srcPtr: 0, effPtr: 0, rawPtr: 0, outPtr: 0, paramsPtr: 0, metricsPtr: 0,
     };
-    s.paramsPtr = allocImpastoOffset(s, 32);
-    s.metricsPtr = allocImpastoOffset(s, 32);
+    try {
+      s.paramsPtr = allocImpastoOffset(s, 32);
+      s.metricsPtr = allocImpastoOffset(s, 32);
+    } catch (err) {
+      for (const ptr of [s.metricsPtr, s.paramsPtr]) { try { freeImpastoPtr(s, ptr, 32); } catch { /* 롤백 오류 무시 */ } }
+      throw err;
+    }
     impastoScratch = s;
   }
   const s = impastoScratch;
   if (pixels > s.capacityPixels || s.srcPtr === 0) {
     releaseImpastoPixelBuffers(s);
     const cap = (Math.max(pixels, 16384) + 3) & ~3;
-    s.srcPtr = allocImpastoOffset(s, cap * 4);
-    s.effPtr = allocImpastoOffset(s, cap * 4);
-    s.outPtr = allocImpastoOffset(s, cap * 4);
-    if (needSeparateRaw) {
-      s.rawPtr = allocImpastoOffset(s, cap * 4);
+    try {
+      s.srcPtr = allocImpastoOffset(s, cap * 4);
+      s.effPtr = allocImpastoOffset(s, cap * 4);
+      s.outPtr = allocImpastoOffset(s, cap * 4);
+      if (needSeparateRaw) s.rawPtr = allocImpastoOffset(s, cap * 4);
+      s.capacityPixels = cap;
+    } catch (err) {
+      const { outPtr, rawPtr, effPtr, srcPtr } = s;
+      s.srcPtr = 0; s.effPtr = 0; s.rawPtr = 0; s.outPtr = 0; s.capacityPixels = 0;
+      for (const ptr of [rawPtr, outPtr, effPtr, srcPtr]) { try { freeImpastoPtr(s, ptr, cap * 4); } catch { /* 롤백 오류 무시 */ } }
+      throw err;
     }
-    s.capacityPixels = cap;
   } else if (needSeparateRaw && s.rawPtr === 0) {
     s.rawPtr = allocImpastoOffset(s, s.capacityPixels * 4);
   }

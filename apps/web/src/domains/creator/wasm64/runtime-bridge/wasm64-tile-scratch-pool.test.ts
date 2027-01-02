@@ -337,4 +337,50 @@ describe("WASM 선형 메모리 뷰 캐시 · JS 스크래치 풀 · 지속형 �
     // 7종 × 2색 = 14회 팁 굽기 동안 동일 버킷(size=36) ImageData는 단 1회만 할당됐다.
     expect(createImageDataCount).toBe(1);
   });
+
+  it("ensureTileSlot 확장 할당 실패 시 residentBytes·tiles가 선초기화되어 이중 해제가 0건이다", async () => {
+    const simdBytes = readPublicWasm("studio-wasm64-drawing-core-simd.wasm");
+    const freeCounts = new Map<string, number>();
+    let failAlloc = false;
+    const origInstantiate = WebAssembly.instantiate.bind(WebAssembly);
+    const spy = vi.spyOn(WebAssembly, "instantiate").mockImplementation((async (
+      source: BufferSource | WebAssembly.Module,
+      imports?: WebAssembly.Imports,
+    ) => {
+      const result = await origInstantiate(source as BufferSource, imports);
+      const inst = "instance" in result ? result.instance : result;
+      const origExports = inst.exports;
+      const wrappedExports: WebAssembly.Exports = {
+        ...origExports,
+        wasm_alloc: (len: number | bigint) => {
+          if (failAlloc) return 0;
+          return (origExports.wasm_alloc as (n: number | bigint) => number | bigint)(len);
+        },
+        wasm_free: (ptr: number | bigint, len: number | bigint) => {
+          const key = `${String(ptr)}:${String(len)}`;
+          freeCounts.set(key, (freeCounts.get(key) ?? 0) + 1);
+          (origExports.wasm_free as (p: number | bigint, n: number | bigint) => void)(ptr, len);
+        },
+      };
+      return "instance" in result
+        ? { module: result.module, instance: { exports: wrappedExports } as WebAssembly.Instance }
+        : ({ exports: wrappedExports } as WebAssembly.Instance);
+    }) as typeof WebAssembly.instantiate);
+
+    try {
+      const pool = await createPersistentWasmTilePoolFromCoreBytes(simdBytes);
+      pool.uploadTile("tile-a", new Uint8Array(16 * 16 * 4), 16, 16);
+      expect(pool.getStats().residentBytes).toBe(16 * 16 * 4);
+      failAlloc = true;
+      expect(() => pool.uploadTile("tile-a", new Uint8Array(32 * 32 * 4), 32, 32)).toThrow(/할당 실패/);
+      expect(pool.getStats().residentBytes).toBe(0);
+      expect(pool.getStats().residentTileCount).toBe(0);
+      pool.dispose();
+      for (const [key, count] of freeCounts) {
+        expect(count, `double-free on ${key}`).toBe(1);
+      }
+    } finally {
+      spy.mockRestore();
+    }
+  });
 });

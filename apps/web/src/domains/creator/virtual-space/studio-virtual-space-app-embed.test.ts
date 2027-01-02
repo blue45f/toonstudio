@@ -83,12 +83,21 @@ describe("postMessage 브리지", () => {
   const otherWindow = { name: "other" };
 
   it("allowApi가 꺼져 있으면 어떤 메시지도 처리하지 않는다", () => {
-    expect(shouldHandleStudioAppBridgeMessage(false, fakeWindow, fakeWindow)).toBe(false);
+    expect(shouldHandleStudioAppBridgeMessage(false, fakeWindow, fakeWindow, "null", "null")).toBe(false);
   });
 
   it("출처 윈도우가 패널 iframe과 다르면 무시한다", () => {
-    expect(shouldHandleStudioAppBridgeMessage(true, otherWindow, fakeWindow)).toBe(false);
-    expect(shouldHandleStudioAppBridgeMessage(true, fakeWindow, fakeWindow)).toBe(true);
+    expect(shouldHandleStudioAppBridgeMessage(true, otherWindow, fakeWindow, "null", "null")).toBe(false);
+    expect(shouldHandleStudioAppBridgeMessage(true, fakeWindow, fakeWindow, "null", "null")).toBe(true);
+  });
+
+  it("origin이 기대값과 다르거나 와일드카드·누락이면 거부한다", () => {
+    expect(shouldHandleStudioAppBridgeMessage(true, fakeWindow, fakeWindow, "https://evil.test", "null")).toBe(false);
+    expect(shouldHandleStudioAppBridgeMessage(true, fakeWindow, fakeWindow, "", "null")).toBe(false);
+    expect(shouldHandleStudioAppBridgeMessage(true, fakeWindow, fakeWindow, undefined, "null")).toBe(false);
+    expect(shouldHandleStudioAppBridgeMessage(true, fakeWindow, fakeWindow, "https://example.com", "*")).toBe(false);
+    expect(shouldHandleStudioAppBridgeMessage(true, fakeWindow, fakeWindow, "https://evil.test", "https://example.com")).toBe(false);
+    expect(shouldHandleStudioAppBridgeMessage(true, fakeWindow, fakeWindow, "https://example.com", "https://example.com")).toBe(true);
   });
 
   it("스키마를 통과한 메시지만 파싱된다", () => {

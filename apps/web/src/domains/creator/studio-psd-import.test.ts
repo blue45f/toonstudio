@@ -6,6 +6,7 @@ import {
   importPsdFile,
   inspectPsdHeader,
   mapPsdBlendMode,
+  MAX_PSD_GROUP_DEPTH,
   placementForLayer,
   preflightPsdImport,
   PSD_IMPORT_MAX_DECODED_BYTES,
@@ -906,5 +907,23 @@ describe("인코딩 PNG 상주 메모리 회계 (성능/메모리)", () => {
       compositeSkipped: false,
     });
     expect(result.lossManifest?.budgets.maxEncodedPngBytes).toBe(PSD_IMPORT_MAX_ENCODED_PNG_BYTES);
+  });
+
+  it("MAX_PSD_GROUP_DEPTH 초과 폴더 중첩은 명확히 거부하고 상한 내 중첩은 importPsdFile까지 허용한다", async () => {
+    const buildNested = (depth: number): Layer => {
+      let node: Layer = leaf({ name: "deep" });
+      for (let i = 0; i < depth; i += 1) node = group([node], { name: `g-${i}`, opacity: 0.99 });
+      return node;
+    };
+    const depth64Psd = samplePsd([buildNested(MAX_PSD_GROUP_DEPTH)]);
+    expect(flattenPsdLayers(depth64Psd)).toHaveLength(1);
+    const imported = await importPsdFile(new File([], "deep64.psd"), 720, { readPsdImpl: () => depth64Psd });
+    expect(imported.elements).toHaveLength(1);
+    expect(imported.skipped.filter((s) => s.code === "groupComposite")).toHaveLength(MAX_PSD_GROUP_DEPTH);
+    const depth65Psd = samplePsd([buildNested(MAX_PSD_GROUP_DEPTH + 1)]);
+    expect(() => flattenPsdLayers(depth65Psd)).toThrow(/중첩 깊이/);
+    await expect(
+      importPsdFile(new File([], "deep65.psd"), 720, { readPsdImpl: () => depth65Psd }),
+    ).rejects.toThrow(/중첩 깊이/);
   });
 });

@@ -172,6 +172,7 @@ describe("mapScriptShimSource", () => {
   it("TS 네임스페이스를 정의한다", () => {
     const shim = mapScriptShimSource();
     expect(shim).toContain("window.TS=");
+    expect(shim).toContain("if(event.source!==parent) return;");
     expect(shim).toContain("onEnterZone");
     expect(shim).toContain("onLeaveZone");
     expect(shim).toContain("banner");

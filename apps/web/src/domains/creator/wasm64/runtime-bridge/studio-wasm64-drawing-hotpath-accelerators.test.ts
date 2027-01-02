@@ -460,4 +460,41 @@ describe("drawing hot-path WASM accelerators", () => {
       instSpy.mockRestore();
     }
   });
+
+  it("ensureScratch 확장 할당 실패 시 dispose 알림에서 이중 해제가 0건이다", () => {
+    let allocCount = 0;
+    const freeCounts = new Map<string, number>();
+    const raw = {
+      memory: new WebAssembly.Memory({ initial: 1 }),
+      wasm_alloc: () => {
+        allocCount += 1;
+        if (allocCount >= 3) return 0;
+        return 0x100 + allocCount * 0x40;
+      },
+      wasm_free: (ptr: number, len: number) => {
+        const key = `${ptr}:${len}`;
+        freeCounts.set(key, (freeCounts.get(key) ?? 0) + 1);
+      },
+      wasm_fast_luminous_extrude_section_f32: () => 0,
+    };
+    const mockRuntime = {
+      backend: "wasm32",
+      addressBits: 32,
+      memory64Active: false,
+      getRawExports: () => raw,
+      dispose: () => notifyFastKernelsRawExportsDisposed(raw),
+    } as unknown as FastKernelsExtRuntime;
+
+    setCachedFastKernelsExtRuntimeSlot(mockRuntime);
+    expect(tryWasmLuminousBodyPolygon(0, 0, 5, 10, 0, 5)).toBeNull();
+    expect(allocCount).toBe(2);
+    // 2개 슬롯 할당 후 더 큰 요청(4 sections)으로 free 후 realloc 실패 유도
+    expect(tryWasmLuminousExtrudeSections(new Float32Array(24))).toBeNull();
+    expect(allocCount).toBeGreaterThanOrEqual(3);
+    mockRuntime.dispose();
+    expect(freeCounts.size).toBe(2);
+    for (const [key, count] of freeCounts) {
+      expect(count, `double-free on ${key}`).toBe(1);
+    }
+  });
 });

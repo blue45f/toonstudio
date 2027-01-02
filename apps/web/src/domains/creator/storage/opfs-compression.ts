@@ -98,9 +98,12 @@ function concat(chunks: readonly Uint8Array[], total: number): Uint8Array {
   return out;
 }
 
+export const STUDIO_OPFS_MAX_DECOMPRESSED_BYTES = 256 * 1024 * 1024;
+
 async function runTransform(
   bytes: Uint8Array,
-  transform: { readable: ReadableStream<Uint8Array>; writable: WritableStream<unknown> }
+  transform: { readable: ReadableStream<Uint8Array>; writable: WritableStream<unknown> },
+  maxOutputBytes?: number,
 ): Promise<Uint8Array> {
   const writer = transform.writable.getWriter();
   // 쓰기와 읽기를 동시에 돌린다. 큰 payload에서 내부 큐가 차면 write 프라미스가 늦게
@@ -117,8 +120,12 @@ async function runTransform(
       const { done, value } = await reader.read();
       if (done) break;
       if (value) {
-        chunks.push(value);
         total += value.byteLength;
+        if (maxOutputBytes !== undefined && total > maxOutputBytes) {
+          await reader.cancel("OPFS 스트림 출력 크기 상한 초과");
+          throw new RangeError(`압축 해제 크기가 허용 상한(${maxOutputBytes} B)을 초과했어요.`);
+        }
+        chunks.push(value);
       }
     }
   } finally {
@@ -149,9 +156,15 @@ export async function compressStudioOpfsBytes(
 export async function decompressStudioOpfsBytes(
   bytes: Uint8Array,
   codec: StudioOpfsCodec,
-  scope: StudioOpfsCompressionScope = globalThis as StudioOpfsCompressionScope
+  scope: StudioOpfsCompressionScope = globalThis as StudioOpfsCompressionScope,
+  maxOutputBytes: number = STUDIO_OPFS_MAX_DECOMPRESSED_BYTES,
 ): Promise<Uint8Array> {
-  if (codec === "identity") return Uint8Array.from(bytes);
+  if (codec === "identity") {
+    if (bytes.byteLength > maxOutputBytes) {
+      throw new StudioOpfsError("CORRUPT_ENTRY", "저장된 자산 크기가 허용 상한을 초과했어요.");
+    }
+    return Uint8Array.from(bytes);
+  }
   const ctor = ctorOf(scope, "DecompressionStream");
   if (!ctor) {
     throw new StudioOpfsError(
@@ -160,7 +173,7 @@ export async function decompressStudioOpfsBytes(
     );
   }
   try {
-    return await runTransform(bytes, new ctor(codec));
+    return await runTransform(bytes, new ctor(codec), maxOutputBytes);
   } catch (error) {
     throw new StudioOpfsError("CORRUPT_ENTRY", "저장된 자산의 압축을 풀지 못했어요.", error);
   }

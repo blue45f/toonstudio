@@ -400,6 +400,7 @@ function addHandler(bucket, key, cb){
   };
 }
 window.addEventListener("message",function(event){
+  if(event.source!==parent) return;
   var data=event.data;
   if(!data||data.protocol!==PROTOCOL) return;
   var run=function(list){ for(var i=0;i<list.length;i++){ try{ list[i](); }catch(e){} } };

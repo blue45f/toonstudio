@@ -46,6 +46,7 @@ export interface PptxDeckStudioTabProps {
 
 const PPTX_MIME =
   "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+const MAX_PPTX_UPLOAD_BYTES = 64 * 1024 * 1024;
 
 async function readFileAsUint8Array(file: File): Promise<Uint8Array> {
   if (typeof file.arrayBuffer === "function") {
@@ -269,6 +270,13 @@ export function PptxDeckStudioTab({
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
+    if (file.size > MAX_PPTX_UPLOAD_BYTES) {
+      setStatusTone("warn");
+      setStatusMessage(
+        `.pptx 가져오기 실패: 파일 크기가 허용 상한(${Math.floor(MAX_PPTX_UPLOAD_BYTES / (1024 * 1024))} MB)을 초과해요.`,
+      );
+      return;
+    }
 
     try {
       const bytes = await readFileAsUint8Array(file);
