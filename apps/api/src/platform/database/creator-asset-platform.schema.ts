@@ -595,7 +595,8 @@ export const creatorMarketplaceReleaseAvailability = pgTable(
     check(
       "creator_marketplace_release_availability_reason_check",
       sql`(${table.state} = 'active' and ${table.reasonCode} is null)
-        or (${table.state} <> 'active' and length(${table.reasonCode}) between 1 and 120)`,
+        or (${table.state} <> 'active' and ${table.reasonCode} is not null
+          and length(${table.reasonCode}) between 1 and 120)`,
     ),
   ],
 );
