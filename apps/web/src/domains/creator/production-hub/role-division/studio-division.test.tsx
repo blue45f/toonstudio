@@ -183,14 +183,14 @@ describe("Wave 7 Division OS — 6종 핵심 엔진 단위 검증", () => {
     expect(LAYER_AUTHORITY_MATRIX.pd["20_LINE"]).toBe("read");
     expect(LAYER_AUTHORITY_MATRIX.art_director["99_AD_REDLINE"]).toBe("admin");
 
-    // 1~2인 미니 프리셋: 메인 작가는 선화·명암 쓰기 가능, 배경 파트너는 10_BG_3D만 쓰기 허용
+    // 1~2인 미니 프리셋: 메인 작가는 선화·명암 쓰기 가능, 배경 파트너는 10_BG3D만 쓰기 허용
     const leadRoles = resolveSeatRolesForPreset("solo-plus-bg", "seat-main-author");
     const bgRoles = resolveSeatRolesForPreset("solo-plus-bg", "seat-bg-partner");
     expect(
       evaluateLayerWriteGuard({ roles: leadRoles, folder: "20_LINE", operation: "write" }).allowed,
     ).toBe(true);
     expect(
-      evaluateLayerWriteGuard({ roles: bgRoles, folder: "10_BG_3D", operation: "write" }).allowed,
+      evaluateLayerWriteGuard({ roles: bgRoles, folder: "10_BG3D", operation: "write" }).allowed,
     ).toBe(true);
     expect(
       evaluateLayerWriteGuard({ roles: bgRoles, folder: "20_LINE", operation: "write" }).allowed,
@@ -370,7 +370,7 @@ describe("Wave 7 Division OS — 6종 핵심 엔진 단위 검증", () => {
     expect(unsupported.ok).toBe(false);
 
     const vrmCheckout = checkoutBinaryAssetLock(reg, {
-      assetPath: "ep12/10_BG_3D/haewon.vrm",
+      assetPath: "ep12/10_BG3D/haewon.vrm",
       holderId: "u-1",
       holderName: "정우진",
       holderRole: "bg3d",
@@ -383,7 +383,7 @@ describe("Wave 7 Division OS — 6종 핵심 엔진 단위 검증", () => {
     // 일반 직군 강제 회수 차단, PD 강제 회수 허용
     expect(
       forceReclaimBinaryAssetLock(reg, {
-        assetPath: "ep12/10_BG_3D/haewon.vrm",
+        assetPath: "ep12/10_BG3D/haewon.vrm",
         actorId: "u-2",
         actorRole: "line",
         reason: "임의 회수",
@@ -392,7 +392,7 @@ describe("Wave 7 Division OS — 6종 핵심 엔진 단위 검증", () => {
     ).toBe(false);
 
     const reclaimed = forceReclaimBinaryAssetLock(reg, {
-      assetPath: "ep12/10_BG_3D/haewon.vrm",
+      assetPath: "ep12/10_BG3D/haewon.vrm",
       actorId: "m-pd-1",
       actorRole: "pd",
       reason: "마감 긴급 인계",
@@ -402,9 +402,9 @@ describe("Wave 7 Division OS — 6종 핵심 엔진 단위 검증", () => {
     expect(reclaimed.reason).toEqual({
       ko: "{v0} 잠금을 강제 회수하고 감사 로그에 기록했어요.",
       en: "Force-reclaimed {v0} and recorded audit entry.",
-      values: { v0: "ep12/10_BG_3D/haewon.vrm" },
+      values: { v0: "ep12/10_BG3D/haewon.vrm" },
     });
-    expect(reclaimed.registry.locks["ep12/10_BG_3D/haewon.vrm"]).toBeUndefined();
+    expect(reclaimed.registry.locks["ep12/10_BG3D/haewon.vrm"]).toBeUndefined();
 
     // 본인 해제 & 만료 정리 검증
     const released = releaseBinaryAssetLock(reclaimed.registry, {
@@ -421,14 +421,14 @@ describe("Wave 7 Division OS — 6종 핵심 엔진 단위 검증", () => {
       projectId: "sample-project",
       episodeId: "ep-12",
       sliceId: "ep-12-slice-02",
-      allowedFolders: ["10_BG_3D"],
+      allowedFolders: ["10_BG3D"],
       vendorId: "vendor-99",
       vendorName: "외주 배경팀",
       nowIso: BASE_ISO,
       ttlHours: 24,
     });
     expect(
-      verifyOutsourceScopedAccess(link, { sliceId: "ep-12-slice-02", folder: "10_BG_3D", nowIso: BASE_ISO }).allowed,
+      verifyOutsourceScopedAccess(link, { sliceId: "ep-12-slice-02", folder: "10_BG3D", nowIso: BASE_ISO }).allowed,
     ).toBe(true);
     expect(
       verifyOutsourceScopedAccess(link, { sliceId: "ep-12-slice-02", folder: "20_LINE", nowIso: BASE_ISO }).allowed,
@@ -436,7 +436,7 @@ describe("Wave 7 Division OS — 6종 핵심 엔진 단위 검증", () => {
     expect(
       verifyOutsourceScopedAccess(link, {
         sliceId: "ep-12-slice-02",
-        folder: "10_BG_3D",
+        folder: "10_BG3D",
         nowIso: "2026-11-23T12:00:00.000Z",
       }).allowed,
     ).toBe(false);

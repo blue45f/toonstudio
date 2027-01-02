@@ -163,7 +163,7 @@ export function StudioDivisionOsHub({ aggregate }: StudioDivisionOsHubProps) {
       projectId: aggregate.projectId,
       episodeId: primaryEpisodeId,
       sliceId: `${primaryEpisodeId}-slice-02`,
-      allowedFolders: ["10_BG_3D", "30_FLAT"],
+      allowedFolders: ["10_BG3D", "30_FLAT"],
       vendorId: "ext-vendor-01",
       vendorName: "문라이트 배경 외주팀",
       nowIso: FIXED_SIM_NOW_ISO,
@@ -210,7 +210,7 @@ export function StudioDivisionOsHub({ aggregate }: StudioDivisionOsHubProps) {
     () =>
       verifyOutsourceScopedAccess(scopedLink, {
         sliceId: scopedLink.sliceId,
-        folder: "10_BG_3D",
+        folder: "10_BG3D",
         nowIso: FIXED_SIM_NOW_ISO,
       }),
     [scopedLink],
@@ -462,7 +462,7 @@ export function StudioDivisionOsHub({ aggregate }: StudioDivisionOsHubProps) {
       projectId: aggregate.projectId,
       episodeId: primaryEpisodeId,
       sliceId: `${primaryEpisodeId}-slice-02`,
-      allowedFolders: ["10_BG_3D", "30_FLAT"],
+      allowedFolders: ["10_BG3D", "30_FLAT"],
       vendorId: `ext-vendor-0${nextNum}`,
       vendorName: `외주 파트너 #${nextNum}`,
       nowIso: FIXED_SIM_NOW_ISO,

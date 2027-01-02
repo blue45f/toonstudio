@@ -171,7 +171,7 @@ export function createSampleEpisodeCuts(
       sceneTitleEn: selectedScene.titleEn,
       widthPx: 800,
       heightPx,
-      primaryLayerFolder: cutIndex % 5 === 0 ? "10_BG_3D" : "20_LINE",
+      primaryLayerFolder: cutIndex % 5 === 0 ? "10_BG3D" : "20_LINE",
       contentHash: fnv1aHex(`${episodeId}:cut:${cutIndex}:${selectedScene.id}:${heightPx}`),
       dialogueCount,
     });

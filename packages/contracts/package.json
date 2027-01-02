@@ -587,6 +587,11 @@
       "import": "./src/public-https-url.ts",
       "default": "./src/public-https-url.ts"
     },
+    "./production-division": {
+      "types": "./src/production-division.ts",
+      "import": "./src/production-division.ts",
+      "default": "./src/production-division.ts"
+    },
     "./production-stage-gate": {
       "types": "./src/production-stage-gate.ts",
       "import": "./src/production-stage-gate.ts",
