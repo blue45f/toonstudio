@@ -70,24 +70,44 @@ export function packCrowdInstanceBuffers(
   for (let i = 0; i < count; i += 1) {
     const agent = agents[i];
     if (!agent) continue;
-    const base = i * CROWD_INSTANCE_STRIDE_FLOATS;
-    instanceData[base] = agent.worldX;
-    instanceData[base + 1] = agent.worldY;
-    instanceData[base + 2] = agent.worldZ;
-    instanceData[base + 3] = agent.perspectiveScale;
-    instanceData[base + 4] = agent.headYawRad;
-    instanceData[base + 5] = agent.bodyYawRad;
-    instanceData[base + 6] = agent.depth;
-    instanceData[base + 7] = agent.atmosphericFade;
-    instanceData[base + 8] = agent.fillOklch.l;
-    instanceData[base + 9] = agent.fillOklch.c;
-    instanceData[base + 10] = agent.fillOklch.h;
-    instanceData[base + 11] = agent.opacity;
-    instanceData[base + 12] = agent.strokeWidthPx;
-    instanceData[base + 13] = agent.lodTier;
-    instanceData[base + 14] = agent.propVariant + (agent.seated ? 4 : 0);
-    instanceData[base + 15] = agent.stridePhase;
+    writeCrowdInstance(instanceData, i, agent);
   }
+  return finishCrowdInstanceBuffers(instanceData, count, preset, options, drawMode);
+}
+
+/** CPU 생성 시에도 동일한 64B 인스턴스 레이아웃을 한 번만 기록한다. */
+export function writeCrowdInstance(
+  instanceData: Float32Array,
+  i: number,
+  agent: CrowdAgentInstance,
+): void {
+  const base = i * CROWD_INSTANCE_STRIDE_FLOATS;
+  instanceData[base] = agent.worldX;
+  instanceData[base + 1] = agent.worldY;
+  instanceData[base + 2] = agent.worldZ;
+  instanceData[base + 3] = agent.perspectiveScale;
+  instanceData[base + 4] = agent.headYawRad;
+  instanceData[base + 5] = agent.bodyYawRad;
+  instanceData[base + 6] = agent.depth;
+  instanceData[base + 7] = agent.atmosphericFade;
+  instanceData[base + 8] = agent.fillOklch.l;
+  instanceData[base + 9] = agent.fillOklch.c;
+  instanceData[base + 10] = agent.fillOklch.h;
+  instanceData[base + 11] = agent.opacity;
+  instanceData[base + 12] = agent.strokeWidthPx;
+  instanceData[base + 13] = agent.lodTier;
+  instanceData[base + 14] = agent.propVariant + (agent.seated ? 4 : 0);
+  instanceData[base + 15] = agent.stridePhase;
+}
+
+/** 이미 작성한 인스턴스와 함께 독립된 프레임별 가시성/카메라 버퍼를 만든다. */
+export function finishCrowdInstanceBuffers(
+  instanceData: Float32Array,
+  count: number,
+  preset: CrowdPresetSpec,
+  options: ResolvedCrowdGenerationOptions,
+  drawMode: CrowdInstanceBufferPack["drawMode"] = "unculled",
+): CrowdInstanceBufferPack {
   const pack: CrowdInstanceBufferPack = {
     instanceStrideBytes: CROWD_INSTANCE_STRIDE_BYTES,
     instanceStrideFloats: CROWD_INSTANCE_STRIDE_FLOATS,
