@@ -2777,6 +2777,7 @@ scripts/generate-paint-pigment-model.test.ts
 scripts/ir-static-deck.test.ts
 scripts/knip-browser-imports.test.mjs
 scripts/lib/character-psd-reference-compositor.test.mjs
+scripts/lib/character-psd-worker-evidence.test.mjs
 scripts/lib/compact-svg-structure.test.mjs
 scripts/lib/edge-asset-cache-policy.test.mjs
 scripts/lib/path-containment.test.ts

@@ -726,7 +726,10 @@ async function openGuestBg3dDirect(page: Page, testInfo: TestInfo): Promise<void
     expect(await page.evaluate(() => localStorage.getItem("toonstudio-auth-session-v1"))).toBeNull();
   } catch (error) {
     mark("entry-failed");
-    // Record actual DOM phase, not a timer-generated synthetic readiness marker.
+    throw error;
+  } finally {
+    // Record actual DOM phases on success as well as failure; the same readiness
+    // receipt distinguishes production preview from the unbundled Vite dev path.
     const dom = await page.evaluate(() => ({
       pathname: location.pathname,
       readyState: document.readyState,
@@ -737,10 +740,12 @@ async function openGuestBg3dDirect(page: Page, testInfo: TestInfo): Promise<void
       engine: document.querySelector('[data-testid="studio-bg3d-active-engine-badge"]')?.getAttribute("data-active-engine"),
     })).catch(() => null);
     await testInfo.attach("guest-bg3d-entry-diagnostics", {
-      body: JSON.stringify({ phases, requests, dom, viewport: page.viewportSize() }, null, 2),
+      body: JSON.stringify({
+        serverMode: process.env.TOONSTUDIO_E2E_PREVIEW === "1" ? "production-preview" : "vite-dev",
+        phases, requests, dom, viewport: page.viewportSize(),
+      }, null, 2),
       contentType: "application/json",
     });
-    throw error;
   }
 }
 

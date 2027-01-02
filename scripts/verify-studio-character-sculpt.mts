@@ -18,6 +18,7 @@ import { initializeCanvas, readPsd, type Layer } from "ag-psd";
 import { chromium, type Browser, type Download, type Page } from "playwright";
 
 import { compositeCharacterPsdLayers } from "./lib/character-psd-reference-compositor.mjs";
+import { isCharacterPsdAssemblyWorkerUrl, requireSingleCharacterPsdAssemblyWorker } from "./lib/character-psd-worker-evidence.mjs";
 import { CHARACTER_SHAPER_DIALOG as DIALOG, cameraChromeBounds, mobileChromeBounds } from "./lib/character-sculpt-camera-bounds";
 import { collectStudioQaDiagnostics, installStudioQaDiagnostics } from "./lib/studio-qa-diagnostics.mjs";
 import {
@@ -302,7 +303,7 @@ async function main(): Promise<void> {
     const psdWorkerUrls: string[] = [];
     evidence.psdWorkerUrls = psdWorkerUrls;
     page.on("worker", (worker) => {
-      if (worker.url().includes("character-shaper-psd.worker")) psdWorkerUrls.push(worker.url());
+      if (isCharacterPsdAssemblyWorkerUrl(worker.url())) psdWorkerUrls.push(worker.url());
     });
     const consoleErrors: string[] = [];
     evidence.consoleErrors = consoleErrors;
@@ -575,7 +576,7 @@ async function main(): Promise<void> {
     invariant(layerNames.length >= 8, `PSD has too few layers: ${layerNames.join(", ")}`);
     invariant(rasterLayers.length >= 5 && rasterLayers.every((layer) => layer.visiblePixels > 0), "PSD contains missing or empty raster layers");
     evidence.psdSurfacePaintPresent = layerNames.some((name) => /드로잉|surface-paint/iu.test(name));
-    invariant(psdWorkerUrls.length === 1, "PSD export did not execute exactly one dedicated assembly Worker");
+    requireSingleCharacterPsdAssemblyWorker(psdWorkerUrls);
     invariant(await pngButton.isEnabled(), "export did not release the editor capture lock");
 
     // Esc 순서 — 서랍이 열려 있으면 Esc는 서랍만 닫는다. 첫 Esc에 작업 전체가 닫히면

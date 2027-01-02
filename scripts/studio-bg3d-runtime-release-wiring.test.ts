@@ -53,6 +53,24 @@ describe("배경 편집기의 WebGPU 브라우저 검증", () => {
     expect(spec).toContain('guest-bg3d-entry-diagnostics');
   });
 
+  it("also checks the shipped guest bundle at the exact workflow SHA, without replacing the dev suite", () => {
+    const preview = workflow.split("\n").filter(line => line.includes("studio-3d-guest-preview|"));
+    expect(preview).toHaveLength(1);
+    expect(preview[0]).toContain('require("./dist/.vite/build-meta.json").gitSha, process.env.GITHUB_SHA');
+    expect(preview[0]).toContain("TOONSTUDIO_E2E_PREVIEW=1");
+    expect(preview[0]).toContain("playwright test e2e/studio-3d-visual-verification.spec.ts --grep @guest-render --trace=retain-on-failure");
+    expect(preview[0]).toContain("--reporter=list,json");
+    expect(preview[0]).toContain("PLAYWRIGHT_JSON_OUTPUT_FILE=artifacts/main-full-qa/3d-runtime-a/evidence/studio-3d-guest-preview/report.json");
+    expect(workflow).toMatch(/studio-3d-visual\|xvfb-run[^\n]* pnpm run verify:studio-3d-visual\s*$/mu);
+    const config = read("../playwright.config.ts");
+    expect(config).toContain('const PREVIEW_BUNDLE_GATE = process.env.TOONSTUDIO_E2E_PREVIEW === "1"');
+    expect(config).toContain("pnpm exec vite preview --config apps/web/vite.config.ts");
+    expect(config).toContain("reuseExistingServer: !BG3D_WEBGPU_GIZMO_GATE && !PREVIEW_BUNDLE_GATE");
+    const spec = read("../e2e/studio-3d-visual-verification.spec.ts");
+    expect(spec).toMatch(/mark\("entry-failed"\);\s*throw error;\s*\} finally \{/u);
+    expect(spec).toContain('serverMode: process.env.TOONSTUDIO_E2E_PREVIEW === "1" ? "production-preview" : "vite-dev"');
+  });
+
   it("keeps the exhaustive gate read-only and requires a real browser result", () => {
     expect(workflow).toContain("contents: read");
     expect(workflow).not.toContain("contents: write");
