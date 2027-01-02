@@ -195,9 +195,22 @@ const TRAILING_PUNCT_CHARS = new Set([
 ]);
 
 const SAGEUK_SUFFIXES = [
-  "사옵니다", "이옵니다", "옵니다", "나이다", "시옵소서", "하소서", "옵소서", "주소서", "소서",
+  "사옵니다", "이옵니다", "나이다", "시옵소서", "하소서", "옵소서", "주소서", "소서",
   "구려", "도다", "노라", "렷다", "거라", "너라", "느냐", "으시오", "하시오", "보시오", "마시오",
   "겠소", "있소", "없소", "아닌가", "하는가", "되는가", "하오", "마오", "보오", "시오", "리다", "오리다", "소이다",
+] as const;
+
+// "옵니다" alone is the polite inflection of 오다. A bare ending can also be
+// an archaic honorific suffix, so only documented stem forms decide that case.
+const MODERN_ODA_COMPOUND_SUFFIXES = [
+  "돌아옵니다", "들어옵니다", "나옵니다", "찾아옵니다", "올라옵니다", "내려옵니다",
+  "걸어옵니다", "뛰어옵니다", "다가옵니다", "가져옵니다", "데려옵니다", "건너옵니다",
+  "물어옵니다", "받아옵니다", "이어옵니다", "불어옵니다", "떠옵니다", "기어옵니다", "주워옵니다",
+] as const;
+
+const EXPLICIT_ARCHAIC_OP_SUFFIXES = [
+  "사옵니다", "이옵니다", "아뢰옵니다", "드리옵니다", "하옵니다", "가옵니다", "보옵니다",
+  "되옵니다", "시옵니다", "오옵니다", "여쭈옵니다", "받들옵니다", "마옵니다",
 ] as const;
 
 const HASIPSIO_SUFFIXES = [
@@ -233,6 +246,15 @@ function stripTrailingPunctuation(raw: string): string {
 export function classifySingleClauseRegister(clause: string): SpeechRegister | "neutral" {
   const core = stripTrailingPunctuation(clause);
   if (!core || core.length <= 1 || PURE_INTERJECTIONS.has(core)) {
+    return "neutral";
+  }
+  if (core.endsWith("옵니다")) {
+    if (/(?:^|\s|["'“‘「(])옵니다$/u.test(core) || MODERN_ODA_COMPOUND_SUFFIXES.some(suffix => core.endsWith(suffix))) {
+      return "hasipsio";
+    }
+    // 사오다 and the standalone archaic form are not distinguishable without context.
+    if (/(?:^|\s|["'“‘「(])사옵니다$/u.test(core)) return "neutral";
+    if (EXPLICIT_ARCHAIC_OP_SUFFIXES.some(suffix => core.endsWith(suffix))) return "sageuk";
     return "neutral";
   }
   for (const suffix of SAGEUK_SUFFIXES) {
