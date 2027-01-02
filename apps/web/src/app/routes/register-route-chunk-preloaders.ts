@@ -58,12 +58,22 @@ function isTestRuntime(): boolean {
   return meta.env?.MODE === "test" || Boolean(meta.env?.VITEST);
 }
 
+function isBg3dEditorRoute(): boolean {
+  const route = resolveStudioRoute(window.location);
+  return route.kind === "editor" && route.workspaceRoute.surface === "bg3d";
+}
+
 /** 제작에 들어간 뒤 유휴 시간에 다음 화면을 준비한다. */
 export function scheduleIdleRouteChunkPreload(options?: {
   readonly routes?: readonly string[];
   readonly stepDelayMs?: number;
 }): () => void {
-  if (typeof window === "undefined" || shouldSkipPreloadForNetwork() || waitForRouteIntent()) return () => undefined;
+  // The immersive 3D editor is still fetching its own module graph during browser
+  // idle callbacks. Keep unrelated page imports out of that path; the registered
+  // loaders are still available to explicit pointer/focus navigation intent.
+  // Like the public-route guard, this stops the module's one-shot idle queue for
+  // the current page lifetime; a later explicit scheduling call uses its new route.
+  if (typeof window === "undefined" || shouldSkipPreloadForNetwork() || waitForRouteIntent() || isBg3dEditorRoute()) return () => undefined;
   const queue = [...(options?.routes ?? IDLE_PRELOAD_PRIORITY_ROUTES)];
   const stepDelayMs = Math.max(0, options?.stepDelayMs ?? 120);
   const idleWin = window as IdleWindowLike;
@@ -72,7 +82,7 @@ export function scheduleIdleRouteChunkPreload(options?: {
   let idleId: number | null = null;
 
   const pumpNext = () => {
-    if (cancelled || queue.length === 0 || waitForRouteIntent() || shouldSkipPreloadForNetwork()) return;
+    if (cancelled || queue.length === 0 || waitForRouteIntent() || shouldSkipPreloadForNetwork() || isBg3dEditorRoute()) return;
     const nextHref = queue.shift();
     // 원고 편집 중에는 게시 의도가 있을 때만 선택적 일정 엔진을 내려받는다.
     const deferPublish = nextHref === "/studio/publish" && resolveStudioRoute(window.location).kind === "editor";

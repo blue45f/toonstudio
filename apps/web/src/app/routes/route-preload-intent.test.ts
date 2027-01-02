@@ -72,6 +72,22 @@ describe("첫 화면에서 다음 화면 준비하기", () => {
     expect(prepare).toHaveBeenCalledTimes(2);
   });
 
+  it.each(["/studio/bg3d", "/studio/work/work-1/bg3d", "/studio/remix/source-1/bg3d"])(
+    "%s에서 명시적 링크 포커스와 포인터 프리로드를 유지한다",
+    async (path) => {
+      window.history.replaceState(null, "", path);
+      detach = installRoutePreloadIntent(document, prepare);
+      expect(prepare).toHaveBeenCalledTimes(1);
+      anchor.href = "/create";
+      signal("pointerover");
+      await vi.waitFor(() => expect(chunks.preloadRouteChunkForHref).toHaveBeenCalledWith("/create"));
+      anchor.href = "/pricing";
+      signal("focusin");
+      await vi.waitFor(() => expect(chunks.preloadRouteChunkForHref).toHaveBeenCalledWith("/pricing"));
+      expect(prepare).toHaveBeenCalledTimes(1);
+    },
+  );
+
   it("통신이 복구되면 첫 시도가 실패한 뒤에도 다시 준비한다", async () => {
     prepare.mockRejectedValueOnce(new Error("offline"));
     detach = installRoutePreloadIntent(document, prepare);
