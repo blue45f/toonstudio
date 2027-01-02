@@ -2,7 +2,7 @@ use std::slice;
 use std::sync::Mutex;
 
 use super::{
-    error_to_ffi_code, ranges_overlap, FFI_ERR_BUFFER_LENGTH, FFI_ERR_INVALID_PARAMETER,
+    error_to_ffi_code, has_mut_alias, FFI_ERR_BUFFER_LENGTH, FFI_ERR_INVALID_PARAMETER,
     FFI_ERR_NULL_OR_ALIAS, FFI_ERR_OVERFLOW,
 };
 use crate::virtual_space_sim_kernel::{
@@ -17,6 +17,10 @@ use crate::virtual_space_sim_kernel::{
 
 static RING_SLAB_POOL: Mutex<Option<RingSlabPool>> = Mutex::new(None);
 
+/// 프레임 슬랩 아레나에서 정렬된 작업 버퍼를 할당한다.
+///
+/// # Safety
+/// 반환된 포인터는 다음 `wasm_reset_slab_arena` 호출 전까지만 유효하다.
 #[no_mangle]
 pub unsafe extern "C" fn wasm_alloc_slab(byte_len: u32, align: u32) -> *mut u8 {
     let Ok(mut guard) = RING_SLAB_POOL.lock() else {
@@ -72,40 +76,50 @@ pub extern "C" fn wasm_virtual_space_sim_capabilities() -> u32 {
     WASM_VIRTUAL_SPACE_SIM_CAPABILITIES
 }
 
-#[inline]
-unsafe fn slice_from_raw_checked<'a, T>(ptr: *const T, len: usize) -> Result<&'a [T], i32> {
+/// `f32`/`u32` (크기 4, 정렬 4) 원소 포인터의 null·정렬·바이트 오버플로를 단일 지점에서 검증한다.
+#[inline(never)]
+fn check_buf4(addr: usize, len: usize) -> Result<usize, i32> {
     if len == 0 {
-        return Ok(&[]);
+        return Ok(0);
     }
-    if ptr.is_null() {
+    if addr == 0 || !addr.is_multiple_of(4) {
         return Err(FFI_ERR_NULL_OR_ALIAS);
     }
-    let byte_len = len
-        .checked_mul(core::mem::size_of::<T>())
-        .ok_or(FFI_ERR_OVERFLOW)?;
-    if byte_len > isize::MAX as usize {
+    let bytes = len.checked_mul(4).ok_or(FFI_ERR_OVERFLOW)?;
+    if bytes > isize::MAX as usize {
         return Err(FFI_ERR_OVERFLOW);
     }
-    Ok(slice::from_raw_parts(ptr, len))
+    Ok(bytes)
+}
+
+#[inline(never)]
+fn check_all_buf4_and_alias(specs: &[(usize, usize)], mut_count: usize) -> Result<(), i32> {
+    let mut ranges = [(0usize, 0usize); 6];
+    let n = specs.len();
+    for i in 0..n {
+        let (addr, len) = specs[i];
+        ranges[i] = (addr, check_buf4(addr, len)?);
+    }
+    if has_mut_alias(&ranges[..n], mut_count) {
+        return Err(FFI_ERR_NULL_OR_ALIAS);
+    }
+    Ok(())
 }
 
 #[inline]
-unsafe fn slice_from_raw_mut_checked<'a, T>(ptr: *mut T, len: usize) -> Result<&'a mut [T], i32> {
-    if len == 0 {
-        return Ok(&mut []);
-    }
-    if ptr.is_null() {
-        return Err(FFI_ERR_NULL_OR_ALIAS);
-    }
-    let byte_len = len
-        .checked_mul(core::mem::size_of::<T>())
-        .ok_or(FFI_ERR_OVERFLOW)?;
-    if byte_len > isize::MAX as usize {
-        return Err(FFI_ERR_OVERFLOW);
-    }
-    Ok(slice::from_raw_parts_mut(ptr, len))
+unsafe fn raw_slice<'a, T>(ptr: *const T, len: usize) -> &'a [T] {
+    if len == 0 { &[] } else { slice::from_raw_parts(ptr, len) }
 }
 
+#[inline]
+unsafe fn raw_slice_mut<'a, T>(ptr: *mut T, len: usize) -> &'a mut [T] {
+    if len == 0 { &mut [] } else { slice::from_raw_parts_mut(ptr, len) }
+}
+
+/// Office 2D 물리 SoA 스텝을 실행한다.
+///
+/// # Safety
+/// 각 포인터는 타입 정렬·명시 길이 이상의 유효·비중첩 선형 메모리여야 한다.
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
 pub unsafe extern "C" fn wasm_step_office2d_physics_soa(
@@ -147,44 +161,26 @@ pub unsafe extern "C" fn wasm_step_office2d_physics_soa(
         None => return FFI_ERR_OVERFLOW,
     };
 
-    let bodies_addr = bodies_ptr as usize;
-    let bodies_bytes = match bodies_len.checked_mul(4) {
-        Some(v) => v,
-        None => return FFI_ERR_OVERFLOW,
-    };
-    let stats_addr = out_stats_ptr as usize;
-    let stats_bytes = OFFICE2D_PHYSICS_FFI_STATS_LEN * 4;
-    if bodies_ptr.is_null()
-        || out_stats_ptr.is_null()
-        || ranges_overlap(bodies_addr, bodies_bytes, stats_addr, stats_bytes)
-    {
-        return FFI_ERR_NULL_OR_ALIAS;
+    if let Err(code) = check_all_buf4_and_alias(
+        &[
+            (bodies_ptr as usize, bodies_len),
+            (collided_wall_flags_ptr as usize, wall_flags_len),
+            (pushed_prop_flags_ptr as usize, prop_flags_len),
+            (out_stats_ptr as usize, stats_len),
+            (walls_ptr as usize, walls_len),
+            (params_ptr as usize, params_len_usize),
+        ],
+        4,
+    ) {
+        return code;
     }
 
-    let bodies = match slice_from_raw_mut_checked(bodies_ptr, bodies_len) {
-        Ok(s) => s,
-        Err(code) => return code,
-    };
-    let walls = match slice_from_raw_checked(walls_ptr, walls_len) {
-        Ok(s) => s,
-        Err(code) => return code,
-    };
-    let params = match slice_from_raw_checked(params_ptr, params_len_usize) {
-        Ok(s) => s,
-        Err(code) => return code,
-    };
-    let wall_flags = match slice_from_raw_mut_checked(collided_wall_flags_ptr, wall_flags_len) {
-        Ok(s) => s,
-        Err(code) => return code,
-    };
-    let prop_flags = match slice_from_raw_mut_checked(pushed_prop_flags_ptr, prop_flags_len) {
-        Ok(s) => s,
-        Err(code) => return code,
-    };
-    let out_stats = match slice_from_raw_mut_checked(out_stats_ptr, stats_len) {
-        Ok(s) => s,
-        Err(code) => return code,
-    };
+    let bodies = raw_slice_mut(bodies_ptr, bodies_len);
+    let walls = raw_slice(walls_ptr, walls_len);
+    let params = raw_slice(params_ptr, params_len_usize);
+    let wall_flags = raw_slice_mut(collided_wall_flags_ptr, wall_flags_len);
+    let prop_flags = raw_slice_mut(pushed_prop_flags_ptr, prop_flags_len);
+    let out_stats = raw_slice_mut(out_stats_ptr, stats_len);
 
     match step_office2d_physics_soa(
         bodies,
@@ -213,6 +209,10 @@ pub unsafe extern "C" fn wasm_step_office2d_physics_soa(
     }
 }
 
+/// 2D 공간 오디오 벽 차폐를 계산한다.
+///
+/// # Safety
+/// 각 포인터는 타입 정렬·명시 길이 이상의 유효·비중첩 선형 메모리여야 한다.
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
 pub unsafe extern "C" fn wasm_eval_spatial_audio_occlusion_2d(
@@ -249,33 +249,22 @@ pub unsafe extern "C" fn wasm_eval_spatial_audio_occlusion_2d(
         return FFI_ERR_BUFFER_LENGTH;
     }
 
-    if peer_count_usize > 0
-        && ranges_overlap(
-            peers_in_ptr as usize,
-            peers_len * 4,
-            out_audio_ptr as usize,
-            needed_out * 4,
-        )
-    {
-        return FFI_ERR_NULL_OR_ALIAS;
+    if let Err(code) = check_all_buf4_and_alias(
+        &[
+            (out_audio_ptr as usize, out_len_usize),
+            (peers_in_ptr as usize, peers_len),
+            (walls_ptr as usize, walls_len),
+            (params_ptr as usize, params_len_usize),
+        ],
+        1,
+    ) {
+        return code;
     }
 
-    let peers_in = match slice_from_raw_checked(peers_in_ptr, peers_len) {
-        Ok(s) => s,
-        Err(code) => return code,
-    };
-    let walls = match slice_from_raw_checked(walls_ptr, walls_len) {
-        Ok(s) => s,
-        Err(code) => return code,
-    };
-    let params = match slice_from_raw_checked(params_ptr, params_len_usize) {
-        Ok(s) => s,
-        Err(code) => return code,
-    };
-    let out_audio = match slice_from_raw_mut_checked(out_audio_ptr, out_len_usize) {
-        Ok(s) => s,
-        Err(code) => return code,
-    };
+    let peers_in = raw_slice(peers_in_ptr, peers_len);
+    let walls = raw_slice(walls_ptr, walls_len);
+    let params = raw_slice(params_ptr, params_len_usize);
+    let out_audio = raw_slice_mut(out_audio_ptr, out_len_usize);
 
     match eval_spatial_audio_occlusion_2d(
         peers_in,
@@ -297,6 +286,10 @@ pub unsafe extern "C" fn wasm_eval_spatial_audio_occlusion_2d(
     }
 }
 
+/// 가상공간 NPC 군중 조향 SoA 스텝을 실행한다.
+///
+/// # Safety
+/// 각 포인터는 타입 정렬·명시 길이 이상의 유효·비중첩 선형 메모리여야 한다.
 #[no_mangle]
 pub unsafe extern "C" fn wasm_step_virtual_space_npc_steering(
     npcs_ptr: *mut f32,
@@ -322,18 +315,20 @@ pub unsafe extern "C" fn wasm_step_virtual_space_npc_steering(
         None => return FFI_ERR_OVERFLOW,
     };
 
-    let npcs = match slice_from_raw_mut_checked(npcs_ptr, npcs_len) {
-        Ok(s) => s,
-        Err(code) => return code,
-    };
-    let obstacles = match slice_from_raw_checked(obstacles_ptr, obstacles_len) {
-        Ok(s) => s,
-        Err(code) => return code,
-    };
-    let params = match slice_from_raw_checked(params_ptr, params_len_usize) {
-        Ok(s) => s,
-        Err(code) => return code,
-    };
+    if let Err(code) = check_all_buf4_and_alias(
+        &[
+            (npcs_ptr as usize, npcs_len),
+            (obstacles_ptr as usize, obstacles_len),
+            (params_ptr as usize, params_len_usize),
+        ],
+        1,
+    ) {
+        return code;
+    }
+
+    let npcs = raw_slice_mut(npcs_ptr, npcs_len);
+    let obstacles = raw_slice(obstacles_ptr, obstacles_len);
+    let params = raw_slice(params_ptr, params_len_usize);
 
     match step_npc_crowd_steering_soa(
         npcs,
@@ -358,6 +353,10 @@ pub unsafe extern "C" fn wasm_step_virtual_space_npc_steering(
     }
 }
 
+/// 다중 액터 3D 스테이지 AABB 충돌을 해결한다.
+///
+/// # Safety
+/// 각 포인터는 타입 정렬·명시 길이 이상의 유효·비중첩 선형 메모리여야 한다.
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
 pub unsafe extern "C" fn wasm_solve_multi_actor_stage_aabb_3d(
@@ -386,30 +385,20 @@ pub unsafe extern "C" fn wasm_solve_multi_actor_stage_aabb_3d(
         None => return FFI_ERR_OVERFLOW,
     };
 
-    if actor_count_usize > 0
-        && prop_count_usize > 0
-        && ranges_overlap(
-            actors_ptr as usize,
-            actors_len * 4,
-            props_ptr as usize,
-            props_len * 4,
-        )
-    {
-        return FFI_ERR_NULL_OR_ALIAS;
+    if let Err(code) = check_all_buf4_and_alias(
+        &[
+            (actors_ptr as usize, actors_len),
+            (props_ptr as usize, props_len),
+            (out_stats_ptr as usize, stats_len),
+        ],
+        3,
+    ) {
+        return code;
     }
 
-    let actors = match slice_from_raw_mut_checked(actors_ptr, actors_len) {
-        Ok(s) => s,
-        Err(code) => return code,
-    };
-    let props = match slice_from_raw_mut_checked(props_ptr, props_len) {
-        Ok(s) => s,
-        Err(code) => return code,
-    };
-    let out_stats = match slice_from_raw_mut_checked(out_stats_ptr, stats_len) {
-        Ok(s) => s,
-        Err(code) => return code,
-    };
+    let actors = raw_slice_mut(actors_ptr, actors_len);
+    let props = raw_slice_mut(props_ptr, props_len);
+    let out_stats = raw_slice_mut(out_stats_ptr, stats_len);
 
     match solve_multi_actor_stage_aabb_3d(
         actors,
@@ -433,6 +422,10 @@ pub unsafe extern "C" fn wasm_solve_multi_actor_stage_aabb_3d(
     }
 }
 
+/// 3D 본 변환 및 OBB 겹침을 일괄 계산한다.
+///
+/// # Safety
+/// 각 포인터는 타입 정렬·명시 길이 이상의 유효·비중첩 선형 메모리여야 한다.
 #[no_mangle]
 pub unsafe extern "C" fn wasm_batch_bone_transform_obb_3d(
     transforms_ptr: *mut f32,
@@ -452,38 +445,31 @@ pub unsafe extern "C" fn wasm_batch_bone_transform_obb_3d(
     let Some(mats_len) = n.checked_mul(BATCH_MAT4_OUT_STRIDE) else {
         return FFI_ERR_OVERFLOW;
     };
-    if n > 0
-        && ranges_overlap(
-            transforms_ptr as usize,
-            trs_len * 4,
-            out_mats_ptr as usize,
-            mats_len * 4,
-        )
-    {
-        return FFI_ERR_NULL_OR_ALIAS;
+    if let Err(code) = check_all_buf4_and_alias(
+        &[
+            (transforms_ptr as usize, trs_len),
+            (out_mats_ptr as usize, mats_len),
+            (out_overlap_flags_ptr as usize, n),
+            (half_extents_ptr as usize, he_len),
+        ],
+        3,
+    ) {
+        return code;
     }
-    let trs = match slice_from_raw_mut_checked(transforms_ptr, trs_len) {
-        Ok(s) => s,
-        Err(c) => return c,
-    };
-    let he = match slice_from_raw_checked(half_extents_ptr, he_len) {
-        Ok(s) => s,
-        Err(c) => return c,
-    };
-    let mats = match slice_from_raw_mut_checked(out_mats_ptr, mats_len) {
-        Ok(s) => s,
-        Err(c) => return c,
-    };
-    let flags = match slice_from_raw_mut_checked(out_overlap_flags_ptr, n) {
-        Ok(s) => s,
-        Err(c) => return c,
-    };
+    let trs = raw_slice_mut(transforms_ptr, trs_len);
+    let he = raw_slice(half_extents_ptr, he_len);
+    let mats = raw_slice_mut(out_mats_ptr, mats_len);
+    let flags = raw_slice_mut(out_overlap_flags_ptr, n);
     match batch_transform_and_obb_3d(trs, he, n, snap_ground != 0, mats, flags) {
         Ok(overlaps) => i32::try_from(overlaps).unwrap_or(i32::MAX),
         Err(err) => error_to_ffi_code(&err),
     }
 }
 
+/// 2D 스트로크 경로를 Catmull-Rom으로 보간한다.
+///
+/// # Safety
+/// 각 포인터는 타입 정렬·명시 길이 이상의 유효·비중첩 선형 메모리여야 한다.
 #[no_mangle]
 pub unsafe extern "C" fn wasm_interpolate_stroke_path_2d(
     ctrl_xy_ptr: *const f32,
@@ -498,30 +484,24 @@ pub unsafe extern "C" fn wasm_interpolate_stroke_path_2d(
         return FFI_ERR_OVERFLOW;
     };
     let out_cap = out_len as usize;
-    if pts > 0
-        && ranges_overlap(
-            ctrl_xy_ptr as usize,
-            in_len * 4,
-            out_xy_ptr as usize,
-            out_cap * 4,
-        )
-    {
-        return FFI_ERR_NULL_OR_ALIAS;
+    if let Err(code) = check_all_buf4_and_alias(
+        &[(out_xy_ptr as usize, out_cap), (ctrl_xy_ptr as usize, in_len)],
+        1,
+    ) {
+        return code;
     }
-    let ctrl = match slice_from_raw_checked(ctrl_xy_ptr, in_len) {
-        Ok(s) => s,
-        Err(c) => return c,
-    };
-    let out = match slice_from_raw_mut_checked(out_xy_ptr, out_cap) {
-        Ok(s) => s,
-        Err(c) => return c,
-    };
+    let ctrl = raw_slice(ctrl_xy_ptr, in_len);
+    let out = raw_slice_mut(out_xy_ptr, out_cap);
     match interpolate_stroke_catmull_rom_2d(ctrl, pts, subdiv, out) {
         Ok(written) => i32::try_from(written).unwrap_or(i32::MAX),
         Err(err) => error_to_ffi_code(&err),
     }
 }
 
+/// 2D 공간 해시 반경 히트 테스트를 수행한다.
+///
+/// # Safety
+/// 각 포인터는 타입 정렬·명시 길이 이상의 유효·비중첩 선형 메모리여야 한다.
 #[no_mangle]
 pub unsafe extern "C" fn wasm_spatial_hash_hit_test_2d(
     points_xy_ptr: *const f32,
@@ -538,16 +518,20 @@ pub unsafe extern "C" fn wasm_spatial_hash_hit_test_2d(
         return FFI_ERR_OVERFLOW;
     };
     let out_cap = max_out as usize;
-    let pts = match slice_from_raw_checked(points_xy_ptr, in_len) {
-        Ok(s) => s,
-        Err(c) => return c,
-    };
-    let out = match slice_from_raw_mut_checked(out_indices_ptr, out_cap) {
-        Ok(s) => s,
-        Err(c) => return c,
-    };
+    if let Err(code) = check_all_buf4_and_alias(
+        &[(out_indices_ptr as usize, out_cap), (points_xy_ptr as usize, in_len)],
+        1,
+    ) {
+        return code;
+    }
+    let pts = raw_slice(points_xy_ptr, in_len);
+    let out = raw_slice_mut(out_indices_ptr, out_cap);
     match spatial_hash_hit_test_2d(pts, n, qx, qy, radius, cell_size, out) {
         Ok(hits) => i32::try_from(hits).unwrap_or(i32::MAX),
         Err(err) => error_to_ffi_code(&err),
     }
 }
+
+#[cfg(test)]
+#[path = "virtual_space_sim_tests.rs"]
+mod tests;
