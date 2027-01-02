@@ -106,6 +106,7 @@ apps/api/src/modules/fortune/fortune.controller.test.ts
 apps/api/src/modules/health/health-analytics-readiness.test.ts
 apps/api/src/modules/integration-platform/integration-runtime.access.test.ts
 apps/api/src/modules/learning/learning.rate-limit.test.ts
+apps/api/src/modules/me/me-character-chat-profile.controller.test.ts
 apps/api/src/modules/membership-wallet/marketplace-credit-checkout.test.ts
 apps/api/src/modules/membership-wallet/marketplace-credit-payment.test.ts
 apps/api/src/modules/membership-wallet/membership-wallet-service-helpers.test.ts
@@ -247,6 +248,7 @@ apps/web/src/domains/character-chat/character-chat-conversation.test.ts
 apps/web/src/domains/character-chat/character-chat-group-store.test.ts
 apps/web/src/domains/character-chat/character-chat-scene-starter.test.tsx
 apps/web/src/domains/character-chat/character-chat-speech.test.ts
+apps/web/src/domains/character-chat/character-chat-store.test.ts
 apps/web/src/domains/character-chat/character-chat-voice-settings.test.ts
 apps/web/src/domains/character-chat/character-chat-voice.test.ts
 apps/web/src/domains/character-chat/character-classroom-share.test.ts

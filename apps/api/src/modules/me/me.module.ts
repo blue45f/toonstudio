@@ -17,6 +17,8 @@ import { MeCharacterCanonController } from "./me-character-canon.controller";
 import { meCharacterCanonRepositoryProvider } from "./me-character-canon.repository";
 import { MeComicWorldController } from "./me-comic-world.controller";
 import { meComicWorldRepositoryProvider } from "./me-comic-world.repository";
+import { MeCharacterChatProfileController } from "./me-character-chat-profile.controller";
+import { meCharacterChatProfileRepositoryProvider } from "./me-character-chat-profile.repository";
 
 const meServiceProvider = {
   provide: MeService,
@@ -29,7 +31,7 @@ const meServiceProvider = {
 
 @Module({
   imports: [MembershipWalletModule],
-  controllers: [MeController, MeCharacterCanonController, MeComicWorldController],
-  providers: [meCollectionRepositoryProvider, meServiceProvider, meCharacterCanonRepositoryProvider, meComicWorldRepositoryProvider],
+  controllers: [MeController, MeCharacterCanonController, MeComicWorldController, MeCharacterChatProfileController],
+  providers: [meCollectionRepositoryProvider, meServiceProvider, meCharacterCanonRepositoryProvider, meComicWorldRepositoryProvider, meCharacterChatProfileRepositoryProvider],
 })
 export class MeModule {}

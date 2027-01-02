@@ -123,6 +123,15 @@ function writeThroughProfile(profile: CharacterChatProfile): void {
   apiPost(CHARACTER_CHAT_PROFILES_SERVER_PATH, profile);
 }
 
+function writeThroughProfileRemoval(profileId: string): void {
+  if (!getAuthUserId()) return;
+  apiPost(
+    `${CHARACTER_CHAT_PROFILES_SERVER_PATH}/${encodeURIComponent(profileId)}`,
+    {},
+    "DELETE",
+  );
+}
+
 function trimMessages(messages: readonly CharacterChatMessage[]): CharacterChatMessage[] {
   return messages.length > CHARACTER_CHAT_SESSION_MESSAGE_LIMIT
     ? messages.slice(-CHARACTER_CHAT_SESSION_MESSAGE_LIMIT)
@@ -173,6 +182,7 @@ export const useCharacterChatStore = create<CharacterChatState>()(
           profiles: state.profiles.filter((profile) => profile.id !== profileId),
           sessions: state.sessions.filter((session) => session.profileId !== profileId),
         });
+        writeThroughProfileRemoval(profileId);
       },
 
       setProfileChatEnabled: (profileId, enabled) => {

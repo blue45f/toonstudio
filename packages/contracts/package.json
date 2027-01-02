@@ -46,6 +46,11 @@
       "import": "./src/studio-character-canon.ts",
       "default": "./src/studio-character-canon.ts"
     },
+    "./character-chat-profile": {
+      "types": "./src/character-chat-profile.ts",
+      "import": "./src/character-chat-profile.ts",
+      "default": "./src/character-chat-profile.ts"
+    },
     "./studio-planning-persistence": {
       "types": "./src/studio-planning-persistence.ts",
       "import": "./src/studio-planning-persistence.ts",
