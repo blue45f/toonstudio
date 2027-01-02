@@ -11,7 +11,7 @@
  */
 import { randomUUID } from "node:crypto";
 
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 
 import { db } from "../../platform/database";
 import {
@@ -284,6 +284,9 @@ export interface EducationStore extends EducationIntegrationStore {
   getGradeBySubmission(
     submissionId: string,
   ): Promise<EducationGradeRecord | null>;
+  getGradesBySubmissions(
+    submissionIds: readonly string[],
+  ): Promise<EducationGradeRecord[]>;
   createGrade(
     record: Stamped<EducationGradeRecord>,
   ): Promise<EducationGradeRecord>;
@@ -675,6 +678,13 @@ export const dbEducationStore: EducationStore = {
       .where(eq(educationGrades.submissionId, submissionId))
       .limit(1);
     return row ?? null;
+  },
+  async getGradesBySubmissions(submissionIds) {
+    if (!submissionIds.length) return [];
+    return db
+      .select()
+      .from(educationGrades)
+      .where(inArray(educationGrades.submissionId, [...submissionIds]));
   },
   async createGrade(record) {
     const now = new Date();

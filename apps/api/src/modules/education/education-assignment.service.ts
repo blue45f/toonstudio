@@ -185,12 +185,9 @@ export class EducationAssignmentService extends EducationServiceBase {
     const visible = isTeacher
       ? rows
       : rows.filter((row) => row.studentId === actorId);
-    const views: EducationSubmissionView[] = [];
-    for (const row of visible) {
-      const grade = await this.store.getGradeBySubmission(row.id);
-      views.push(this.toSubmissionView(row, grade));
-    }
-    return { items: views };
+    const grades = await this.store.getGradesBySubmissions(visible.map((row) => row.id));
+    const gradeBySubmission = new Map(grades.map((grade) => [grade.submissionId, grade]));
+    return { items: visible.map((row) => this.toSubmissionView(row, gradeBySubmission.get(row.id) ?? null)) };
   }
 
   async gradeSubmission(
