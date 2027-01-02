@@ -9,13 +9,15 @@ import {
   Patch,
   Post,
   Req,
+  Res,
   UnauthorizedException,
 } from "@nestjs/common";
 
-import type { Request } from "express";
+import type { Request, Response } from "express";
 
 import { ZodValidationPipe } from "../../platform/http/zod-validation.pipe";
 import { requireRecentAuthentication } from "../auth/step-up";
+import { clearAuthSessionCookie } from "../../session-cookie";
 
 import { CollectionMutationDto, CollectionMutationSchema } from "./me.dto";
 import { MeService } from "./me.service";
@@ -102,6 +104,7 @@ export class MeController {
     @Headers("x-user-id") userId: string | undefined,
     @Body() body: unknown,
     @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
   ) {
     const uid = this.userIdFromHeader(userId);
     // 탈퇴는 되돌리기 어려운 민감 동작이라 최근 본인 인증을 요구한다.
@@ -118,7 +121,11 @@ export class MeController {
         message: "확인 문구를 정확히 입력해 주세요.",
       });
     }
-    return this.meService.deleteAccount(uid);
+    const result = await this.meService.deleteAccount(uid);
+    // 삭제 응답에서 바로 세션 쿠키를 지운다. 웹의 후속 로그아웃이
+    // 실패해도 무효 쿠키가 남지 않는다.
+    clearAuthSessionCookie(response);
+    return result;
   }
 
   @Post("review")

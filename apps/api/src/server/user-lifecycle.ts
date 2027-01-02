@@ -162,64 +162,72 @@ export async function softDeleteUserAccount(
   const now = new Date();
   // 원래 사용자 식별자를 남기지 않는 무작위 tombstone 주소.
   const deletedEmail = `deleted+${randomUUID()}@deleted.local`;
-  const [row] = await db
-    .update(users)
-    .set({
-      status: "deleted",
-      deletedAt: now,
-      suspendedAt: null,
-      // 탈퇴 사유 원문은 보관하지 않는다.
-      suspensionReason: null,
-      sessionVersion: sql`${users.sessionVersion} + 1`,
-      role: "user",
-      email: deletedEmail,
-      emailVerified: null,
-      passwordHash: null,
-      name: "탈퇴한 사용자",
-      image: null,
-      avatar: "#5b5751",
-      bio: null,
-      ageConfirmedAt: null,
-      agePolicyVersion: null,
-      creatorRoleProfile: EMPTY_CREATOR_ROLE_PROFILE,
-      regionSettings: null,
-    })
-    .where(and(eq(users.id, userId), ne(users.status, "merged")))
-    .returning({
-      id: users.id,
-      status: users.status,
-      sessionVersion: users.sessionVersion,
-      suspendedAt: users.suspendedAt,
-      suspensionReason: users.suspensionReason,
-      deletedAt: users.deletedAt,
-    });
-  if (!row) return null;
+  // tombstone·연결 삭제·파기 작업 등록을 한 트랜잭션으로 묶는다. 중간에
+  // 실패하면 전부 롤백돼 본인이 다시 시도할 수 있고, 작업 등록만 빠진 채
+  // 잔존물이 남는 상태가 생기지 않는다.
+  const row = await db.transaction(async (tx) => {
+    const [updated] = await tx
+      .update(users)
+      .set({
+        status: "deleted",
+        deletedAt: now,
+        suspendedAt: null,
+        // 탈퇴 사유 원문은 보관하지 않는다.
+        suspensionReason: null,
+        sessionVersion: sql`${users.sessionVersion} + 1`,
+        role: "user",
+        email: deletedEmail,
+        emailVerified: null,
+        passwordHash: null,
+        name: "탈퇴한 사용자",
+        image: null,
+        avatar: "#5b5751",
+        bio: null,
+        ageConfirmedAt: null,
+        agePolicyVersion: null,
+        creatorRoleProfile: EMPTY_CREATOR_ROLE_PROFILE,
+        regionSettings: null,
+      })
+      .where(and(eq(users.id, userId), ne(users.status, "merged")))
+      .returning({
+        id: users.id,
+        status: users.status,
+        sessionVersion: users.sessionVersion,
+        suspendedAt: users.suspendedAt,
+        suspensionReason: users.suspensionReason,
+        deletedAt: users.deletedAt,
+      });
+    if (!updated) return null;
 
-  // OAuth 계정·세션·자격 증명 삭제 실패를 삼키지 않는다. 재시도하면 같은 삭제를 다시 수행한다.
-  // 사용자 행은 tombstone으로 남으므로 FK cascade가 걸리지 않는다. 외부 저장소
-  // refresh token과 일회용 인증 토큰은 여기서 명시적으로 지운다.
-  await db.delete(accounts).where(eq(accounts.userId, userId));
-  await db.delete(sessions).where(eq(sessions.userId, userId));
-  await db
-    .delete(personalCloudConnections)
-    .where(eq(personalCloudConnections.userId, userId));
-  await db
-    .delete(verificationTokens)
-    .where(inArray(verificationTokens.identifier, [
-      `verify-email:${userId}`,
-      `reset-password:${userId}`,
-    ]));
-  // 파기 작업 등록. 마이그레이션 미적용 환경에서는 건너뛰어 탈퇴 자체를 막지 않는다.
-  await db.execute(sql`
-    INSERT INTO public.account_deletion_job ("userId")
-    SELECT ${userId}
-    WHERE to_regclass('public.account_deletion_job') IS NOT NULL
-    ON CONFLICT ("userId") DO NOTHING
-  `).catch(() => undefined);
+    // OAuth 계정·세션·자격 증명 삭제 실패를 삼키지 않는다. 트랜잭션이
+    // 롤백되므로 재시도하면 같은 삭제를 다시 수행한다. 사용자 행은
+    // tombstone으로 남으므로 FK cascade가 걸리지 않는다. 외부 저장소
+    // refresh token과 일회용 인증 토큰은 여기서 명시적으로 지운다.
+    await tx.delete(accounts).where(eq(accounts.userId, userId));
+    await tx.delete(sessions).where(eq(sessions.userId, userId));
+    await tx
+      .delete(personalCloudConnections)
+      .where(eq(personalCloudConnections.userId, userId));
+    await tx
+      .delete(verificationTokens)
+      .where(inArray(verificationTokens.identifier, [
+        `verify-email:${userId}`,
+        `reset-password:${userId}`,
+      ]));
+    // 파기 작업 등록. 마이그레이션 미적용 환경에서는 건너뛰어 탈퇴 자체를
+    // 막지 않되, 등록 쿼리 자체의 실패는 삼키지 않는다.
+    await tx.execute(sql`
+      INSERT INTO public.account_deletion_job ("userId")
+      SELECT ${userId}
+      WHERE to_regclass('public.account_deletion_job') IS NOT NULL
+      ON CONFLICT ("userId") DO NOTHING
+    `);
+    return updated;
+  });
+  if (!row) return null;
   invalidateSessionUser(userId);
   return row;
 }
-
 export async function setUserLifecycleStatus(
   userId: string,
   status: MutableUserAccountStatus,

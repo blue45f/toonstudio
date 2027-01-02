@@ -12,6 +12,7 @@ import { db, ratings, reviews, reviewLikes, reads, subscriptions } from "../../p
 import { deleteMyAccount, loadMe, updateProfile, type UpdateProfileInput } from "../../server/me";
 import { loadAccountDeletionReadiness } from "../../server/account-deletion-readiness";
 import { requireVisibleCommunityReview } from "../community/community-member-access";
+import type { StudioRealtimeRevocationService } from "../../platform/adapters/studio-realtime-revocation/studio-realtime-revocation.client";
 import type { MembershipRewardService } from "../membership-wallet/membership-wallet.tokens";
 
 import { type MeCollectionRepository } from "./me-collection.repository";
@@ -242,6 +243,10 @@ export class MeService {
   constructor(
     private readonly collectionRepository: MeCollectionRepository,
     private readonly membershipWallet?: MembershipRewardService,
+    private readonly realtimeRevocation?: Pick<
+      StudioRealtimeRevocationService,
+      "revokeSessionVersion"
+    >,
   ) {}
 
   async getMe(uid: string) {
@@ -308,7 +313,14 @@ export class MeService {
     }
     const result = await deleteMyAccount(uid);
     if ("error" in result) throw new BadRequestException(result.error);
-    return result;
+    // 연결된 실시간 소켓을 즉시 끊는다. 삭제는 이미 커밋됐으므로 회수
+    // 실패가 탈퇴 결과를 되돌리지는 않는다(연결 해제·비밀번호 재설정 선례).
+    if (this.realtimeRevocation && result.sessionVersion !== null) {
+      await this.realtimeRevocation
+        .revokeSessionVersion(uid, result.sessionVersion)
+        .catch(() => undefined);
+    }
+    return { ok: result.ok, deletedAt: result.deletedAt };
   }
 
   async upsertReview(uid: string, rawPayload: ReviewPayload) {

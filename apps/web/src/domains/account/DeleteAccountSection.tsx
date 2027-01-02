@@ -175,8 +175,9 @@ export function DeleteAccountSection({ userId }: { userId: string | null }) {
     setError(null);
     try {
       await deleteMyAccount(confirmation);
-      const logout = await signOut();
-      if (!logout.ok) throw new Error(logout.error);
+      // 삭제는 이미 확정됐고 서버가 세션 쿠키도 지웠다. 후속 로그아웃이
+      // 실패해도 오류로 표시하지 않는다(재시도는 401만 만든다).
+      await signOut().catch(() => undefined);
       globalThis.location.assign("/");
     } catch (err) {
       setError(err instanceof Error ? err.message : t("account.profile.errorDelete"));

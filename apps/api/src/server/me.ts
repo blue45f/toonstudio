@@ -129,10 +129,17 @@ export async function loadMe(uid: string) {
   });
 }
 
-export async function deleteMyAccount(uid: string): Promise<{ ok: true; deletedAt: string } | ProfileUpdateError> {
+export async function deleteMyAccount(
+  uid: string,
+): Promise<{ ok: true; deletedAt: string; sessionVersion: number | null } | ProfileUpdateError> {
   const row = await softDeleteUserAccount(uid, "self-service account deletion");
   if (!row) return { error: "사용자를 찾을 수 없어요." };
-  return { ok: true, deletedAt: new Date(row.deletedAt ?? Date.now()).toISOString() };
+  return {
+    ok: true,
+    deletedAt: new Date(row.deletedAt ?? Date.now()).toISOString(),
+    // 실시간 세션 회수에만 쓰는 내부 값이다. 응답 본문에는 넣지 않는다.
+    sessionVersion: row.sessionVersion ?? null,
+  };
 }
 
 // 업로드 아바타(dataURL)는 users.image 에 저장한다. 너무 크면 거부(DB 부하·요청 한도 보호).
