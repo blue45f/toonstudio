@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   cleanupSupersededActionsRuns,
+  isProtectedActionsRun,
   selectSupersededActionsRuns,
 } from "./cleanup-superseded-actions-runs.mjs";
 
@@ -177,6 +178,80 @@ describe("selectSupersededActionsRuns", () => {
       { openPullHeadBranches: new Set(["feature/open"]) },
     );
     expect(selected).toEqual([]);
+  });
+
+  it("main CI push는 가장 최신 1건과 in_progress만 보호하고 구버전 queued/pending은 취소한다", () => {
+    const ciPush = (id, createdAt, status, branch = "main") => ({
+      ...run({
+        id,
+        workflow: 9,
+        event: "push",
+        branch,
+        pr: null,
+        createdAt,
+        status,
+        path: ".github/workflows/ci.yml",
+      }),
+      name: "CI",
+    });
+
+    expect(isProtectedActionsRun(ciPush(1, "2027-01-02T00:00:00Z", "in_progress"))).toBe(true);
+    expect(isProtectedActionsRun(ciPush(2, "2027-01-02T00:00:00Z", "queued"))).toBe(false);
+    expect(isProtectedActionsRun(ciPush(3, "2027-01-02T00:00:00Z", "pending"))).toBe(false);
+
+    const selected = selectSupersededActionsRuns(
+      [
+        ciPush(10, "2027-01-02T00:01:00Z", "queued"),
+        ciPush(11, "2027-01-02T00:02:00Z", "in_progress"),
+        ciPush(12, "2027-01-02T00:03:00Z", "pending"),
+        ciPush(13, "2027-01-02T00:04:00Z", "queued", "refs/heads/main"),
+      ],
+      { now: Date.parse("2027-01-03T00:00:00Z") },
+    );
+    expect(selected.map(({ run: item, reason }) => [item.id, reason])).toEqual([
+      [12, "superseded"],
+      [10, "superseded"],
+    ]);
+
+    expect(
+      selectSupersededActionsRuns(
+        [
+          ciPush(20, "2027-01-02T00:01:00Z", "in_progress"),
+          ciPush(21, "2027-01-02T00:02:00Z", "in_progress"),
+        ],
+        { now: Date.parse("2027-01-03T00:00:00Z") },
+      ),
+    ).toEqual([]);
+
+    expect(
+      selectSupersededActionsRuns(
+        [ciPush(30, "2027-01-02T00:01:00Z", "queued")],
+        { now: Date.parse("2027-01-03T00:00:00Z") },
+      ),
+    ).toEqual([]);
+  });
+
+  it("main CI push의 created_at이 같으면 더 큰 id를 최신 1건으로 보호한다", () => {
+    const ciPush = (id, status) => ({
+      ...run({
+        id,
+        workflow: 9,
+        event: "push",
+        branch: "main",
+        pr: null,
+        createdAt: "2027-01-02T00:01:00Z",
+        status,
+        path: ".github/workflows/ci.yml",
+      }),
+      name: "CI",
+    });
+    const selected = selectSupersededActionsRuns([
+      ciPush(101, "queued"),
+      ciPush(102, "queued"),
+    ]);
+    expect(selected.map(({ run: item, reason }) => [item.id, reason])).toEqual([
+      [101, "superseded"],
+    ]);
   });
 
   it("preserves GitHub CodeQL default-setup runs even when superseded or stale", () => {
