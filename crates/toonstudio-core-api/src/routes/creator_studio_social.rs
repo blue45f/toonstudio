@@ -637,7 +637,7 @@ fn require_admin(ctx: &RequestContext, storage: &dyn CoreStorage) -> Result<(), 
     let user = storage
         .find_user_by_id(actor)
         .ok_or_else(|| ApiError::unauthorized(None, "다시 로그인해 주세요."))?;
-    if user.role != "admin" {
+    if user.role != "admin" || user.status != "active" {
         return Err(ApiError::forbidden("관리자 권한이 필요해요."));
     }
     Ok(())

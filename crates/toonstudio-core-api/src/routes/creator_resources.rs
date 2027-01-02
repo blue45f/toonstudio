@@ -147,11 +147,13 @@ pub fn handle(
     req: &HttpRequest,
     outbound: &dyn OutboundHttpClient,
     engine: &ResourceEngineState,
+    peer: Option<std::net::IpAddr>,
+    config: &crate::config::ServerConfig,
 ) -> Result<Option<HttpResponse>, ApiError> {
     match (&req.method, req.path.as_str()) {
         (HttpMethod::Get, "/api/creator-resources/providers") => Ok(Some(handle_providers(req))),
         (HttpMethod::Get, "/api/creator-resources/search") => {
-            Ok(Some(handle_search(req, outbound, engine)?))
+            Ok(Some(handle_search(req, outbound, engine, peer, config)?))
         }
         _ => Ok(None),
     }
@@ -187,6 +189,8 @@ fn handle_search(
     req: &HttpRequest,
     outbound: &dyn OutboundHttpClient,
     engine: &ResourceEngineState,
+    peer: Option<std::net::IpAddr>,
+    config: &crate::config::ServerConfig,
 ) -> Result<HttpResponse, ApiError> {
     let raw_provider = req.query_first("provider").unwrap_or("");
     let Some(spec) = find_spec(raw_provider) else {
@@ -221,7 +225,7 @@ fn handle_search(
     };
 
     let now_ms = unix_timestamp_ms();
-    take_client_budget(engine, &extract_client_ip(req), now_ms)?;
+    take_client_budget(engine, &extract_client_ip(req, peer, config), now_ms)?;
 
     let api_key = key_for_provider(spec);
     if !spec.env_key.is_empty() && api_key.is_empty() {
@@ -704,7 +708,8 @@ mod tests {
     #[test]
     fn providers_endpoint_lists_all_26_and_search_validates_inputs() {
         let engine = ResourceEngineState::new();
-        let p_res = handle(&req_get("/api/creator-resources/providers", &[]), &StubOutbound, &engine)
+        let cfg = crate::config::ServerConfig::from_env_map(|_| None).unwrap();
+        let p_res = handle(&req_get("/api/creator-resources/providers", &[]), &StubOutbound, &engine, None, &cfg)
             .unwrap()
             .unwrap();
         assert_eq!(p_res.status, 200);
@@ -717,21 +722,21 @@ mod tests {
         let bad_p = handle(
             &req_get("/api/creator-resources/search", &[("provider", "bogus"), ("q", "forest")]),
             &StubOutbound,
-            &engine,
+            &engine, None, &cfg,
         );
         assert!(bad_p.is_err());
 
         let short_q = handle(
             &req_get("/api/creator-resources/search", &[("provider", "met"), ("q", "a")]),
             &StubOutbound,
-            &engine,
+            &engine, None, &cfg,
         );
         assert!(short_q.is_err());
 
         let unconfigured = handle(
             &req_get("/api/creator-resources/search", &[("provider", "kakao"), ("q", "웹툰")]),
             &StubOutbound,
-            &engine,
+            &engine, None, &cfg,
         )
         .unwrap()
         .unwrap();
@@ -748,14 +753,15 @@ mod tests {
             res.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case("cache-control")).map(|(_, v)| v.as_ref())
         }
         let engine = ResourceEngineState::new();
-        let anon_res = handle(&req_get("/api/creator-resources/providers", &[]), &StubOutbound, &engine)
+        let cfg = crate::config::ServerConfig::from_env_map(|_| None).unwrap();
+        let anon_res = handle(&req_get("/api/creator-resources/providers", &[]), &StubOutbound, &engine, None, &cfg)
             .unwrap()
             .unwrap();
         assert_eq!(cc(&anon_res), Some(PROVIDERS_PUBLIC_CACHE_CONTROL));
         for (name, value) in [("cookie", "sid=member-1"), ("Authorization", "Bearer tok-1"), ("X-User-Id", "user-42")] {
             let mut cred_req = req_get("/api/creator-resources/providers", &[]);
             cred_req.headers.push((name.into(), value.into()));
-            let cred_res = handle(&cred_req, &StubOutbound, &engine).unwrap().unwrap();
+            let cred_res = handle(&cred_req, &StubOutbound, &engine, None, &cfg).unwrap().unwrap();
             assert_eq!(cc(&cred_res), Some("private, no-store"), "header={name}");
         }
     }

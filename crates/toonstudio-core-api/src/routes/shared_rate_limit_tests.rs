@@ -259,6 +259,37 @@ fn production_ip_resolution_honors_edge_auth_max_hops_and_ipv6_mapped() {
 }
 
 #[test]
+fn extract_client_ip_ignores_spoofed_headers_and_trusts_authenticated_edge() {
+    use crate::security_middleware::extract_client_ip;
+    let secret = "0123456789abcdef0123456789abcdef";
+    let cfg = ServerConfig::from_env_map(|k| match k {
+        "CLOUDFLARE_EDGE_ORIGIN_SECRET" => Some(secret.into()),
+        _ => None,
+    })
+    .unwrap();
+    let peer = "198.51.100.9".parse::<IpAddr>().ok();
+    let spoofed = req_with_headers(&[
+        ("cf-connecting-ip", "203.0.113.1"),
+        ("x-forwarded-for", "203.0.113.2"),
+        ("x-real-ip", "203.0.113.3"),
+    ]);
+    assert_eq!(extract_client_ip(&spoofed, peer, &cfg), "198.51.100.9");
+    let bad_secret = req_with_headers(&[
+        (EDGE_ORIGIN_AUTH_HEADER, "wrong-secret-0123456789abcdef0123"),
+        ("cf-connecting-ip", "203.0.113.1"),
+    ]);
+    assert_eq!(extract_client_ip(&bad_secret, peer, &cfg), "198.51.100.9");
+    let no_secret_cfg = ServerConfig::from_env_map(|_| None).unwrap();
+    assert_eq!(extract_client_ip(&spoofed, peer, &no_secret_cfg), "198.51.100.9");
+    assert_eq!(extract_client_ip(&spoofed, None, &no_secret_cfg), "unknown");
+    let valid_edge = req_with_headers(&[
+        (EDGE_ORIGIN_AUTH_HEADER, secret),
+        ("cf-connecting-ip", "203.0.113.77"),
+    ]);
+    assert_eq!(extract_client_ip(&valid_edge, peer, &cfg), "203.0.113.77");
+}
+
+#[test]
 fn concurrent_global_cap_and_single_flight_sweep_stay_consistent() {
     use std::sync::Arc;
     let limiter = Arc::new(SharedRateLimiter::new(12));

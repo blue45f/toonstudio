@@ -132,14 +132,18 @@ pub fn handle(
     req: &HttpRequest,
     state: &LearningState,
     outbound: &dyn OutboundHttpClient,
+    peer: Option<std::net::IpAddr>,
+    config: &crate::config::ServerConfig,
 ) -> Result<Option<HttpResponse>, ApiError> {
-    handle_with_env(req, state, outbound, &|k| std::env::var(k).ok())
+    handle_with_env(req, state, outbound, peer, config, &|k| std::env::var(k).ok())
 }
 
 pub fn handle_with_env(
     req: &HttpRequest,
     state: &LearningState,
     outbound: &dyn OutboundHttpClient,
+    peer: Option<std::net::IpAddr>,
+    config: &crate::config::ServerConfig,
     env: &dyn Fn(&str) -> Option<String>,
 ) -> Result<Option<HttpResponse>, ApiError> {
     if !matches!(req.method, HttpMethod::Get | HttpMethod::Head)
@@ -148,7 +152,7 @@ pub fn handle_with_env(
         return Ok(None);
     }
     let now_ms = unix_timestamp_ms();
-    state.take_rate_limit(&extract_client_ip(req), now_ms)?;
+    state.take_rate_limit(&extract_client_ip(req, peer, config), now_ms)?;
     let result = search_youtube(
         req.query_first("q"),
         req.query_first("limit"),

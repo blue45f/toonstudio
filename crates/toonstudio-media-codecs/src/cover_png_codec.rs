@@ -2,7 +2,7 @@
 //! 순수 안전 Rust PNG 디코더(엄격 청크/CRC/APNG 차단)·이중선형 리사이저·8비트 RGBA PNG 인코더.
 
 use crate::gzip_deflate::deflate_fixed_huffman;
-use crate::gzip_inflate::{crc32_ieee, inflate_gzip};
+use crate::gzip_inflate::{crc32_ieee, inflate_deflate_exact_bounded};
 
 pub const PNG_SIGNATURE: [u8; 8] = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 pub const MAX_COVER_DIMENSION: u32 = 4_096;
@@ -122,11 +122,7 @@ fn inflate_zlib_checked(zlib: &[u8], expected_len: usize) -> Result<Vec<u8>, &'s
         zlib[zlib.len() - 1],
     ]);
     let deflate = &zlib[2..zlib.len() - 4];
-    let mut gz = Vec::with_capacity(deflate.len() + 18);
-    gz.extend_from_slice(&[0x1f, 0x8b, 0x08, 0x00, 0, 0, 0, 0, 0x00, 0xff]);
-    gz.extend_from_slice(deflate);
-    gz.extend_from_slice(&[0u8; 8]);
-    let raw = inflate_gzip(&gz)?;
+    let raw = inflate_deflate_exact_bounded(deflate, expected_len)?;
     if raw.len() != expected_len {
         return Err("png inflated length mismatch");
     }

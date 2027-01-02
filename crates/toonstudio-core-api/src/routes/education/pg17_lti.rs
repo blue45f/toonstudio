@@ -388,8 +388,11 @@ fn launch<F: Fn(&str) -> Option<String>>(
         &state.config.auth_session_secret,
         now_ms,
     );
-    let wrapped =
-        encrypt_session_cookie_token(&jwt, &state.config.auth_session_secret).unwrap_or(jwt);
+    let Some(wrapped) = encrypt_session_cookie_token(&jwt, &state.config.auth_session_secret) else {
+        let mut res = HttpResponse::json(503, &json!({ "error": "세션 쿠키를 보호하지 못했어요. 잠시 후 다시 시도해 주세요." }));
+        res.set_static_header("Cache-Control", CACHE_PRIVATE_NO_STORE);
+        return res;
+    };
     let mut res = HttpResponse::redirect(&result.redirect_url);
     res.set_static_header("Cache-Control", CACHE_PRIVATE_NO_STORE);
     res.set_cookie(

@@ -384,7 +384,12 @@ fn finish_sso_login(
         Ok(outcome) => {
             let mut res = HttpResponse::redirect(&format!("{web_base}/auth/callback#session=1"));
             clear_sso_flow_cookies(&mut res, is_prod, saml_same_site_none);
-            apply_session_cookie_raw(&mut res, &outcome.user_id, outcome.session_version, config);
+            if apply_session_cookie_raw(&mut res, &outcome.user_id, outcome.session_version, config).is_err() {
+                let mut err = HttpResponse::json(503, &serde_json::json!({ "error": "세션 쿠키를 보호하지 못했어요. 잠시 후 다시 시도해 주세요." }));
+                err.set_static_header("Cache-Control", "private, no-store, max-age=0");
+                clear_sso_flow_cookies(&mut err, is_prod, saml_same_site_none);
+                return err;
+            }
             res
         }
         Err(PgRwError::Forbidden(_)) => fail_redirect(web_base, "sso_account_blocked", is_prod, saml_same_site_none),

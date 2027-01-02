@@ -380,7 +380,12 @@ fn oauth_callback_core(
             }
             let mut res = HttpResponse::redirect(&format!("{web}/auth/callback#session=1"));
             clear_flow_cookies(&mut res);
-            apply_session_cookie_raw(&mut res, &user_id, session_version, config);
+            if apply_session_cookie_raw(&mut res, &user_id, session_version, config).is_err() {
+                let mut err = HttpResponse::json(503, &json!({ "error": "세션 쿠키를 보호하지 못했어요. 잠시 후 다시 시도해 주세요." }));
+                err.set_static_header("Cache-Control", "private, no-store, max-age=0");
+                clear_flow_cookies(&mut err);
+                return err;
+            }
             res
         }
         Ok(UpsertOAuthOutcome::AccountLinkRequired) => fail("account_link_required"),
@@ -468,7 +473,7 @@ fn google_id_token(
                 "ok": true,
                 "user": { "id": user_id, "name": name, "email": email, "image": image, "role": role },
             }));
-            apply_session_cookie_raw(&mut res, &user_id, session_version, config);
+            apply_session_cookie_raw(&mut res, &user_id, session_version, config)?;
             Ok(res)
         }
         UpsertOAuthOutcome::AccountLinkRequired => Err(no_store_error(409, json!({
@@ -522,7 +527,7 @@ fn oauth_demo(
                 "ok": true, "demo": true,
                 "user": { "id": user_id, "name": name, "email": email, "image": image, "role": role },
             }));
-            apply_session_cookie_raw(&mut res, &user_id, session_version, config);
+            apply_session_cookie_raw(&mut res, &user_id, session_version, config)?;
             Ok(res)
         }
         UpsertOAuthOutcome::AccountLinkRequired => Err(no_store_error(409, json!({

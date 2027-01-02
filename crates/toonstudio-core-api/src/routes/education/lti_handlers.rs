@@ -336,8 +336,11 @@ pub(super) fn launch_with_env<F: Fn(&str) -> Option<String>>(
         &state.config.auth_session_secret,
         now_ms,
     );
-    let wrapped =
-        encrypt_session_cookie_token(&jwt, &state.config.auth_session_secret).unwrap_or(jwt);
+    let wrapped = encrypt_session_cookie_token(&jwt, &state.config.auth_session_secret).ok_or_else(|| {
+        let mut err = ApiError::new(503, json!({ "error": "세션 쿠키를 보호하지 못했어요. 잠시 후 다시 시도해 주세요." }));
+        err.headers.push(("Cache-Control".into(), "private, no-store, max-age=0".into()));
+        err
+    })?;
     let mut res = HttpResponse::redirect(&result.redirect_url);
     res.set_cookie(
         session_cookie_name(&state.config),

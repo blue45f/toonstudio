@@ -25,8 +25,8 @@ pub fn inspect_strict_jpeg(bytes: &[u8]) -> Result<(u32, u32), &'static str> {
     {
         return Err("invalid jpeg boundaries");
     }
-    let (mut dims, mut offset, mut segments, mut saw_scan, mut in_entropy) =
-        (None::<(u32, u32)>, 2usize, 0usize, false, false);
+    let (mut dims, mut frame_comp_count, mut scan_count, mut offset, mut segments, mut saw_scan, mut in_entropy) =
+        (None::<(u32, u32)>, 0usize, 0usize, 2usize, 0usize, false, false);
     let mut frame_comps: HashSet<u8> = HashSet::new();
 
     while offset < bytes.len() {
@@ -107,11 +107,16 @@ pub fn inspect_strict_jpeg(bytes: &[u8]) -> Result<(u32, u32), &'static str> {
                     return Err("invalid jpeg component");
                 }
             }
+            frame_comp_count = comp_count;
             dims = Some((width, height));
         } else if marker == 0xda {
             let scan_comps = usize::from(bytes[offset + 2]);
             if dims.is_none() || !(1..=4).contains(&scan_comps) || seg_len != 6 + 2 * scan_comps {
                 return Err("invalid jpeg SOS");
+            }
+            scan_count += 1;
+            if scan_count > frame_comp_count.max(1) {
+                return Err("too many jpeg scans");
             }
             let mut seen = HashSet::new();
             for c in 0..scan_comps {
@@ -236,7 +241,7 @@ pub fn decode_jpeg_oriented(bytes: &[u8]) -> Result<RgbaImage, &'static str> {
     let mut qtables: [Option<[i32; 64]>; 4] = [None; 4];
     let mut dc_tables: [Option<HuffmanTable>; 4] = [None, None, None, None];
     let mut ac_tables: [Option<HuffmanTable>; 4] = [None, None, None, None];
-    let (mut restart_interval, mut adobe_transform, mut max_h, mut max_v) = (0usize, None, 1usize, 1usize);
+    let (mut restart_interval, mut adobe_transform, mut max_h, mut max_v, mut scan_count) = (0usize, None, 1usize, 1usize, 0usize);
     let mut comps: Vec<FrameComponent> = Vec::new();
     let basis = build_idct_basis();
 
@@ -325,12 +330,18 @@ pub fn decode_jpeg_oriented(bytes: &[u8]) -> Result<RgbaImage, &'static str> {
                 }
                 let (mx, my) = ((width as usize).div_ceil(max_h * 8), (height as usize).div_ceil(max_v * 8));
                 for (id, h, v, q) in specs {
-                    let (pw, ph) = (mx * h * 8, my * v * 8);
-                    comps.push(FrameComponent { id, h_samp: h, v_samp: v, quant_id: q, plane_w: pw, plane: vec![128; pw * ph] });
+                    let pw = mx.checked_mul(h).and_then(|n| n.checked_mul(8)).ok_or("jpeg plane overflow")?;
+                    let ph = my.checked_mul(v).and_then(|n| n.checked_mul(8)).ok_or("jpeg plane overflow")?;
+                    let plane_len = pw.checked_mul(ph).ok_or("jpeg plane overflow")?;
+                    comps.push(FrameComponent { id, h_samp: h, v_samp: v, quant_id: q, plane_w: pw, plane: vec![128; plane_len] });
                 }
             }
             m if is_sof_marker(m) => return Err("unsupported non-baseline jpeg SOF"),
             0xda => {
+                scan_count += 1;
+                if scan_count > comps.len().max(1) {
+                    return Err("too many jpeg scans");
+                }
                 let sc = usize::from(seg[0]);
                 if seg[1 + sc * 2] != 0 || seg[2 + sc * 2] != 63 || seg[3 + sc * 2] != 0 {
                     return Err("unsupported progressive/spectral SOS");
@@ -353,7 +364,7 @@ pub fn decode_jpeg_oriented(bytes: &[u8]) -> Result<RgbaImage, &'static str> {
                 } else {
                     ((width as usize).div_ceil(max_h * 8), (height as usize).div_ceil(max_v * 8))
                 };
-                let (total_mcus, mut mcu_idx, mut rst_num) = (mcus_x * mcus_y, 0usize, 0u8);
+                let (total_mcus, mut mcu_idx, mut rst_num) = (mcus_x.checked_mul(mcus_y).ok_or("jpeg mcu overflow")?, 0usize, 0u8);
                 for my in 0..mcus_y {
                     for mx in 0..mcus_x {
                         for &(ci, dc_id, ac_id) in &scan_specs {
@@ -418,7 +429,8 @@ pub fn decode_jpeg_oriented(bytes: &[u8]) -> Result<RgbaImage, &'static str> {
         return Err("missing jpeg frame");
     }
     let (w, h) = (width as usize, height as usize);
-    let mut rgba = vec![255u8; w * h * 4];
+    let rgba_len = w.checked_mul(h).and_then(|n| n.checked_mul(4)).ok_or("jpeg rgba overflow")?;
+    let mut rgba = vec![255u8; rgba_len];
     let sample = |c: &FrameComponent, x: usize, y: usize| c.plane[((y * c.v_samp) / max_v) * c.plane_w + ((x * c.h_samp) / max_h)];
     let ycc_to_rgb = |y: u8, cb: u8, cr: u8| -> (f32, f32, f32) {
         let (yy, cb, cr) = (f32::from(y), f32::from(cb) - 128.0, f32::from(cr) - 128.0);
