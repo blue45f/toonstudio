@@ -1,17 +1,16 @@
 import { createHash, randomUUID } from "node:crypto";
 
 import {
-  BadGatewayException, BadRequestException, ConflictException, ForbiddenException,
+  BadRequestException, ConflictException, ForbiddenException,
   Injectable, NotFoundException, ServiceUnavailableException,
 } from "@nestjs/common";
 import { and, desc, eq, or } from "drizzle-orm";
 
 import {
-  isCommerceOrderStatus, type CommerceOrderPublicEntry,
-  type CommerceOrderReceipt, type CommerceOrderStatus,
+  type CommerceOrderPublicEntry, type CommerceOrderReceipt,
 } from "@toonstudio/contracts/commerce";
 import {
-  commerceEntitlements, commerceOrders, commercePaymentEvents, commerceProductPrices, db,
+  commerceOrders, commercePaymentEvents, commerceProductPrices, db,
 } from "../../platform/database";
 import { creatorMarketplaceLibraryItems } from "../../platform/database/creator-marketplace-library.schema";
 import { isAdminUser } from "../../server/app-config";
@@ -26,9 +25,9 @@ import { resolveMarketplaceAccessDecision, resolveMarketplaceCommerceProduct } f
 import { resolveCommerceProviderRuntime } from "./commerce-runtime";
 import {
   assertCommerceCreateKeyMatchesProduct,
-  assertCommerceStatusTransition,
 } from "./commerce-order-guards";
 
+import { applyCommerceVerifiedPayment, repairCommerceDoneOrder } from "./commerce-payment-projection";
 import { LIBRARY_CONSUMPTION_FIELDS, isOrderConsumedInLibrary } from "./commerce-library-consumption";
 
 type CommerceOrderRow = typeof commerceOrders.$inferSelect;
@@ -47,12 +46,6 @@ function requireUserId(userId: string | undefined): string {
 
 function boundedString(value: unknown, max: number): string {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
-}
-
-function parseDate(value: string | null | undefined): Date | null {
-  if (!value) return null;
-  const date = new Date(value);
-  return Number.isFinite(date.getTime()) ? date : null;
 }
 
 function projectOrder(row: CommerceOrderRow): CommerceOrderPublicEntry {
@@ -343,8 +336,7 @@ export class CommerceService {
       });
     }
     if (row.providerStatus === "DONE") {
-      await this.ensureEntitlement(row);
-      return projectOrder(row);
+      return projectOrder(await repairCommerceDoneOrder(row.id));
     }
     if (row.paymentKey && row.paymentKey !== paymentKey) {
       throw new ConflictException({
@@ -685,112 +677,11 @@ export class CommerceService {
     });
   }
 
-  private assertPaymentMatchesOrder(
-    row: CommerceOrderRow,
-    payment: SupporterTossPayment,
-  ): CommerceOrderStatus {
-    if (
-      payment.orderId !== row.orderId
-      || payment.totalAmount !== row.amount
-      || payment.currency !== "KRW"
-      || !payment.paymentKey
-      || (row.paymentKey && row.paymentKey !== payment.paymentKey)
-    ) {
-      throw new BadGatewayException({
-        code: "commerce_provider_payload_mismatch",
-        message: "결제 공급자 응답과 서버 주문이 일치하지 않아요.",
-      });
-    }
-    if (!isCommerceOrderStatus(payment.status)) {
-      throw new BadGatewayException({
-        code: "commerce_provider_status_unknown",
-        message: "지원하지 않는 결제 상태가 반환됐어요.",
-      });
-    }
-    return payment.status;
-  }
-
-  private async applyVerifiedPayment(
+  private applyVerifiedPayment(
     row: CommerceOrderRow,
     payment: SupporterTossPayment,
     webhookVerified: boolean,
   ): Promise<CommerceOrderRow> {
-    const status = this.assertPaymentMatchesOrder(row, payment);
-    try {
-      assertCommerceStatusTransition(row.providerStatus, status);
-    } catch {
-      // 오래된 webhook·조회가 확정 상태를 되돌리려 하면 현재 상태를 유지한다.
-      return row;
-    }
-    const balanceAmount = Math.max(
-      0,
-      Math.min(
-        row.amount,
-        payment.balanceAmount ?? (status === "CANCELED" ? 0 : row.amount),
-      ),
-    );
-    const lastCancel = payment.cancels?.at(-1);
-    const canceledAt = parseDate(lastCancel?.canceledAt)
-      ?? (status === "CANCELED" ? new Date() : row.canceledAt);
-    const now = new Date();
-    const [updated] = await db.update(commerceOrders).set({
-      providerStatus: status,
-      paymentKey: payment.paymentKey,
-      balanceAmount,
-      method: boundedString(payment.method, 80),
-      receiptUrl: boundedString(payment.receipt?.url, 1_000),
-      approvedAt: parseDate(payment.approvedAt) ?? row.approvedAt,
-      canceledAt,
-      webhookVerifiedAt: webhookVerified ? now : row.webhookVerifiedAt,
-      updatedAt: now,
-    }).where(eq(commerceOrders.id, row.id)).returning();
-    if (!updated) throw new Error("commerce_order_update_failed");
-
-    if (status === "DONE" || (status === "PARTIAL_CANCELED" && balanceAmount > 0)) {
-      await this.ensureEntitlement(updated);
-    } else if (status === "CANCELED" || balanceAmount === 0) {
-      await this.revokeEntitlement(updated);
-    }
-    return updated;
-  }
-
-  private async ensureEntitlement(row: CommerceOrderRow): Promise<void> {
-    const now = new Date();
-    await db.insert(commerceEntitlements).values({
-      id: randomUUID(),
-      userId: row.userId,
-      productType: row.productType,
-      productId: row.productId,
-      sourceOrderId: row.id,
-      grantedAt: row.approvedAt ?? now,
-      revokedAt: null,
-      updatedAt: now,
-    }).onConflictDoUpdate({
-      target: [
-        commerceEntitlements.userId,
-        commerceEntitlements.productType,
-        commerceEntitlements.productId,
-      ],
-      set: {
-        sourceOrderId: row.id,
-        grantedAt: row.approvedAt ?? now,
-        revokedAt: null,
-        updatedAt: now,
-      },
-    });
-  }
-
-  private async revokeEntitlement(row: CommerceOrderRow): Promise<void> {
-    const now = new Date();
-    await db.update(commerceEntitlements).set({
-      revokedAt: now,
-      updatedAt: now,
-    }).where(and(
-      eq(commerceEntitlements.userId, row.userId),
-      eq(commerceEntitlements.productType, row.productType),
-      eq(commerceEntitlements.productId, row.productId),
-      // 더 새 주문·크레딧 구매로 다시 부여된 이용권은 옛 주문 취소로 거두지 않는다.
-      eq(commerceEntitlements.sourceOrderId, row.id),
-    ));
+    return applyCommerceVerifiedPayment(row.id, payment, webhookVerified);
   }
 }
