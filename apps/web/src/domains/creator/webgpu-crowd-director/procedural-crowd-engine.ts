@@ -11,6 +11,7 @@ import {
   CROWD_CAMERA_UNIFORM_BYTES,
   CROWD_INDIRECT_ARGS_BYTES,
   CROWD_INSTANCE_STRIDE_BYTES,
+  CROWD_INSTANCE_STRIDE_FLOATS,
   CROWD_MAX_COUNT,
   CROWD_MIN_COUNT,
   clampNumber,
@@ -23,7 +24,7 @@ import {
   type CrowdSceneResult,
   type ResolvedCrowdGenerationOptions,
 } from "./crowd-presets-and-wgsl";
-import { packCrowdInstanceBuffers } from "./crowd-gpu-buffer-contract";
+import { finishCrowdInstanceBuffers, writeCrowdInstance } from "./crowd-gpu-buffer-contract";
 
 export {
   CROWD_BASE_SILHOUETTE_INDEX_COUNT,
@@ -560,6 +561,8 @@ export function generateProceduralCrowd(options: CrowdGenerationOptions = {}): C
   sortIndicesByDepthDesc(order, placedCount, ground.worldZ, ground.worldX);
 
   const agents: CrowdAgentInstance[] = new Array(placedCount);
+  // 인스턴스 순서가 확정된 시점에 바로 패킹해 전체 객체를 다시 순회하지 않는다.
+  const instanceData = new Float32Array(placedCount * CROWD_INSTANCE_STRIDE_FLOATS);
   let lodNear = 0;
   let lodMid = 0;
   let lodFar = 0;
@@ -658,7 +661,7 @@ export function generateProceduralCrowd(options: CrowdGenerationOptions = {}): C
       h: strokeNeutral ? hazeTo.h : (((strokeInkBase.h + strokeDh * strokeK) % 360) + 360) % 360,
     };
 
-    agents[outIdx] = {
+    const agent: CrowdAgentInstance = {
       id: outIdx,
       worldX,
       worldY,
@@ -685,9 +688,11 @@ export function generateProceduralCrowd(options: CrowdGenerationOptions = {}): C
       fillOklch,
       strokeOklch,
     };
+    agents[outIdx] = agent;
+    writeCrowdInstance(instanceData, outIdx, agent);
   }
 
-  const gpuBuffers = packCrowdInstanceBuffers(agents, preset, resolved);
+  const gpuBuffers = finishCrowdInstanceBuffers(instanceData, placedCount, preset, resolved);
   const naiveDrawCalls = agents.length * SUBMESHES_PER_NAIVE_CHARACTER;
   const instancedDrawCalls = agents.length > 0 ? 1 : 0;
   const drawCallReductionPct =

@@ -371,6 +371,26 @@ describe("Wave 38D — WebGPU 인스턴싱 기반 8종 원근 절차적 군중 �
     expect(fallbackSubmission.instanceCount).toBe(500);
   });
 
+  it("생성과 동시에 기록한 64바이트 인스턴스가 모든 프리셋의 CPU 계약과 일치한다", () => {
+    for (const presetId of EXPECTED_PRESET_IDS) {
+      const scene = generateProceduralCrowd({ presetId, count: 60, seed: 404 });
+      const expected = new Float32Array(scene.agents.flatMap((agent) => [
+        agent.worldX, agent.worldY, agent.worldZ, agent.perspectiveScale,
+        agent.headYawRad, agent.bodyYawRad, agent.depth, agent.atmosphericFade,
+        agent.fillOklch.l, agent.fillOklch.c, agent.fillOklch.h, agent.opacity,
+        agent.strokeWidthPx, agent.lodTier, agent.propVariant + (agent.seated ? 4 : 0),
+        agent.stridePhase,
+      ]));
+      expect(scene.gpuBuffers.instanceData).toEqual(expected);
+      const repacked = packCrowdInstanceBuffers(scene.agents, scene.preset, scene.options);
+      expect(scene.gpuBuffers).toEqual(repacked);
+      expect(scene.gpuBuffers.instanceData).not.toBe(repacked.instanceData);
+      const next = generateProceduralCrowd({ presetId, count: 20, seed: 405 });
+      expect(next.gpuBuffers.instanceData.buffer).not.toBe(scene.gpuBuffers.instanceData.buffer);
+      expect(scene.gpuBuffers.instanceData).toEqual(expected);
+    }
+  });
+
   it("uncull은 identity 인덱스·N명이며 재프레임 초기화 후에도 compute를 생략한다", () => {
     const scene = generateProceduralCrowd({ count: 20, seed: 404 });
     const pack = packCrowdInstanceBuffers(scene.agents, scene.preset, scene.options);
