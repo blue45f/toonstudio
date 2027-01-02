@@ -66,6 +66,49 @@ describe("idle publication preload", () => {
     },
   );
 
+  it.each([
+    "/studio/bg3d",
+    "/studio/bg3d?view=pro#camera",
+    "/studio/work/work-1/bg3d",
+    "/studio/remix/source-1/bg3d",
+  ])("%s에서 다른 제작 화면의 자동 유휴 프리로드를 예약하지 않는다", (path) => {
+    const idle = vi.fn();
+    vi.stubGlobal("window", { location: new URL(path, "https://studio.example"), requestIdleCallback: idle });
+    const preload = vi.spyOn(preloads, "preloadRouteChunkForHref").mockReturnValue(true);
+    const cancel = scheduleIdleRouteChunkPreload();
+    expect(idle).not.toHaveBeenCalled();
+    expect(preload).not.toHaveBeenCalled();
+    // Registration remains available to explicit pointer/focus intent.
+    expect(preloads.resolveRouteChunkLoader("/create")).toBeTypeOf("function");
+    cancel();
+  });
+
+  it("예약 후 3D 편집기로 이동하면 다음 자동 요청을 보내지 않는다", () => {
+    vi.useFakeTimers();
+    const location = new URL("/create", "https://studio.example");
+    vi.stubGlobal("window", { location });
+    const preload = vi.spyOn(preloads, "preloadRouteChunkForHref").mockReturnValue(true);
+    scheduleIdleRouteChunkPreload({ routes: ["/create", "/studio/easy-comic", "/studio/motion-webtoon"] });
+    vi.advanceTimersByTime(120);
+    location.pathname = "/studio/work/work-1/bg3d";
+    vi.runAllTimers();
+    expect(preload.mock.calls).toEqual([["/create"]]);
+  });
+
+  it("3D 경로의 유휴 큐를 중단한 뒤 다른 경로에서 새 큐를 시작할 수 있다", () => {
+    vi.useFakeTimers();
+    const location = new URL("/studio/bg3d", "https://studio.example");
+    vi.stubGlobal("window", { location });
+    const preload = vi.spyOn(preloads, "preloadRouteChunkForHref").mockReturnValue(true);
+    scheduleIdleRouteChunkPreload({ routes: ["/create", "/story-lab"] });
+    vi.runAllTimers();
+    expect(preload).not.toHaveBeenCalled();
+    location.pathname = "/create";
+    scheduleIdleRouteChunkPreload({ routes: ["/create", "/story-lab"] });
+    vi.runAllTimers();
+    expect(preload.mock.calls).toEqual([["/create"], ["/story-lab"]]);
+  });
+
   it("작품 목록으로 떠나면 새 작품 화면에서 예약한 다음 요청도 멈춘다", () => {
     vi.useFakeTimers();
     const location = new URL("/create", "https://studio.example");

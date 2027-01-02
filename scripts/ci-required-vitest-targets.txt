@@ -189,6 +189,8 @@ apps/web/src/app/routes/groups/creator-poser-document-lifecycle.test.tsx
 apps/web/src/app/routes/groups/learn-route.test.tsx
 apps/web/src/app/routes/groups/studio-bg3d-direct-entry-preload.test.ts
 apps/web/src/app/routes/hardcoded-link-integrity.test.ts
+apps/web/src/app/routes/register-route-chunk-preloaders.test.ts
+apps/web/src/app/routes/route-preload-intent.test.ts
 apps/web/src/app/service-worker
 apps/web/src/app/spatial-campus/SpatialCampusFrame.palette.test.tsx
 apps/web/src/app/spatial-campus/SpatialCampusFrame.test.tsx
