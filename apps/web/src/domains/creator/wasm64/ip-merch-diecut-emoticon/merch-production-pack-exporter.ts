@@ -286,7 +286,13 @@ export function buildIpMerchReleasePackManifest(input: IpMerchReleasePackInput):
     }
   }
 
-  if (input.emoticonLoop) {
+  if (input.productType === "messenger-emoticon-pack" && !input.emoticonLoop) {
+    checks.push({
+      id: "emoticon-loop-c1-and-spec", category: "emoticon-loop", severity: "blocker",
+      labelKo: "이모티콘 루프 닫힘 및 플랫폼 규격 검증", passed: false,
+      detailKo: "필수 이모티콘 루프가 생성되지 않았어요.",
+    });
+  } else if (input.emoticonLoop) {
     const loop = input.emoticonLoop;
     const loopOk = loop.closureAudit.isC1Closed && loop.platformCompliance.passed;
     checks.push({
