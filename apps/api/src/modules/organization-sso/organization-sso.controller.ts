@@ -4,6 +4,7 @@ import {
 } from "@nestjs/common";
 import { ZodValidationPipe } from "../../platform/http/zod-validation.pipe";
 import { LocalAuthRateLimiter } from "../auth/auth-rate-limit";
+import { resolveRequestClientIp } from "../auth/auth-client-ip";
 import { signSession } from "../../server/session";
 import { normalizeSessionVersion } from "../../server/user-lifecycle";
 import { webAppBaseUrl } from "../../server/oauth";
@@ -151,19 +152,19 @@ export class OrganizationSsoController {
 
   @Get("/auth/sso/discover")
   @Header("Cache-Control", "private, no-store")
-  discover(@Query(new ZodValidationPipe(DiscoverOrganizationSsoDto)) query: DiscoverOrganizationSsoDto) {
-    if (!this.enforceRateLimit(`sso-discover:${query.email}`)) {
+  discover(@Query(new ZodValidationPipe(DiscoverOrganizationSsoDto)) query: DiscoverOrganizationSsoDto, @Req() request: Request) {
+    if (!this.enforceRateLimit(`sso-discover:${resolveRequestClientIp(request)}:${query.email}`)) {
       throw new BadRequestException("요청이 너무 많아요. 잠시 후 다시 시도해 주세요.");
     }
     return this.repository.discoverByEmail(query.email);
   }
 
   @Get("/auth/sso/:providerId/start")
-  async startLogin(@Param("providerId") providerId: string, @Res() response: Response) {
+  async startLogin(@Param("providerId") providerId: string, @Req() request: Request, @Res() response: Response) {
     if (!/^[A-Za-z0-9][A-Za-z0-9._:-]*$/u.test(providerId) || providerId.length > 160) {
       return response.redirect(`${webAppBaseUrl()}/auth/callback#error=sso_unavailable`);
     }
-    if (!this.enforceRateLimit(`sso-start:${providerId}`)) {
+    if (!this.enforceRateLimit(`sso-start:${resolveRequestClientIp(request)}:${providerId}`)) {
       return response.redirect(`${webAppBaseUrl()}/auth/callback#error=sso_rate_limited`);
     }
     let started;
@@ -197,7 +198,7 @@ export class OrganizationSsoController {
     if (!/^[A-Za-z0-9][A-Za-z0-9._:-]*$/u.test(providerId) || providerId.length > 160) {
       return fail("sso_unavailable");
     }
-    if (!this.enforceRateLimit(`sso-callback:${providerId}`)) {
+    if (!this.enforceRateLimit(`sso-callback:${resolveRequestClientIp(request)}:${providerId}`)) {
       return fail("sso_rate_limited");
     }
     const clearFlowCookies = () => {
@@ -250,7 +251,7 @@ export class OrganizationSsoController {
     if (!/^[A-Za-z0-9][A-Za-z0-9._:-]*$/u.test(providerId) || providerId.length > 160) {
       return fail("sso_unavailable");
     }
-    if (!this.enforceRateLimit(`sso-callback:${providerId}`)) {
+    if (!this.enforceRateLimit(`sso-callback:${resolveRequestClientIp(request)}:${providerId}`)) {
       return fail("sso_rate_limited");
     }
     const clearFlowCookies = () => {
