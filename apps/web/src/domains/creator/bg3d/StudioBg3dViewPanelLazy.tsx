@@ -1,14 +1,11 @@
-import { lazy, Suspense, useState } from "react";
+import { Suspense, useState } from "react";
 
 import type { StudioBg3dViewPanelBridgeProps } from "./StudioBg3dViewPanel";
 import { StudioPanelLoading } from "../StudioLazySurfaceFallback";
 import { useT } from "@/shared/lib/i18n";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
-const ViewPanel = lazy(() =>
-  import("./StudioBg3dViewPanel").then(({ StudioBg3dViewPanel }) => ({
-    default: StudioBg3dViewPanel,
-  })),
-);
+const ViewPanel = lazyRetry(() => import("./StudioBg3dViewPanel").then(({ StudioBg3dViewPanel }) => ({ default: StudioBg3dViewPanel })), "StudioBg3dViewPanel");
 
 /** Load on first use, then retain the mounted panel across tab switches. */
 export function StudioBg3dViewPanel(props: StudioBg3dViewPanelBridgeProps) {

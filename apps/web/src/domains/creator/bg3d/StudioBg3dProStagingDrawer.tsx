@@ -6,8 +6,9 @@
  * - SketchUp Style Builder × Blender Line Art 3.0 손그림 LT 아틀라스 (`studio-lt-style-builder-edge-atlas`)
  * - 16광원 시맨틱 태그 스위치보드 (`studio-bg3d-light-switchboard-water`)
  */
-import { lazy, Suspense, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from "react";
 import { useInRouterContext } from "react-router-dom";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import { STUDIO_3D_ACTION_LABELS } from "../scene-3d/viewport-ui/studio-3d-terminology";
 import Link from "@/shared/navigation/router-link";
@@ -53,13 +54,9 @@ import {
   type Bg3dLocalLightFixture,
 } from "./studio-bg3d-light-switchboard-water";
 
-const LazyStudioBg3dCharacterCompositePanel = lazy(() =>
-  import("./StudioBg3dCharacterCompositePanel").then((m) => ({
-    default: m.StudioBg3dCharacterCompositePanel,
-  })),
-);
+const LazyStudioBg3dCharacterCompositePanel = lazyRetry(() => import("./StudioBg3dCharacterCompositePanel").then((m) => ({ default: m.StudioBg3dCharacterCompositePanel })), "StudioBg3dCharacterCompositePanel");
 
-const LazyStudioSceneAssemblyDeck = lazy(async () => {
+const LazyStudioSceneAssemblyDeck = lazyRetry(async () => {
   const [panelMod, bgMod] = await Promise.all([
     import("../scene-assembly/StudioSceneAssemblyPanel"),
     import("../studio-bg-scenes"),
@@ -91,12 +88,9 @@ const LazyStudioSceneAssemblyDeck = lazy(async () => {
       );
     },
   };
-});
+}, "StudioSceneAssemblyDeck");
 
-const LazyStudio3dModelingNprPanel = lazy(async () => {
-  const mod = await import("../scene-3d/modeling-npr-pipeline");
-  return { default: mod.Studio3dModelingNprPanel };
-});
+const LazyStudio3dModelingNprPanel = lazyRetry(async () => ({ default: (await import("../scene-3d/modeling-npr-pipeline")).Studio3dModelingNprPanel }), "Studio3dModelingNprPanel");
 
 export interface StudioBg3dProStagingDrawerProps {
   readonly axis180Locked: boolean;

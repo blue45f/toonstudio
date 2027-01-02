@@ -1,16 +1,14 @@
-import { lazy, Suspense, useMemo, useRef, useState } from "react";
+import { Suspense, useMemo, useRef, useState } from "react";
 import type { SeasonPlan } from "@toonstudio/contracts/production";
 import { getAuthSessionRevision, getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { StudioSurfaceErrorBoundary } from "../workspace/StudioSurfaceErrorBoundary";
 import type { ReferenceSelection } from "./episode-reference/episode-reference";
 import { useStoryStyleAuth } from "./story-beats/use-story-style-auth";
-import {
-  readLastStoryScene, storyEnding, suggestStoryDirection,
-  type EpisodeSequenceDraft, type StoryContinuationSource, type StoryDirection,
-} from "./story-continuation";
+import { readLastStoryScene, storyEnding, suggestStoryDirection, type EpisodeSequenceDraft, type StoryContinuationSource, type StoryDirection } from "./story-continuation";
 import {
   draftEpisodeSequence, editSequenceEntry, extendEpisodeSequence, formatSequencePanels, replaceSequenceEvent, reviewedEpisodes, sequenceEntryIssue, sequenceEvents, sequencePanelPreview,
   type SequenceEntry,
@@ -27,7 +25,7 @@ import { StudioSequenceOutline } from "./StudioSequenceOutline";
 import { StudioSequenceTargets } from "./StudioSequenceTargets";
 import { StudioStoryPanelCount } from "./StudioStoryPanelCount";
 
-const Reference = lazy(() => import("./episode-reference/StudioEpisodeReference").then(m => ({ default: m.StudioEpisodeReference })));
+const Reference = lazyRetry(() => import("./episode-reference/StudioEpisodeReference").then(m => ({ default: m.StudioEpisodeReference })), "StudioEpisodeReference");
 
 const field = "mt-1 block min-h-11 w-full min-w-0 rounded-lg border border-line-strong bg-panel px-3 py-2 text-base font-normal text-fg focus-visible:outline-2 focus-visible:outline-accent sm:text-sm";
 const action = "min-h-11 h-auto whitespace-normal py-2";

@@ -7,6 +7,7 @@ import type { StudioBg3dModelAttachment } from "./studio-bg3d-scene-document";
 import {
   admitStoredBg3dModelForRenderingV12, importVerifiedBg3dModelsAtomicallyV12,
 } from "./studio-bg3d-model-library-loader";
+import { assertStudioBg3dModelSourceDedup, sameStudioBg3dModelRights } from "./studio-bg3d-model-source-storage";
 
 type Attachment = StudioBg3dModelAttachment;
 type Models = readonly { readonly modelId: string }[];
@@ -73,7 +74,6 @@ export async function verifyStudioModelSourceReuse(
 ): Promise<boolean> {
   if (incoming.contentHash !== existing.contentHash || incoming.byteSize !== existing.byteSize
     || incoming.mime !== existing.mime) return false;
-  const { assertStudioBg3dModelSourceDedup, sameStudioBg3dModelRights } = await import("./studio-bg3d-model-source-storage");
   if (!sameStudioBg3dModelRights(existing.rights, incoming.rights)) return false;
   try {
     // 보관함에서 다시 읽은 레코드의 경우, 직접 검증한 임시 원본을 신규 입력 쪽에 놓는다.

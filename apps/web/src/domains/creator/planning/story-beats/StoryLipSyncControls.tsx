@@ -1,14 +1,14 @@
-import { lazy, Suspense, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Suspense, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { getAuthSessionRevision, getAuthUserId, listeners } from "@/domains/auth/public/session/auth-session-state";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import type { PlotrDocumentState } from "./story-beat-types";
 import type { IncomingGeneratedVideo } from "../../generative/GeneratedClipEditor";
 import { storyLipSyncSource } from "./story-lip-sync-source";
 
-const Editor = lazy(() => import("../../animation/StudioAudioLipSyncPanel").then((module) => ({ default: module.StudioAudioLipSyncPanel })));
-const VideoEditor = lazy(() => import("../../generative/GeneratedClipEditor").then((module) => ({ default: module.GeneratedClipEditor })));
-const identitySnapshot = () => JSON.stringify([getAuthUserId() ?? "local", getAuthSessionRevision()]);
-const subscribeIdentity = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
+const Editor = lazyRetry(() => import("../../animation/StudioAudioLipSyncPanel").then((module) => ({ default: module.StudioAudioLipSyncPanel })), "StudioAudioLipSyncPanel");
+const VideoEditor = lazyRetry(() => import("../../generative/GeneratedClipEditor").then((module) => ({ default: module.GeneratedClipEditor })), "GeneratedClipEditor");
+const identitySnapshot = () => JSON.stringify([getAuthUserId() ?? "local", getAuthSessionRevision()]), subscribeIdentity = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
 export function StoryLipSyncControls({ document, readOnly = false }: { readonly document: PlotrDocumentState; readonly readOnly?: boolean }) {
   const bt = useBilingual("studio.story.lipSync");
   const [open, setOpen] = useState(false); const [selectedCut, setSelectedCut] = useState<string | null>(null);

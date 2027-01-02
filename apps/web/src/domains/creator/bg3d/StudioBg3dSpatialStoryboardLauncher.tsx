@@ -1,11 +1,12 @@
-import { lazy, Suspense, useId, useState } from "react";
+import { Suspense, useId, useState } from "react";
 import { StudioPanelLoading } from "../StudioLazySurfaceFallback";
 import { useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import type { StudioBg3dWorkbenchHostPorts } from "./studio-bg3d-workbench-host-ports";
 
-const SpatialStoryboardPanel = lazy(() => import("./StudioBg3dSpatialStoryboardPanel"));
-const AdvancedWorkbenchHub = lazy(() => import("./StudioBg3dAdvancedWorkbenchHub"));
+const SpatialStoryboardPanel = lazyRetry(() => import("./StudioBg3dSpatialStoryboardPanel"), "StudioBg3dSpatialStoryboardPanel");
+const AdvancedWorkbenchHub = lazyRetry(() => import("./StudioBg3dAdvancedWorkbenchHub"), "StudioBg3dAdvancedWorkbenchHub");
 
 /** No heavyweight renderer, session request or eager specialist chunk on studio startup. */
 export function StudioBg3dSpatialStoryboardLauncher({
@@ -57,7 +58,6 @@ export function StudioBg3dSpatialStoryboardLauncher({
           </Suspense>
         ) : null}
       </div>
-
       <button
         type="button"
         aria-expanded={workbenchExpanded}

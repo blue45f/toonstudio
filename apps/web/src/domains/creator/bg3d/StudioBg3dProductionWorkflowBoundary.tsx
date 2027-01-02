@@ -1,6 +1,7 @@
-import { lazy, Suspense } from "react";
+import { Suspense } from "react";
 
 import { useT } from "@/shared/lib/i18n";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import "../studio-bg3d-panel-status-i18n";
 
 import { useStudioBg3dProSuiteRuntime } from "./studio-bg3d-suite-runtime-context";
@@ -8,16 +9,8 @@ import { useStudioBg3dProSuiteRuntime } from "./studio-bg3d-suite-runtime-contex
 import type { StudioBg3dProductionWorkflowPanelProps } from "./StudioBg3dProductionWorkflowPanel";
 import { StudioPanelLoading } from "../StudioLazySurfaceFallback";
 
-const LazyProductionIntentPanel = lazy(() =>
-  import("./StudioBg3dProductionIntentPanel").then((module) => ({
-    default: module.StudioBg3dProductionIntentPanel,
-  })),
-);
-const LazyProductionWorkflowPanel = lazy(() =>
-  import("./StudioBg3dProductionWorkflowPanel").then((module) => ({
-    default: module.StudioBg3dProductionWorkflowPanel,
-  })),
-);
+const LazyProductionIntentPanel = lazyRetry(() => import("./StudioBg3dProductionIntentPanel").then((module) => ({ default: module.StudioBg3dProductionIntentPanel })), "StudioBg3dProductionIntentPanel");
+const LazyProductionWorkflowPanel = lazyRetry(() => import("./StudioBg3dProductionWorkflowPanel").then((module) => ({ default: module.StudioBg3dProductionWorkflowPanel })), "StudioBg3dProductionWorkflowPanel");
 
 function ProductionPanelLoading({ label }: { readonly label: string }) {
   return <StudioPanelLoading label={label} />;

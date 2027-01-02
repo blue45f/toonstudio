@@ -12,7 +12,7 @@ describe("production workflow activation boundary", () => {
   it("loads the workflow and intent presentations through analyzable dynamic imports", () => {
     expect(boundary).toContain('import("./StudioBg3dProductionIntentPanel")');
     expect(boundary).toContain('import("./StudioBg3dProductionWorkflowPanel")');
-    expect(boundary.match(/= lazy\(\(\) =>/g)).toHaveLength(2);
+    expect(boundary.match(/= lazyRetry\(\(\) =>/g)).toHaveLength(2);
     expect(boundary.match(/if \(!runtime\?\.sceneSummary\) return null;/g)).toHaveLength(2);
     expect(boundary).toContain("<Suspense fallback=");
   });

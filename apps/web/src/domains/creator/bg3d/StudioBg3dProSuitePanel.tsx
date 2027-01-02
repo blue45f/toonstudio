@@ -1,10 +1,11 @@
-import { lazy, Suspense, useState } from "react";
+import { Suspense, useState } from "react";
 
 import { useStudioBg3dProSuiteRuntime } from "./studio-bg3d-suite-runtime-context";
 import { StudioPanelLoading } from "../StudioLazySurfaceFallback";
 
 import type { StudioBg3dProSuitePanelProps } from "./StudioBg3dProSuitePanelContent";
 import { useT } from "@/shared/lib/i18n";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 export type {
   ProSuiteActiveTab,
@@ -12,10 +13,7 @@ export type {
   StudioBg3dProSuitePanelProps,
 } from "./StudioBg3dProSuitePanelContent";
 
-const LazyProSuiteContent = lazy(async () => {
-  const module = await import("./StudioBg3dProSuitePanelContent");
-  return { default: module.StudioBg3dProSuitePanel };
-});
+const LazyProSuiteContent = lazyRetry(async () => ({ default: (await import("./StudioBg3dProSuitePanelContent")).StudioBg3dProSuitePanel }), "StudioBg3dProSuitePanelContent");
 
 /** Loads specialist tools on their first visible activation, then preserves their local state. */
 export function StudioBg3dProSuitePanel(props: StudioBg3dProSuitePanelProps) {

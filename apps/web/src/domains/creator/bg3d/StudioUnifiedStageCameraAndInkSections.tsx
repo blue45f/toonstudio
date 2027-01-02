@@ -5,20 +5,17 @@ import {
   studioBg3dMatchedOutputStyle,
 } from "./studio-bg3d-scene-assistant";
 import { Compass, Eye, EyeOff, Film, MessageSquarePlus, Network, PenTool, SunMedium, Wand2 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 
 import { useAuthActorId } from "@/domains/auth/public/session/use-auth-actor-id";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 import { getSharedShaderPipelinePrewarmer } from "@/shared/runtime/shader-pipeline-prewarmer";
-
 import { createStageModelResolver } from "./studio-stage-model-identity";
 import { stageUnified3dCameraGuide } from "../ai/studio-comfy-lineart-guide-bridge";
 import { CHARACTER_CAMERA_FOCAL_PRESETS } from "../character-platform/sculpt-workspace/character-camera-optics-metrics";
 import { STUDIO_3D_ACTION_LABELS } from "../scene-3d/viewport-ui/studio-3d-terminology";
-
-import { StudioShotReverseCameraDropper } from "./StudioShotReverseCameraDropper";
-
 import type { StageDialoguePair } from "./useStageDialoguePair";
 import { StudioStageReflectionLighting } from "./StudioBg3dHdriEnvironmentControls";
 import { StudioUnifiedStageFramingPanel } from "./StudioUnifiedStageCameraMatrixPanel";
@@ -55,6 +52,7 @@ import { StageDialogueAxisGuard } from "./StageDialogueAxisGuard";
 import { StudioBg3dPerspectiveSyncControl } from "./StudioBg3dPerspectiveSyncControl";
 import { suggestScrollBalloonOrder } from "./studio-stage-continuity";
 
+const LazyStudioShotReverseCameraDropper = lazyRetry(() => import("./StudioShotReverseCameraDropper").then((m) => ({ default: m.StudioShotReverseCameraDropper })), "StudioShotReverseCameraDropper");
 type StageCastModels = NonNullable<StudioUnifiedStageHostLike["customModels"]>;
 
 interface StageCameraSectionProps {
@@ -348,7 +346,7 @@ export function StudioUnifiedStageShotSection({
         ) : null}
       </section>
 
-      <StudioShotReverseCameraDropper h={h} busy={busy} />
+      <Suspense fallback={null}><LazyStudioShotReverseCameraDropper h={h} busy={busy} /></Suspense>
 
       <section className="px-3.5 py-3.5" aria-labelledby="unified-stage-lighting-heading">
         <StudioStageReflectionLighting h={h} busy={busy || Boolean(h.isTransforming)} />

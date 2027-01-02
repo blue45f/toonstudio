@@ -1,9 +1,10 @@
 /** 시즌의 회차를 고르고 줄거리와 이어지는 회차 초안을 편집한다. */
 import { ArrowRight, Square, Volume2 } from "lucide-react";
-import { Suspense, lazy, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
 import { AudioSpectrumMeter } from "@/shared/components/AudioSpectrumMeter";
 import { useI18n, useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import Link from "@/shared/navigation/router-link";
 import { EpisodePacingVisualStrip } from "./StudioStoryPlanningVisuals";
 import { StudioEpisodeOpeningHandoff } from "./StudioEpisodeOpeningHandoff";
@@ -33,26 +34,11 @@ import { MAX_STORY_CHAPTERS } from "./story-adaptation";
 import { MAX_STORY_PANELS } from "./story-panel-count";
 import { useEpisodeTarget, useSynopsisFields } from "./use-synopsis-fields";
 
-const LazyNextEpisodeDraft = lazy(() => import("./StudioNextEpisodeDraft").then(m => ({ default: m.StudioNextEpisodeDraft })));
-const LazyEpisodeSequence = lazy(() => import("./StudioEpisodeSequence").then(m => ({ default: m.StudioEpisodeSequence })));
-
-const LazyPlotrStoryAtelierWorkbench = lazy(() =>
-  import("./story-beats/StoryBeatStoryAtelierWorkbench").then((m) => ({
-    default: m.PlotrStoryAtelierWorkbench,
-  })),
-);
-
-const LazyStudioGenreSkeletonPanel = lazy(() =>
-  import("./genre-beat-templates/StudioGenreSkeletonPanel").then((m) => ({
-    default: m.StudioGenreSkeletonPanel,
-  })),
-);
-
-const LazyEpisodeSceneReferenceSection = lazy(() =>
-  import("./StudioEpisodeSceneReferenceSection").then((m) => ({
-    default: m.StudioEpisodeSceneReferenceSection,
-  })),
-);
+const LazyNextEpisodeDraft = lazyRetry(() => import("./StudioNextEpisodeDraft").then(m => ({ default: m.StudioNextEpisodeDraft })), "StudioNextEpisodeDraft");
+const LazyEpisodeSequence = lazyRetry(() => import("./StudioEpisodeSequence").then(m => ({ default: m.StudioEpisodeSequence })), "StudioEpisodeSequence");
+const LazyPlotrStoryAtelierWorkbench = lazyRetry(() => import("./story-beats/StoryBeatStoryAtelierWorkbench").then((m) => ({ default: m.PlotrStoryAtelierWorkbench })), "PlotrStoryAtelierWorkbench");
+const LazyStudioGenreSkeletonPanel = lazyRetry(() => import("./genre-beat-templates/StudioGenreSkeletonPanel").then((m) => ({ default: m.StudioGenreSkeletonPanel })), "StudioGenreSkeletonPanel");
+const LazyEpisodeSceneReferenceSection = lazyRetry(() => import("./StudioEpisodeSceneReferenceSection").then((m) => ({ default: m.StudioEpisodeSceneReferenceSection })), "StudioEpisodeSceneReferenceSection");
 
 type DraftMode = "single" | "sequence";
 

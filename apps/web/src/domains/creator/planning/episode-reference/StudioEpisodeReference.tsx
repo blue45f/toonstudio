@@ -8,6 +8,7 @@ import { trackReferenceProp } from "./reference-prop";
 import type { ReferenceMotif } from "./reference-motifs";
 import type { ReferenceEpisode } from "./episode-reference";
 import type { ImageProgress } from "./read-image-reference";
+import { readScriptReference } from "./read-script-reference";
 import { createScriptRecovery, type RecoveredScript } from "./recovered-script";
 import { ReferenceCheck } from "./ReferenceCheck";
 import type { ComparisonSession } from "./script-comparison";
@@ -151,8 +152,6 @@ export function StudioEpisodeReference({ title, body, ...destination }: Props) {
           setError(`${name} · ${detail}`);
         }
       } else {
-        const { readScriptReference } = await import("./read-script-reference");
-        if (signal.aborted) return;
         const name = mode === "current" ? title : mode === "recovered"
           ? t("복원 대본", "Recovered script") : t("붙여 넣은 대본", "Pasted script");
         const result = readScriptReference(script, name, mode !== "current", undefined, tracker?.read);

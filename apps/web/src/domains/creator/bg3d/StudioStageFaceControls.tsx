@@ -1,6 +1,6 @@
 "use no memo";
 import { Check, ImagePlus } from "lucide-react";
-import { lazy, Suspense, useCallback, useId, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useId, useMemo, useRef, useState } from "react";
 
 import { STAGE_FACE_CHANNELS } from "./studio-stage-face-binding";
 import { WEBTOON_STAGE_FOLDER } from "./studio-stage-illustrated-models";
@@ -10,11 +10,11 @@ import { useStageToolAnchor } from "./useStageToolAnchor";
 import { useStageCharacterSlider } from "./useStageCharacterSlider";
 import { useStageDisclosureEscape } from "./useStageDisclosureEscape";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { applyStageFaceWeights, resolveStageFaceSupport, type StageFaceHost } from "./studio-stage-character-controls";
 import type { StageMorphTargetLike } from "./studio-unified-stage-inspector-types";
 
-const StagePictureExpression = lazy(() => import("./StudioStagePictureExpression"));
+const StagePictureExpression = lazyRetry(() => import("./StudioStagePictureExpression"), "StudioStagePictureExpression");
 
 interface Props {
   readonly h: StageFaceHost;

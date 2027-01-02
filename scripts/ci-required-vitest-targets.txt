@@ -478,10 +478,12 @@ apps/web/src/domains/creator/bg3d/StudioBg3dMobileViewportToolbar.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dOutputScopePanel.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dPersonalMaterialsPanel.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dPlacementPointerController.test.tsx
+apps/web/src/domains/creator/bg3d/StudioBg3dPrimitiveEditLauncher.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dProSuitePanel.lazy.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dProSuitePanel.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dProSuiteRuntimeBridge.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dProductionPassSelector.test.tsx
+apps/web/src/domains/creator/bg3d/StudioBg3dProductionWorkflowBoundary.test.ts
 apps/web/src/domains/creator/bg3d/StudioBg3dProfessionalWorkspace.mobile.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dProfessionalWorkspace.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dQuadView.test.tsx
@@ -510,6 +512,7 @@ apps/web/src/domains/creator/bg3d/StudioBg3dShotList.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dShotThumbnail.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dSkpImportPanel.sidecar.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dSkpInteractionPanel.test.tsx
+apps/web/src/domains/creator/bg3d/StudioBg3dSpatialStoryboardLauncher.insertion.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dStoryCamera.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dStoryCutsPanel.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dStoryGallery.test.tsx
@@ -555,6 +558,7 @@ apps/web/src/domains/creator/bg3d/StudioStageShotFile.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageShotIntents.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageTablePropCamera.test.tsx
 apps/web/src/domains/creator/bg3d/StudioThreeDPreviewPanelStack.character-stage.test.tsx
+apps/web/src/domains/creator/bg3d/StudioUnifiedStageCameraAndInkSections.test.tsx
 apps/web/src/domains/creator/bg3d/StudioUnifiedStageCastSection.drawing.test.tsx
 apps/web/src/domains/creator/bg3d/StudioUnifiedStageCastSection.ground.test.tsx
 apps/web/src/domains/creator/bg3d/StudioUnifiedStageInspector.test.tsx
@@ -757,6 +761,7 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-section-runtime.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-section-transform.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-selection-history.test.tsx
 apps/web/src/domains/creator/bg3d/studio-bg3d-session-model-fallback.test.ts
+apps/web/src/domains/creator/bg3d/studio-bg3d-session-model-storage.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-shadow-frustum.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-shared-character-capture-authority.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-shared-placement-history.test.tsx
@@ -788,6 +793,7 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-skp-interaction-command.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-skp-interaction-runtime.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-skp-onclick.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-skp-sidecar.test.ts
+apps/web/src/domains/creator/bg3d/studio-bg3d-skp-source-read-command.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-smart-placement-controller.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-smart-placement-geometry.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-smart-placement-input.test.ts
@@ -1731,8 +1737,10 @@ apps/web/src/domains/creator/panel-detect/ui/panel-import-translation-privacy.te
 apps/web/src/domains/creator/planning/StudioCommandSearchDialog.test.tsx
 apps/web/src/domains/creator/planning/StudioCommandSearchStandbyHost.test.tsx
 apps/web/src/domains/creator/planning/StudioEpisodeStoryPage.opening.test.tsx
+apps/web/src/domains/creator/planning/StudioProjectMoodboard.test.tsx
 apps/web/src/domains/creator/planning/StudioProjectStoryPlanning.handoff.test.tsx
 apps/web/src/domains/creator/planning/StudioProjectStoryPlanning.test.tsx
+apps/web/src/domains/creator/planning/StudioStoryLivingSpecWorkbench.test.tsx
 apps/web/src/domains/creator/planning/StudioStoryPanelCount.test.tsx
 apps/web/src/domains/creator/planning/StudioStorySeedTargetLock.test.tsx
 apps/web/src/domains/creator/planning/episode-reference/StudioEpisodeReference.test.tsx
@@ -1746,6 +1754,7 @@ apps/web/src/domains/creator/planning/episode-reference/reference-prop.test.ts
 apps/web/src/domains/creator/planning/episode-reference/reference-rhythm.test.ts
 apps/web/src/domains/creator/planning/episode-reference/script-comparison.test.ts
 apps/web/src/domains/creator/planning/story-beats/StoryBeatStoryAtelierWorkbench.test.tsx
+apps/web/src/domains/creator/planning/story-beats/StoryLipSyncControls.test.tsx
 apps/web/src/domains/creator/planning/story-beats/StoryScriptHelperControls.test.tsx
 apps/web/src/domains/creator/planning/story-beats/StorySheetImageExport.test.tsx
 apps/web/src/domains/creator/planning/story-beats/StoryWebtoonMobilePreflightCard.test.tsx
@@ -1756,6 +1765,7 @@ apps/web/src/domains/creator/planning/story-beats/story-beat-visual-consistency.
 apps/web/src/domains/creator/planning/story-beats/story-camera-axis.test.ts
 apps/web/src/domains/creator/planning/story-beats/story-color-raster.test.ts
 apps/web/src/domains/creator/planning/story-beats/story-cut-count.test.ts
+apps/web/src/domains/creator/planning/story-beats/story-cut-local-raster-preparation.test.ts
 apps/web/src/domains/creator/planning/story-beats/story-cut-reconciliation.test.ts
 apps/web/src/domains/creator/planning/story-beats/story-image-export.test.ts
 apps/web/src/domains/creator/planning/story-beats/story-image-trash-storage.test.ts
@@ -1773,6 +1783,7 @@ apps/web/src/domains/creator/planning/studio-episode-continuation.test.ts
 apps/web/src/domains/creator/planning/studio-episode-document-handoff.test.ts
 apps/web/src/domains/creator/planning/studio-planning-connection.test.ts
 apps/web/src/domains/creator/planning/studio-story-scene-source.test.ts
+apps/web/src/domains/creator/planning/studio-story-seed-living-spec-bridge.test.tsx
 apps/web/src/domains/creator/presentation-ooxml/AutoQaCollabHubPanel.director.test.tsx
 apps/web/src/domains/creator/presentation-ooxml/pptx-ooxml/ooxml-pptx.test.tsx
 apps/web/src/domains/creator/production-hub

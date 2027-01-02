@@ -1,14 +1,12 @@
-import { lazy, Suspense, useState } from "react";
+import { Suspense, useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import type { PlotrDocumentState } from "./story-beat-types";
 
-const ColorWorkbench = lazy(() => import("./StoryColorWorkbench"));
+const ColorWorkbench = lazyRetry(() => import("./StoryColorWorkbench"), "StoryColorWorkbench");
 
 /** 채색 작업실은 실제 컷 편집 화면에서 사용자가 열 때만 불러온다. */
-export function StoryColorControls({ document, disabled = false }: {
-  readonly document: PlotrDocumentState;
-  readonly disabled?: boolean;
-}) {
+export function StoryColorControls({ document, disabled = false }: { readonly document: PlotrDocumentState; readonly disabled?: boolean }) {
   const bt = useBilingual("studio.story.coloring");
   const [opened, setOpened] = useState(false);
   return <section aria-label={bt("원본 선화 채색", "Color original line art")} className="grid min-w-0 gap-3 rounded-xl border border-line bg-panel p-3 text-fg [word-break:keep-all]">

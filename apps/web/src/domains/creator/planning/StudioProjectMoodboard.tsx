@@ -1,6 +1,7 @@
-import { Suspense, lazy, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import "./StudioProjectMoodboard.css";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { r3c04StatusText } from "../studio-creator-workflow-status-i18n";
 
 import { loadDeviceMoodboard, writeDeviceMoodboard, MoodboardChanged, type DeviceBoard } from "./studio-moodboard-device-store";
@@ -18,11 +19,7 @@ import {
   type SpatialStoryBoardDocument,
 } from "./studio-spatial-story-board-canvas";
 
-const LazyPlotrSpatialBoardView = lazy(() =>
-  import("./story-beats/StoryBeatSpatialBoardView").then((m) => ({
-    default: m.PlotrSpatialBoardView,
-  })),
-);
+const LazyPlotrSpatialBoardView = lazyRetry(() => import("./story-beats/StoryBeatSpatialBoardView").then((m) => ({ default: m.PlotrSpatialBoardView })), "PlotrSpatialBoardView");
 
 function seedSpatialFromMoodboard(board: Moodboard): SpatialStoryBoardDocument {
   const base = createSpatialStoryBoardDocument(board.title.slice(0, SPATIAL_BOARD_TEXT_LIMIT) || "작품 공간 스토리보드");
