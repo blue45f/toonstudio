@@ -29,6 +29,7 @@ import { storyboardTeamReviewInUse } from "../page/studio-storyboard-team-review
 import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
 import { requestStudioCreationMode, type StudioCreationMode } from "../workspace/creation-mode";
 import { confirmStudioDestructiveAction } from "../workspace/destructive-action-preview";
+import { useStudioDialogFocus } from "../workspace/useStudioDialogFocus";
 import { studioDeletePageRequest } from "../workspace/destructive-command-catalog";
 import { hasCustomPageName, pageDisplayName } from "../studio-page-meta";
 import {
@@ -104,6 +105,7 @@ export function StudioStoryboardGridPanel({
   const currentPageIndex = pages.findIndex((page) => page.id === currentPageId);
   const currentPosePage = currentPageIndex >= 0 ? pages[currentPageIndex] : undefined;
   const searchRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const focusAfterMove = useRef<HTMLButtonElement | null>(null);
   const [moveAnnouncement, setMoveAnnouncement] = useState("");
 
@@ -141,20 +143,21 @@ export function StudioStoryboardGridPanel({
         return;
       }
 
-      if (event.key !== "Escape" || dnd.dragIndex !== null) return;
-      if (query) {
-        setQuery("");
-        return;
-      }
-      if (reviewFilter !== "all") {
-        setReviewFilter("all");
-        return;
-      }
-      onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [dnd.dragIndex, onClose, open, query, reviewFilter]);
+  }, [open]);
+
+  useStudioDialogFocus({
+    open,
+    dialogRef,
+    onDismiss: () => {
+      if (dnd.dragIndex !== null) return;
+      if (query) { setQuery(""); return; }
+      if (reviewFilter !== "all") { setReviewFilter("all"); return; }
+      onClose();
+    },
+  });
 
   if (!open) return null;
 
@@ -439,7 +442,7 @@ export function StudioStoryboardGridPanel({
   };
 
   const renderReviewBoard = () => (
-    <div className="min-w-[58rem] grid grid-cols-4 gap-3" aria-label="검토 상태별 페이지 보드">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="검토 상태별 페이지 보드">
       {PAGE_REVIEW_STATUSES.map((status) => {
         const rows = visibleRows.filter((row) => row.review.status === status);
         return (
@@ -462,7 +465,7 @@ export function StudioStoryboardGridPanel({
   );
 
   const renderPriorityBoard = () => (
-    <div className="min-w-[46rem] grid grid-cols-3 gap-3" aria-label="제작 준비도 우선순위 보드">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label="제작 준비도 우선순위 보드">
       {PRIORITY_ORDER.map((priority) => {
         const rows = visibleRows.filter((row) => row.priority === priority);
         return (
@@ -486,6 +489,8 @@ export function StudioStoryboardGridPanel({
 
   const modal = (
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label="스토리보드 컨트롤 룸"
