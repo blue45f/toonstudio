@@ -417,20 +417,33 @@ export class CreatorAssetVersionDag {
       for (const p of this.snapshotsByAddress.get(addr)?.parentAddresses ?? []) qA.push([p, d + 1]);
     }
 
-    let bestLca: string | null = null;
-    let bestScore = Number.POSITIVE_INFINITY;
-    const seenB = new Set<string>();
+    const distB = new Map<string, number>();
     const qB: Array<readonly [string, number]> = [[addressB, 0]];
     while (qB.length > 0) {
-      const [addr, dB] = qB.shift()!;
-      if (seenB.has(addr)) continue;
-      seenB.add(addr);
+      const [addr, d] = qB.shift()!;
+      if (distB.has(addr)) continue;
+      distB.set(addr, d);
+      for (const p of this.snapshotsByAddress.get(addr)?.parentAddresses ?? []) qB.push([p, d + 1]);
+    }
+
+    // 공통 조상의 부모도 공통 조상이다. 공통 조상 집합 안의 모든 부모를 제외하면
+    // 더 낮은 공통 조상을 가진 후보가 남지 않는다(다중 부모 지름길과 무관).
+    const nonLowest = new Set<string>();
+    for (const addr of distB.keys()) {
+      if (!distA.has(addr)) continue;
+      for (const parent of this.snapshotsByAddress.get(addr)?.parentAddresses ?? []) {
+        nonLowest.add(parent);
+      }
+    }
+    let bestLca: string | null = null;
+    let bestScore = Number.POSITIVE_INFINITY;
+    // 조상 관계가 없는 복수 최하위 후보의 기존 거리 및 탐색 순서 기준은 유지한다.
+    for (const [addr, dB] of distB) {
       const dA = distA.get(addr);
-      if (dA !== undefined && dA + dB < bestScore) {
+      if (!nonLowest.has(addr) && dA !== undefined && dA + dB < bestScore) {
         bestScore = dA + dB;
         bestLca = addr;
       }
-      for (const p of this.snapshotsByAddress.get(addr)?.parentAddresses ?? []) qB.push([p, dB + 1]);
     }
     return bestLca;
   }
