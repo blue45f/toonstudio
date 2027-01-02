@@ -8,6 +8,7 @@ pub mod crdt_protocol;
 pub mod crdt_state;
 pub mod gesture_preview;
 pub mod hub;
+mod hub_ops;
 pub mod lock_leases;
 pub mod native_transport;
 pub mod native_wire;
