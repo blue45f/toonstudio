@@ -30,6 +30,8 @@ const REQUIRED_FILES = [
   "scripts/check-naming-hygiene.mjs",
   "scripts/lib/naming-hygiene-rules.mjs",
   "config/naming-hygiene-ratchet.json",
+  "scripts/check-security-regressions.mjs",
+  "config/security-regression-ratchet.json",
   ".github/pull_request_template.md",
   "docs/operations/agent-harness.md",
   "deploy/DEPLOY_MANIFEST.json",
@@ -48,6 +50,7 @@ const REQUIRED_PACKAGE_SCRIPTS = {
   "harness:check": "node scripts/agent-harness.mjs check",
   "harness:verify": "node scripts/agent-harness.mjs verify",
   "test:agent-harness": "node --test scripts/agent-harness.test.mjs",
+  "check:security-regressions": "node scripts/check-security-regressions.mjs --all",
 };
 
 function read(root, path) {
@@ -374,6 +377,9 @@ export function inspectHarness(root = ROOT) {
   if (!/^\s*node scripts\/check-naming-hygiene\.mjs --staged\s*$/mu.test(preCommitContent)) {
     problems.push("pre-commit에 기능 중심 네이밍 위생 검사가 연결되지 않음");
   }
+  if (!/^\s*node scripts\/check-security-regressions\.mjs --staged\s*$/mu.test(preCommitContent)) {
+    problems.push("pre-commit에 보안 회귀 래칫 검사가 연결되지 않음");
+  }
 
   return problems;
 }
@@ -504,6 +510,7 @@ function verify(options) {
   const baseProblem = inspectVerifyBase(options);
   if (baseProblem) { printProblems([baseProblem]); return; }
   run(process.execPath, buildNamingVerifyArgs(options));
+  run(process.execPath, ["scripts/check-security-regressions.mjs", "--all"]);
   if (options.prePush) {
     run("sh", ["scripts/verify-pre-push.sh"]);
     return;
