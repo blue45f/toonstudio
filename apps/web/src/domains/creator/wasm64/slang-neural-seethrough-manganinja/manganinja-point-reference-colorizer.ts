@@ -477,6 +477,15 @@ export function auditLineartColorLeaks(
     const assignment = assignmentById.get(regionGraph.regionLabels[i]);
     if (!assignment) continue;
     nonLineartChecked += 1;
+    if (assignment.source === "preserved-background") {
+      if (
+        originalLineart.data[p] !== colorized.data[p] ||
+        originalLineart.data[p + 1] !== colorized.data[p + 1] ||
+        originalLineart.data[p + 2] !== colorized.data[p + 2] ||
+        originalLineart.data[p + 3] !== colorized.data[p + 3]
+      ) crossBoundaryLeakPixels += 1;
+      continue;
+    }
     const pixelRgb: readonly [number, number, number] = [
       colorized.data[p],
       colorized.data[p + 1],
@@ -702,7 +711,7 @@ export function colorizeLineartFromReferencePoints(
       const regionId = regionGraph.regionLabels[idx];
       const assignment = assignmentByRegion.get(regionId);
       const region = regionById.get(regionId);
-      if (!assignment || !region) {
+      if (!assignment || !region || assignment.source === "preserved-background") {
         outData.set(lineart.data.subarray(p, p + 4), p);
         continue;
       }
@@ -723,7 +732,7 @@ export function colorizeLineartFromReferencePoints(
           sumB += h.sampledRgb[2] * w;
         }
         rgb = [clampByte(sumR / sumW), clampByte(sumG / sumW), clampByte(sumB / sumW)];
-      } else if (celShadowStrength > 0 && assignment.source !== "preserved-background") {
+      } else if (celShadowStrength > 0) {
         const halfW = Math.max(1, (region.bbox.maxX - region.bbox.minX) * 0.5);
         const halfH = Math.max(1, (region.bbox.maxY - region.bbox.minY) * 0.5);
         const projAlongShadow = -(

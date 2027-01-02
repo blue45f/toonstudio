@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  auditLineartColorLeaks,
   colorizeLineartFromReferencePoints,
   compileInlineNeuralShaderToWgsl,
   compositeSeeThroughLayers,
@@ -613,6 +614,37 @@ describe("wasm64-wave66-slang-neural-seethrough-manganinja", () => {
     expect(Math.abs(mid[0] - mid[2])).toBeLessThan(15);
     expect(result.leakAudit.mutatedLineartPixels).toBe(0);
     expect(getPixel(result.colorizedImage, 1, 1)).toEqual([255, 255, 255, 255]);
+  });
+
+  it("preserved regions retain exact mixed RGBA and the leak audit catches alpha-only edits", () => {
+    const reference = createRgbaBuffer(32, 32, [132, 210, 96, 255]);
+    const lineart = createRgbaBuffer(32, 32, [12, 34, 56, 0]);
+    fillRectRgba(lineart, 0, 0, 3, 3, [180, 192, 204, 127]);
+    fillRectRgba(lineart, 28, 28, 4, 4, [230, 201, 150, 255]);
+    strokeRectOutline(lineart, 6, 6, 20, 20, [15, 15, 15, 255]);
+    const original = new Uint8ClampedArray(lineart.data);
+    const result = colorizeLineartFromReferencePoints(lineart, reference, [{ refX: 16, refY: 16, targetX: 16, targetY: 16 }], { preserveOuterBackground: true });
+    expect(result.leakAudit.passed).toBe(true);
+    const preservedIds = new Set(result.assignments.filter(item => item.source === "preserved-background").map(item => item.regionId));
+    for (let i = 0; i < result.regionGraph.regionLabels.length; i += 1) {
+      if (preservedIds.has(result.regionGraph.regionLabels[i])) expect(result.colorizedImage.data.slice(i * 4, i * 4 + 4)).toEqual(original.slice(i * 4, i * 4 + 4));
+    }
+    expect(getPixel(result.colorizedImage, 16, 16)).toEqual([132, 210, 96, 255]);
+    expect(getPixel(result.colorizedImage, 6, 6)).toEqual([15, 15, 15, 255]);
+    expect(lineart.data).toEqual(original);
+    const corrupted = { ...result.colorizedImage, data: new Uint8ClampedArray(result.colorizedImage.data) };
+    corrupted.data[3] = 255;
+    expect(auditLineartColorLeaks(lineart, corrupted, result.regionGraph, result.assignments)).toMatchObject({ passed: false, crossBoundaryLeakPixels: 1 });
+  });
+
+  it("unhinted preservation keeps interior RGBA and explicit border hint still colors its region", () => {
+    const reference = createRgbaBuffer(32, 32, [132, 210, 96, 255]);
+    const lineart = createRgbaBuffer(32, 32, [12, 34, 56, 0]);
+    strokeRectOutline(lineart, 6, 6, 20, 20, [15, 15, 15, 255]);
+    const result = colorizeLineartFromReferencePoints(lineart, reference, [{ refX: 16, refY: 16, targetX: 1, targetY: 1 }], { propagateUnhintedRegions: false, preserveOuterBackground: true });
+    expect(getPixel(result.colorizedImage, 16, 16)).toEqual([12, 34, 56, 0]);
+    expect(getPixel(result.colorizedImage, 1, 1)).toEqual([132, 210, 96, 255]);
+    expect(result.leakAudit.passed).toBe(true);
   });
 
   it("28. 투명 배경 위 잉크 선화(alpha=0 여백)에서도 동일하게 결정론적 채색 및 무침범 감사를 통과한다", () => {

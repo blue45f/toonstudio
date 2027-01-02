@@ -2281,6 +2281,7 @@ apps/web/src/domains/creator/wasm64/runtime-bridge/wasm64-wet-mix-bridge.test.ts
 apps/web/src/domains/creator/wasm64/scene3d-accelerator/scene3d-wasm64-lift3d-ops.test.ts
 apps/web/src/domains/creator/wasm64/shallow-water-fluid-paint/shallow-water-fluid-paint.test.ts
 apps/web/src/domains/creator/wasm64/sketch-to-parametric-scene-lift/sketch-to-parametric-scene-lift.test.ts
+apps/web/src/domains/creator/wasm64/slang-neural-seethrough-manganinja/slang-neural-seethrough-manganinja.test.ts
 apps/web/src/domains/creator/wasm64/stroke-vectorizer-selfheal-lan-mesh/stroke-vectorizer-selfheal-lan-mesh.test.ts
 apps/web/src/domains/creator/wasm64/voice-lipsync-viseme-cut-rig/voice-lipsync-viseme-cut-rig.test.ts
 apps/web/src/domains/creator/wasm64/webgpu-crdt-layout/smart-cut-layout-reflow-solver.test.ts
