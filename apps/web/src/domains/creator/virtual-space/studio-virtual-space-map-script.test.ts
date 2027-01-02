@@ -169,10 +169,12 @@ describe("mapScriptSandboxSrcdoc", () => {
 });
 
 describe("mapScriptShimSource", () => {
-  it("TS 네임스페이스를 정의한다", () => {
+  it("TS 네임스페이스를 정의하고 와일드카드 postMessage를 쓰지 않는다", () => {
     const shim = mapScriptShimSource();
     expect(shim).toContain("window.TS=");
     expect(shim).toContain("if(event.source!==parent) return;");
+    expect(shim).toContain("parent.postMessage(message,TARGET_ORIGIN);");
+    expect(shim).not.toContain('parent.postMessage(message,"*")');
     expect(shim).toContain("onEnterZone");
     expect(shim).toContain("onLeaveZone");
     expect(shim).toContain("banner");
@@ -183,6 +185,21 @@ describe("mapScriptShimSource", () => {
     // shim은 eval 금지 API를 직접 호출하지 않는다.
     expect(shim).not.toContain("XMLHttpRequest");
     expect(shim).not.toContain("localStorage");
+  });
+
+  it("유효한 http(s) 출처만 TARGET_ORIGIN에 고정하고 와일드카드·위험 스킴은 null로 차단한다", () => {
+    const pinned = mapScriptShimSource("https://www.toonstudio.cloud/studio/demo");
+    expect(pinned).toContain('var TARGET_ORIGIN="https://www.toonstudio.cloud";');
+    expect(pinned).toContain("if(!TARGET_ORIGIN) return;");
+    expect(pinned).toContain("if(!TARGET_ORIGIN||event.origin!==TARGET_ORIGIN) return;");
+
+    const srcdoc = mapScriptSandboxSrcdoc("TS.ui.banner('ok');", "https://www.toonstudio.cloud");
+    expect(srcdoc).toContain('var TARGET_ORIGIN="https://www.toonstudio.cloud";');
+
+    for (const unsafe of ["*", "null", "javascript:alert(1)", "file:///etc/passwd", "not-a-url"]) {
+      const blocked = mapScriptShimSource(unsafe);
+      expect(blocked).toContain("var TARGET_ORIGIN=null;");
+    }
   });
 });
 

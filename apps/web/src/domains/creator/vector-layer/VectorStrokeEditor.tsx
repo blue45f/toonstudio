@@ -11,6 +11,7 @@ import type { KeyboardEvent } from "react";
 
 import { cn } from "@/shared/lib/utils";
 
+import { SafeInlineSvg } from "../components/SafeInlineSvg";
 import {
   VectorBrushRibbonGlyph,
   VectorIntersectionEraserGlyph,
@@ -344,12 +345,11 @@ export function VectorStrokeEditor({
               <figcaption className="mb-1 text-xs text-fg-3">
                 선택 획 미리보기
               </figcaption>
-              <div
+              <SafeInlineSvg
                 role="img"
                 aria-label="선택한 벡터 스트로크의 SVG 미리보기"
                 className="overflow-hidden rounded border border-line [forced-color-adjust:none]"
-                // 미리보기는 이 모듈이 생성한 SVG이므로 안전하다.
-                dangerouslySetInnerHTML={{ __html: selectedPreview.svg }}
+                markup={selectedPreview.svg}
               />
             </figure>
           ) : null}
@@ -396,11 +396,11 @@ export function VectorStrokeEditor({
         <figcaption className="mb-1 text-xs text-fg-3">
           레이어 SVG 미리보기
         </figcaption>
-        <div
+        <SafeInlineSvg
           role="img"
           aria-label="벡터 레이어 전체의 SVG 미리보기"
           className="overflow-hidden rounded border border-line [forced-color-adjust:none]"
-          dangerouslySetInnerHTML={{ __html: preview.svg }}
+          markup={preview.svg}
         />
       </figure>
     </section>
