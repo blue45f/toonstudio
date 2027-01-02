@@ -23,6 +23,18 @@ const runtimeSource = readFileSync(
   new URL("./studio-vrm-texture-paint-runtime.ts", import.meta.url),
   "utf8",
 );
+const runtimeContractsSource = readFileSync(
+  new URL("./texture-paint-runtime/runtime-contracts.ts", import.meta.url),
+  "utf8",
+);
+const hitResolutionSource = readFileSync(
+  new URL("./texture-paint-runtime/hit-resolution.ts", import.meta.url),
+  "utf8",
+);
+const fillSurfaceSource = readFileSync(
+  new URL("./texture-paint-runtime/fill-and-surface-session.ts", import.meta.url),
+  "utf8",
+);
 const fillWorkerClientSource = readFileSync(
   new URL("./studio-vrm-texture-fill-worker-client.ts", import.meta.url),
   "utf8",
@@ -212,9 +224,9 @@ describe("Studio VRM texture-paint production integration boundary", () => {
       "function studioVrmTexturePaintPressure(",
     );
     const resolveBaseColorHit = sourceBetween(
-      runtimeSource,
-      "private resolveBaseColorHit(",
-      "private resolveHit(",
+      hitResolutionSource,
+      "export function resolveBaseColorHit(",
+      "export function resolvePaintHit(",
     );
 
     expect(hitSource).toContain("(!event.uv && !event.uv1)");
@@ -225,7 +237,7 @@ describe("Studio VRM texture-paint production integration boundary", () => {
     expect(surfaceBrushProviderSource).toContain(
       "...(intersection.uv1 ? { uv1: intersection.uv1 } : {})",
     );
-    expect(runtimeSource).toContain(
+    expect(runtimeContractsSource).toContain(
       "readonly uv1?: THREE.Vector2 | Readonly<{ x: number; y: number }>;",
     );
     expect(resolveBaseColorHit).toContain("let textureChannel: number");
@@ -303,11 +315,8 @@ describe("Studio VRM texture-paint production integration boundary", () => {
       "const runTexturePaintOneShot =",
       "const finishTexturePaintPendingOneShotTap =",
     );
-    const runtimeSample = sourceBetween(
-      runtimeSource,
-      "async sampleBaseColor(",
-      "async beginStroke(",
-    );
+    const runtimeSampleStart = requiredIndex(hitResolutionSource, "export async function sampleBaseColorInState(");
+    const runtimeSample = hitResolutionSource.slice(runtimeSampleStart);
 
     expect(actorSetup).toContain(
       "const texturePaintOneShotGenerationRef = useRef(0)",
@@ -342,7 +351,7 @@ describe("Studio VRM texture-paint production integration boundary", () => {
       'input.signal?.removeEventListener("abort", abortFromCaller)',
     );
     expect(runtimeSample).toContain(
-      "if (this.sampling !== request || this.disposed)",
+      "if (state.sampling !== request || state.disposed)",
     );
     expect(runtimeSample).toContain(
       "!sameResolvedBaseColorHit(resolved, currentHit.value)",
@@ -431,20 +440,20 @@ describe("Studio VRM texture-paint production integration boundary", () => {
     );
     expect(runtimeSource).toContain("async sampleBaseColor(");
     const sampleGuard = sourceBetween(
-      runtimeSource,
-      "async sampleBaseColor(",
+      hitResolutionSource,
+      "export async function sampleBaseColorInState(",
       "if (input.signal?.aborted)",
     );
     for (const mutuallyExclusiveOperation of [
-      "this.sampling",
-      "this.filling",
-      "this.pending",
-      "this.active",
-      "this.surfaceSession",
+      "state.sampling",
+      "state.filling",
+      "state.pending",
+      "state.active",
+      "state.surfaceSession",
     ]) {
       expect(sampleGuard).toContain(mutuallyExclusiveOperation);
     }
-    expect(sampleGuard).toContain('return this.fail("pointer-active");');
+    expect(sampleGuard).toContain('return failRuntime(state, "pointer-active");');
   });
 
   it("arms ColorDrop as a pending tap without exposing a brush mutation tail", () => {
@@ -713,10 +722,11 @@ describe("Studio VRM texture-paint production integration boundary", () => {
     expect(runtimeSource).toContain(
       "runTextureFill: options.runTextureFill ?? runStudioVrmTextureFillWorker",
     );
-    expect(runtimeSource).toContain(
-      "fillResult = await this.options.runTextureFill({",
+    expect(fillSurfaceSource).toContain(
+      "fillResult = await state.options.runTextureFill({",
     );
     expect(runtimeSource).not.toContain("computeStudioVrmTextureFillMask");
+    expect(fillSurfaceSource).not.toContain("computeStudioVrmTextureFillMask");
     expect(fillWorkerClientSource).toContain(
       'new URL("./studio-vrm-texture-fill.worker.ts", import.meta.url)',
     );
