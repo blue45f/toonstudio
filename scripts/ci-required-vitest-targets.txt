@@ -318,6 +318,7 @@ apps/web/src/domains/creator/ai/agent-loop/StudioAgentLoopDrawer.test.tsx
 apps/web/src/domains/creator/ai/ai-colorize-english.test.tsx
 apps/web/src/domains/creator/ai/canon/bundled-canon-avatars.test.ts
 apps/web/src/domains/creator/ai/coloring-without-model.test.tsx
+apps/web/src/domains/creator/ai/narrative-camera-assist/ai-modern-text-guardrails-privacy.test.ts
 apps/web/src/domains/creator/ai/studio-ai-3d-seed-handoff.test.ts
 apps/web/src/domains/creator/ai/studio-ai-client-generative-off.test.ts
 apps/web/src/domains/creator/ai/studio-ai-client.test.ts

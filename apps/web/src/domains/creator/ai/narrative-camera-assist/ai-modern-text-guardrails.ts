@@ -3,6 +3,8 @@ import {
   type RedactedCreatorText,
 } from "@toonstudio/contracts/studio-pii-redactor";
 
+import { normalizeCreatorObfuscatedInput } from "../../ai-adversarial-corpus/resilient-ai-output-guard";
+
 /**
  * 창작 AI 스위트 공용 개인정보 재점검·한국어 번역투 배제·JSON 정제 유틸리티.
  * 모든 문자열 탐색과 코드 펜스 제거는 무한 역추적 정규식 없이 선형 시간(`O(n)`)으로 동작한다.
@@ -21,6 +23,43 @@ const LABELED_HANDLE_UNSHIELD_PATTERN =
  * `nightmare` 등) 내부 철자 `ig`/`line`이 SNS 라벨(`IG`/`LINE`)로 오탐되는 경우만 정밀 보호한다.
  */
 export function redactNextGenSensitiveText(raw: string): RedactedCreatorText {
+  const normalized = normalizeCreatorObfuscatedInput(raw);
+  const canonical = redactShieldedText(normalized);
+  if (normalized === raw) return canonical;
+  const original = redactShieldedText(raw);
+  // Keep the original creative typography when the normalized scan finds no new disclosure.
+  if (canonical.redactedCount === 0 || normalizeCreatorObfuscatedInput(original.sanitizedText) === canonical.sanitizedText) return original;
+  if (original.redactedCount === 0) return canonical;
+  // A raw scan can redact an ASCII suffix of an obfuscated identifier; never use that
+  // partial replacement as the canonical response. If the two passes conflict on
+  // which sensitive spans are present, do not expose a possibly unmasked alternative.
+  const combined = redactShieldedText(normalizeCreatorObfuscatedInput(original.sanitizedText));
+  if (combined.sanitizedText === canonical.sanitizedText) return canonical;
+  if (canonical.redactedCount === original.redactedCount && sameMaskedContextOrMore(canonical.sanitizedText, combined.sanitizedText)) return canonical;
+  return {
+    sanitizedText: "[개인정보 비공개]",
+    // One whole-field redaction, not an asserted number of ambiguous matches.
+    redactedCount: 1,
+  };
+}
+
+// Both inputs were sanitized using the shared redactor. Prove that the canonical result
+// has no extra visible context between corresponding masks before choosing it.
+const REDACTION_TOKEN = /\[(?:비밀키 마스킹됨|주민번호 비공개|카드번호 비공개|이메일 비공개|SNS 링크 비공개|계좌번호 비공개|연락처 비공개|계정 비공개|주소 비공개)\]/gu;
+function sameMaskedContextOrMore(candidate: string, other: string): boolean {
+  const aTokens = candidate.match(REDACTION_TOKEN) ?? [];
+  const bTokens = other.match(REDACTION_TOKEN) ?? [];
+  if (aTokens.length !== bTokens.length || aTokens.some((token, i) => token !== bTokens[i])) return false;
+  const a = candidate.split(REDACTION_TOKEN);
+  const b = other.split(REDACTION_TOKEN);
+  return a.every((part, i) => {
+    const context = b[i];
+    if (context === undefined) return false;
+    return i === 0 ? context.startsWith(part) : i === a.length - 1 ? context.endsWith(part) : context.includes(part);
+  });
+}
+
+function redactShieldedText(raw: string): RedactedCreatorText {
   if (!raw) return { sanitizedText: raw, redactedCount: 0 };
 
   const cleanedInput = raw.includes(WORD_SHIELD_SENTINEL)
