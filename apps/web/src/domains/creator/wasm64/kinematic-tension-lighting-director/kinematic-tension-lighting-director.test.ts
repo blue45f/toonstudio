@@ -482,6 +482,22 @@ describe("Wave 57: 무드 1D 톤 커브 및 3D OKLCH LUT 생성·RGBA 고속 적
     }
   });
 
+  it("zero grading intensity yields an exact identity LUT for all moods including saturated highlights", () => {
+    const analysis = analyzeCreativeCadenceAndMood({ strokes: buildIntenseActionStrokes(), narrative: { cutIntent: "confrontation" } });
+    const rgba = new Uint8ClampedArray([255, 255, 0, 255, 0, 255, 255, 127, 128, 37, 201, 255, 255, 255, 255, 0, 0, 0, 0, 255]);
+    for (const mood of SCENE_LIGHTING_MOODS) {
+      const rig = solveDynamicCutLightingRig({ ...analysis, mood });
+      for (const prefersReducedMotion of [false, true]) {
+        const lut = buildMoodColorGradingLut(rig, { intensity: 0, lutSize: 5, prefersReducedMotion });
+        expect(applyMoodGradingToRgba(rgba, lut, { skipTransparentPixels: false })).toEqual(rgba);
+        for (let offset = 0; offset < lut.table3D.length; offset += 3) {
+          const index = offset / 3;
+          expect(Array.from(lut.table3D.slice(offset, offset + 3))).toEqual([index % 5 / 4, Math.floor(index / 5) % 5 / 4, Math.floor(index / 25) / 4]);
+        }
+      }
+    }
+  });
+
   it("3D OKLCH LUT는 색역 [0,1]을 보존하며 warm-intimate(온색), noir-suspense(저채도 한색), radiant-climax(고채도)를 구분한다", () => {
     const warmLut = buildMoodColorGradingLut(
       solveFixtureRig(buildCalmStrokes(), { cutIntent: "emotional-beat", dialogueTone: "warm", emotionalWarmth: 0.9 }),
