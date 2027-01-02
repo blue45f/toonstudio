@@ -1,5 +1,5 @@
 import { CheckCircle2, Clapperboard, GitBranch, Globe2, LayoutList, MapPin, MessageSquareText, Music, Palette, ScanSearch, SlidersHorizontal } from "lucide-react";
-import { lazy, Suspense, useId, useState } from "react";
+import { Suspense, useId, useState } from "react";
 
 import { useI18n } from "@/shared/lib/i18n";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
@@ -10,41 +10,40 @@ import type {
 } from "../oneline-multi-advisor-chain/oneline-orchestrator-engine";
 import { StudioHubCalmTabNavigator } from "./StudioHubCalmTabNavigator";
 
-const LazyAutoQaPixelScannerPanel = lazy(() =>
-  import("../auto-qa-pixel-engine/AutoQaPixelScannerPanel").then((m) => ({
-    default: m.AutoQaPixelScannerPanel,
-  })),
+const LazyAutoQaPixelScannerPanel = lazyRetry(
+  () => import("../auto-qa-pixel-engine/AutoQaPixelScannerPanel").then((m) => ({ default: m.AutoQaPixelScannerPanel })),
+  "AutoQaPixelScannerPanel",
 );
 const loadAutoQaCollabPack = () => import("./auto-qa-collab-panels-pack");
-const LazyAutoQaLayoutSpecPanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.AutoQaLayoutSpecPanel })));
-const LazyAutoQaContinuityPanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.AutoQaContinuityPanel })));
-const LazyCollabSignoffHubPanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.CollabSignoffHubPanel })));
-const LazyStorySimulpubPanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioStorySimulpubPanel })));
-const LazyVirtualSpaceLivingPanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioVirtualSpaceLivingPanel })));
-const LazyRenderFarmVcsPanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioRenderFarmVcsPanel })));
-const LazyMovingtoonReelsPanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioMovingtoonReelsPanel })));
-const LazyCinematographyPanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioCinematographyDirectorPanel })));
-const LazyColorScriptPanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioColorScriptLabPanel })));
-const LazyPanelRhythmPanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioWebtoonPanelRhythmPanel })));
-const LazyMobileReaderPanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioMobileReaderPreviewPanel })));
-const LazyPacingThumbnailPanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioEpisodePacingThumbnailPanel })));
-const LazyStudioVisualPinReviewPanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioVisualPinReviewPanel })));
-const LazyStudioWebtoonAudioCuePanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioWebtoonAudioCuePanel })));
-const LazyStudioBalloonSfxProposerPanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioBalloonSfxProposerPanel })));
-const LazyStudioModelSheetDriftCoachPanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioModelSheetDriftCoachPanel })));
-const LazyStudioOneLineOrchestratorPanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioOneLineOrchestratorPanel })));
-const LazyStudioScrollPacingComposerPanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioScrollPacingComposerPanel })));
-const LazyStudioDistributedCrdtSyncPanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioDistributedCrdtSyncPanel })));
-const LazyStudioHumanInkLedgerPanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioHumanInkLedgerPanel })));
-const LazyStudioShaderPrewarmWebCodecsPanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioShaderPrewarmWebCodecsPanel })));
-const LazyStudioLoomOfflineCollabPanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioLoomOfflineCollabPanel })));
+const LazyAutoQaLayoutSpecPanel = lazyRetry(() => loadAutoQaCollabPack().then((m) => ({ default: m.AutoQaLayoutSpecPanel })), "AutoQaLayoutSpecPanel");
+const LazyAutoQaContinuityPanel = lazyRetry(() => loadAutoQaCollabPack().then((m) => ({ default: m.AutoQaContinuityPanel })), "AutoQaContinuityPanel");
+const LazyCollabSignoffHubPanel = lazyRetry(() => loadAutoQaCollabPack().then((m) => ({ default: m.CollabSignoffHubPanel })), "CollabSignoffHubPanel");
+const LazyStorySimulpubPanel = lazyRetry(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioStorySimulpubPanel })), "StudioStorySimulpubPanel");
+const LazyVirtualSpaceLivingPanel = lazyRetry(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioVirtualSpaceLivingPanel })), "StudioVirtualSpaceLivingPanel");
+const LazyRenderFarmVcsPanel = lazyRetry(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioRenderFarmVcsPanel })), "StudioRenderFarmVcsPanel");
+const LazyMovingtoonReelsPanel = lazyRetry(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioMovingtoonReelsPanel })), "StudioMovingtoonReelsPanel");
+const LazyCinematographyPanel = lazyRetry(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioCinematographyDirectorPanel })), "StudioCinematographyDirectorPanel");
+const LazyColorScriptPanel = lazyRetry(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioColorScriptLabPanel })), "StudioColorScriptLabPanel");
+const LazyPanelRhythmPanel = lazyRetry(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioWebtoonPanelRhythmPanel })), "StudioWebtoonPanelRhythmPanel");
+const LazyMobileReaderPanel = lazyRetry(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioMobileReaderPreviewPanel })), "StudioMobileReaderPreviewPanel");
+const LazyPacingThumbnailPanel = lazyRetry(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioEpisodePacingThumbnailPanel })), "StudioEpisodePacingThumbnailPanel");
+const LazyStudioVisualPinReviewPanel = lazyRetry(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioVisualPinReviewPanel })), "StudioVisualPinReviewPanel");
+const LazyStudioWebtoonAudioCuePanel = lazyRetry(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioWebtoonAudioCuePanel })), "StudioWebtoonAudioCuePanel");
+const LazyStudioBalloonSfxProposerPanel = lazyRetry(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioBalloonSfxProposerPanel })), "StudioBalloonSfxProposerPanel");
+const LazyStudioModelSheetDriftCoachPanel = lazyRetry(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioModelSheetDriftCoachPanel })), "StudioModelSheetDriftCoachPanel");
+const LazyStudioOneLineOrchestratorPanel = lazyRetry(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioOneLineOrchestratorPanel })), "StudioOneLineOrchestratorPanel");
+const LazyStudioScrollPacingComposerPanel = lazyRetry(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioScrollPacingComposerPanel })), "StudioScrollPacingComposerPanel");
+const LazyStudioDistributedCrdtSyncPanel = lazyRetry(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioDistributedCrdtSyncPanel })), "StudioDistributedCrdtSyncPanel");
+const LazyStudioHumanInkLedgerPanel = lazyRetry(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioHumanInkLedgerPanel })), "StudioHumanInkLedgerPanel");
+const LazyStudioShaderPrewarmWebCodecsPanel = lazyRetry(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioShaderPrewarmWebCodecsPanel })), "StudioShaderPrewarmWebCodecsPanel");
+const LazyStudioLoomOfflineCollabPanel = lazyRetry(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioLoomOfflineCollabPanel })), "StudioLoomOfflineCollabPanel");
 // 이 패널은 묶음과 다른 청크로 두고 여기서 한 번만 lazy로 감싼다(두 번 감싸면 화면 전체가 멈춘다).
 const LazyStudioAiQaCompliancePanel = lazyRetry(
   () => import("../ai-qa-compliance/StudioAiQaCompliancePanel").then((m) => ({ default: m.StudioAiQaCompliancePanel })),
   "StudioAiQaCompliancePanel",
 );
-const LazyStudioWebRtcMirrorAndVoicePanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioWebRtcMirrorAndVoicePanel })));
-const LazyStudioLiveLayerSeatDivisionBench = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioLiveLayerSeatDivisionBench })));
+const LazyStudioWebRtcMirrorAndVoicePanel = lazyRetry(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioWebRtcMirrorAndVoicePanel })), "StudioWebRtcMirrorAndVoicePanel");
+const LazyStudioLiveLayerSeatDivisionBench = lazyRetry(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioLiveLayerSeatDivisionBench })), "StudioLiveLayerSeatDivisionBench");
 
 type QaHubTabId =
   | "loomOfflinePreview"

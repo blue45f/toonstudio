@@ -1,51 +1,51 @@
 import { Box, Brush, Camera, FlaskConical, Hand, Layers, Move, Palette, Pencil, ShieldCheck, Smile, Sun, Sunrise, Wand2, Watch, Zap } from "lucide-react";
-import { lazy, Suspense, useId, useState } from "react";
+import { Suspense, useId, useState } from "react";
 
 import { useI18n } from "@/shared/lib/i18n";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import { StudioHubCalmTabNavigator } from "./StudioHubCalmTabNavigator";
 
-const LazyPuppetWarpStudioPanel = lazy(() =>
-  import("../puppet-mesh-warp/PuppetWarpStudioPanel").then((m) => ({
-    default: m.PuppetWarpStudioPanel,
-  })),
+const LazyPuppetWarpStudioPanel = lazyRetry(
+  () => import("../puppet-mesh-warp/PuppetWarpStudioPanel").then((m) => ({ default: m.PuppetWarpStudioPanel })),
+  "PuppetWarpStudioPanel",
 );
 const loadThreeDCharacterPack = () => import("./three-d-character-panels-pack");
-const LazyModel3dSurfacePaintPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.Model3dSurfacePaintPanel })));
-const LazyModel3dHandCustomizerPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.Model3dHandCustomizerPanel })));
-const LazyCspWatermarkVelocityPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.CspWatermarkVelocityPanel })));
-const LazyProCommercialPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioProCommercialPanel })));
-const LazyCharlabCspSurpassPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioCharlabCspSurpassPanel })));
-const LazyP3ColorLightingPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioP3ColorLightingPanel })));
-const LazyNeuralUpscaleTexturesPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioNeuralUpscaleTexturesPanel })));
-const LazyKoreanLetteringPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioKoreanLetteringSfxPanel })));
-const LazyStudio3dLightingRigPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.Studio3dLightingRigPanel })));
-const LazyStudioActionFxLabPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioActionFxLabPanel })));
-const LazyCharacterBiblePanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioCharacterSheetBiblePanel })));
-const LazyStudioEditorialMoodboardPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioEditorialMoodboardPanel })));
-const LazyStudioCharExpressionPoseAdvisorPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioCharExpressionPoseAdvisorPanel })));
-const LazyStudioSceneLightingAdvisorPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioSceneLightingAdvisorPanel })));
-const LazyStudioCameraFramingCoachPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioCameraFramingCoachPanel })));
-const LazyStudioHandPropAutoGripPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioHandPropAutoGripPanel })));
-const LazyStudioStyleSpectrumGuardianPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioStyleSpectrumGuardianPanel })));
-const LazyStudioDryMediaCrayonAudioPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioDryMediaCrayonAudioPanel })));
-const LazyStudioSixPhysicsBrushLabPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioSixPhysicsBrushLabPanel })));
-const LazyStudioPapercraftUnfoldPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioPapercraftUnfoldPanel })));
-const LazyStudioProceduralAssetSynthPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioProceduralAssetSynthPanel })));
-const LazyStudioShapr3dCadPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioShapr3dCadPanel })));
-const LazyStudioAtelierCastPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioAtelierCastPanel })));
-const LazyStudioAtelierOpticalFilterPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioAtelierOpticalFilterPanel })));
-const LazyStudioAtelierSolidCadProPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioAtelierSolidCadProPanel })));
-const LazyStudioAtelierStyleOndevicePanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioAtelierStyleOndevicePanel })));
-const LazyStudioSfxHarmonizerFlipbookPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioSfxHarmonizerFlipbookPanel })));
+const LazyModel3dSurfacePaintPanel = lazyRetry(() => loadThreeDCharacterPack().then((m) => ({ default: m.Model3dSurfacePaintPanel })), "Model3dSurfacePaintPanel");
+const LazyModel3dHandCustomizerPanel = lazyRetry(() => loadThreeDCharacterPack().then((m) => ({ default: m.Model3dHandCustomizerPanel })), "Model3dHandCustomizerPanel");
+const LazyCspWatermarkVelocityPanel = lazyRetry(() => loadThreeDCharacterPack().then((m) => ({ default: m.CspWatermarkVelocityPanel })), "CspWatermarkVelocityPanel");
+const LazyProCommercialPanel = lazyRetry(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioProCommercialPanel })), "StudioProCommercialPanel");
+const LazyCharlabCspSurpassPanel = lazyRetry(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioCharlabCspSurpassPanel })), "StudioCharlabCspSurpassPanel");
+const LazyP3ColorLightingPanel = lazyRetry(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioP3ColorLightingPanel })), "StudioP3ColorLightingPanel");
+const LazyNeuralUpscaleTexturesPanel = lazyRetry(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioNeuralUpscaleTexturesPanel })), "StudioNeuralUpscaleTexturesPanel");
+const LazyKoreanLetteringPanel = lazyRetry(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioKoreanLetteringSfxPanel })), "StudioKoreanLetteringSfxPanel");
+const LazyStudio3dLightingRigPanel = lazyRetry(() => loadThreeDCharacterPack().then((m) => ({ default: m.Studio3dLightingRigPanel })), "Studio3dLightingRigPanel");
+const LazyStudioActionFxLabPanel = lazyRetry(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioActionFxLabPanel })), "StudioActionFxLabPanel");
+const LazyCharacterBiblePanel = lazyRetry(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioCharacterSheetBiblePanel })), "StudioCharacterSheetBiblePanel");
+const LazyStudioEditorialMoodboardPanel = lazyRetry(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioEditorialMoodboardPanel })), "StudioEditorialMoodboardPanel");
+const LazyStudioCharExpressionPoseAdvisorPanel = lazyRetry(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioCharExpressionPoseAdvisorPanel })), "StudioCharExpressionPoseAdvisorPanel");
+const LazyStudioSceneLightingAdvisorPanel = lazyRetry(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioSceneLightingAdvisorPanel })), "StudioSceneLightingAdvisorPanel");
+const LazyStudioCameraFramingCoachPanel = lazyRetry(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioCameraFramingCoachPanel })), "StudioCameraFramingCoachPanel");
+const LazyStudioHandPropAutoGripPanel = lazyRetry(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioHandPropAutoGripPanel })), "StudioHandPropAutoGripPanel");
+const LazyStudioStyleSpectrumGuardianPanel = lazyRetry(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioStyleSpectrumGuardianPanel })), "StudioStyleSpectrumGuardianPanel");
+const LazyStudioDryMediaCrayonAudioPanel = lazyRetry(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioDryMediaCrayonAudioPanel })), "StudioDryMediaCrayonAudioPanel");
+const LazyStudioSixPhysicsBrushLabPanel = lazyRetry(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioSixPhysicsBrushLabPanel })), "StudioSixPhysicsBrushLabPanel");
+const LazyStudioPapercraftUnfoldPanel = lazyRetry(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioPapercraftUnfoldPanel })), "StudioPapercraftUnfoldPanel");
+const LazyStudioProceduralAssetSynthPanel = lazyRetry(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioProceduralAssetSynthPanel })), "StudioProceduralAssetSynthPanel");
+const LazyStudioShapr3dCadPanel = lazyRetry(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioShapr3dCadPanel })), "StudioShapr3dCadPanel");
+const LazyStudioAtelierCastPanel = lazyRetry(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioAtelierCastPanel })), "StudioAtelierCastPanel");
+const LazyStudioAtelierOpticalFilterPanel = lazyRetry(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioAtelierOpticalFilterPanel })), "StudioAtelierOpticalFilterPanel");
+const LazyStudioAtelierSolidCadProPanel = lazyRetry(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioAtelierSolidCadProPanel })), "StudioAtelierSolidCadProPanel");
+const LazyStudioAtelierStyleOndevicePanel = lazyRetry(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioAtelierStyleOndevicePanel })), "StudioAtelierStyleOndevicePanel");
+const LazyStudioSfxHarmonizerFlipbookPanel = lazyRetry(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioSfxHarmonizerFlipbookPanel })), "StudioSfxHarmonizerFlipbookPanel");
 // 이 패널은 묶음과 다른 청크로 두고 여기서 한 번만 lazy로 감싼다(두 번 감싸면 화면 전체가 멈춘다).
 const LazyStudioVisualAi4SuitesPanel = lazyRetry(
   () => import("../ai-creative-suites/StudioVisualAi4SuitesPanel").then((m) => ({ default: m.StudioVisualAi4SuitesPanel })),
   "StudioVisualAi4SuitesPanel",
 );
-const LazyVectorStrokeEditorBridge = lazy(() =>
-  import("./vector-stroke-editor-bridge").then((m) => ({ default: m.VectorStrokeEditorBridge })),
+const LazyVectorStrokeEditorBridge = lazyRetry(
+  () => import("./vector-stroke-editor-bridge").then((m) => ({ default: m.VectorStrokeEditorBridge })),
+  "VectorStrokeEditorBridge",
 );
 
 type Csp3dTabId =

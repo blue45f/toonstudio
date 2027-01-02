@@ -1,9 +1,9 @@
 {
   "schemaVersion": "toonstudio.dynamic-import-ratchet/1",
   "note": "동적 import 일관성 및 lazyRetry/정적+동적 분할 회귀 차단 기준선. 값은 수동 상향하지 않고 개선 시에만 --write-baseline 또는 수동 하향으로 조인다.",
-  "maxRawLazyCalls": 467,
-  "maxRawLazyFiles": 150,
-  "maxStaticDynamicSplits": 390,
+  "maxRawLazyCalls": 261,
+  "maxRawLazyFiles": 142,
+  "maxStaticDynamicSplits": 377,
   "requiredLazyRetryFiles": [
     "apps/web/src/shared/components/site-header.tsx",
     "apps/web/src/domains/creator/studio-shell/CreateStartGrandAtelierSection.tsx",

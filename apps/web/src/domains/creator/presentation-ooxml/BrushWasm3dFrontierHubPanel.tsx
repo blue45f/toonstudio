@@ -1,45 +1,45 @@
 import { Box, Cpu, Eye, Feather, Layers, Palette, PenTool, Scissors, Server, SlidersHorizontal, Wand2, Zap } from "lucide-react";
-import { lazy, Suspense, useId, useState } from "react";
+import { Suspense, useId, useState } from "react";
 
 import { useI18n } from "@/shared/lib/i18n";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import { StudioHubCalmTabNavigator } from "./StudioHubCalmTabNavigator";
 
-const LazyStudioBrushPhysicsProPanel = lazy(() =>
-  import("../brush/paper-wet-physics/StudioBrushPhysicsPanel").then((m) => ({
-    default: m.StudioBrushPhysicsProPanel,
-  })),
+const LazyStudioBrushPhysicsProPanel = lazyRetry(
+  () => import("../brush/paper-wet-physics/StudioBrushPhysicsPanel").then((m) => ({ default: m.StudioBrushPhysicsProPanel })),
+  "StudioBrushPhysicsProPanel",
 );
 const loadBrushFrontierPack = () => import("./brush-wasm-frontier-panels-pack");
-const LazyStudioBrushCustomLabPanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioBrushCustomLabPanel })));
-const LazyStudioWasm64EngineHubPanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioWasm64EngineHubPanel })));
-const LazyStudioWasm64HotpathPanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioWasm64HotpathPanel })));
-const LazyStudio3dWasm64LookdevPanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.Studio3dWasm64LookdevPanel })));
-const LazyStudioVrmAutoShaderTransferPanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioVrmAutoShaderTransferPanel })));
-const LazyStudioNextgenDrawingFrontierPanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioNextgenDrawingFrontierPanel })));
-const LazyStudioVisualIntegrityOraclePanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioVisualIntegrityOraclePanel })));
-const LazyStudioNoCodeShaderGridPanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioNoCodeShaderGridPanel })));
-const LazyStudioVectorInkProjectionPanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioVectorInkProjectionPanel })));
-const LazyStudioVrmHairTransplantPanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioVrmHairTransplantPanel })));
-const LazyStudioWebGpuNextgenRuntimePanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioWebGpuNextgenRuntimePanel })));
-const LazyStudioWebnnPigmentDirectorPanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioWebnnPigmentDirectorPanel })));
-const LazyStudioWebgpuXpbdLightingPanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioWebgpuXpbdLightingPanel })));
-const LazyStudioVrmLookdevGoldenPanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioVrmLookdevGoldenPanel })));
-const LazyStudioBrush3dExtremePanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioBrush3dExtremePanel })));
-const LazyStudioWebgpuCrowdDirectorPanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioWebgpuCrowdDirectorPanel })));
-const LazyFederatedLoraPanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioFederatedLoraStreamPanel })));
-const LazyStudioTactileBrushTexturePanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioTactileBrushTexturePanel })));
-const LazyStudioNativeWasmMigrationPanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioNativeWasmMigrationPanel })));
-const LazyStudioGigaCanvasSwapPanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioGigaCanvasSwapPanel })));
-const LazyStudioInfiniteZoomSpatialPanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioInfiniteZoomSpatialPanel })));
-const LazyStudioDependencyWasm64AuditPanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioDependencyWasm64AuditPanel })));
-const LazyStudioWebGpuRadiancePanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioWebGpuRadiancePanel })));
-const LazyStudioPrismSpatialRenderPanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioPrismSpatialRenderPanel })));
-const LazyStudioAtelierInkOpticalPanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioAtelierInkOpticalPanel })));
-const LazyStudioAtelierIsaBrushUltraPanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioAtelierIsaBrushUltraPanel })));
-const LazyStudioGpuLayoutScenePanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioGpuLayoutScenePanel })));
-const LazyStudioNaturalMediaShowcase = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioNaturalMediaShowcase })));
-const LazyStudioQuickShapeGuide = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioQuickShapeGuide })));
+const LazyStudioBrushCustomLabPanel = lazyRetry(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioBrushCustomLabPanel })), "StudioBrushCustomLabPanel");
+const LazyStudioWasm64EngineHubPanel = lazyRetry(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioWasm64EngineHubPanel })), "StudioWasm64EngineHubPanel");
+const LazyStudioWasm64HotpathPanel = lazyRetry(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioWasm64HotpathPanel })), "StudioWasm64HotpathPanel");
+const LazyStudio3dWasm64LookdevPanel = lazyRetry(() => loadBrushFrontierPack().then((m) => ({ default: m.Studio3dWasm64LookdevPanel })), "Studio3dWasm64LookdevPanel");
+const LazyStudioVrmAutoShaderTransferPanel = lazyRetry(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioVrmAutoShaderTransferPanel })), "StudioVrmAutoShaderTransferPanel");
+const LazyStudioNextgenDrawingFrontierPanel = lazyRetry(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioNextgenDrawingFrontierPanel })), "StudioNextgenDrawingFrontierPanel");
+const LazyStudioVisualIntegrityOraclePanel = lazyRetry(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioVisualIntegrityOraclePanel })), "StudioVisualIntegrityOraclePanel");
+const LazyStudioNoCodeShaderGridPanel = lazyRetry(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioNoCodeShaderGridPanel })), "StudioNoCodeShaderGridPanel");
+const LazyStudioVectorInkProjectionPanel = lazyRetry(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioVectorInkProjectionPanel })), "StudioVectorInkProjectionPanel");
+const LazyStudioVrmHairTransplantPanel = lazyRetry(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioVrmHairTransplantPanel })), "StudioVrmHairTransplantPanel");
+const LazyStudioWebGpuNextgenRuntimePanel = lazyRetry(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioWebGpuNextgenRuntimePanel })), "StudioWebGpuNextgenRuntimePanel");
+const LazyStudioWebnnPigmentDirectorPanel = lazyRetry(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioWebnnPigmentDirectorPanel })), "StudioWebnnPigmentDirectorPanel");
+const LazyStudioWebgpuXpbdLightingPanel = lazyRetry(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioWebgpuXpbdLightingPanel })), "StudioWebgpuXpbdLightingPanel");
+const LazyStudioVrmLookdevGoldenPanel = lazyRetry(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioVrmLookdevGoldenPanel })), "StudioVrmLookdevGoldenPanel");
+const LazyStudioBrush3dExtremePanel = lazyRetry(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioBrush3dExtremePanel })), "StudioBrush3dExtremePanel");
+const LazyStudioWebgpuCrowdDirectorPanel = lazyRetry(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioWebgpuCrowdDirectorPanel })), "StudioWebgpuCrowdDirectorPanel");
+const LazyFederatedLoraPanel = lazyRetry(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioFederatedLoraStreamPanel })), "StudioFederatedLoraStreamPanel");
+const LazyStudioTactileBrushTexturePanel = lazyRetry(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioTactileBrushTexturePanel })), "StudioTactileBrushTexturePanel");
+const LazyStudioNativeWasmMigrationPanel = lazyRetry(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioNativeWasmMigrationPanel })), "StudioNativeWasmMigrationPanel");
+const LazyStudioGigaCanvasSwapPanel = lazyRetry(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioGigaCanvasSwapPanel })), "StudioGigaCanvasSwapPanel");
+const LazyStudioInfiniteZoomSpatialPanel = lazyRetry(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioInfiniteZoomSpatialPanel })), "StudioInfiniteZoomSpatialPanel");
+const LazyStudioDependencyWasm64AuditPanel = lazyRetry(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioDependencyWasm64AuditPanel })), "StudioDependencyWasm64AuditPanel");
+const LazyStudioWebGpuRadiancePanel = lazyRetry(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioWebGpuRadiancePanel })), "StudioWebGpuRadiancePanel");
+const LazyStudioPrismSpatialRenderPanel = lazyRetry(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioPrismSpatialRenderPanel })), "StudioPrismSpatialRenderPanel");
+const LazyStudioAtelierInkOpticalPanel = lazyRetry(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioAtelierInkOpticalPanel })), "StudioAtelierInkOpticalPanel");
+const LazyStudioAtelierIsaBrushUltraPanel = lazyRetry(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioAtelierIsaBrushUltraPanel })), "StudioAtelierIsaBrushUltraPanel");
+const LazyStudioGpuLayoutScenePanel = lazyRetry(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioGpuLayoutScenePanel })), "StudioGpuLayoutScenePanel");
+const LazyStudioNaturalMediaShowcase = lazyRetry(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioNaturalMediaShowcase })), "StudioNaturalMediaShowcase");
+const LazyStudioQuickShapeGuide = lazyRetry(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioQuickShapeGuide })), "StudioQuickShapeGuide");
 
 type FrontierTabId =
   | "dualTipBrushPreview"
