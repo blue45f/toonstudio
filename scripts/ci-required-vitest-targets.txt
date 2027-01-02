@@ -1259,6 +1259,7 @@ apps/web/src/domains/creator/cut-production/cut-turnaround-wardrobe-engine.test.
 apps/web/src/domains/creator/cut-production/cut-voice-lipsync-timeline-engine.test.ts
 apps/web/src/domains/creator/cut-production/serial-asset-drawer-store.test.ts
 apps/web/src/domains/creator/cut-production/serial-worldview-wiki-engine.test.ts
+apps/web/src/domains/creator/cut-production/useStudioCutNovelAndMotionBookActions.test.tsx
 apps/web/src/domains/creator/cuttoon-edit/studio-dialogue-shape-insertion.test.ts
 apps/web/src/domains/creator/cuttoon-edit/studio-gap-drag-undo.test.ts
 apps/web/src/domains/creator/cuttoon-edit/studio-host-brush-import-feedback.test.ts

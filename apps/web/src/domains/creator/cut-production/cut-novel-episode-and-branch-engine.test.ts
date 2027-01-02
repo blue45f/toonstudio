@@ -171,3 +171,48 @@ describe("cut-novel-episode-and-branch-engine", () => {
     expect(reparsed[1]!.actionSummaryKo).toContain("도현이 조용히 문을 열고 들어왔다.");
   });
 });
+
+describe("소설 장 제목과 본문 구분", () => {
+  it("문단 안의 프롤로그·숫자 회차 언급과 문장 부호를 보존한다", () => {
+    const prose = [
+      "서연이 낡은 책을 펼쳤다.",
+      "프롤로그 같은 장면을 떠올리며 그녀는 웃었다.",
+      "프롤로그. 그녀는 조용히 책을 덮었다.",
+      "제 1화 이후 그녀는 웃지 않았다.",
+      "제1화에서 처음 본 사람을 다시 만났다.",
+    ];
+    const result = convertNovelToSerializedEpisodes({ novelText: prose.join("\n") + "\n\n도현이 문을 열었다.", cutsPerEpisode: 4 });
+    const text = result.episodes.map(episode => episode.scriptText).join("\n");
+    for (const line of prose) expect(text).toContain(line);
+  });
+
+  it.each([
+    "프롤로그 같은 장면을 떠올렸다.",
+    "프롤로그. 그녀는 책을 덮었다.",
+    "에필로그 때문에 그녀는 밤을 새웠다",
+    "제 1화 이후 그녀는 돌아왔다",
+    "제1화에서 처음 본 사람을 다시 만났다.",
+    "제1화 내용을 그는 기억했다.",
+  ])("제목인지 불확실한 독립 본문 줄 '%s'을 버리지 않는다", prose => {
+    const result = convertNovelToSerializedEpisodes({ novelText: prose + "\n\n도현이 문을 열었다." });
+    expect(result.episodes.map(episode => episode.scriptText).join("\n")).toContain(prose);
+  });
+
+  it.each([
+    "프롤로그",
+    "에필로그",
+    "제 1화 비 오는 궁궐",
+    "제 2화: 비밀은 무엇인가?!",
+    "제 2화. 무엇이 문제인가?",
+    "프롤로그: \"다시 시작할 수 있을까?\"",
+    "에필로그 - 마침내, 끝!",
+    "## 제 3화: 마지막 편지?",
+  ])("명시된 독립 제목 '%s'만 제거하고 바로 다음 본문은 보존한다", heading => {
+    const result = convertNovelToSerializedEpisodes({ novelText: heading + "\n서연이 웃었다.\n도현이 문을 열었다." });
+    const text = result.episodes.map(episode => episode.scriptText).join("\n");
+    expect(text).not.toContain(heading);
+    expect(text).toContain("서연이 웃었다.");
+    expect(text).toContain("도현이 문을 열었다.");
+    expect(result.totalCuts).toBe(2);
+  });
+});

@@ -62,12 +62,28 @@ export interface MultiBranchScenarioOption {
 }
 
 const CUT_HEADER_LINE_RE = /^\[컷\s*(\d+)\]/gmu;
-const CHAPTER_HEADING_RE = /^(?:(?:#+\s*.*)|(?:(?:제\s*\d+\s*화|\d+\s*화|프롤로그|에필로그)(?:\s*(?:[:.\-·][^\n]{0,40}|$|\s+[^\n]{0,40}))?))$/u;
+const CHAPTER_HEADING_RE = /^(제\s*\d+\s*화|\d+\s*화|프롤로그|에필로그)(.*)$/u;
+const MARKDOWN_HEADING_RE = /^#{1,6}[ \t]+\S/u;
+const EXPLICIT_SUBTITLE_RE = /^\s*[:\-·][^\n]{0,40}$/u;
+const SENTENCE_END_RE = /[.!?…。！？]$/u;
+const PROSE_PARTICLE_RE = /^\s+(?:에서|에는|이후|부터|까지|가|이|은|는|의|를|을|도|에|로|으로|와|과)(?=\s|$)/u;
 
-function isChapterHeadingLine(line: string): boolean {
+function isChapterHeadingLine(line: string, startsParagraph: boolean): boolean {
   const trimmed = line.trim();
-  if (!trimmed || trimmed.length > 50 || /["“「]/u.test(trimmed)) return false;
-  return CHAPTER_HEADING_RE.test(trimmed);
+  if (!trimmed || trimmed.length > 50) return false;
+  if (MARKDOWN_HEADING_RE.test(trimmed)) return true;
+  const match = CHAPTER_HEADING_RE.exec(trimmed);
+  if (!match) return false;
+  const [, marker, suffix] = match;
+  if (!suffix || /^\s*\.\s*$/u.test(suffix)) return true;
+  // 명시적 구분자가 있는 부제는 문장 부호나 따옴표도 제목의 일부다.
+  if (EXPLICIT_SUBTITLE_RE.test(suffix)) return true;
+  // 마침표는 서술문 구분일 수 있어 문단 첫 숫자 회차 표현에서만 부제로 인정한다.
+  if (/^\s*\.\s+\S[^\n]{0,39}$/u.test(suffix)) return startsParagraph && /\d/u.test(marker ?? "");
+  // 구분자 없는 제목은 문단 첫 줄의 숫자 회차 표기만 보수적으로 인정한다.
+  // 프롤로그·에필로그 언급이나 조사/서술문은 본문일 수 있으므로 남긴다.
+  return startsParagraph && /\d/u.test(marker ?? "") && /^\s+\S[^\n]{0,39}$/u.test(suffix)
+    && !PROSE_PARTICLE_RE.test(suffix) && !SENTENCE_END_RE.test(trimmed) && !/["“「]/u.test(trimmed);
 }
 const NON_SPEAKER_LABELS = new Set([
   "지문", "장소", "배경", "소품", "샷", "감정", "내레이션", "해설", "연출", "화자",
@@ -109,13 +125,13 @@ function splitNovelBeats(novelText: string): string[] {
       ? cleaned
           .split("\n")
           .map((line) => line.trim())
-          .filter((line) => line.length > 0 && !isChapterHeadingLine(line))
+          .filter((line, index) => line.length > 0 && !isChapterHeadingLine(line, index === 0))
       : rawChunks
           .map((chunk) =>
             chunk
               .split("\n")
               .map((line) => line.trim())
-              .filter((line) => line.length > 0 && !isChapterHeadingLine(line))
+              .filter((line, index) => line.length > 0 && !isChapterHeadingLine(line, index === 0))
               .join(" ")
               .replace(/\s+/gu, " ")
               .trim(),
