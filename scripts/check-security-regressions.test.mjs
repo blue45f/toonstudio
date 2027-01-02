@@ -43,7 +43,7 @@ test("10개 규칙 양성(차단) 및 음성(정상 통과) 픽스처를 정확�
     ["js-shell-injection", "scripts/bad-sh.mjs", 'execSync(`ls ${dir}`);\nexecSync("cmd " + x);\nspawn("ls", [], { shell: true });\n', "scripts/ok-sh.mjs", 'execFileSync("ls", [dir]);\nexec("gh", ["api", `-H`, `X-Ver: ${v}`]);\n'],
     ["js-postmessage-wildcard", "apps/web/src/bad-pm.ts", 'window.parent.postMessage(payload, "*");\n', "apps/web/src/ok-pm.ts", 'window.parent.postMessage(payload, targetOrigin);\n'],
     ["js-wasm-free-before-zero", "apps/web/src/domains/creator/wasm64/runtime-bridge/bad-wasm.ts", "wasm_free(ptr);\nconst next = wasm_alloc(16);\n", "apps/web/src/domains/creator/wasm64/runtime-bridge/ok-wasm.ts", "wasm_free(ptr);\nptr = 0;\nconst next = wasm_alloc(16);\n"],
-    ["js-decompression-stream-unbounded", "packages/fmt/src/bad-zip.ts", 'const MAX_RETRY = 3;\nconst ds = new DecompressionStream("deflate-raw");\n', "packages/fmt/src/ok-zip.ts", 'const maxEntryUncompressedBytes = 1024;\nconst ds = new DecompressionStream("deflate-raw");\n'],
+    ["js-decompression-stream-unbounded", "packages/fmt/src/bad-zip.ts", 'const MAX_RETRY = 3;\nconst ds = new DecompressionStream("deflate-raw");\n', "packages/fmt/src/ok-zip.ts", 'const maxEntryUncompressedBytes = 1024;\nconst ds = new DecompressionStream("deflate-raw");\nconst reader = ds.readable.getReader();\nlet total = 0;\nwhile (true) { const item = await reader.read(); if (item.done) break; total += item.value.byteLength; if (total > maxEntryUncompressedBytes) throw new Error("limit"); }\n'],
     ["rust-cleartext-logging", "crates/sample/src/bad_log.rs", 'fn f(password: &str) { tracing::info!(password = %password); }\n', "crates/sample/src/ok_log.rs", 'fn f() { tracing::info!("ok"); }\n#[cfg(test)]\nmod tests { fn t(token: &str) { println!("{token}"); } }\n'],
     ["rust-hardcoded-crypto-literal", "crates/sample/src/bad_key.rs", 'const API_SECRET: &str = "0123456789abcdef0123456789abcdef";\n', "crates/sample/src/ok_key.rs", 'const SHORT_IV: [u8; 4] = [1, 2, 3, 4];\n#[cfg(test)]\nmod t;\n#[cfg(test)]\nconst TEST_KEY: &str = "0123456789abcdef0123456789abcdef";\n'],
     ["rust-cookie-plaintext-fallback", "crates/toonstudio-core-api/src/bad_cookie.rs", "let w = encrypt_session_cookie_token(&jwt, &sec).unwrap_or(jwt);\n", "crates/toonstudio-core-api/src/ok_cookie.rs", "let w = encrypt_session_cookie_token(&jwt, &sec)?;\n"],
@@ -74,9 +74,25 @@ test("10개 규칙 양성(차단) 및 음성(정상 통과) 픽스처를 정확�
     writeRel(root, "crates/sample/src/ok_env_setting.rs", 'const ENV_SECRET_ACCESS_KEY: &str = "TOONSTUDIO_RUST_DB_R2_SECRET_ACCESS_KEY";\nconst PAID_OPERATIONS_SETTING_KEY: &str = "paid_operations_enabled";\n'),
     writeRel(root, "crates/sample/src/bad_env_secret.rs", 'const ENV_SECRET: &str = "0123456789abcdef0123456789abcdef";\n'),
     writeRel(root, "crates/sample/src/bad_setting_secret.rs", 'const ENCRYPTION_SETTING_KEY: &str = "0123456789abcdef0123456789abcdef";\n'),
-    writeRel(root, "apps/web/src/ok-decomp-raw.ts", 'const maxRawBytes = 1024;\nconst ds = new DecompressionStream("deflate");\n'),
-    writeRel(root, "apps/web/src/ok-decomp-expected.ts", 'const expectedBytes = 2048;\nconst ds = new DecompressionStream("deflate");\n'),
+    writeRel(root, "apps/web/src/ok-decomp-raw.ts", 'const maxRawBytes = 1024;\nconst ds = new DecompressionStream("deflate");\nconst reader = ds.readable.getReader();\nlet total = 0;\nwhile (true) { const item = await reader.read(); if (item.done) break; total += item.value.byteLength; if (total > maxRawBytes) throw new Error("limit"); }\n'),
+    writeRel(root, "apps/web/src/ok-decomp-expected.ts", 'const expectedBytes = 2048;\nconst ds = new DecompressionStream("deflate");\nconst reader = ds.readable.getReader();\nlet written = 0;\nwhile (true) { const { done, value } = await reader.read(); if (done) break; if (written + value.byteLength > expectedBytes) throw new Error("limit"); written += value.byteLength; }\n'),
     writeRel(root, "apps/web/src/bad-decomp-response.ts", 'const ds = new DecompressionStream("deflate");\nconst buf = new Response(ds.readable).arrayBuffer();\n'),
+  );
+
+  files.push(
+    writeRel(root, "apps/web/src/domains/creator/wasm64/runtime-bridge/bad-delete-unrelated.ts", "const prev = slot.ptr;\nother.delete(key);\nwasm_free(prev);\nconst next = wasm_alloc(16);\n"),
+    writeRel(root, "apps/web/src/domains/creator/wasm64/runtime-bridge/bad-capacity-only.ts", "const prev = slot.ptr;\nslot.capacity = 0;\nwasm_free(prev);\nconst next = wasm_alloc(16);\n"),
+    writeRel(root, "apps/web/src/domains/creator/wasm64/runtime-bridge/bad-index-unrelated.ts", "const prev = slot.ptr;\nother[key] = 0;\nwasm_free(prev);\nconst next = wasm_alloc(16);\n"),
+    writeRel(root, "apps/web/src/domains/creator/wasm64/runtime-bridge/bad-prefix-zero.ts", "const prev = slot.ptr;\nslot.ptr = 0x10;\nwasm_free(prev);\nconst next = wasm_alloc(16);\n"),
+    writeRel(root, "apps/web/src/domains/creator/wasm64/runtime-bridge/bad-conditional-clear.ts", "const prev = slot.ptr;\nif (condition) {\nslot.ptr = 0;\n}\nwasm_free(prev);\nconst next = wasm_alloc(16);\n"),
+    writeRel(root, "apps/web/src/domains/creator/wasm64/runtime-bridge/bad-post-capacity.ts", "wasm_free(slot.ptr);\nslot.capacity = 0;\nconst next = wasm_alloc(16);\n"),
+    writeRel(root, "apps/web/src/domains/creator/wasm64/runtime-bridge/ok-map-clear.ts", "const slot = slots.get(key);\nslots.delete(key);\nwasm_free(slot.ptr);\nconst next = wasm_alloc(16);\n"),
+    writeRel(root, "apps/web/src/domains/creator/wasm64/runtime-bridge/bad-map-other-key.ts", "const slot = slots.get(key);\nslots.delete(otherKey);\nwasm_free(slot.ptr);\nconst next = wasm_alloc(16);\n"),
+    writeRel(root, "apps/web/src/domains/creator/wasm64/runtime-bridge/ok-index-clear.ts", "let slot = state.slots[index];\nconst prev = slot?.ptr ?? 0;\nstate.slots[index] = { ptr: 0, capacity: 0 };\nwasm_free(ptrArgOf(state, prev));\nconst next = wasm_alloc(16);\n"),
+    writeRel(root, "crates/sample/src/bad_uppercase_env_hex.rs", 'const ENV_SECRET_KEY: &str = "ABCDEF0123456789ABCDEF0123456789";\n'),
+    writeRel(root, "crates/sample/src/bad_lowercase_setting_hex.rs", 'const ENCRYPTION_SETTING_KEY: &str = "abcdef0123456789abcdef0123456789";\n'),
+    writeRel(root, "apps/web/src/bad-decomp-unused-bound.ts", 'const expectedBytes = 64;\nconst ds = new DecompressionStream("deflate");\nconst raw = await new Response(ds.readable).arrayBuffer();\n'),
+    writeRel(root, "apps/web/src/bad-decomp-other-stream.ts", 'const maxRawBytes = 64;\nconst a = new DecompressionStream("deflate");\nconst reader = a.readable.getReader();\nlet total = 0;\nwhile (true) { const item = await reader.read(); if (item.done) break; total += item.value.byteLength; if (total > maxRawBytes) throw new Error("limit"); }\nconst b = new DecompressionStream("deflate");\nconst raw = await new Response(b.readable).arrayBuffer();\n'),
   );
 
   const scan = scanFiles(root, files);
@@ -98,6 +114,18 @@ test("10개 규칙 양성(차단) 및 음성(정상 통과) 픽스처를 정확�
   assert.equal(scan["js-decompression-stream-unbounded"].files["apps/web/src/ok-decomp-raw.ts"] ?? 0, 0);
   assert.equal(scan["js-decompression-stream-unbounded"].files["apps/web/src/ok-decomp-expected.ts"] ?? 0, 0);
   assert.equal(scan["js-decompression-stream-unbounded"].files["apps/web/src/bad-decomp-response.ts"], 1);
+  for (const name of ["bad-delete-unrelated", "bad-capacity-only", "bad-index-unrelated", "bad-prefix-zero", "bad-post-capacity", "bad-map-other-key", "bad-conditional-clear"]) {
+    assert.equal(scan["js-wasm-free-before-zero"].files["apps/web/src/domains/creator/wasm64/runtime-bridge/" + name + ".ts"], 1, name);
+  }
+  for (const name of ["ok-map-clear", "ok-index-clear"]) {
+    assert.equal(scan["js-wasm-free-before-zero"].files["apps/web/src/domains/creator/wasm64/runtime-bridge/" + name + ".ts"] ?? 0, 0, name);
+  }
+  for (const name of ["bad_uppercase_env_hex", "bad_lowercase_setting_hex"]) {
+    assert.equal(scan["rust-hardcoded-crypto-literal"].files["crates/sample/src/" + name + ".rs"], 1, name);
+  }
+  for (const name of ["bad-decomp-unused-bound", "bad-decomp-other-stream"]) {
+    assert.equal(scan["js-decompression-stream-unbounded"].files["apps/web/src/" + name + ".ts"], 1, name);
+  }
   assert.equal(scan["rust-server-unsafe-forbid"].files["crates/toonstudio-bad/src/lib.rs"], 2);
   assert.equal(scan["rust-server-unsafe-forbid"].files["crates/toonstudio-good/src/lib.rs"] ?? 0, 0);
   assert.equal(scan["rust-server-unsafe-forbid"].files["crates/toonstudio-cargo/src/lib.rs"] ?? 0, 0);
