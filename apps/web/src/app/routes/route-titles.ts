@@ -53,6 +53,7 @@ export const STATIC_TITLES: Record<string, string> = {
   "/cuts/rewards": "route.cutsRewards",
   "/newsletter": "route.newsletter",
   "/newsletter/compose": "route.newsletterCompose",
+  "/newsletter/unsubscribe": "route.newsletterUnsubscribe",
   "/character-chat": "route.characterChat",
   "/character-chat/manage": "route.characterChatManage",
   "/onboarding/taste": "route.recommend",

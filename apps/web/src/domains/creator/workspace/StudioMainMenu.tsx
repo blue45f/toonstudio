@@ -542,7 +542,7 @@ function MenuDropdown({
               : "text-fg-2 hover:bg-raised/80 hover:text-fg"
           )}
         >
-          {groupIcon}{group.label}{presentation !== "quick" && group.recommendedForRole ? <span aria-hidden title="직군 핵심 메뉴" className="size-1.5 shrink-0 rounded-full bg-accent/85" /> : null}
+          {groupIcon}{group.label}{presentation !== "quick" && group.recommendedForRole ? <span aria-hidden title={localizeText(t, "직군 핵심 메뉴", "studio.mainMenu.recommendedForRole")} className="size-1.5 shrink-0 rounded-full bg-accent/85" /> : null}
           <ChevronDown
             size={STUDIO_ICON_SIZE.contextMenu}
             aria-hidden
@@ -619,13 +619,13 @@ export function StudioMainMenu({
             <span
               role="separator"
               aria-orientation="vertical"
-              aria-label="전문 도구 메뉴"
-              title="전문 도구"
+              aria-label={localizeText(t, "전문 도구 메뉴", "studio.mainMenu.specialistMenu")}
+              title={localizeText(t, "전문 도구", "studio.mainMenu.specialistTools")}
               data-studio-main-menu-specialist-boundary="true"
               className="mx-1 inline-flex h-6 shrink-0 items-center gap-1 text-xs font-bold text-fg-3"
             >
               <span aria-hidden className="h-4 w-px bg-line-strong" />
-              <span aria-hidden className="hidden 2xl:inline">전문</span>
+              <span aria-hidden className="hidden 2xl:inline">{localizeText(t, "전문", "studio.mainMenu.specialistShort")}</span>
             </span>
           ) : null}
           <MenuDropdown

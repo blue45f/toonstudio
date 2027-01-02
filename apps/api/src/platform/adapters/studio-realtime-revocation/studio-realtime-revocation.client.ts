@@ -212,3 +212,32 @@ export class StudioRealtimeRevocationService {
     throw new StudioRealtimeRevocationUnavailableError();
   }
 }
+
+/**
+ * 세션 버전 증가가 DB에 커밋된 뒤 연결된 실시간 소켓을 끊는 후처리.
+ *
+ * 회수 실패가 이미 커밋된 변경(정지·삭제·연동 해제 등)을 되돌리지는
+ * 않는다. 실패는 호출자가 로그로 남기고, 반환값은 fence가 실제로
+ * 적용됐는지(회수 인프라 활성화 + 성공)만 알려준다. 같은 버전으로 다시
+ * 호출해도 fence는 최소 버전 기준이라 멱등하다.
+ */
+export async function revokeRealtimeSessionVersionBestEffort(
+  revocation:
+    | Pick<StudioRealtimeRevocationService, "revokeSessionVersion">
+    | undefined,
+  actorId: string,
+  minimumSessionVersion: number | null | undefined,
+  onFailure: () => void,
+): Promise<boolean> {
+  if (!revocation || minimumSessionVersion == null) return false;
+  try {
+    const result = await revocation.revokeSessionVersion(
+      actorId,
+      minimumSessionVersion,
+    );
+    return result.enabled;
+  } catch {
+    onFailure();
+    return false;
+  }
+}

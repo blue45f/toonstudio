@@ -94,7 +94,9 @@ describe("DeveloperPlatformPage", () => {
     expect(screen.getByRole("heading", { name: "시작하기" })).toBeTruthy();
     expect(screen.getByText("GET /api/integrations/developer-manifest")).toBeTruthy();
     expect(screen.getByRole("link", { name: "기술 참고 자료" }).getAttribute("href")).toBe("/about/technology/references");
-    expect(screen.getByRole("link", { name: "API 키 화면" }).getAttribute("href")).toBe("/settings/api-keys");
+    expect(screen.getByRole("link", { name: "개발자 API 키 발급" }).getAttribute("href")).toBe(
+      "/settings/api-keys?key=developer#api-key-developer",
+    );
     chooseScreen("API 계약·다운로드");
     await screen.findByRole("button", { name: "다시 확인" });
   });

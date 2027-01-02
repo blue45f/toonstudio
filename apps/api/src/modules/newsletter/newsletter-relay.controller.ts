@@ -8,16 +8,20 @@ import {
   HttpException,
   HttpStatus,
   Param,
+  Patch,
   Post,
   UnauthorizedException,
 } from "@nestjs/common";
 import { z } from "zod";
 
 import {
+  countMyNewsletterSubscribers,
   listMyNewsletterSubscriptions,
+  NewsletterAuthorNotFoundError,
   NewsletterSubscriptionUnavailableError,
   subscribeToNewsletter,
   unsubscribeFromNewsletter,
+  updateNewsletterCadence,
 } from "./newsletter-subscription.service";
 
 /**
@@ -33,7 +37,14 @@ import {
  */
 
 const SubscribeSchema = z
-  .object({ authorId: z.string().trim().min(1).max(160) })
+  .object({
+    authorId: z.string().trim().min(1).max(160),
+    cadence: z.enum(["weekly", "instant"]).optional(),
+  })
+  .strict();
+
+const CadenceSchema = z
+  .object({ cadence: z.enum(["weekly", "instant"]) })
   .strict();
 
 const UnsubscribeSchema = z
@@ -139,6 +150,7 @@ export class NewsletterSubscriptionController {
       const result = await subscribeToNewsletter({
         authorId: parsed.data.authorId,
         subscriberId,
+        cadence: parsed.data.cadence,
       });
       return {
         subscription: result.subscription,
@@ -146,6 +158,15 @@ export class NewsletterSubscriptionController {
         delivery: "not_sent" as const,
       };
     } catch (error) {
+      if (error instanceof NewsletterAuthorNotFoundError) {
+        throw new HttpException(
+          {
+            code: "newsletter_author_not_found",
+            message: "구독할 작가를 찾을 수 없어요.",
+          },
+          HttpStatus.NOT_FOUND,
+        );
+      }
       if (error instanceof NewsletterSubscriptionUnavailableError) {
         throw subscriptionUnavailable();
       }
@@ -158,6 +179,63 @@ export class NewsletterSubscriptionController {
   async mine(@Headers("x-user-id") userId?: string) {
     const subscriberId = requireUserId(userId);
     return { items: await listMyNewsletterSubscriptions(subscriberId) };
+  }
+
+  @Patch("subscriptions/:authorId")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  async updateCadence(
+    @Param("authorId") authorId: string,
+    @Body() body: unknown,
+    @Headers("x-user-id") userId?: string,
+  ) {
+    const subscriberId = requireUserId(userId);
+    const parsed = CadenceSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new HttpException(
+        {
+          code: "invalid_newsletter_cadence",
+          message: "발송 주기를 확인해 주세요.",
+        },
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+    try {
+      const subscription = await updateNewsletterCadence({
+        authorId,
+        subscriberId,
+        cadence: parsed.data.cadence,
+      });
+      if (!subscription) {
+        throw new HttpException(
+          {
+            code: "newsletter_subscription_not_found",
+            message: "활성 구독을 찾을 수 없어요.",
+          },
+          HttpStatus.NOT_FOUND,
+        );
+      }
+      return { subscription };
+    } catch (error) {
+      if (error instanceof NewsletterSubscriptionUnavailableError) {
+        throw subscriptionUnavailable();
+      }
+      throw error;
+    }
+  }
+
+  /** 작가 본인의 활성 서버 구독자 수. 구독자 목록·이메일은 돌려주지 않는다. */
+  @Get("subscribers/count")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  async subscriberCount(@Headers("x-user-id") userId?: string) {
+    const authorId = requireUserId(userId);
+    try {
+      return { subscriberCount: await countMyNewsletterSubscribers(authorId) };
+    } catch (error) {
+      if (error instanceof NewsletterSubscriptionUnavailableError) {
+        throw subscriptionUnavailable();
+      }
+      throw error;
+    }
   }
 
   @Delete("subscriptions/:authorId")

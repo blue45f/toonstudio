@@ -13,6 +13,11 @@ import {
   verificationTokens,
 } from "../platform/database";
 
+import { registerAccountObjectDeletionJobs } from "../modules/auth/account-object-deletion";
+import {
+  markAppleRefreshTokensForRevocation,
+  revokeAppleRefreshTokensForSubjects,
+} from "../modules/auth/apple-refresh-token";
 import { getSessionUserCached, invalidateSessionUser } from "./session";
 
 export type UserAccountStatus = "active" | "suspended" | "deleted" | "merged";
@@ -165,7 +170,24 @@ export async function softDeleteUserAccount(
   // tombstone·연결 삭제·파기 작업 등록을 한 트랜잭션으로 묶는다. 중간에
   // 실패하면 전부 롤백돼 본인이 다시 시도할 수 있고, 작업 등록만 빠진 채
   // 잔존물이 남는 상태가 생기지 않는다.
+  let appleSubjects: string[] = [];
   const row = await db.transaction(async (tx) => {
+    const txQuery = async <T extends Record<string, unknown>>(
+      text: string,
+      params: readonly unknown[],
+    ): Promise<{ rows: T[] }> => {
+      let statement = sql``;
+      const segments = text.split(/\$(\d+)/u);
+      for (let index = 0; index < segments.length; index += 1) {
+        if (index % 2 === 0) {
+          statement = sql`${statement}${sql.raw(segments[index] ?? "")}`;
+        } else {
+          statement = sql`${statement}${params[Number(segments[index]) - 1]}`;
+        }
+      }
+      const result = await tx.execute(statement);
+      return { rows: result.rows as T[] };
+    };
     const [updated] = await tx
       .update(users)
       .set({
@@ -203,6 +225,9 @@ export async function softDeleteUserAccount(
     // 롤백되므로 재시도하면 같은 삭제를 다시 수행한다. 사용자 행은
     // tombstone으로 남으므로 FK cascade가 걸리지 않는다. 외부 저장소
     // refresh token과 일회용 인증 토큰은 여기서 명시적으로 지운다.
+    // Apple 연결 행이 지워지기 전에 subject를 모아 해지 대기로 표시한다.
+    // 실제 해지 호출은 커밋 뒤 best-effort로 하고, 실패는 워커가 재시도한다.
+    appleSubjects = await markAppleRefreshTokensForRevocation(txQuery, userId);
     await tx.delete(accounts).where(eq(accounts.userId, userId));
     await tx.delete(sessions).where(eq(sessions.userId, userId));
     await tx
@@ -222,10 +247,17 @@ export async function softDeleteUserAccount(
       WHERE to_regclass('public.account_deletion_job') IS NOT NULL
       ON CONFLICT ("userId") DO NOTHING
     `);
+    // 오브젝트 스토리지 삭제 큐 스냅샷 등록. 참조 행이 후속 단계에서
+    // cascade로 사라지기 전에 같은 트랜잭션에서 객체 주소를 남긴다.
+    // 등록 실패 시 tombstone까지 롤백돼 재시도할 수 있다.
+    await registerAccountObjectDeletionJobs(txQuery, userId);
     return updated;
   });
   if (!row) return null;
   invalidateSessionUser(userId);
+  // 탈퇴·관리자 삭제 모두 이 경계를 지나므로 Apple 인가 해지도 여기서
+  // 시도한다. 실패해도 탈퇴를 되돌리지 않는다(상태 기록 + 워커 재시도).
+  await revokeAppleRefreshTokensForSubjects(appleSubjects);
   return row;
 }
 export async function setUserLifecycleStatus(

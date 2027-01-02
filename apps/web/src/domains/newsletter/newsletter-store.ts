@@ -5,8 +5,9 @@
  * - 작가 페이지·작품 페이지 둘러보기와 뉴스레터 화면 열람은 로그인 없이 된다.
  * - 구독·해지·발송처럼 소유권이 필요한 동작은 게스트에게 로그인 유도를
  *   반환하고 상태를 바꾸지 않는다(컷츠 좋아요와 같은 규칙).
- * - 정본은 이 브라우저의 IndexedDB다. (구 localStorage 값은 첫 읽기에 이관된다.)
- *   서버 구독/발송 계약이 생기면 이 스토어의 동기화 지점만 교체한다.
+ * - 자체 창작자 구독은 서버 기록이 정본이고 이 스토어 항목은 미러다.
+ *   외부 카탈로그 작가(필명뿐)는 계정과 연결할 수 없어 로컬 기록으로만
+ *   남는다. 정본 저장소는 이 브라우저의 IndexedDB다.
  *
  * 발송 정책:
  * - 어댑터는 둘 중 하나다: Resend 키가 등록돼 있으면 실발송 어댑터, 없으면
@@ -52,10 +53,19 @@ interface NewsletterState {
   /** 계정별 필명. 로그인 상태에서는 이쪽이 정본이고, penName은 미귀속 레거시 원천으로만 남는다. */
   readonly penNames: Readonly<Record<string, string>>;
 
-  subscribe: (authorName: string, actorId: string | null) => SubscribeResult;
-  unsubscribe: (authorName: string, actorId: string | null) => boolean;
+  subscribe: (
+    authorName: string,
+    actorId: string | null,
+    options?: { readonly authorId?: string | null; readonly cadence?: NewsletterCadence },
+  ) => SubscribeResult;
+  unsubscribe: (authorName: string, actorId: string | null, authorId?: string | null) => boolean;
   toggleSubscribe: (authorName: string, actorId: string | null) => SubscribeResult;
-  setCadence: (authorName: string, actorId: string | null, cadence: NewsletterCadence) => boolean;
+  setCadence: (
+    authorName: string,
+    actorId: string | null,
+    cadence: NewsletterCadence,
+    authorId?: string | null,
+  ) => boolean;
   setPenName: (penName: string, actorId?: string | null) => void;
   /** 미귀속(레거시) 이슈·이력·필명을 현재 계정 소유로 확정한다. 작성 화면 진입 시 1회 호출. */
   claimLegacyData: (actorId: string | null) => void;
@@ -98,28 +108,46 @@ export const useNewsletterStore = create<NewsletterState>()(
     (set, get) => ({
       ...initialState,
 
-      subscribe: (authorName, actorId) => {
+      subscribe: (authorName, actorId, options) => {
         if (!actorId) return { subscribed: false, needsLogin: true };
-        const existing = get().subscriptions.find(
-          (sub) => sub.readerId === actorId && sub.authorName === authorName,
+        const authorId = options?.authorId ?? null;
+        const existing = get().subscriptions.find((sub) =>
+          authorId
+            ? sub.readerId === actorId && sub.authorId === authorId
+            : sub.readerId === actorId && sub.authorName === authorName && !sub.authorId,
         );
-        if (existing) return { subscribed: true, needsLogin: false };
+        if (existing) {
+          // 서버 미러 동기화: 표시명·주기가 바뀌었으면 미러를 맞춘다.
+          if (authorId && (existing.authorName !== authorName || (options?.cadence && existing.cadence !== options.cadence))) {
+            set((state) => ({
+              subscriptions: state.subscriptions.map((sub) =>
+                sub === existing
+                  ? { ...sub, authorName, cadence: options?.cadence ?? sub.cadence }
+                  : sub,
+              ),
+            }));
+          }
+          return { subscribed: true, needsLogin: false };
+        }
         const subscription: NewsletterSubscription = {
           readerId: actorId,
           authorName,
-          cadence: DEFAULT_NEWSLETTER_CADENCE,
+          authorId,
+          cadence: options?.cadence ?? DEFAULT_NEWSLETTER_CADENCE,
           subscribedAt: nowIso(),
         };
         set((state) => ({ subscriptions: [subscription, ...state.subscriptions] }));
         return { subscribed: true, needsLogin: false };
       },
 
-      unsubscribe: (authorName, actorId) => {
+      unsubscribe: (authorName, actorId, authorId) => {
         if (!actorId) return false;
         const before = get().subscriptions.length;
         set((state) => ({
-          subscriptions: state.subscriptions.filter(
-            (sub) => !(sub.readerId === actorId && sub.authorName === authorName),
+          subscriptions: state.subscriptions.filter((sub) =>
+            authorId
+              ? !(sub.readerId === actorId && sub.authorId === authorId)
+              : !(sub.readerId === actorId && sub.authorName === authorName && !sub.authorId),
           ),
         }));
         return get().subscriptions.length < before;
@@ -128,7 +156,7 @@ export const useNewsletterStore = create<NewsletterState>()(
       toggleSubscribe: (authorName, actorId) => {
         if (!actorId) return { subscribed: false, needsLogin: true };
         const existing = get().subscriptions.find(
-          (sub) => sub.readerId === actorId && sub.authorName === authorName,
+          (sub) => sub.readerId === actorId && sub.authorName === authorName && !sub.authorId,
         );
         if (existing) {
           get().unsubscribe(authorName, actorId);
@@ -137,12 +165,15 @@ export const useNewsletterStore = create<NewsletterState>()(
         return get().subscribe(authorName, actorId);
       },
 
-      setCadence: (authorName, actorId, cadence) => {
+      setCadence: (authorName, actorId, cadence, authorId) => {
         if (!actorId) return false;
         let changed = false;
         set((state) => ({
           subscriptions: state.subscriptions.map((sub) => {
-            if (sub.readerId !== actorId || sub.authorName !== authorName) return sub;
+            const matches = authorId
+              ? sub.readerId === actorId && sub.authorId === authorId
+              : sub.readerId === actorId && sub.authorName === authorName && !sub.authorId;
+            if (!matches) return sub;
             changed = true;
             return { ...sub, cadence };
           }),

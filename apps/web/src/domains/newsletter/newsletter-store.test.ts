@@ -180,7 +180,7 @@ describe("newsletter store 발송", () => {
       authorName: AUTHOR,
       subject: "제목",
       recipientIds: [READER],
-      unsubscribePath: "/newsletter",
+      unsubscribePath: "/newsletter/unsubscribe",
     });
     expect(result.record?.adapterId).toBe("spy");
     expect(result.record?.sentAt).toBe("2026-10-02T00:00:00.000Z");

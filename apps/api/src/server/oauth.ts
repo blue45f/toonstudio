@@ -1,12 +1,8 @@
 import {
   createHash,
-  createHmac,
-  createPrivateKey,
   createPublicKey,
   randomBytes,
   randomUUID,
-  sign as signPayload,
-  timingSafeEqual,
   verify as verifyPayload,
 } from "node:crypto";
 
@@ -15,6 +11,13 @@ import { and, eq } from "drizzle-orm";
 import { accounts, db, dbClient, users } from "../platform/database";
 
 import { normalizePersistedAuthRole } from "../modules/auth/admin-roles";
+import { storeAppleRefreshToken } from "../modules/auth/apple-refresh-token";
+import {
+  appleAuthorizationConfigured,
+  appleClientId,
+  appleNonceForState,
+  createAppleClientSecret,
+} from "./apple-sign-in";
 import { ensureUserLifecycleSchema, getUserAuthBlock, normalizeSessionVersion } from "./user-lifecycle";
 import {
   consumeHandoff,
@@ -32,6 +35,19 @@ export {
   GoogleAuthCredentialError,
   issueHandoff,
 };
+export { appleNonceForState, createAppleClientSecret };
+export {
+  issueState,
+  OAUTH_REAUTH_DEFAULT_RETURN_PATH,
+  OAUTH_REAUTH_RETURN_PATHS,
+  OAUTH_STATE_MAX_LENGTH,
+  readOAuthStateContext,
+  resolveOAuthReauthReturnPath,
+  verifyBrowserBoundState,
+  verifyState,
+  type OAuthStateContext,
+  type OAuthStatePurpose,
+} from "./oauth-state";
 
 // ── 소셜 로그인(Google·Apple·Kakao·Naver·GitHub) ──
 // Google: GIS(Google Identity Services) ID 토큰 흐름. 프론트가 받은 ID 토큰을 google-auth-library
@@ -111,6 +127,14 @@ export class OAuthProviderAlreadyLinkedError extends Error {
   }
 }
 
+/** 재인증에서 확인한 제공자 신원이 현재 사용자의 연결과 다를 때. */
+export class OAuthReauthenticationMismatchError extends Error {
+  constructor(readonly provider: OAuthProviderId) {
+    super("reauthenticated identity does not match the linked account");
+    this.name = "OAuthReauthenticationMismatchError";
+  }
+}
+
 interface ProviderConfig {
   id: OAuthProviderId;
   label: string;
@@ -159,7 +183,7 @@ function providerConfig(id: OAuthProviderId): ProviderConfig {
     return {
       id,
       label: "Apple",
-      clientId: env("APPLE_SERVICE_ID") ?? env("APPLE_CLIENT_ID"),
+      clientId: appleClientId(),
       authorizeUrl: "https://appleid.apple.com/auth/authorize",
       tokenUrl: "https://appleid.apple.com/auth/token",
       userInfoUrl: "https://appleid.apple.com/auth/keys",
@@ -226,78 +250,6 @@ export function isOAuthProvider(value: string): value is OAuthProviderId {
 function socialLoginDemoEnabled(): boolean {
   return process.env.NODE_ENV !== "production"
     && env("AUTH_SOCIAL_DEMO_ENABLED") === "true";
-}
-
-function applePrivateKey(): string | undefined {
-  const raw = env("APPLE_PRIVATE_KEY");
-  return raw?.replaceAll("\\n", "\n");
-}
-
-function appleAuthorizationConfigured(): boolean {
-  const clientId = env("APPLE_SERVICE_ID") ?? env("APPLE_CLIENT_ID");
-  const teamId = env("APPLE_TEAM_ID");
-  const keyId = env("APPLE_KEY_ID");
-  const privateKey = applePrivateKey();
-  if (
-    !clientId
-    || !/^[A-Za-z0-9.-]{3,255}$/u.test(clientId)
-    || !teamId
-    || !/^[A-Z0-9]{10}$/u.test(teamId)
-    || !keyId
-    || !/^[A-Z0-9]{10}$/u.test(keyId)
-    || !privateKey
-  ) return false;
-  try {
-    const key = createPrivateKey(privateKey);
-    return key.asymmetricKeyType === "ec"
-      && key.asymmetricKeyDetails?.namedCurve === "prime256v1";
-  } catch {
-    return false;
-  }
-}
-
-export function appleNonceForState(state: string): string {
-  return createHash("sha256").update(state, "utf8").digest("base64url");
-}
-
-function encodeJwtPart(value: JsonRecord): string {
-  return Buffer.from(JSON.stringify(value), "utf8").toString("base64url");
-}
-
-export function createAppleClientSecret(now = Date.now()): string {
-  const clientId = env("APPLE_SERVICE_ID") ?? env("APPLE_CLIENT_ID");
-  const teamId = env("APPLE_TEAM_ID");
-  const keyId = env("APPLE_KEY_ID");
-  const privateKey = applePrivateKey();
-  if (!clientId || !teamId || !keyId || !privateKey) {
-    throw new Error("Apple Sign in is not fully configured");
-  }
-  const issuedAt = Math.floor(now / 1000);
-  const header = encodeJwtPart({ alg: "ES256", kid: keyId, typ: "JWT" });
-  const payload = encodeJwtPart({
-    iss: teamId,
-    iat: issuedAt,
-    exp: issuedAt + 5 * 60,
-    aud: "https://appleid.apple.com",
-    sub: clientId,
-  });
-  const signingInput = `${header}.${payload}`;
-  const signingKey = createPrivateKey(privateKey);
-  if (
-    signingKey.asymmetricKeyType !== "ec"
-    || signingKey.asymmetricKeyDetails?.namedCurve !== "prime256v1"
-  ) {
-    throw new Error("Apple private key must be a P-256 EC key");
-  }
-  const signature = signPayload(
-    "sha256",
-    Buffer.from(signingInput, "ascii"),
-    {
-      key: signingKey,
-      dsaEncoding: "ieee-p1363",
-    },
-  );
-  return `${signingInput}.${signature.toString("base64url")}`;
 }
 
 export function providerMode(id: OAuthProviderId): OAuthProviderMode {
@@ -400,156 +352,6 @@ export function webAppBaseUrl(): string {
   return (env("WEB_APP_BASE_URL") ?? "http://localhost:5173").replace(/\/$/, "");
 }
 
-// ── 서명된 state (서버 저장 없이 CSRF 방지·TTL) ──
-const OAUTH_STATE_SECRET_MIN_BYTES = 32;
-let DEVELOPMENT_STATE_SECRET: string | undefined;
-function stateSecret(): string {
-  const raw = process.env.AUTH_STATE_SECRET;
-  const configured = raw?.trim();
-  if (configured) {
-    if (
-      process.env.NODE_ENV === "production" &&
-      (configured !== raw ||
-        Buffer.byteLength(configured, "utf8") <
-          OAUTH_STATE_SECRET_MIN_BYTES)
-    ) {
-      throw new Error(
-        `AUTH_STATE_SECRET must be an unpadded secret of at least ${OAUTH_STATE_SECRET_MIN_BYTES} UTF-8 bytes in production`,
-      );
-    }
-    return configured;
-  }
-  if (process.env.NODE_ENV === "production") {
-    throw new Error("AUTH_STATE_SECRET must be set for OAuth state in production");
-  }
-  DEVELOPMENT_STATE_SECRET ??= randomBytes(32).toString("hex");
-  return DEVELOPMENT_STATE_SECRET;
-}
-function sign(payload: string): string {
-  return createHmac("sha256", stateSecret()).update(payload).digest("base64url");
-}
-export const OAUTH_STATE_MAX_LENGTH = 512;
-
-export type OAuthStatePurpose = "login" | "link";
-
-export interface OAuthStateContext {
-  readonly purpose: OAuthStatePurpose;
-  readonly userId: string | null;
-  readonly ageConfirmed: boolean;
-}
-
-export function issueState(
-  id: OAuthProviderId,
-  options: { purpose?: OAuthStatePurpose; userId?: string; ageConfirmed?: boolean } = {},
-): string {
-  const purpose = options.purpose ?? "login";
-  const userId = options.userId?.trim() || null;
-  if (purpose === "link" && (!userId || userId.length > 128 || /\s/u.test(userId))) {
-    throw new Error("a bounded user id is required for OAuth account linking");
-  }
-  const payload = JSON.stringify({
-    p: id,
-    n: randomBytes(16).toString("hex"),
-    t: Date.now(),
-    m: purpose,
-    ...(userId ? { u: userId } : {}),
-    ...(options.ageConfirmed ? { a: 1 } : {}),
-  });
-  return `${Buffer.from(payload).toString("base64url")}.${sign(payload)}`;
-}
-
-export function readOAuthStateContext(
-  id: OAuthProviderId,
-  state: unknown,
-  maxAgeMs = 10 * 60_000,
-): OAuthStateContext | null {
-  if (
-    typeof state !== "string"
-    || state.length === 0
-    || state.length > OAUTH_STATE_MAX_LENGTH
-  ) return null;
-  const dot = state.lastIndexOf(".");
-  if (dot < 0) return null;
-  const payloadB64 = state.slice(0, dot);
-  const signature = state.slice(dot + 1);
-  let payload: string;
-  try {
-    payload = Buffer.from(payloadB64, "base64url").toString("utf8");
-  } catch {
-    return null;
-  }
-  const expected = sign(payload);
-  const actualBytes = Buffer.from(signature);
-  const expectedBytes = Buffer.from(expected);
-  if (
-    actualBytes.length !== expectedBytes.length
-    || !timingSafeEqual(actualBytes, expectedBytes)
-  ) return null;
-
-  let provider: unknown;
-  let nonce: unknown;
-  let issuedAt: unknown;
-  let purpose: unknown = "login";
-  let userId: unknown = null;
-  let ageConfirmed = false;
-  try {
-    const parsed = JSON.parse(payload) as Record<string, unknown>;
-    provider = parsed.p;
-    nonce = parsed.n;
-    issuedAt = parsed.t;
-    purpose = parsed.m ?? "login";
-    userId = parsed.u ?? null;
-    ageConfirmed = parsed.a === 1;
-  } catch {
-    const legacy = payload.split(".");
-    [provider, nonce, issuedAt] = legacy;
-  }
-  if (provider !== id || !/^[a-f0-9]{32}$/u.test(String(nonce ?? ""))) {
-    return null;
-  }
-  const issued = Number(issuedAt);
-  const ageMs = Date.now() - issued;
-  if (!Number.isFinite(issued) || ageMs < -60_000 || ageMs >= maxAgeMs) {
-    return null;
-  }
-  if (purpose !== "login" && purpose !== "link") return null;
-  if (purpose === "link") {
-    if (typeof userId !== "string" || !userId || userId.length > 128 || /\s/u.test(userId)) {
-      return null;
-    }
-    return { purpose, userId, ageConfirmed };
-  }
-  return { purpose: "login", userId: null, ageConfirmed };
-}
-
-export function verifyState(
-  id: OAuthProviderId,
-  state: unknown,
-  maxAgeMs = 10 * 60_000,
-): boolean {
-  return readOAuthStateContext(id, state, maxAgeMs) !== null;
-}
-
-export function verifyBrowserBoundState(
-  id: OAuthProviderId,
-  state: unknown,
-  cookieState: unknown,
-  maxAgeMs = 10 * 60_000,
-): boolean {
-  if (
-    typeof state !== "string"
-    || typeof cookieState !== "string"
-    || cookieState.length !== state.length
-    || !verifyState(id, state, maxAgeMs)
-  ) return false;
-  const stateBytes = Buffer.from(state, "utf8");
-  const cookieBytes = Buffer.from(cookieState, "utf8");
-  return (
-    stateBytes.length === cookieBytes.length
-    && timingSafeEqual(stateBytes, cookieBytes)
-  );
-}
-
 const PKCE_VERIFIER_PATTERN = /^[A-Za-z0-9._~-]{43,128}$/u;
 const PKCE_CHALLENGE_PATTERN = /^[A-Za-z0-9_-]{43}$/u;
 
@@ -573,6 +375,8 @@ export function createPkceCodeChallenge(verifier: string): string {
 
 export interface OAuthAuthorizeOptions {
   pkceCodeChallenge?: string;
+  /** 재인증(step-up)이면 제공자 세션이 살아 있어도 다시 인증하게 한다. */
+  reauthenticate?: boolean;
 }
 
 // ── authorize URL ──
@@ -593,7 +397,16 @@ export function buildAuthorizeUrl(
   u.searchParams.set("state", state);
   if (id === "google") {
     u.searchParams.set("access_type", "offline");
-    u.searchParams.set("prompt", "select_account");
+    u.searchParams.set(
+      "prompt",
+      options.reauthenticate ? "login select_account" : "select_account",
+    );
+  }
+  if (options.reauthenticate && id === "kakao") {
+    u.searchParams.set("prompt", "login");
+  }
+  if (options.reauthenticate && id === "naver") {
+    u.searchParams.set("auth_type", "reprompt");
   }
   if (id === "apple") {
     u.searchParams.set("response_mode", "form_post");
@@ -733,7 +546,7 @@ export async function verifyAppleIdentityToken(
   state: string,
   now = Date.now(),
 ): Promise<NormalizedProfile> {
-  const clientId = env("APPLE_SERVICE_ID") ?? env("APPLE_CLIENT_ID");
+  const clientId = appleClientId();
   if (!clientId) throw new Error("Apple client id is not configured");
   const token = idToken.trim();
   const parts = token.split(".");
@@ -1216,13 +1029,77 @@ async function linkOAuthUser(
   };
 }
 
-// 실제 OAuth 콜백 처리: code → token → profile → 로그인 또는 명시적 연결.
+/**
+ * 재인증(step-up) 신원 대조. 제공자 subject가 현재 사용자에게 연결된
+ * 계정과 정확히 일치할 때만 통과한다. 다른 계정으로 인증하면 거부하고,
+ * 새 계정을 만들거나 연결을 바꾸지 않는다.
+ */
+export function assertReauthenticationIdentity(
+  id: OAuthProviderId,
+  linkedUserId: string | null,
+  targetUserId: string,
+): void {
+  if (linkedUserId !== targetUserId) {
+    throw new OAuthReauthenticationMismatchError(id);
+  }
+}
+
+async function reauthenticateOAuthUser(
+  id: OAuthProviderId,
+  profile: NormalizedProfile,
+  targetUserId: string,
+  expectedSessionVersion?: number,
+): Promise<OAuthUser> {
+  await ensureOAuthTables();
+  const [linked] = await db
+    .select({ userId: accounts.userId })
+    .from(accounts)
+    .where(and(
+      eq(accounts.provider, id),
+      eq(accounts.providerAccountId, profile.providerAccountId),
+    ))
+    .limit(1);
+  assertReauthenticationIdentity(id, linked?.userId ?? null, targetUserId);
+  const [user] = await db
+    .select()
+    .from(users)
+    .where(eq(users.id, targetUserId))
+    .limit(1);
+  const block = getUserAuthBlock(user);
+  if (!user || block) {
+    throw new OAuthAccountBlockedError(
+      block ?? "재인증할 사용자 계정을 찾을 수 없어요.",
+    );
+  }
+  if (
+    expectedSessionVersion !== undefined
+    && normalizeSessionVersion(user.sessionVersion) !== expectedSessionVersion
+  ) {
+    throw new OAuthReauthenticationMismatchError(id);
+  }
+  return {
+    id: user.id,
+    name: user.name ?? profile.name,
+    email: user.email ?? profile.email,
+    image: user.image ?? profile.image,
+    role: normalizePersistedAuthRole(user.role),
+    sessionVersion: normalizeSessionVersion(user.sessionVersion),
+  };
+}
+
+// 실제 OAuth 콜백 처리: code → token → profile → 로그인·명시적 연결·재인증.
 export async function handleOAuthCallback(
   id: OAuthProviderId,
   code: string,
   state: string,
   pkceVerifier?: string,
-  options: { linkToUserId?: string; appleUser?: unknown; ageConfirmed?: boolean } = {},
+  options: {
+    linkToUserId?: string;
+    reauthenticateUserId?: string;
+    expectedSessionVersion?: number;
+    appleUser?: unknown;
+    ageConfirmed?: boolean;
+  } = {},
 ): Promise<OAuthUser> {
   const tokens = await exchangeCode(id, code, state, pkceVerifier);
   let profile: NormalizedProfile;
@@ -1237,10 +1114,29 @@ export async function handleOAuthCallback(
     if (!accessToken) throw new Error("no access_token");
     profile = await fetchProfile(id, accessToken);
   }
-  // 로그인 전용 OAuth 토큰은 저장하지 않는다. 제공자 신원을 확인한 뒤 자체 HttpOnly 세션을 사용한다.
-  return options.linkToUserId
-    ? linkOAuthUser(id, profile, options.linkToUserId)
-    : upsertOAuthUser(id, profile, { ageConfirmed: options.ageConfirmed });
+  const user = options.reauthenticateUserId
+    ? await reauthenticateOAuthUser(
+        id,
+        profile,
+        options.reauthenticateUserId,
+        options.expectedSessionVersion,
+      )
+    : options.linkToUserId
+      ? await linkOAuthUser(id, profile, options.linkToUserId)
+      : await upsertOAuthUser(id, profile, {
+          ageConfirmed: options.ageConfirmed,
+        });
+  // Apple refresh token은 연동 해제·탈퇴 시 해지 호출에 필요해 암호화
+  // 저장한다(키가 없으면 저장하지 않는 닫힌 상태). 그 외 제공자 토큰은
+  // 저장하지 않고 자체 HttpOnly 세션만 사용한다.
+  if (id === "apple" && typeof tokens.refresh_token === "string" && tokens.refresh_token) {
+    await storeAppleRefreshToken({
+      userId: user.id,
+      providerAccountId: profile.providerAccountId,
+      refreshToken: tokens.refresh_token,
+    });
+  }
+  return user;
 }
 
 // ── Google Identity Services(GIS): ID 토큰 검증 ──
@@ -1254,13 +1150,26 @@ export async function verifyGoogleIdToken(idToken: string): Promise<NormalizedPr
   return verifyGoogleIdTokenWithAudience(idToken, googleClientId());
 }
 
-// GIS 로그인/연결 처리: ID 토큰 검증 후 제공자 subject만 사용한다.
+// GIS 로그인/연결/재인증 처리: ID 토큰 검증 후 제공자 subject만 사용한다.
 export async function handleGoogleIdToken(
   idToken: string,
-  options: { linkToUserId?: string; ageConfirmed?: boolean } = {},
+  options: {
+    linkToUserId?: string;
+    reauthenticateUserId?: string;
+    expectedSessionVersion?: number;
+    ageConfirmed?: boolean;
+  } = {},
 ): Promise<OAuthUser> {
   const profile = await verifyGoogleIdToken(idToken);
-  // ID 토큰은 로그인 순간의 검증 증명일 뿐 장기 자격 증명이 아니다. 검증 후 원문을 저장하지 않는다.
+  // ID 토큰은 인증 순간의 검증 증명일 뿐 장기 자격 증명이 아니다. 검증 후 원문을 저장하지 않는다.
+  if (options.reauthenticateUserId) {
+    return reauthenticateOAuthUser(
+      "google",
+      profile,
+      options.reauthenticateUserId,
+      options.expectedSessionVersion,
+    );
+  }
   return options.linkToUserId
     ? linkOAuthUser("google", profile, options.linkToUserId)
     : upsertOAuthUser("google", profile, { ageConfirmed: options.ageConfirmed });

@@ -5,10 +5,14 @@ import { dbPool } from "../../platform/database";
 /**
  * 계정 삭제 파기 작업의 안전한 앞 단계.
  *
- * 분류표(docs/operations/account-deletion-classification.md, 초안)가 확정되기
- * 전에는 즉시 삭제 잔존물과 사적 데이터만 지우고, 오브젝트 스토리지·법정
- * 보관·사용자 행 하드 삭제는 건드리지 않는다. 그 단계까지 끝난 작업은
- * done이 아니라 blocked(awaiting_classification)로 남겨 완료로 오인하지 않는다.
+ * 분류표(docs/operations/account-deletion-classification.md)가 확정되기
+ * 전에는 즉시 삭제 잔존물·사적 데이터·익명화 스냅샷만 정리하고,
+ * 오브젝트 스토리지·법정 보관·사용자 행 하드 삭제는 건드리지 않는다.
+ * 그 단계까지 끝난 작업은 done이 아니라
+ * blocked(awaiting_classification)로 남겨 완료로 오인하지 않는다.
+ * blocked로 남기는 이유는 증거성 항목(신고 evidenceSnapshot, 모더레이션
+ * publisherIdSnapshot, admin_audit_logs)의 보관 기간이 아직 분류로
+ * 확정되지 않았기 때문이다. 그 항목들은 여기서 스크럽하지 않는다.
  */
 
 type Query = <T extends Record<string, unknown>>(
@@ -58,6 +62,99 @@ const OPTIONAL_DELETES = [
   {
     table: "developer_api_key",
     sql: `DELETE FROM public.developer_api_key WHERE user_id = $1`,
+  },
+] as const;
+
+/**
+ * 익명화 스냅샷 스크럽 목록.
+ *
+ * 탈퇴 시 사용자 행은 tombstone으로 익명화되지만, 다른 테이블에 복사된
+ * 이름·연락 이메일 스냅샷은 그대로 남는다. 아래 목록은 본인 행만
+ * 플레이스홀더로 바꾸거나 지우는 즉시 스크럽 대상이다. 전부 멱등하게
+ * 작성해 재실행해도 결과가 같고, 테이블이 없는 환경에서는 건너뛴다.
+ *
+ * 증거성 항목은 일부러 넣지 않는다: 신고 기록의 evidenceSnapshot
+ * (member_message_report), 모더레이션 결정의 publisherIdSnapshot과
+ * 신고의 packagePublisherIdSnapshot
+ * (creator_marketplace_package_moderation 계열), admin_audit_logs의
+ * adminId·adminEmail·details는 보관 기간 분류가 확정된 뒤 스크럽한다.
+ * 그 분류가 끝나기 전까지 작업은 blocked(awaiting_classification)로
+ * 남는다.
+ */
+const DELETED_USER_NAME = "탈퇴한 사용자";
+
+const SNAPSHOT_SCRUBS = [
+  {
+    // 표시 이름·소개·정산 핸들(payoutHandle)을 담은 본인 프로필 행 삭제.
+    table: "creator_profile",
+    sql: `DELETE FROM public.creator_profile WHERE "userId" = $1`,
+  },
+  {
+    // reviewerName은 NOT NULL + 길이 검사라 플레이스홀더로 바꾼다.
+    // 게스트 피드백은 reviewerUserId가 NULL이라 건드리지 않는다.
+    table: "creator_work_review_feedback",
+    sql: `UPDATE public.creator_work_review_feedback
+             SET "reviewerName" = '${DELETED_USER_NAME}'
+           WHERE "reviewerUserId" = $1
+             AND "reviewerName" <> '${DELETED_USER_NAME}'`,
+  },
+  {
+    table: "production_stage_gate",
+    sql: `UPDATE public.production_stage_gate
+             SET lead_reviewer_name = '${DELETED_USER_NAME}'
+           WHERE lead_reviewer_id = $1
+             AND lead_reviewer_name <> '${DELETED_USER_NAME}'`,
+  },
+  {
+    table: "production_stage_gate_round",
+    sql: `UPDATE public.production_stage_gate_round
+             SET submitted_by_name = '${DELETED_USER_NAME}'
+           WHERE submitted_by_id = $1
+             AND submitted_by_name <> '${DELETED_USER_NAME}'`,
+  },
+  {
+    table: "production_stage_gate_decision",
+    sql: `UPDATE public.production_stage_gate_decision
+             SET reviewer_name = '${DELETED_USER_NAME}'
+           WHERE reviewer_id = $1
+             AND reviewer_name <> '${DELETED_USER_NAME}'`,
+  },
+  {
+    // creatorName은 NOT NULL이라 플레이스홀더로 바꾼다.
+    table: "studio_space_poll",
+    sql: `UPDATE public.studio_space_poll
+             SET "creatorName" = '${DELETED_USER_NAME}'
+           WHERE "createdBy" = $1
+             AND "creatorName" <> '${DELETED_USER_NAME}'`,
+  },
+  {
+    // voterName은 nullable이라 비운다. 투표 자체는 집계로 남는다.
+    table: "studio_space_poll_vote",
+    sql: `UPDATE public.studio_space_poll_vote
+             SET "voterName" = NULL
+           WHERE "voterId" = $1 AND "voterName" IS NOT NULL`,
+  },
+  {
+    // contactEmail은 NOT NULL(길이 검사 없음)이라 빈 값으로 비운다.
+    // 제안 기록 자체는 상대 창작자의 업무 기록이라 남긴다.
+    table: "creator_ip_proposal",
+    sql: `UPDATE public.creator_ip_proposal
+             SET "contactEmail" = ''
+           WHERE "senderId" = $1 AND "contactEmail" <> ''`,
+  },
+  {
+    // contactEmail이 NOT NULL + 길이 3자 이상 검사라 null·빈 값으로
+    // 비울 수 없다. 비공개 지원 제안이라 본인 행을 삭제한다.
+    table: "creator_support_offer",
+    sql: `DELETE FROM public.creator_support_offer WHERE "supporterId" = $1`,
+  },
+  {
+    // contactEmail은 NOT NULL DEFAULT ''라 빈 값으로 비운다. 기관 행을
+    // 지우면 반·과제까지 cascade로 사라지므로 행은 남긴다.
+    table: "education_institution",
+    sql: `UPDATE public.education_institution
+             SET "contactEmail" = ''
+           WHERE "ownerId" = $1 AND "contactEmail" <> ''`,
   },
 ] as const;
 
@@ -178,6 +275,11 @@ export async function runAccountDeletionPurge(
           await query(optional.sql, [job.userId]);
         }
       }
+      for (const scrub of SNAPSHOT_SCRUBS) {
+        if (await tableExists(query, scrub.table)) {
+          await query(scrub.sql, [job.userId]);
+        }
+      }
       await deleteSoleMemberOrganizations(query, job.userId);
       await markJob(query, job.userId, "blocked", "awaiting_classification");
       blocked += 1;
@@ -245,8 +347,9 @@ export async function listAccountDeletionJobs(
 }
 
 /**
- * 막힌 파기 작업을 다시 대기 상태로 돌린다. 1·2단계 삭제는 멱등하므로
- * 분류 확정 뒤 재실행해도 안전하다. 완료·실행 중 작업은 건드리지 않는다.
+ * 막힌 파기 작업을 다시 대기 상태로 돌린다. 삭제·스크럽 단계는 모두
+ * 멱등하므로 분류 확정 뒤 재실행해도 안전하다. 완료·실행 중 작업은
+ * 건드리지 않는다.
  */
 export async function requeueAccountDeletionJob(
   userId: string,

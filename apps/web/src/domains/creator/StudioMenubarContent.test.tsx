@@ -1021,6 +1021,23 @@ describe("StudioMenubarContent", () => {
     expect(screen.getByText("Reset to the default layout")).toBeTruthy();
   });
 
+  it("영어 모드에서 고정 컨트롤 툴팁과 aria-label이 팩 문구를 쓴다", () => {
+    useI18n.setState({ lang: "en" });
+    render(<StudioMenubarContent {...createProps()} />);
+    // 같은 컨트롤의 접근명과 툴팁 제목이 같은 키를 공유한다.
+    for (const name of ["History", "Templates & materials", "Speech bubble", "Project center", "Publish"]) {
+      expect(screen.getByRole("button", { name })).toBeTruthy();
+    }
+    expect(screen.getByRole("button", { name: "Download 2× PNG · current page" })).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Insert shortcuts" })).toBeTruthy();
+    fireEvent.focus(screen.getByRole("button", { name: "History" }));
+    expect(screen.getByRole("tooltip").textContent).toContain("edit steps");
+    expect(screen.getByRole("tooltip").textContent).not.toMatch(/[가-힣]/u);
+    fireEvent.focus(screen.getByRole("button", { name: "Publish" }));
+    expect(screen.getByRole("tooltip").textContent).toContain("Save the current manuscript as published");
+    expect(screen.getByRole("tooltip").textContent).not.toMatch(/[가-힣]/u);
+  });
+
   it("delegates the zoom-fit slot once the host wires the optional handler", () => {
     const stableHandlers = { ...createHandlers(), zoomToFit: vi.fn() };
     render(<StudioMenubarContent {...createProps({ stableHandlers })} />);

@@ -211,6 +211,7 @@ const CURATED_TRAILS: Record<string, AppBreadcrumbItem[]> = {
   "/cuts/studio": trail(CUTS, "컷츠 클립 만들기", "Create a Cuts clip"),
   "/cuts/rewards": trail(CUTS, "리워드", "Rewards"),
   "/newsletter/compose": trail(NEWSLETTER, "뉴스레터 보내기", "Send a newsletter"),
+  "/newsletter/unsubscribe": trail(NEWSLETTER, "구독 해지", "Unsubscribe"),
   "/character-chat/manage": trail(CHARACTER_CHAT, "캐릭터 챗 관리", "Manage chats"),
   "/community/timelapses": trail(COMMUNITY, "타임랩스", "Timelapses"),
   "/collaborate/gallery": trail(COLLABORATE, "작업 갤러리", "Gallery"),

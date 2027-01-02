@@ -8,11 +8,13 @@ import { registerI18nLocaleEntries } from "@/shared/lib/i18n";
 registerI18nLocaleEntries("ko", {
   "route.newsletter": "뉴스레터",
   "route.newsletterCompose": "뉴스레터 보내기",
+  "route.newsletterUnsubscribe": "뉴스레터 구독 해지",
 });
 
 registerI18nLocaleEntries("en", {
   "route.newsletter": "Newsletter",
   "route.newsletterCompose": "Send a newsletter",
+  "route.newsletterUnsubscribe": "Unsubscribe from newsletter",
 });
 
 export function ensureNewsletterLabels(): void {

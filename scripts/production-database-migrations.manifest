@@ -185,3 +185,7 @@ apps/api/src/platform/database/migrations/0185_organization_credit_pool.sql
 apps/api/src/platform/database/migrations/0186_education_lti_learner_age_attestation.sql
 apps/api/src/platform/database/migrations/0187_developer_api_key.sql
 apps/api/src/platform/database/migrations/0188_newsletter_subscription.sql
+apps/api/src/platform/database/migrations/0189_account_object_deletion_job.sql
+apps/api/src/platform/database/migrations/0190_apple_refresh_token.sql
+apps/api/src/platform/database/migrations/0191_studio_story_conti_image.sql
+apps/api/src/platform/database/migrations/0192_newsletter_subscription_cadence.sql

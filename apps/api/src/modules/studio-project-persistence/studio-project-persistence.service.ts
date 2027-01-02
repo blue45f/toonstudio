@@ -5,6 +5,8 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  Optional,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from "@nestjs/common";
 import {
@@ -15,6 +17,11 @@ import {
   type StudioProjectMember,
 } from "@toonstudio/contracts/studio-project-access";
 import type { StoryStagePipelineDocument } from "@toonstudio/contracts/studio-planning-persistence";
+import {
+  collectStudioStoryContiImageRefs,
+  hasStudioStoryContiInlineImage,
+  type StudioStoryContiDocument,
+} from "@toonstudio/contracts/studio-story-conti-persistence";
 
 import {
   STUDIO_PROJECT_PERSISTENCE_LABELS,
@@ -28,8 +35,12 @@ import {
   STUDIO_PROJECT_PERSISTENCE_REPOSITORY,
   type StudioProjectPersistenceRepository,
 } from "./studio-project-persistence.repository";
+import {
+  STUDIO_STORY_CONTI_IMAGE_REPOSITORY,
+  type StudioStoryContiImageRepository,
+} from "./studio-story-conti-image.repository";
 
-function actorIdFromSession(raw: string | undefined): string {
+export function studioProjectActorId(raw: string | undefined): string {
   // 전역 sessionAuth가 서명 토큰·쿠키를 검증하고 헤더를 실제 사용자 ID로 치환한다.
   if (!raw?.trim()) {
     throw new UnauthorizedException("로그인하면 프로젝트 문서를 동기화할 수 있어요.");
@@ -37,7 +48,7 @@ function actorIdFromSession(raw: string | undefined): string {
   return raw.trim();
 }
 
-function projectIdFromParams(raw: string): string {
+export function studioProjectIdFromParams(raw: string): string {
   const parsed = StudioProjectIdSchema.safeParse(raw);
   if (!parsed.success) {
     throw new BadRequestException({
@@ -48,7 +59,7 @@ function projectIdFromParams(raw: string): string {
   return parsed.data;
 }
 
-function userIdFromParams(raw: string, label: string): string {
+export function studioProjectUserIdFromParams(raw: string, label: string): string {
   const parsed = StudioProjectIdSchema.safeParse(raw);
   if (!parsed.success) {
     throw new BadRequestException({
@@ -166,27 +177,41 @@ export function sanitizeStagePipelineSave(input: {
  * 멤버는 공유 계약의 권한 판정을 통과할 때만 읽고 쓴다. 편집은 승인
  * 결정을, 검토·게스트는 문서 쓰기를 하지 못한다(단계 결정 저장만 예외).
  */
+/** 행위자의 프로젝트 접근 판정. 문서와 콘티 이미지가 같은 규칙을 쓴다. */
+export async function resolveStudioProjectActorAccess(
+  repository: Pick<StudioProjectPersistenceRepository, "getMember">,
+  actorId: string,
+  ownerId: string,
+  projectId: string,
+): Promise<StudioProjectAccess> {
+  if (actorId === ownerId) {
+    return resolveStudioProjectAccess({ actorId, ownerId });
+  }
+  const membership = await repository.getMember(ownerId, projectId, actorId);
+  return resolveStudioProjectAccess({ actorId, ownerId, membership });
+}
+
 @Injectable()
 export class StudioProjectPersistenceService {
   constructor(
     @Inject(STUDIO_PROJECT_PERSISTENCE_REPOSITORY)
     private readonly repository: StudioProjectPersistenceRepository,
+    @Optional()
+    @Inject(STUDIO_STORY_CONTI_IMAGE_REPOSITORY)
+    private readonly contiImages: StudioStoryContiImageRepository | null = null,
   ) {}
 
-  private async access(
+  private access(
     actorId: string,
     ownerId: string,
     projectId: string,
   ): Promise<StudioProjectAccess> {
-    if (actorId === ownerId) {
-      return resolveStudioProjectAccess({ actorId, ownerId });
-    }
-    const membership = await this.repository.getMember(
+    return resolveStudioProjectActorAccess(
+      this.repository,
+      actorId,
       ownerId,
       projectId,
-      actorId,
     );
-    return resolveStudioProjectAccess({ actorId, ownerId, membership });
   }
 
   private view<Kind extends StudioProjectPersistenceKind>(
@@ -206,10 +231,10 @@ export class StudioProjectPersistenceService {
     rawProjectId: string,
     rawOwnerId: string | undefined,
   ): Promise<StudioProjectAccessView> {
-    const actorId = actorIdFromSession(userId);
-    const projectId = projectIdFromParams(rawProjectId);
+    const actorId = studioProjectActorId(userId);
+    const projectId = studioProjectIdFromParams(rawProjectId);
     const ownerId = rawOwnerId
-      ? userIdFromParams(rawOwnerId, "소유자")
+      ? studioProjectUserIdFromParams(rawOwnerId, "소유자")
       : actorId;
     const access = await this.access(actorId, ownerId, projectId);
     return {
@@ -227,10 +252,10 @@ export class StudioProjectPersistenceService {
     rawProjectId: string,
     rawOwnerId?: string,
   ): Promise<StudioProjectDocumentView<Kind>> {
-    const actorId = actorIdFromSession(userId);
-    const projectId = projectIdFromParams(rawProjectId);
+    const actorId = studioProjectActorId(userId);
+    const projectId = studioProjectIdFromParams(rawProjectId);
     const ownerId = rawOwnerId
-      ? userIdFromParams(rawOwnerId, "소유자")
+      ? studioProjectUserIdFromParams(rawOwnerId, "소유자")
       : actorId;
     const access = await this.access(actorId, ownerId, projectId);
     if (!access.permissions.read) {
@@ -248,8 +273,8 @@ export class StudioProjectPersistenceService {
     rawProjectId: string,
     body: SaveStudioProjectDocument<Kind>,
   ): Promise<StudioProjectDocumentView<Kind>> {
-    const actorId = actorIdFromSession(userId);
-    const projectId = projectIdFromParams(rawProjectId);
+    const actorId = studioProjectActorId(userId);
+    const projectId = studioProjectIdFromParams(rawProjectId);
     const ownerId = body.expectedOwnerId;
     const label = STUDIO_PROJECT_PERSISTENCE_LABELS[kind];
     if (
@@ -289,6 +314,9 @@ export class StudioProjectPersistenceService {
     } else if (!access.permissions.writeDocuments) {
       throw forbidden("이 프로젝트 문서를 저장할 권한이 없어요.");
     }
+    if (kind === "story-conti") {
+      return this.saveStoryConti(ownerId, projectId, body.baseRevision, document as StudioStoryContiDocument, access) as Promise<StudioProjectDocumentView<Kind>>;
+    }
     const saved = await this.repository.save(
       kind,
       ownerId,
@@ -307,15 +335,68 @@ export class StudioProjectPersistenceService {
     });
   }
 
+  /**
+   * 콘티 저장은 참조 객체만 허용한다. 레거시 dataUrl이 남아 있으면
+   * 클라이언트가 이미지를 먼저 외부화해야 하며, 참조 행이 없는
+   * digest는 빠진 목록과 함께 거절한다. 검증·저장·참조 시각 갱신은
+   * 저장소 트랜잭션이 원자적으로 맡는다.
+   */
+  private async saveStoryConti(
+    ownerId: string,
+    projectId: string,
+    baseRevision: number,
+    document: StudioStoryContiDocument,
+    access: StudioProjectAccess,
+  ): Promise<StudioProjectDocumentView<"story-conti">> {
+    if (hasStudioStoryContiInlineImage(document)) {
+      throw new BadRequestException({
+        code: "story_conti_image_inline",
+        message: "콘티 이미지를 먼저 업로드해 참조로 바꾼 뒤 저장해 주세요.",
+      });
+    }
+    if (!this.contiImages) {
+      throw new ServiceUnavailableException({
+        code: "story_conti_image_unavailable",
+        message: "콘티 이미지 저장소를 사용할 수 없어요.",
+      });
+    }
+    const digests = collectStudioStoryContiImageRefs(document).map(
+      (ref) => ref.digest,
+    );
+    const result = await this.contiImages.saveDocumentWithRefs({
+      ownerId,
+      projectId,
+      baseRevision,
+      document,
+      digests,
+    });
+    if (result.status === "missing") {
+      throw new BadRequestException({
+        code: "missing_image_refs",
+        message: "업로드되지 않은 콘티 이미지가 있어요. 이미지를 먼저 올려 주세요.",
+        missingDigests: result.missingDigests,
+      });
+    }
+    if (result.status === "saved") return this.view(result.snapshot, access);
+    throw new ConflictException({
+      code: "project_document_revision_conflict",
+      message: "다른 화면에서 기획 콘티 문서가 변경됐어요. 보관할 버전을 선택해 주세요.",
+      latest: this.view(
+        await this.repository.get("story-conti", ownerId, projectId),
+        access,
+      ),
+    });
+  }
+
   async listMembers(
     userId: string | undefined,
     rawProjectId: string,
     rawOwnerId?: string,
   ): Promise<readonly StudioProjectMember[]> {
-    const actorId = actorIdFromSession(userId);
-    const projectId = projectIdFromParams(rawProjectId);
+    const actorId = studioProjectActorId(userId);
+    const projectId = studioProjectIdFromParams(rawProjectId);
     const ownerId = rawOwnerId
-      ? userIdFromParams(rawOwnerId, "소유자")
+      ? studioProjectUserIdFromParams(rawOwnerId, "소유자")
       : actorId;
     const access = await this.access(actorId, ownerId, projectId);
     if (!access.permissions.read) {
@@ -330,9 +411,9 @@ export class StudioProjectPersistenceService {
     rawMemberId: string,
     input: SaveStudioProjectMember,
   ): Promise<StudioProjectMember> {
-    const actorId = actorIdFromSession(userId);
-    const projectId = projectIdFromParams(rawProjectId);
-    const memberId = userIdFromParams(rawMemberId, "멤버");
+    const actorId = studioProjectActorId(userId);
+    const projectId = studioProjectIdFromParams(rawProjectId);
+    const memberId = studioProjectUserIdFromParams(rawMemberId, "멤버");
     if (memberId === actorId) {
       throw new BadRequestException({
         code: "project_member_owner",
@@ -363,9 +444,9 @@ export class StudioProjectPersistenceService {
     rawProjectId: string,
     rawMemberId: string,
   ): Promise<StudioProjectMember> {
-    const actorId = actorIdFromSession(userId);
-    const projectId = projectIdFromParams(rawProjectId);
-    const memberId = userIdFromParams(rawMemberId, "멤버");
+    const actorId = studioProjectActorId(userId);
+    const projectId = studioProjectIdFromParams(rawProjectId);
+    const memberId = studioProjectUserIdFromParams(rawMemberId, "멤버");
     const revoked = await this.repository.revokeMember(
       actorId,
       projectId,
@@ -386,9 +467,9 @@ export class StudioProjectPersistenceService {
     rawOwnerId: string,
     accept: boolean,
   ): Promise<StudioProjectMember> {
-    const actorId = actorIdFromSession(userId);
-    const projectId = projectIdFromParams(rawProjectId);
-    const ownerId = userIdFromParams(rawOwnerId, "소유자");
+    const actorId = studioProjectActorId(userId);
+    const projectId = studioProjectIdFromParams(rawProjectId);
+    const ownerId = studioProjectUserIdFromParams(rawOwnerId, "소유자");
     const member = await this.repository.respondMemberInvite(
       ownerId,
       projectId,
@@ -407,7 +488,7 @@ export class StudioProjectPersistenceService {
   async listSharedProjects(
     userId: string | undefined,
   ): Promise<readonly StudioProjectMember[]> {
-    const actorId = actorIdFromSession(userId);
+    const actorId = studioProjectActorId(userId);
     return this.repository.listSharedProjects(actorId);
   }
 }

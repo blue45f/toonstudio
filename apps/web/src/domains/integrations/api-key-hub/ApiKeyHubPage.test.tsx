@@ -12,9 +12,9 @@ import { setStudioUiExperienceLevel } from "@/shared/lib/studio-ui-experience-le
 
 import { ApiKeyHubPage } from "./ApiKeyHubPage";
 
-function renderPage() {
+function renderPage(entry = "/settings/api-keys") {
   return render(
-    <MemoryRouter initialEntries={["/settings/api-keys"]}>
+    <MemoryRouter initialEntries={[entry]}>
       <ApiKeyHubPage />
     </MemoryRouter>,
   );
@@ -48,7 +48,7 @@ describe("ApiKeyHubPage 첫 화면 맥락", () => {
   it("연결된 키가 없으면 상태 요약이 0개 연결을 알리고 전부 연결할 필요가 없다고 안내한다", () => {
     renderPage();
 
-    expect(screen.getByText("4개 중 0개 연결됨")).toBeTruthy();
+    expect(screen.getByText("내 서비스 키(BYOK) 4개 중 0개 연결됨")).toBeTruthy();
     expect(screen.getByText(/전부 연결할 필요는 없어요/)).toBeTruthy();
   });
 
@@ -56,7 +56,7 @@ describe("ApiKeyHubPage 첫 화면 맥락", () => {
     saveStudioFalApiKey(browserStudioFalSessionStorage(), "fal-existing-key-42");
     renderPage();
 
-    expect(screen.getByText("4개 중 1개 연결됨")).toBeTruthy();
+    expect(screen.getByText("내 서비스 키(BYOK) 4개 중 1개 연결됨")).toBeTruthy();
     const chip = screen.getByRole("link", { name: /fal\.ai 키\s*연결됨/ });
     expect(chip.getAttribute("href")).toBe("/settings/api-keys?service=api-key-fal#api-key-fal");
   });
@@ -85,11 +85,13 @@ describe("ApiKeyHubPage 첫 화면 맥락", () => {
       "#api-key-unsplash",
       "#api-key-resend",
       "#api-key-fal",
+      "#api-key-developer",
     ]);
     expect(document.getElementById("api-key-ai")).toBeTruthy();
     expect(document.getElementById("api-key-unsplash")).toBeTruthy();
     expect(document.getElementById("api-key-resend")).toBeTruthy();
     expect(document.getElementById("api-key-fal")).toBeTruthy();
+    expect(document.getElementById("api-key-developer")).toBeTruthy();
   });
 
   it("간편↔전문가 밀도 전환 시 리마운트 없이 안내 공시를 동기화하고 보안 고지·마스킹·보조 토글을 유지한다", () => {
@@ -168,5 +170,43 @@ describe("ApiKeyHubPage 첫 화면 맥락", () => {
     expect(audioToggle.className).toContain("text-accent");
     expect(audioToggle.className).not.toContain("text-on-accent");
     expect(screen.getByTestId("api-key-hub-audio-guide-player")).toBeTruthy();
+  });
+});
+
+describe("ApiKeyHubPage BYOK·발급 그룹 구분", () => {
+  afterEach(() => {
+    cleanup();
+    globalThis.localStorage?.clear();
+    globalThis.sessionStorage?.clear();
+    setStudioUiExperienceLevel("simple");
+  });
+  beforeEach(() => {
+    globalThis.localStorage?.clear();
+    globalThis.sessionStorage?.clear();
+    setStudioUiExperienceLevel("simple");
+  });
+
+  it("두 그룹을 명시하고 개발자 타일이 딥링크로 간다", () => {
+    renderPage();
+    expect(screen.getByRole("heading", { name: "내가 연결하는 서비스 키 (BYOK)" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "ToonStudio가 발급하는 키" })).toBeTruthy();
+    const tile = screen.getByRole("link", { name: /개발자 API 키 \(베타\)/ });
+    expect(tile.getAttribute("href")).toBe("/settings/api-keys?key=developer#api-key-developer");
+  });
+
+  it("?key=developer 딥링크는 개발자 카드만 연다", () => {
+    renderPage("/settings/api-keys?key=developer#api-key-developer");
+    expect(screen.getAllByRole("heading", { name: "개발자 API 키 (베타)" }).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("heading", { name: "내가 연결하는 서비스 키 (BYOK)" })).toBeNull();
+    expect(document.getElementById("api-key-developer")?.closest("section")?.hidden).toBe(false);
+  });
+
+  it("보안 문구의 브라우저 보관 범위를 BYOK로 한정하고 발급 키 보관 방식을 따로 밝힌다", () => {
+    renderPage();
+    fireEvent.click(screen.getByText("키별 용도·보관·전송 안내", { selector: "summary" }));
+    expect(screen.getByRole("heading", { name: "내 서비스 키(BYOK)는 내 브라우저에만" })).toBeTruthy();
+    expect(screen.getByText(/이 안내는 내가 연결하는 서비스 키\(BYOK\)에만 해당해요/)).toBeTruthy();
+    expect(screen.getByText(/서버에는 키 해시만 보관되고 원문은 발급 때 한 번만 보여요/)).toBeTruthy();
+    expect(screen.getByText("ToonStudio 발급")).toBeTruthy();
   });
 });

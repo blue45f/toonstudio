@@ -16,7 +16,9 @@ import {
 } from "@toonstudio/contracts/studio-planning-persistence";
 import {
   StudioStoryContiDocumentSchema,
+  StudioStoryContiImageRefSchema,
   type StudioStoryContiDocument,
+  type StudioStoryContiImageRef,
 } from "@toonstudio/contracts/studio-story-conti-persistence";
 import {
   StudioProjectAccessSchema,
@@ -33,6 +35,17 @@ import { z } from "zod";
 
 import { apiPath } from "@/platform/api";
 import { withCsrfProtection } from "@/shared/lib/csrf";
+import { idbKvGet, idbKvSet } from "@/shared/lib/idb-kv";
+
+import {
+  decodeStudioStoryContiImageDataUrl,
+  encodeStudioStoryContiImageDataUrl,
+  externalizeStudioStoryContiDocument,
+  hasInlineStudioStoryContiImage,
+  hydrateStudioStoryContiDocument,
+  studioStoryContiImageDigest,
+  type StudioStoryContiImageCandidate,
+} from "./studio-story-conti-image-sync";
 
 /**
  * 프로젝트 기획·생성 문서의 서버 저장 클라이언트.
@@ -238,14 +251,219 @@ export function createStudioProjectPersistenceClient(input: {
     }
   }
 
+  /* 기획 콘티 이미지 외부화·수화. 기기 문서는 dataUrl을 유지하고
+     이 경계에서만 참조 문서로 바꾼다. */
+
+  const contiImageCache = new Map<string, string>();
+  const contiImagesBase =
+    `/api/studio/projects/${encodeURIComponent(input.projectId)}/story-conti/images`;
+  const ownerQuery = `?ownerId=${encodeURIComponent(input.ownerId)}`;
+
+  function contiImageError(status: number): StudioProjectPersistenceError {
+    if (status === 401 || status === 403) {
+      return new StudioProjectPersistenceError("auth");
+    }
+    return new StudioProjectPersistenceError(
+      status === 400 || status === 413 ? "invalid" : "network",
+    );
+  }
+
+  async function fetchContiImageDataUrl(
+    ref: StudioStoryContiImageRef,
+  ): Promise<string> {
+    const cached = contiImageCache.get(ref.digest);
+    if (cached) return cached;
+    const stored = await idbKvGet(`story-conti-image:${ref.digest}`);
+    if (stored) {
+      try {
+        const decoded = decodeStudioStoryContiImageDataUrl(stored);
+        if (
+          decoded.contentType === ref.contentType
+          && decoded.bytes.byteLength === ref.byteLength
+          && await studioStoryContiImageDigest(decoded.bytes) === ref.digest
+        ) {
+          contiImageCache.set(ref.digest, stored);
+          return stored;
+        }
+      } catch {
+        // 캐시가 깨졌으면 서버에서 다시 가져온다.
+      }
+    }
+    let response: Response;
+    try {
+      response = await fetchImpl(
+        apiPath(
+          `${contiImagesBase}/${encodeURIComponent(ref.digest)}${ownerQuery}`,
+        ),
+        { credentials: "include", cache: "no-store" },
+      );
+    } catch {
+      throw new StudioProjectPersistenceError("network");
+    }
+    if (!response.ok) throw contiImageError(response.status);
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (
+      bytes.byteLength !== ref.byteLength
+      || await studioStoryContiImageDigest(bytes) !== ref.digest
+    ) {
+      throw new StudioProjectPersistenceError("invalid");
+    }
+    const dataUrl = encodeStudioStoryContiImageDataUrl(ref.contentType, bytes);
+    contiImageCache.set(ref.digest, dataUrl);
+    void idbKvSet(`story-conti-image:${ref.digest}`, dataUrl);
+    return dataUrl;
+  }
+
+  async function uploadMissingContiImages(
+    images: ReadonlyMap<string, StudioStoryContiImageCandidate>,
+  ): Promise<void> {
+    for (const candidate of images.values()) {
+      contiImageCache.set(candidate.ref.digest, candidate.dataUrl);
+      void idbKvSet(
+        `story-conti-image:${candidate.ref.digest}`,
+        candidate.dataUrl,
+      );
+    }
+    if (images.size === 0) return;
+    const missingDigests: string[] = [];
+    const allDigests = [...images.keys()];
+    for (let offset = 0; offset < allDigests.length; offset += 1_000) {
+      const checkResponse = await fetchImpl(
+        apiPath(`${contiImagesBase}/check${ownerQuery}`),
+        withCsrfProtection({
+          credentials: "include",
+          cache: "no-store",
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            digests: allDigests.slice(offset, offset + 1_000),
+          }),
+        }),
+      ).catch(() => {
+        throw new StudioProjectPersistenceError("network");
+      });
+      if (!checkResponse.ok) throw contiImageError(checkResponse.status);
+      const checkPayload: unknown = await checkResponse
+        .json()
+        .catch(() => null);
+      const missing = z
+        .object({ missingDigests: z.array(z.string()).max(4_000) })
+        .safeParse(checkPayload);
+      if (!missing.success) {
+        throw new StudioProjectPersistenceError("invalid");
+      }
+      missingDigests.push(...missing.data.missingDigests);
+    }
+    // 중복 참조는 후보 맵에서 이미 digest당 하나로 합쳐져 있다.
+    for (const digest of missingDigests) {
+      const candidate = images.get(digest);
+      if (!candidate) throw new StudioProjectPersistenceError("invalid");
+      const form = new FormData();
+      form.append(
+        "file",
+        new Blob([candidate.bytes as BlobPart], {
+          type: candidate.ref.contentType,
+        }),
+        `conti-image.${candidate.ref.contentType.slice("image/".length)}`,
+      );
+      const uploadResponse = await fetchImpl(
+        apiPath(`${contiImagesBase}${ownerQuery}`),
+        withCsrfProtection({
+          credentials: "include",
+          cache: "no-store",
+          method: "POST",
+          body: form,
+        }),
+      ).catch(() => {
+        throw new StudioProjectPersistenceError("network");
+      });
+      if (!uploadResponse.ok) throw contiImageError(uploadResponse.status);
+      const uploadPayload: unknown = await uploadResponse
+        .json()
+        .catch(() => null);
+      const uploaded = z
+        .object({ image: StudioStoryContiImageRefSchema, created: z.boolean() })
+        .safeParse(uploadPayload);
+      if (!uploaded.success || uploaded.data.image.digest !== digest) {
+        throw new StudioProjectPersistenceError("invalid");
+      }
+    }
+  }
+
+  async function hydrateContiSnapshot(
+    snapshot: StudioProjectDocumentSnapshot<"story-conti">,
+  ): Promise<StudioProjectDocumentSnapshot<"story-conti">> {
+    return {
+      ...snapshot,
+      document: await hydrateStudioStoryContiDocument(
+        snapshot.document,
+        fetchContiImageDataUrl,
+      ),
+    };
+  }
+
   return {
-    load: (kind, signal) => request(kind, signal),
-    save: (kind, baseRevision, document, signal) =>
-      request(kind, signal, {
-        expectedOwnerId: input.ownerId,
-        baseRevision,
-        document,
-      }),
+    load: async (kind, signal) => {
+      const snapshot = await request(kind, signal);
+      if (kind !== "story-conti") return snapshot;
+      const conti = snapshot as StudioProjectDocumentSnapshot<"story-conti">;
+      const hydrated = await hydrateContiSnapshot(conti);
+      if (
+        conti.permissions.writeDocuments
+        && hasInlineStudioStoryContiImage(conti.document)
+      ) {
+        // 레거시 저장 문서의 이미지를 미리 올려 다음 저장이 참조
+        // 문서로 전환되게 한다. 실패해도 읽기는 막지 않는다. 저장
+        // 경계가 어차피 없는 이미지를 다시 올린다.
+        void externalizeStudioStoryContiDocument(conti.document)
+          .then(({ images }) => uploadMissingContiImages(images))
+          .catch(() => undefined);
+      }
+      return hydrated as typeof snapshot;
+    },
+    save: async (kind, baseRevision, document, signal) => {
+      if (kind !== "story-conti") {
+        return request(kind, signal, {
+          expectedOwnerId: input.ownerId,
+          baseRevision,
+          document,
+        });
+      }
+      const { document: referenceDocument, images } =
+        await externalizeStudioStoryContiDocument(
+          document as StudioStoryContiDocument,
+        ).catch(() => {
+          throw new StudioProjectPersistenceError("invalid");
+        });
+      await uploadMissingContiImages(images);
+      try {
+        const saved = await request(kind, signal, {
+          expectedOwnerId: input.ownerId,
+          baseRevision,
+          document: referenceDocument,
+        });
+        return await hydrateContiSnapshot(
+          saved as StudioProjectDocumentSnapshot<"story-conti">,
+        ) as typeof saved;
+      } catch (error) {
+        if (
+          error instanceof StudioProjectPersistenceError
+          && error.kind === "conflict"
+          && error.latest
+        ) {
+          // 충돌 최신본도 수화해 넘긴다. 수화가 실패하면 충돌
+          // 선택으로 넘기지 않고 동기화 오류로 멈춘다.
+          const latest = await hydrateContiSnapshot(
+            error.latest as StudioProjectDocumentSnapshot<"story-conti">,
+          );
+          throw new StudioProjectPersistenceError(
+            "conflict",
+            latest as StudioProjectDocumentSnapshot<StudioProjectDocumentKind>,
+          );
+        }
+        throw error;
+      }
+    },
   };
 }
 

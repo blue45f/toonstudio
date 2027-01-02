@@ -4,11 +4,54 @@ import { z } from "zod";
  * 기획 콘티 문서의 서버 저장 계약.
  *
  * 웹 콘티 문서(`PlotrDocumentState`)의 검증 규칙을 그대로 옮긴 것이다.
- * 이미지가 dataUrl로 들어 있어 직렬화 크기 상한을 함께 강제한다. 상한을
- * 넘는 문서는 이 기기에만 저장되며, 화면이 그 상태를 명시해야 한다.
+ * 기기 문서와 인메모리 타입은 이미지를 dataUrl로 유지하고, 외부화는
+ * 동기화 경계에서만 일어난다. 서버 문서의 이미지 자리는 내용 주소
+ * 참조 객체로 교체되며, 실제 바이트는 오브젝트 스토리지에 둔다.
+ *
+ * 읽기는 레거시 저장 문서 보호를 위해 dataUrl과 참조 객체의 합집합을
+ * 허용한다. 쓰기는 참조 객체만 허용하고 서비스가 강제한다. 레거시
+ * 문서를 읽은 클라이언트는 이미지를 업로드해 다음 저장에서 참조
+ * 문서로 전환한다. 문서 직렬화 상한은 참조 문서의 본문 상한으로
+ * 남는다. 이미지가 빠져 있어 본문만으로는 상한에 닿기 어렵다.
  */
 
 export const STUDIO_STORY_CONTI_DOCUMENT_MAX_BYTES = 8 * 1024 * 1024;
+/** 콘티 이미지 한 장의 상한. 기기 문서의 dataUrl 상한(18 MiB 문자열)과 맞춘다. */
+export const STUDIO_STORY_CONTI_IMAGE_MAX_BYTES = 16 * 1024 * 1024;
+/**
+ * 프로젝트당 콘티 이미지 총량 쿼터(결정, 2027-01-02).
+ * 컷·자산 상한(각 2,000)과 장당 상한만으로는 총량이 무한히 커지므로
+ * 프로젝트 이름공간 단위로 512 MiB·2,000장을 함께 강제한다.
+ */
+export const STUDIO_STORY_CONTI_IMAGE_PROJECT_MAX_BYTES = 512 * 1024 * 1024;
+export const STUDIO_STORY_CONTI_IMAGE_PROJECT_MAX_COUNT = 2_000;
+
+export const StudioStoryContiImageRefSchema = z.object({
+  kind: z.literal("toonstudio.conti-image-ref"),
+  digest: z.string().regex(/^sha256:[a-f0-9]{64}$/u),
+  contentType: z.enum(["image/png", "image/jpeg", "image/webp"]),
+  byteLength: z.number().int().min(1).max(STUDIO_STORY_CONTI_IMAGE_MAX_BYTES),
+  width: z.number().int().positive().max(16_384).optional(),
+  height: z.number().int().positive().max(16_384).optional(),
+}).strict();
+export type StudioStoryContiImageRef = z.infer<
+  typeof StudioStoryContiImageRefSchema
+>;
+
+const contiImageDataUrl = z.string().max(18 * 1024 * 1024)
+  .regex(/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/u);
+/** 서버 문서 이미지 자리. 레거시 dataUrl 또는 외부화 참조 객체. */
+const contiImageValue = z.union([
+  contiImageDataUrl,
+  StudioStoryContiImageRefSchema,
+]);
+export type StudioStoryContiImageValue = z.infer<typeof contiImageValue>;
+
+export function isStudioStoryContiImageRef(
+  value: StudioStoryContiImageValue,
+): value is StudioStoryContiImageRef {
+  return typeof value !== "string";
+}
 
 const spatialStoryBoardSchema = z.object({
   rootBoardId: z.string().min(1).max(256),
@@ -33,9 +76,7 @@ const spatialStoryBoardSchema = z.object({
     height: z.number().finite(),
     tags: z.array(z.string().max(200_000)).max(200),
     targetSubBoardId: z.string().min(1).max(256).optional(),
-    imageDataUrl: z.string().max(18 * 1024 * 1024)
-      .regex(/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/u)
-      .optional(),
+    imageDataUrl: contiImageValue.optional(),
     assetCategory: z.enum(["character", "location", "prop"]).optional(),
     lensTag: z.string().max(200_000).optional(),
   })).max(10_000),
@@ -97,7 +138,7 @@ const id = z.string().min(1).max(256);
 const number = z.number().finite();
 const ids = z.array(id).max(2_000);
 const timestamp = z.string().refine((value) => Number.isFinite(Date.parse(value)));
-const image = z.string().max(18 * 1024 * 1024).regex(/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/u);
+const image = contiImageValue;
 const generatedImage = z.object({
   dataUrl: image, width: number.int().positive().max(16_384), height: number.int().positive().max(16_384),
   model: text, prompt: text, createdAtIso: timestamp, inputFingerprint: text, provider: text.optional(), origin: z.enum(["generated", "imported", "rendered"]).optional(),
@@ -201,7 +242,7 @@ export const StudioStoryContiDocumentSchema = z.object({
   if (bytes > STUDIO_STORY_CONTI_DOCUMENT_MAX_BYTES) {
     ctx.addIssue({
       code: "custom",
-      message: "콘티 문서는 8 MiB 이하로만 서버에 저장할 수 있어요. 이미지를 줄이거나 이 기기에만 저장해 주세요.",
+      message: "콘티 문서 본문은 8 MiB 이하로만 서버에 저장할 수 있어요. 원고·장면 본문을 줄여 주세요.",
     });
   }
 });
@@ -286,4 +327,59 @@ export function isEmptyStudioStoryContiDocument(
 ): boolean {
   return studioStoryContiCompareJson(document) ===
     studioStoryContiCompareJson(emptyStudioStoryContiDocument(document.projectId));
+}
+
+/**
+ * 문서 안 이미지 자리 8곳의 값을 모두 모은다.
+ * 컷 생성·원본·스케치, 자산 참조·생성·원본 스냅샷, 화풍 참조,
+ * 공간 보드 노드가 대상이다. 동기화 경계 변환과 서버 검증이 같은
+ * 목록을 써야 한 곳이라도 빠뜨려 dataUrl이 서버에 남지 않는다.
+ */
+export function collectStudioStoryContiImageValues(
+  document: StudioStoryContiDocument,
+): readonly StudioStoryContiImageValue[] {
+  const values: StudioStoryContiImageValue[] = [];
+  const push = (value: StudioStoryContiImageValue | undefined) => {
+    if (value !== undefined) values.push(value);
+  };
+  for (const cut of document.cuts) {
+    push(cut.generatedImage?.dataUrl);
+    for (const source of cut.sourceImages ?? []) push(source.dataUrl);
+    push(cut.contiSketchDataUrl);
+  }
+  for (const asset of document.assets) {
+    push(asset.referenceImageDataUrl);
+    push(asset.generatedImage?.dataUrl);
+    push(asset.originalVisualSnapshot?.referenceImageDataUrl);
+  }
+  for (const reference of document.artStyle.referenceImages ?? []) {
+    push(reference);
+  }
+  for (const preset of document.customStylePresets) {
+    for (const reference of preset.referenceImages ?? []) push(reference);
+  }
+  for (const node of document.spatialBoard.nodes) push(node.imageDataUrl);
+  return values;
+}
+
+/** 문서가 참조하는 이미지 참조 객체를 digest 기준으로 중복 없이 모은다. */
+export function collectStudioStoryContiImageRefs(
+  document: StudioStoryContiDocument,
+): readonly StudioStoryContiImageRef[] {
+  const byDigest = new Map<string, StudioStoryContiImageRef>();
+  for (const value of collectStudioStoryContiImageValues(document)) {
+    if (isStudioStoryContiImageRef(value) && !byDigest.has(value.digest)) {
+      byDigest.set(value.digest, value);
+    }
+  }
+  return [...byDigest.values()];
+}
+
+/** 레거시 dataUrl 이미지가 하나라도 남아 있는지 확인한다. */
+export function hasStudioStoryContiInlineImage(
+  document: StudioStoryContiDocument,
+): boolean {
+  return collectStudioStoryContiImageValues(document).some(
+    (value) => typeof value === "string",
+  );
 }

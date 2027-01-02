@@ -535,6 +535,8 @@ const envSchema = z.object({
   APPLE_TEAM_ID: z.string().regex(/^[A-Z0-9]{10}$/u).optional(),
   APPLE_KEY_ID: z.string().regex(/^[A-Z0-9]{10}$/u).optional(),
   APPLE_PRIVATE_KEY: z.string().min(100).max(20_000).optional(),
+  // Apple refresh token 봉투 암호화 키(base64 32바이트). 없으면 저장하지 않는다.
+  APPLE_REFRESH_TOKEN_ENCRYPTION_KEY: z.string().min(1).max(256).optional(),
   // 만화규장각 서버 보강. 인증키는 URL query에 들어가므로 반드시 서버 secret으로만 보관한다.
   KMAS_PRV_KEY: z.string().min(1).max(4_096).optional(),
   KMAS_BASE_URL: z.url({ protocol: /^https$/u }).optional(),
@@ -641,6 +643,7 @@ const SECRET_KEYS: ReadonlyArray<keyof ValidatedEnv> = [
   "GITHUB_OAUTH_CLIENT_ID",
   "GITHUB_OAUTH_CLIENT_SECRET",
   "APPLE_PRIVATE_KEY",
+  "APPLE_REFRESH_TOKEN_ENCRYPTION_KEY",
   "KMAS_PRV_KEY",
 ];
 

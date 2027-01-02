@@ -64,3 +64,63 @@ describe("콘티 문서 계약", () => {
     expect(result.success).toBe(false);
   });
 });
+
+describe("콘티 이미지 외부화 계약", () => {
+  const ref = {
+    kind: "toonstudio.conti-image-ref" as const,
+    digest: `sha256:${"a".repeat(64)}`,
+    contentType: "image/png" as const,
+    byteLength: 12,
+  };
+  const dataUrl = "data:image/png;base64,iVBORw0KGgoBAgME";
+
+  it("참조 문서와 레거시 dataUrl 문서를 모두 읽는다", async () => {
+    const {
+      collectStudioStoryContiImageRefs,
+      hasStudioStoryContiInlineImage,
+    } = await import("./studio-story-conti-persistence");
+    const blank = emptyStudioStoryContiDocument("project-1");
+    const referenceDocument = {
+      ...blank,
+      artStyle: { ...blank.artStyle, referenceImages: [ref, ref] },
+    };
+    expect(
+      StudioStoryContiDocumentSchema.safeParse(referenceDocument).success,
+    ).toBe(true);
+    expect(hasStudioStoryContiInlineImage(referenceDocument)).toBe(false);
+    expect(collectStudioStoryContiImageRefs(referenceDocument)).toEqual([ref]);
+
+    const legacyDocument = {
+      ...blank,
+      artStyle: { ...blank.artStyle, referenceImages: [dataUrl] },
+    };
+    expect(
+      StudioStoryContiDocumentSchema.safeParse(legacyDocument).success,
+    ).toBe(true);
+    expect(hasStudioStoryContiInlineImage(legacyDocument)).toBe(true);
+    expect(collectStudioStoryContiImageRefs(legacyDocument)).toEqual([]);
+  });
+
+  it("잘못된 참조는 거절한다", () => {
+    const blank = emptyStudioStoryContiDocument("project-1");
+    const withRef = (value: unknown) => ({
+      ...blank,
+      artStyle: { ...blank.artStyle, referenceImages: [value] },
+    });
+    expect(StudioStoryContiDocumentSchema.safeParse(
+      withRef({ ...ref, digest: "sha256:xyz" }),
+    ).success).toBe(false);
+    expect(StudioStoryContiDocumentSchema.safeParse(
+      withRef({ ...ref, byteLength: 16 * 1024 * 1024 + 1 }),
+    ).success).toBe(false);
+    expect(StudioStoryContiDocumentSchema.safeParse(
+      withRef({ ...ref, contentType: "image/gif" }),
+    ).success).toBe(false);
+    expect(StudioStoryContiDocumentSchema.safeParse(
+      withRef({ ...ref, extra: true }),
+    ).success).toBe(false);
+    expect(StudioStoryContiDocumentSchema.safeParse(
+      withRef({ ...ref, kind: "other" }),
+    ).success).toBe(false);
+  });
+});

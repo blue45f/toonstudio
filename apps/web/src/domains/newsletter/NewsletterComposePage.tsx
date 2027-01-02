@@ -33,6 +33,7 @@ import {
   loadNewsletterResendApiKey,
 } from "./newsletter-mail-resend";
 import { useNewsletterStore } from "./newsletter-store";
+import { fetchMyNewsletterSubscriberCount } from "./newsletter-subscription-client";
 import type { NewsletterIssue, SendIssueFailureReason } from "./newsletter-types";
 
 type Notice = { readonly kind: "success" | "error"; readonly text: string; /** 실제 메일이 나갔을 때만 보냄 그림을 보인다. */ readonly mailed?: boolean } | null;
@@ -160,6 +161,8 @@ export function NewsletterComposePage() {
   const [penNameFeedback, setPenNameFeedback] = useState("");
   const [copiedBody, setCopiedBody] = useState<"idle" | "copied" | "failed">("idle");
   const [sending, setSending] = useState(false);
+  // 서버 구독자 수. null = 아직 확인 못함. 로컬 기록 수와 합산하지 않는다.
+  const [serverSubscriberCount, setServerSubscriberCount] = useState<number | null>(null);
 
   useEffect(() => {
     if (hydrated && actorId) claimLegacyData(actorId);
@@ -168,6 +171,22 @@ export function NewsletterComposePage() {
   useEffect(() => {
     if (penName) setPenNameInput(penName);
   }, [penName]);
+
+  useEffect(() => {
+    if (!actorId) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const count = await fetchMyNewsletterSubscriberCount();
+        if (!cancelled) setServerSubscriberCount(count);
+      } catch {
+        if (!cancelled) setServerSubscriberCount(null);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [actorId]);
 
   const myIssues = penName ? listAuthorNewsletterIssues(issues, penName, actorId ?? undefined) : [];
   const myHistory = penName ? listAuthorNewsletterSendHistory(sendHistory, penName, actorId ?? undefined) : [];
@@ -365,7 +384,7 @@ export function NewsletterComposePage() {
         <p className="m-0 [word-break:keep-all]">{pickLang("새 화 알림을 주 1회 기본 요약 메일로 구독자에게 전해요.", "Share episode updates with subscribers via a weekly-default email.")}</p>
         {actorId ? null : <p className="m-0 [word-break:keep-all]">{pickLang("뉴스레터 작성과 발송 기록은 내 계정에 묶여 있어요.", "Newsletter drafts and send history are tied to your account.")}</p>}
         <p className="m-0 [word-break:keep-all]">{pickLang("독자가 구독한 작가 이름과 같아야 구독자 수와 발송 대상이 연결돼요.", "Use the same name readers subscribed to, so subscriber counts and recipients line up.")}</p>
-        <p className="m-0 [word-break:keep-all]">{pickLang("구독자 수는 기본 안내 수와 이 브라우저의 구독을 합산한 표시 수치예요.", "Subscriber count includes the starter sample count plus subscriptions in this browser.")}</p>
+        <p className="m-0 [word-break:keep-all]">{pickLang("서버 구독자 수와 이 브라우저의 로컬 기록은 따로 표시해요. 발송 릴레이가 닫힌 동안 실제 메일은 나가지 않아요.", "Server subscribers and this browser's local records are shown separately. No real email is sent while the relay is closed.")}</p>
       </AtelierPageVisualHero>
 
       {actorId ? <>
@@ -468,10 +487,23 @@ export function NewsletterComposePage() {
             </div>
             {penNameFeedback && <p role="status" className="mt-2 text-xs font-medium text-good [word-break:keep-all]">{penNameFeedback}</p>}
             {penName && (
-              <p className="mt-4 flex items-center gap-2 text-sm text-fg-2 [word-break:keep-all]">
-                <Users size={15} className="text-accent" />
-                {t(`현재 구독자 ${formatCount(subscriberCount)}명`, `${formatCount(subscriberCount)} subscribers`)}
-              </p>
+              <div className="mt-4 space-y-1 text-sm text-fg-2 [word-break:keep-all]">
+                <p className="flex items-center gap-2">
+                  <Users size={15} className="text-accent" />
+                  {serverSubscriberCount === null
+                    ? t("서버 구독자 수를 확인하지 못했어요", "Server subscriber count unavailable")
+                    : t(
+                        `서버 구독자 ${formatCount(serverSubscriberCount)}명 (계정 구독 기록)`,
+                        `${formatCount(serverSubscriberCount)} server subscribers (account records)`,
+                      )}
+                </p>
+                <p className="text-xs text-fg-3">
+                  {t(
+                    `이 브라우저의 로컬 필명 기록 ${formatCount(subscriberCount)}명 — 서버 구독자와 합산하지 않아요.`,
+                    `${formatCount(subscriberCount)} local pen-name records in this browser — not added to server subscribers.`,
+                  )}
+                </p>
+              </div>
             )}
           </section>
 
@@ -582,7 +614,7 @@ export function NewsletterComposePage() {
               summaryBadge={pickLang(`준비 ${readyCount}/3`, `Ready ${readyCount}/3`)}
               segments={[
                 { id: "ready", label: pickLang("체크 완료", "Checks done"), value: readyCount, tone: "good" },
-                { id: "subs", label: pickLang("수신 독자", "Subscribers"), value: subscriberCount, tone: "accent" },
+                { id: "subs", label: pickLang("서버 구독자", "Server subscribers"), value: serverSubscriberCount ?? 0, tone: "accent" },
                 { id: "sent", label: pickLang("누적 발송", "Sent count"), value: myHistory.filter((record) => !record.failed && record.adapterId !== "local-log").length, tone: "cool" },
               ]}
             />

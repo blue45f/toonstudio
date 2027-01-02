@@ -23,6 +23,7 @@ import type { SeedReview, Title } from "@/shared/lib/types";
 import Link from "@/shared/navigation/router-link";
 
 import { ReviewCard, useCommunityResource } from "@/domains/community/public/reviews";
+import { NewsletterSubscribeButton } from "@/domains/newsletter/public/newsletter-subscribe-button";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { CoverImage } from "@/shared/components/cover-image";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
@@ -532,6 +533,11 @@ export function UserProfilePage() {
               )}
             </div>
           </div>
+          {profile && !isSelf ? (
+            <div className="mt-4 max-w-md">
+              <NewsletterSubscribeButton authorName={author} authorId={profile.id} />
+            </div>
+          ) : null}
 
           <section aria-label={translateCurrentStaticSourceText("domains.account.UserProfilePage", "ko", "프로필 통계")}>
             <h2 className="sr-only">{translateCurrentStaticSourceText("domains.account.UserProfilePage", "ko", "프로필 통계")}</h2>

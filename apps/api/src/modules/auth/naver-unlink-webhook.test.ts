@@ -127,12 +127,14 @@ function store(
     findAccountState: vi.fn(async () => state),
     revokeSessions: vi.fn(async (userId) => {
       calls.push(`revoke:${userId}`);
+      return 4;
     }),
     removeNaverLink: vi.fn(async (userId, providerAccountId) => {
       calls.push(`unlink:${userId}:${providerAccountId}`);
     }),
     softDelete: vi.fn(async (userId, reason) => {
       calls.push(`delete:${userId}:${reason}`);
+      return 6;
     }),
   };
 }
@@ -148,26 +150,64 @@ describe("Naver unlink account processing", () => {
 
   it("revokes sessions before removing one link when another login remains", async () => {
     const calls: string[] = [];
+    const realtime = {
+      revokeSessionVersion: vi.fn(async () => ({
+        enabled: true,
+        roomsRevoked: 1,
+        connectionsRevoked: 1,
+      })),
+    };
     await expect(
       processNaverUnlink(
         EVENT,
         store({ userId: "user-1", hasAnotherLoginMethod: true }, calls),
+        realtime,
       ),
     ).resolves.toBe("link-removed");
     expect(calls).toEqual([
       "revoke:user-1",
       `unlink:user-1:${USER_ID}`,
     ]);
+    expect(realtime.revokeSessionVersion).toHaveBeenCalledWith("user-1", 4);
   });
 
   it("soft-deletes and anonymizes a Naver-only account", async () => {
     const calls: string[] = [];
+    const realtime = {
+      revokeSessionVersion: vi.fn(async () => ({
+        enabled: true,
+        roomsRevoked: 1,
+        connectionsRevoked: 1,
+      })),
+    };
     await expect(
       processNaverUnlink(
         EVENT,
         store({ userId: "user-2", hasAnotherLoginMethod: false }, calls),
+        realtime,
       ),
     ).resolves.toBe("account-deleted");
     expect(calls).toEqual(["delete:user-2:naver-unlink"]);
+    expect(realtime.revokeSessionVersion).toHaveBeenCalledWith("user-2", 6);
+  });
+
+  it("keeps the committed unlink when realtime revocation fails", async () => {
+    const calls: string[] = [];
+    const realtime = {
+      revokeSessionVersion: vi.fn(async () => {
+        throw new Error("control unavailable");
+      }),
+    };
+    await expect(
+      processNaverUnlink(
+        EVENT,
+        store({ userId: "user-1", hasAnotherLoginMethod: true }, calls),
+        realtime,
+      ),
+    ).resolves.toBe("link-removed");
+    expect(calls).toEqual([
+      "revoke:user-1",
+      `unlink:user-1:${USER_ID}`,
+    ]);
   });
 });

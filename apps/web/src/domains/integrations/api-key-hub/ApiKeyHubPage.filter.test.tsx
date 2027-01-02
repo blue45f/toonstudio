@@ -42,7 +42,7 @@ describe("ApiKeyHubPage 연결 상태 필터 및 세션 키 원클릭 비우기"
     saveStudioFalApiKey(browserStudioFalSessionStorage(), "fal-session-token-12345");
     renderHub();
 
-    expect(screen.getByText("4개 중 1개 연결됨")).toBeTruthy();
+    expect(screen.getByText("내 서비스 키(BYOK) 4개 중 1개 연결됨")).toBeTruthy();
 
     chooseMore("연결됨만");
     expect(screen.getByRole("link", { name: /fal\.ai 키\s*연결됨/u })).toBeTruthy();
@@ -68,11 +68,23 @@ describe("ApiKeyHubPage 연결 상태 필터 및 세션 키 원클릭 비우기"
     saveNewsletterResendApiKey(browserNewsletterSessionStorage(), "re_session_token_67890");
     renderHub();
 
-    expect(screen.getByText("4개 중 2개 연결됨")).toBeTruthy();
+    expect(screen.getByText("내 서비스 키(BYOK) 4개 중 2개 연결됨")).toBeTruthy();
     chooseMore("현재 탭 키 모두 비우기");
-    expect(screen.getByText("4개 중 0개 연결됨")).toBeTruthy();
+    expect(screen.getByText("내 서비스 키(BYOK) 4개 중 0개 연결됨")).toBeTruthy();
     expect(screen.getByText("현재 탭에 저장된 세션 키를 모두 비웠어요.")).toBeTruthy();
     openMore();
     expect(screen.queryByRole("menuitem", { name: "현재 탭 키 모두 비우기" })).toBeNull();
+  });
+});
+
+describe("ApiKeyHubPage 발급 그룹 필터 경계", () => {
+  it("연결 상태 필터를 걸어도 발급 그룹 타일은 남는다", () => {
+    saveStudioFalApiKey(browserStudioFalSessionStorage(), "fal-session-token-12345");
+    renderHub();
+    chooseMore("연결됨만");
+    expect(screen.queryByRole("link", { name: /Unsplash 키/u })).toBeNull();
+    expect(screen.getByRole("link", { name: /개발자 API 키 \(베타\)/u })).toBeTruthy();
+    chooseMore("미연결만");
+    expect(screen.getByRole("link", { name: /개발자 API 키 \(베타\)/u })).toBeTruthy();
   });
 });

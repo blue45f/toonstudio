@@ -11,6 +11,16 @@ export const STEP_UP_MAX_AGE_MS = 10 * 60 * 1000;
  * 인증 시각이 없는 구 토큰은 민감 동작만 fail-closed로 막고,
  * 일반 사용은 그대로 둔다. 재로그인하면 새 인증 시각이 발급된다.
  */
+export function isRecentAuthentication(
+  authenticatedAt: number | null,
+  now: number = Date.now(),
+  maxAgeMs: number = STEP_UP_MAX_AGE_MS,
+): boolean {
+  return authenticatedAt !== null
+    && authenticatedAt <= now + 5_000
+    && now - authenticatedAt <= maxAgeMs;
+}
+
 export function requireRecentAuthentication(
   request: Request,
   now: number = Date.now(),
@@ -18,15 +28,11 @@ export function requireRecentAuthentication(
 ): void {
   const principal = getSessionAuthenticationPrincipal(request);
   const authenticatedAt = principal?.authenticatedAt ?? null;
-  if (
-    authenticatedAt === null
-    || authenticatedAt > now + 5_000
-    || now - authenticatedAt > maxAgeMs
-  ) {
+  if (!isRecentAuthentication(authenticatedAt, now, maxAgeMs)) {
     throw new HttpException(
       {
         code: "reauthentication_required",
-        message: "보안을 위해 다시 로그인한 뒤 10분 안에 진행해 주세요.",
+        message: "보안을 위해 비밀번호나 연결된 로그인 수단으로 본인 확인한 뒤 10분 안에 진행해 주세요.",
       },
       HttpStatus.FORBIDDEN,
     );

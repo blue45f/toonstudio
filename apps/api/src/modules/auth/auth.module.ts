@@ -11,7 +11,10 @@ import {
   resolveAuthRateLimitConfig,
   type AuthRateLimitConfig,
 } from "./auth-rate-limit.config";
+import { PrivateObjectStorageModule } from "../../platform/adapters/private-object-storage/private-object-storage.module";
 import { AccountDeletionPurgeWorker } from "./account-deletion-purge";
+import { AccountObjectDeletionWorker } from "./account-object-deletion";
+import { AppleRefreshTokenRevocationWorker } from "./apple-refresh-token";
 import { AuthController } from "./auth.controller";
 import { KakaoUnlinkWebhookController } from "./kakao-unlink-webhook.controller";
 import { NaverUnlinkWebhookController } from "./naver-unlink-webhook.controller";
@@ -26,6 +29,8 @@ const authRateLimitConfig: AuthRateLimitConfig = resolveAuthRateLimitConfig(
 const upstashCoordinationModule = authRateLimitConfig.distributed
   ? UpstashCoordinationModule.fromEnvironment(process.env)
   : null;
+const privateObjectStorageModule =
+  PrivateObjectStorageModule.fromEnvironment(process.env);
 
 @Module({
   imports: [
@@ -33,9 +38,12 @@ const upstashCoordinationModule = authRateLimitConfig.distributed
     OrganizationSsoModule,
     StudioRealtimeRevocationModule,
     ...(upstashCoordinationModule ? [upstashCoordinationModule] : []),
+    ...(privateObjectStorageModule ? [privateObjectStorageModule] : []),
   ],
   providers: [
     AccountDeletionPurgeWorker,
+    AccountObjectDeletionWorker,
+    AppleRefreshTokenRevocationWorker,
     ...(
       upstashCoordinationModule
         ? []

@@ -1,14 +1,15 @@
 /**
  * 내 뉴스레터 구독 관리 페이지(`/newsletter`).
  *
- * 독자가 구독 중인 작가 목록, 발송 주기(주 1회 묶음/새 화마다) 변경,
- * 구독 해지를 한곳에서 처리한다. 메일 하단의 구독 해지 링크도 여기로 온다.
- * 게스트에게는 목록 대신 로그인 유도를 보여준다(보호 동작 규칙).
+ * 서버 구독(자체 창작자 계정)과 로컬 필명 구독(외부 카탈로그 작가)을
+ * 출처를 표시해 병합해 보여준다. 서버 행의 주기 변경·해지는 서버가
+ * 정본이고 로컬 미러는 성공 뒤에만 맞춘다. 게스트에게는 목록 대신
+ * 로그인 유도를 보여준다(보호 동작 규칙).
  */
 
 import { QueryInput } from "@/shared/components/QueryInput";
 import { Compass, FileSpreadsheet, Headphones, LogIn, Mail, PenLine, Play, Search, UsersRound, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
@@ -27,8 +28,18 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 
 import { buildMyNewslettersCsv } from "./my-newsletters-csv";
-import { listMyNewsletterSubscriptions } from "./newsletter-model";
+import {
+  listMyNewsletterSubscriptions,
+  mergeNewsletterSubscriptions,
+  type MergedNewsletterSubscription,
+} from "./newsletter-model";
 import { useNewsletterHydrated, useNewsletterStore } from "./newsletter-store";
+import {
+  fetchMyNewsletterSubscriptions,
+  unsubscribeFromAuthorNewsletter,
+  updateAuthorNewsletterCadence,
+  type ServerNewsletterSubscription,
+} from "./newsletter-subscription-client";
 import type { NewsletterCadence } from "./newsletter-types";
 
 import { SceneHead } from "@/shared/components/scene/SceneHead";
@@ -57,10 +68,41 @@ export function MyNewslettersPage() {
   const subscriptions = useNewsletterStore((state) => state.subscriptions);
   const unsubscribe = useNewsletterStore((state) => state.unsubscribe);
   const setCadence = useNewsletterStore((state) => state.setCadence);
+  // null = 서버 목록 미확인(조회 전·실패). 이때는 로컬 미러를 그대로 둔다.
+  const [serverSubscriptions, setServerSubscriptions] = useState<
+    readonly ServerNewsletterSubscription[] | null
+  >(null);
+  const [serverUnavailable, setServerUnavailable] = useState(false);
+  const [actionFailed, setActionFailed] = useState(false);
+  const [busyKey, setBusyKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!actorId) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const mine = await fetchMyNewsletterSubscriptions();
+        if (cancelled) return;
+        setServerSubscriptions(mine);
+        setServerUnavailable(false);
+      } catch {
+        if (!cancelled) setServerUnavailable(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [actorId]);
 
   const mySubscriptions = useMemo(
-    () => (actorId ? listMyNewsletterSubscriptions(subscriptions, actorId) : []),
-    [actorId, subscriptions],
+    () =>
+      actorId
+        ? mergeNewsletterSubscriptions(
+            listMyNewsletterSubscriptions(subscriptions, actorId),
+            serverSubscriptions,
+          )
+        : [],
+    [actorId, subscriptions, serverSubscriptions],
   );
 
   const instantCount = useMemo(
@@ -85,11 +127,58 @@ export function MyNewslettersPage() {
     setSearchParams(next, { replace: true });
   };
 
+  const handleCadenceChange = async (
+    sub: MergedNewsletterSubscription,
+    cadence: NewsletterCadence,
+  ) => {
+    if (!actorId) return;
+    if (!sub.authorId) {
+      setCadence(sub.authorName, actorId, cadence);
+      return;
+    }
+    setBusyKey(sub.key);
+    setActionFailed(false);
+    try {
+      const updated = await updateAuthorNewsletterCadence(sub.authorId, cadence);
+      setServerSubscriptions((current) =>
+        current?.map((entry) =>
+          entry.authorId === updated.authorId ? updated : entry,
+        ) ?? current,
+      );
+      setCadence(sub.authorName, actorId, cadence, sub.authorId);
+    } catch {
+      setActionFailed(true);
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
+  const handleUnsubscribe = async (sub: MergedNewsletterSubscription) => {
+    if (!actorId) return;
+    if (!sub.authorId) {
+      unsubscribe(sub.authorName, actorId);
+      return;
+    }
+    setBusyKey(sub.key);
+    setActionFailed(false);
+    try {
+      await unsubscribeFromAuthorNewsletter(sub.authorId);
+      setServerSubscriptions((current) =>
+        current?.filter((entry) => entry.authorId !== sub.authorId) ?? current,
+      );
+      unsubscribe(sub.authorName, actorId, sub.authorId);
+    } catch {
+      setActionFailed(true);
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
   const handleBatchWeekly = () => {
     if (!actorId) return;
     for (const sub of mySubscriptions) {
       if (sub.cadence === "instant") {
-        setCadence(sub.authorName, actorId, "weekly");
+        void handleCadenceChange(sub, "weekly");
       }
     }
   };
@@ -206,11 +295,27 @@ export function MyNewslettersPage() {
         <p role="status" className="text-sm text-fg-2">
           {t("구독 목록을 불러오는 중이에요…", "Loading your subscriptions…")}
         </p>
-      ) : mySubscriptions.length === 0 ? (
+      ) : mySubscriptions.length === 0 && !serverUnavailable ? (
         <SceneEmpty scene="bell" text={t("아직 구독 중인 작가가 없어요", "No author subscriptions yet")}
           action={{ label: t("작가 둘러보기", "Browse authors"), to: "/authors" }} />
       ) : (
         <div className="space-y-4">
+          {serverUnavailable ? (
+            <p role="status" className="text-sm text-fg-2 [word-break:keep-all]">
+              {t(
+                "서버 구독 목록을 확인하지 못했어요. 이 기기의 기록만 보여드려요.",
+                "Could not load server subscriptions. Showing this device's records only.",
+              )}
+            </p>
+          ) : null}
+          {actionFailed ? (
+            <p role="alert" className="text-sm font-medium text-fg [word-break:keep-all]">
+              {t(
+                "서버 구독을 바꾸지 못했어요. 상태는 그대로예요. 잠시 뒤 다시 시도해 주세요.",
+                "Could not update the server subscription. Nothing changed; please try again shortly.",
+              )}
+            </p>
+          ) : null}
           <PageExtra>
           <SurfaceTelemetryAudioHud
             testId="my-newsletters-telemetry-hud"
@@ -277,24 +382,35 @@ export function MyNewslettersPage() {
             </p>
           ) : (
             <ul className="flex flex-col gap-3">
-              {filteredSubscriptions.map((sub) => (
+              {filteredSubscriptions.map((sub) => {
+                const displayName = sub.authorName || t("이름 없는 작가", "Unnamed author");
+                return (
                 <li
-                  key={`${sub.readerId}-${sub.authorName}`}
-                  data-testid={`newsletter-item-${sub.authorName}`}
+                  key={sub.key}
+                  data-testid={`newsletter-item-${displayName}`}
+                  data-source={sub.source}
                   className="flex flex-col gap-3 rounded-2xl border border-line bg-panel/50 p-4 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div>
                     <Link
-                      href={`/author/${encodeURIComponent(sub.authorName)}`}
+                      href={sub.authorId
+                        ? `/u/${encodeURIComponent(sub.authorId)}`
+                        : `/author/${encodeURIComponent(sub.authorName)}`}
                       className="inline-flex min-h-11 items-center text-base font-semibold text-fg transition-colors hover:text-accent"
                     >
-                      {sub.authorName}
+                      {displayName}
                     </Link>
                     <p className="mt-0.5 text-xs text-fg-3">
-                      {t(
-                        `${new Date(sub.subscribedAt).toLocaleDateString(dateLocale)}부터 구독 중`,
-                        `Subscribed since ${new Date(sub.subscribedAt).toLocaleDateString(dateLocale)}`,
-                      )}
+                      {sub.subscribedAt
+                        ? t(
+                            `${new Date(sub.subscribedAt).toLocaleDateString(dateLocale)}부터 구독 중`,
+                            `Subscribed since ${new Date(sub.subscribedAt).toLocaleDateString(dateLocale)}`,
+                          )
+                        : t("구독 중", "Subscribed")}
+                      {" · "}
+                      {sub.source === "server"
+                        ? t("계정에 저장된 구독 · 발송 준비 중", "Saved to your account · sending in preparation")
+                        : t("이 기기에만 저장된 표시", "Saved on this device only")}
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -302,8 +418,9 @@ export function MyNewslettersPage() {
                       {t("발송 주기", "Cadence")}
                       <select
                         value={sub.cadence}
+                        disabled={busyKey === sub.key}
                         onChange={(event) =>
-                          setCadence(sub.authorName, actorId, event.target.value as NewsletterCadence)
+                          void handleCadenceChange(sub, event.target.value as NewsletterCadence)
                         }
                         className="min-h-11 rounded-lg border border-line bg-card px-2 py-1.5 text-sm text-fg"
                       >
@@ -313,14 +430,16 @@ export function MyNewslettersPage() {
                     </label>
                     <button
                       type="button"
-                      onClick={() => unsubscribe(sub.authorName, actorId)}
-                      className="min-h-11 rounded-lg border border-line px-3 py-1.5 text-sm text-fg-2 transition-colors hover:border-line-strong hover:text-fg"
+                      disabled={busyKey === sub.key}
+                      onClick={() => void handleUnsubscribe(sub)}
+                      className="min-h-11 rounded-lg border border-line px-3 py-1.5 text-sm text-fg-2 transition-colors hover:border-line-strong hover:text-fg disabled:opacity-60"
                     >
                       {t("구독 해지", "Unsubscribe")}
                     </button>
                   </div>
                 </li>
-              ))}
+                );
+              })}
             </ul>
           )}
         </div>
