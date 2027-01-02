@@ -100,6 +100,7 @@ export const POST_BASELINE_RELATIONS = Object.freeze([
   "admin_workspace_receipt",
   "business_inquiry",
   "character_canon_library",
+  "character_chat_profile",
   "comic_world_library",
   "commerce_entitlement",
   "commerce_order",
