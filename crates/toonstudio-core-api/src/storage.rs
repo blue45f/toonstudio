@@ -56,6 +56,19 @@ impl CoreStorage for InMemoryStorage {
     fn is_session_allowed(&self, user_id: &str, session_version: u64) -> bool {
         crate::storage_inner::is_session_allowed(&self.inner, user_id, session_version)
     }
+    fn is_session_allowed_for_env(
+        &self,
+        user_id: &str,
+        session_version: u64,
+        is_production: bool,
+    ) -> bool {
+        crate::storage_inner::is_session_allowed_with_demo_bypass(
+            &self.inner,
+            user_id,
+            session_version,
+            !is_production,
+        )
+    }
     fn find_user_by_id(&self, user_id: &str) -> Option<UserRecord> {
         self.inner.read().ok()?.users_by_id.get(user_id).cloned()
     }

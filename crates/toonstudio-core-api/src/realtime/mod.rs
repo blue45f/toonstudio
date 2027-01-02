@@ -63,7 +63,7 @@ mod room_events_voice_space_tests;
 use std::collections::BTreeSet;
 use std::io::Write;
 use std::net::TcpStream;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize};
 use std::sync::Arc;
 
 use serde_json::json;
@@ -149,9 +149,31 @@ pub struct WsUpgradeContext<'a> {
 pub fn handle_websocket_upgrade(
     hub: &Arc<RealtimeHub>,
     req: &HttpRequest,
+    stream: TcpStream,
+    buffered_tail: &[u8],
+    ws_ctx: WsUpgradeContext<'_>,
+) {
+    handle_websocket_upgrade_inner(hub, req, stream, buffered_tail, ws_ctx, None);
+}
+
+pub(crate) fn handle_websocket_upgrade_with_slot(
+    hub: &Arc<RealtimeHub>,
+    req: &HttpRequest,
+    stream: TcpStream,
+    buffered_tail: &[u8],
+    ws_ctx: WsUpgradeContext<'_>,
+    slot: crate::http_server::WsSlotGuard,
+) {
+    handle_websocket_upgrade_inner(hub, req, stream, buffered_tail, ws_ctx, Some(slot));
+}
+
+fn handle_websocket_upgrade_inner(
+    hub: &Arc<RealtimeHub>,
+    req: &HttpRequest,
     mut stream: TcpStream,
     buffered_tail: &[u8],
     ws_ctx: WsUpgradeContext<'_>,
+    pre_reserved_slot: Option<crate::http_server::WsSlotGuard>,
 ) {
     let config = ws_ctx.config;
     let request_id = ws_ctx.request_id;
@@ -228,18 +250,24 @@ pub fn handle_websocket_upgrade(
         None
     };
 
-    if active_ws.fetch_add(1, Ordering::SeqCst) >= MAX_NATIVE_WS_CONNECTIONS {
-        active_ws.fetch_sub(1, Ordering::SeqCst);
-        let failed = stream.write_all(
-            b"HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
-        ).is_err();
-        crate::http_metrics::finish(503, failed, 0);
-        return;
-    }
+    let slot_guard = match pre_reserved_slot {
+        Some(slot) => slot,
+        None => {
+            match crate::http_server::try_acquire_ws_slot(active_ws, MAX_NATIVE_WS_CONNECTIONS) {
+                Some(slot) => slot,
+                None => {
+                    let failed = stream.write_all(
+                        b"HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+                    ).is_err();
+                    crate::http_metrics::finish(503, failed, 0);
+                    return;
+                }
+            }
+        }
+    };
 
     let upgrade_bytes = format_ws_switching_protocols(&accept.accept_key);
     if stream.write_all(&upgrade_bytes).is_err() || stream.flush().is_err() {
-        active_ws.fetch_sub(1, Ordering::SeqCst);
         crate::http_metrics::finish(101, true, 0);
         return;
     }
@@ -251,7 +279,7 @@ pub fn handle_websocket_upgrade(
             stream,
             buffered_tail,
             stop,
-            Arc::clone(active_ws),
+            slot_guard,
             WsStrokeSessionDeps {
                 creator_state: ws_ctx.creator_state,
                 pg17_stroke_active: ws_ctx.pg17_stroke_active,
@@ -270,7 +298,7 @@ pub fn handle_websocket_upgrade(
         stream,
         buffered_tail,
         stop,
-        Arc::clone(active_ws),
+        slot_guard,
         ws_ctx.verified_session,
     );
 }

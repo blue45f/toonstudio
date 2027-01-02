@@ -112,6 +112,15 @@ pub(crate) fn is_session_allowed(
     user_id: &str,
     session_version: u64,
 ) -> bool {
+    is_session_allowed_with_demo_bypass(inner, user_id, session_version, true)
+}
+
+pub(crate) fn is_session_allowed_with_demo_bypass(
+    inner: &RwLock<StoreInner>,
+    user_id: &str,
+    session_version: u64,
+    allow_demo_bypass: bool,
+) -> bool {
     let Ok(g) = inner.read() else {
         return false;
     };
@@ -119,7 +128,7 @@ pub(crate) fn is_session_allowed(
     if session_version.max(1) < floor {
         return false;
     }
-    if user_id.starts_with("demo-") && session_version == 1 {
+    if allow_demo_bypass && user_id.starts_with("demo-") && session_version == 1 {
         return true;
     }
     let Some(user) = g.users_by_id.get(user_id) else {

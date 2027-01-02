@@ -5,7 +5,7 @@
 //! 프레이밍 없이 직접 수신·검증·팬아웃한다.
 
 use std::net::TcpStream;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -31,25 +31,15 @@ pub struct WsStrokeSessionDeps<'a> {
     pub realtime_plane: Option<&'a RealtimeDataPlaneState>,
 }
 
-pub(crate) struct ActiveWsGuard {
-    pub(crate) counter: Arc<AtomicUsize>,
-}
-
-impl Drop for ActiveWsGuard {
-    fn drop(&mut self) {
-        self.counter.fetch_sub(1, Ordering::SeqCst);
-    }
-}
-
-pub fn run_raw_stroke_ws_session(
+pub(crate) fn run_raw_stroke_ws_session(
     hub: &Arc<RealtimeHub>,
     stream: TcpStream,
     buffered_tail: &[u8],
     stop: &Arc<AtomicBool>,
-    active_ws: Arc<AtomicUsize>,
+    ws_guard: crate::http_server::WsSlotGuard,
     stroke_deps: WsStrokeSessionDeps<'_>,
 ) {
-    let _ws_guard = ActiveWsGuard { counter: active_ws };
+    let _ws_guard = ws_guard;
     let _ = stream.set_read_timeout(Some(Duration::from_millis(250)));
     let Ok(read_stream) = stream.try_clone() else {
         return;

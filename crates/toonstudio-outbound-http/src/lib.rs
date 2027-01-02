@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! pure-Rust(`rustls` + `webpki-roots`) 바운디드 HTTP/1.1 클라이언트, Keep-Alive 연결 풀, SSRF 방어 및 SSE 스트리밍.
 
 mod pool;

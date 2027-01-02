@@ -8,7 +8,7 @@ use crate::crypto::{constant_time_eq, format_iso8601_utc, unix_timestamp_ms, wri
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
 use crate::outbound_http::{OutboundHttpClient, OutboundRequest};
 use crate::pg_read::PgReadPool;
-use crate::pg_read_queries::{demo_session_profile, fetch_auth_user, PgAuthUser};
+use crate::pg_read_queries::{demo_session_profile_for_env, fetch_auth_user, PgAuthUser};
 use crate::storage::CoreStorage;
 
 pub const EDGE_ORIGIN_AUTH_HEADER: &str = "x-toonstudio-origin-secret";
@@ -477,7 +477,11 @@ pub fn authenticate_session_with_pg(
         return Ok(empty());
     };
     if let Some(pg) = pg_read {
-        if let Some(demo) = demo_session_profile(&session.user_id, session.session_version) {
+        if let Some(demo) = demo_session_profile_for_env(
+            &session.user_id,
+            session.session_version,
+            config.is_production(),
+        ) {
             return Ok(ResolvedAuthSession {
                 session: Some(session),
                 source: Some(source),
@@ -499,7 +503,11 @@ pub fn authenticate_session_with_pg(
         return Ok(empty());
     }
     if !rust_db_authoritative
-        || storage.is_session_allowed(&session.user_id, session.session_version)
+        || storage.is_session_allowed_for_env(
+            &session.user_id,
+            session.session_version,
+            config.is_production(),
+        )
     {
         return Ok(ResolvedAuthSession {
             session: Some(session),

@@ -250,3 +250,117 @@ fn parses_core_runtime_mode_pg17_domains_and_fail_closed_guards() {
     assert_eq!(bad_rw_max.code(), "INVALID_DATABASE_URL");
     assert!(bad_rw_max.to_string().contains("RUST_PG_RW_POOL_MAX"));
 }
+
+#[test]
+fn demo_session_bypass_is_disabled_in_production_across_pg_and_storage() {
+    use crate::aes_gcm::sign_session_jwt;
+    use crate::crypto::unix_timestamp_ms;
+    use crate::http_types::{parse_request_target, HttpMethod, HttpRequest};
+    use crate::pg_read_queries::demo_session_profile_for_env;
+    use crate::security_middleware::authenticate_session_with_pg;
+    use crate::storage::{CoreStorage, InMemoryStorage};
+    use crate::storage_types::UserRecord;
+    use bytes::Bytes;
+
+    for id in ["demo-google", "demo-kakao", "demo-naver"] {
+        assert!(demo_session_profile_for_env(id, 1, false).is_some());
+        assert!(demo_session_profile_for_env(id, 1, true).is_none());
+    }
+
+    let storage = InMemoryStorage::new();
+    assert!(storage.is_session_allowed_for_env("demo-google", 1, false));
+    assert!(!storage.is_session_allowed_for_env("demo-google", 1, true));
+
+    let dev_cfg = ServerConfig::from_env_map(|_| None).unwrap();
+    let prod_cfg = ServerConfig::from_env_map(|k| match k {
+        "NODE_ENV" => Some("production".into()),
+        "AUTH_SESSION_SECRET" => Some("prod-demo-guard-secret-0123456789abcdef".into()),
+        _ => None,
+    })
+    .unwrap();
+    assert!(prod_cfg.is_production());
+
+    let make_req = |secret: &str, now_ms: u64| {
+        let token = sign_session_jwt("demo-google", 1, secret, now_ms);
+        let (path, normalized_lower_path, raw_query, query) = parse_request_target("/api/me");
+        HttpRequest {
+            method: HttpMethod::Get,
+            raw_target: "/api/me".into(),
+            path,
+            normalized_lower_path,
+            raw_query,
+            query,
+            headers: vec![("x-user-id".into(), token)],
+            body: Bytes::new(),
+        }
+    };
+    let now_ms = unix_timestamp_ms();
+    let dev_res = authenticate_session_with_pg(
+        &make_req(&dev_cfg.auth_session_secret, now_ms),
+        &dev_cfg,
+        &storage,
+        None,
+        now_ms,
+        true,
+    )
+    .unwrap();
+    assert!(dev_res.session.is_some());
+
+    let prod_unseeded = authenticate_session_with_pg(
+        &make_req(&prod_cfg.auth_session_secret, now_ms),
+        &prod_cfg,
+        &storage,
+        None,
+        now_ms,
+        true,
+    )
+    .unwrap();
+    assert!(prod_unseeded.session.is_none());
+
+    storage
+        .create_user(UserRecord {
+            id: "demo-google".into(),
+            email: "demo.google@webdex.local".into(),
+            name: Some("구글 데모".into()),
+            image: None,
+            avatar: "#7c5cfc".into(),
+            role: "user".into(),
+            password_hash: None,
+            email_verified_at: None,
+            status: "active".into(),
+            session_version: 1,
+            linked_providers: BTreeSet::new(),
+            created_at: "2027-01-02T00:00:00.000Z".into(),
+            bio: None,
+            creator_role_profile: None,
+            region_settings: None,
+            deleted_at: None,
+        })
+        .unwrap();
+    assert!(storage.is_session_allowed_for_env("demo-google", 1, true));
+    let prod_active = authenticate_session_with_pg(
+        &make_req(&prod_cfg.auth_session_secret, now_ms),
+        &prod_cfg,
+        &storage,
+        None,
+        now_ms,
+        true,
+    )
+    .unwrap();
+    assert!(prod_active.session.is_some());
+
+    assert!(storage
+        .admin_set_user_status("demo-google", "suspended", "2027-01-02T00:01:00.000Z")
+        .unwrap());
+    assert!(!storage.is_session_allowed_for_env("demo-google", 1, true));
+    let prod_suspended = authenticate_session_with_pg(
+        &make_req(&prod_cfg.auth_session_secret, now_ms),
+        &prod_cfg,
+        &storage,
+        None,
+        now_ms,
+        true,
+    )
+    .unwrap();
+    assert!(prod_suspended.session.is_none());
+}
