@@ -38,7 +38,8 @@ export type AccountObjectSourceKind =
   | "admin_change_capture"
   | "studio_blob"
   | "virtual_space_furniture"
-  | "generation_3d_artifact";
+  | "generation_3d_artifact"
+  | "story_conti_image";
 
 export type AccountObjectRetirementMode =
   | "await_reference_removal"
@@ -454,6 +455,34 @@ export const ACCOUNT_OBJECT_SOURCES: readonly AccountObjectSource[] = [
     retirementMode: "blocked",
     requiredTables: ["studio_3d_generation_artifacts"],
     blockedReason: "awaiting_3d_artifact_erasure_path",
+  },
+  {
+    kind: "story_conti_image",
+    table: "studio_story_conti_image",
+    ownerRule: "owner_id = 본인인 콘티 이미지 참조 행만 등록한다. 행은 계정 삭제 시 cascade로 사라지고, 같은 digest를 다른 이름공간이 참조하면 그 참조가 남는 동안 객체를 보존한다. provider_id가 없는 행은 제공자를 확정할 수 없어 등록하지 않는다.",
+    identityRule: "행의 provider_id와 digest로 만든 derived 목적 내용 주소 객체",
+    shared: true,
+    deletablePurposes: ["derived"],
+    retirementMode: "await_reference_removal",
+    requiredTables: ["studio_story_conti_image"],
+    registerSql: queueInsert(`SELECT
+       md5(row.provider_id || '|derived|sha256/'
+           || substring(row.digest from 8 for 2) || '/'
+           || substring(row.digest from 8)
+           || '|story_conti_image|' || row.owner_id || ':'
+           || row.project_id || ':' || row.digest),
+       $1, 'story_conti_image',
+       row.owner_id || ':' || row.project_id || ':' || row.digest,
+       row.provider_id, 'derived',
+       'sha256/' || substring(row.digest from 8 for 2) || '/'
+         || substring(row.digest from 8),
+       row.digest, row.byte_length, row.content_type,
+       ${stateTail("'derived'")}
+     FROM public.studio_story_conti_image row
+    WHERE row.owner_id = $1 AND row.provider_id IS NOT NULL`),
+    referenceCountSql: `(SELECT count(*)
+       FROM public.studio_story_conti_image img
+      WHERE $2 = 'derived' AND img.digest = $3)`,
   },
 ];
 

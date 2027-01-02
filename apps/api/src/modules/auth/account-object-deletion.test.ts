@@ -128,7 +128,14 @@ describe("출처 인벤토리", () => {
       "marketplace_review_attachment",
       "studio_blob",
       "generation_3d_artifact",
+      "story_conti_image",
     ]));
+    const conti = ACCOUNT_OBJECT_SOURCES.find(
+      (source) => source.kind === "story_conti_image",
+    );
+    expect(conti?.retirementMode).toBe("await_reference_removal");
+    expect(conti?.registerSql).toContain("studio_story_conti_image");
+    expect(conti?.referenceCountSql).toContain("img.digest = $3");
     for (const source of ACCOUNT_OBJECT_SOURCES) {
       expect(source.deletablePurposes).not.toContain("source");
       if (source.retirementMode === "blocked") {

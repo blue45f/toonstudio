@@ -42,7 +42,7 @@ function fixture() {
     repository,
     latest,
     service,
-    controller: new StudioProjectPersistenceController(service),
+    controller: new StudioProjectPersistenceController(service, null as never),
   };
 }
 

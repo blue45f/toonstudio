@@ -11,7 +11,13 @@ import {
   Post,
   Put,
   Query,
+  Res,
+  UploadedFile,
+  UseInterceptors,
 } from "@nestjs/common";
+import { FileInterceptor } from "@nestjs/platform-express";
+import { STUDIO_STORY_CONTI_IMAGE_MAX_BYTES } from "@toonstudio/contracts/studio-story-conti-persistence";
+import type { Response } from "express";
 import { SaveStudioProjectMemberSchema } from "@toonstudio/contracts/studio-project-access";
 import { z } from "zod";
 
@@ -27,6 +33,21 @@ import {
   type StudioProjectPersistenceKind,
 } from "./studio-project-persistence.dto";
 import { StudioProjectPersistenceService } from "./studio-project-persistence.service";
+import {
+  StudioStoryContiImageService,
+  type StudioStoryContiImageUploadFile,
+} from "./studio-story-conti-image.service";
+
+const CheckStoryContiImagesSchema = z
+  .object({
+    digests: z
+      .array(z.string().regex(/^sha256:[a-f0-9]{64}$/u))
+      .max(4_000),
+  })
+  .strict();
+const StoryContiImageDigestSchema = z
+  .string()
+  .regex(/^sha256:[a-f0-9]{64}$/u);
 
 const SAVE_SCHEMAS: {
   readonly [Kind in StudioProjectPersistenceKind]: z.ZodType<
@@ -53,6 +74,8 @@ export class StudioProjectPersistenceController {
   constructor(
     @Inject(StudioProjectPersistenceService)
     private readonly service: StudioProjectPersistenceService,
+    @Inject(StudioStoryContiImageService)
+    private readonly contiImages: StudioStoryContiImageService,
   ) {}
 
   private save<Kind extends StudioProjectPersistenceKind>(
@@ -192,6 +215,78 @@ export class StudioProjectPersistenceController {
     @Headers("x-user-id") userId?: string,
   ) {
     return this.save("story-conti", userId, projectId, body);
+  }
+
+  @Post("story-conti/images/check")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  checkStoryContiImages(
+    @Param("projectId") projectId: string,
+    @Query("ownerId") ownerId: string | undefined,
+    @Body() body: unknown,
+    @Headers("x-user-id") userId?: string,
+  ) {
+    const parsed = CheckStoryContiImagesSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new BadRequestException({
+        code: "invalid_story_conti_image_digests",
+        message: "콘티 이미지 digest 목록을 확인해 주세요.",
+      });
+    }
+    return this.contiImages.checkImages(
+      userId,
+      projectId,
+      ownerId,
+      parsed.data.digests,
+    );
+  }
+
+  @Post("story-conti/images")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  @UseInterceptors(
+    FileInterceptor("file", {
+      limits: {
+        fileSize: STUDIO_STORY_CONTI_IMAGE_MAX_BYTES + 1,
+        files: 1,
+        fields: 0,
+        fieldNameSize: 64,
+        parts: 2,
+      },
+    }),
+  )
+  uploadStoryContiImage(
+    @Param("projectId") projectId: string,
+    @Query("ownerId") ownerId: string | undefined,
+    @UploadedFile() file: StudioStoryContiImageUploadFile | undefined,
+    @Headers("x-user-id") userId?: string,
+  ) {
+    return this.contiImages.uploadImage(userId, projectId, ownerId, file);
+  }
+
+  @Get("story-conti/images/:digest")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  async storyContiImage(
+    @Param("projectId") projectId: string,
+    @Param("digest") digest: string,
+    @Query("ownerId") ownerId: string | undefined,
+    @Res({ passthrough: true }) response: Response,
+    @Headers("x-user-id") userId?: string,
+  ) {
+    const parsed = StoryContiImageDigestSchema.safeParse(digest);
+    if (!parsed.success) {
+      throw new BadRequestException({
+        code: "invalid_story_conti_image_digest",
+        message: "콘티 이미지 digest를 확인해 주세요.",
+      });
+    }
+    const url = await this.contiImages.signedReadUrl(
+      userId,
+      projectId,
+      ownerId,
+      parsed.data,
+    );
+    response.status(302);
+    response.setHeader("Location", url);
+    return undefined;
   }
 
   @Get("access")

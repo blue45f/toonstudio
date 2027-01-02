@@ -196,6 +196,8 @@ apps/api/src/modules/studio-project-graph/studio-session-evidence-projection.tes
 apps/api/src/modules/studio-project-graph/studio-session-evidence.service.test.ts
 apps/api/src/modules/studio-project-persistence/studio-project-persistence.repository.test.ts
 apps/api/src/modules/studio-project-persistence/studio-project-persistence.service.test.ts
+apps/api/src/modules/studio-project-persistence/studio-story-conti-image.repository.test.ts
+apps/api/src/modules/studio-project-persistence/studio-story-conti-image.service.test.ts
 apps/api/src/modules/studio-team-trash/studio-team-trash.service.test.ts
 apps/api/src/modules/studio-virtual-space-access/studio-virtual-space-access.repository.test.ts
 apps/api/src/modules/studio-virtual-space-decoration/studio-virtual-space-decoration.schema.test.ts
@@ -1821,6 +1823,7 @@ apps/web/src/domains/creator/project/project-library-store.test.ts
 apps/web/src/domains/creator/project/project-restore-shared-scene.test.tsx
 apps/web/src/domains/creator/project/project-thumbnail-opfs.test.ts
 apps/web/src/domains/creator/project/studio-project-persistence-client.test.ts
+apps/web/src/domains/creator/project/studio-story-conti-image-sync.test.ts
 apps/web/src/domains/creator/project/use-studio-project-document-sync.test.tsx
 apps/web/src/domains/creator/project/workspace-route.test.ts
 apps/web/src/domains/creator/promo/PromoGoogleFlowBridge.test.tsx

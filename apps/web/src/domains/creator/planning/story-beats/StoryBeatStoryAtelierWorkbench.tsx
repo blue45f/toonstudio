@@ -60,7 +60,6 @@ import { storyImageChangesBeforeDiscard } from "./story-image-trash";
 import { storyDocumentContentKey } from "./story-document-validation";
 import { useStoryScriptAssistance } from "./use-story-script-assistance";
 import {
-  STUDIO_STORY_CONTI_DOCUMENT_MAX_BYTES,
   type StudioStoryContiDocument,
 } from "@toonstudio/contracts/studio-story-conti-persistence";
 import { StudioProjectDocumentSyncBar } from "../../project/StudioProjectDocumentSyncBar";
@@ -173,17 +172,11 @@ export function PlotrStoryAtelierWorkbench({
   }, [story.readOnly, read, commit, trashScope, archiveBeforeChange]);
 
   const replacement = useStoryDocumentReplacement(read, protectedCommit, projectId);
-  // 콘티 서버 정본 동기화. 로그인한 경우에만 연결하고, 크기 상한을 넘으면
-  // 이 기기에만 저장된다는 상태를 그대로 보여 준다.
-  const contiTooLargeForServer = useMemo(
-    () =>
-      new TextEncoder().encode(JSON.stringify(doc)).byteLength >
-      STUDIO_STORY_CONTI_DOCUMENT_MAX_BYTES,
-    [doc],
-  );
+  // 콘티 서버 정본 동기화. 로그인한 경우에만 연결한다. 이미지는
+  // 동기화 경계에서 외부화되므로 문서가 커도 동기화를 끊지 않는다.
   const contiSync = useStudioProjectDocumentSync({
     kind: "story-conti",
-    ownerId: contiTooLargeForServer || story.readOnly || doc.projectId !== (projectId.trim() || "default") ? null : actorId,
+    ownerId: story.readOnly || doc.projectId !== (projectId.trim() || "default") ? null : actorId,
     projectId: doc.projectId,
     document: doc as unknown as StudioStoryContiDocument,
     onRemoteDocument: (remote) => commit(() => remote as unknown as PlotrDocumentState),
@@ -436,12 +429,6 @@ export function PlotrStoryAtelierWorkbench({
         <StoryImageTrashControls trash={trash} disabled={story.readOnly || replacement.busy} />
         {actorId ? (
           <StudioProjectDocumentSyncBar kind="story-conti" sync={contiSync} />
-        ) : null}
-        {actorId && contiTooLargeForServer ? (
-          <p className="text-sm text-fg-2">
-            콘티가 8 MiB를 넘어 이 기기에만 저장 중이에요. 이미지를 줄이면
-            서버 저장으로 돌아가요.
-          </p>
         ) : null}
         <fieldset disabled={story.readOnly || replacement.busy || trash.busy} className="min-w-0 space-y-4 border-0 p-0">
           <header className="flex flex-wrap items-center justify-between gap-3">
