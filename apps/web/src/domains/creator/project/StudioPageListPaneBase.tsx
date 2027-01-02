@@ -20,7 +20,7 @@ import {
   X,
 } from "lucide-react";
 import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
-import { Suspense, lazy, memo, useDeferredValue, useEffect, useId, useMemo, useRef, useState } from "react";
+import { Suspense, memo, useDeferredValue, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { StudioEdgeRailButton } from "../workspace/chrome-tool-rail";
 import { confirmStudioDestructiveAction } from "../workspace/destructive-action-preview";
@@ -75,12 +75,12 @@ import type {
 } from "react";
 
 import { useIsMobile } from "@/shared/hooks/use-media-query";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 
-const LazyStudioMobileSheetHandle = lazy(() =>
-  import("../hardware/StudioMobileSheetHandle").then(({ StudioMobileSheetHandle }) => ({
-    default: StudioMobileSheetHandle,
-  }))
+const LazyStudioMobileSheetHandle = lazyRetry(
+  () => import("../hardware/StudioMobileSheetHandle").then(({ StudioMobileSheetHandle }) => ({ default: StudioMobileSheetHandle })),
+  "StudioPageListMobileSheetHandle",
 );
 
 const PAGE_PREVIEW_SIZE_VALUES = ["compact", "comfortable", "large"] as const satisfies readonly StudioPagePreviewSize[];

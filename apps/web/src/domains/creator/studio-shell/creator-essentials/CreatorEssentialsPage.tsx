@@ -5,13 +5,14 @@ import {
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
 import { Check, Copy, Link2 } from "lucide-react";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { Container } from "@/shared/components/section";
 import { copyText } from "@/shared/lib/copy-text";
 import { useI18n } from "@/shared/lib/i18n";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import {
   CREATOR_ESSENTIALS,
   ESSENTIALS_KINDS,
@@ -35,7 +36,7 @@ function parseDimensionFilter(raw: string | null): EssentialsDimensionFilter {
   return raw === "2d" || raw === "3d" ? raw : "all";
 }
 
-const ModelPreview = lazy(() => import("./CreatorEssentialModelPreview"));
+const ModelPreview = lazyRetry(() => import("./CreatorEssentialModelPreview"), "CreatorEssentialModelPreview");
 const PRIMARY_BUTTON = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-accent bg-accent px-3.5 text-xs font-semibold text-on-accent transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-50 [word-break:keep-all]";
 const BUTTON = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-50 [word-break:keep-all]";
 const GHOST_BUTTON = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-transparent bg-transparent px-2.5 text-xs font-medium text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-50 [word-break:keep-all]";

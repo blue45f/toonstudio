@@ -34,7 +34,7 @@ import {
   Smartphone,
   X,
 } from "lucide-react";
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactElement } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { createPortal } from "react-dom";
 
 import { useStudioDialogFocus } from "../workspace/useStudioDialogFocus";
@@ -69,6 +69,7 @@ import type {
 } from "../eyeflow/studio-eyeflow-types";
 
 import { useT } from "@/shared/lib/i18n";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { reducedMotion } from "@/shared/hooks/use-in-view";
 import { cn } from "@/shared/lib/utils";
 
@@ -96,7 +97,7 @@ const AUTO_SCROLL_SPEED_PRESETS = [
 
 const SAFE_INSET_PX = READER_PREVIEW_SAFE_AREA_INSET_PX;
 
-const LazyReaderScrollRhythmBundle = lazy(async () => {
+const LazyReaderScrollRhythmBundle = lazyRetry(async () => {
   const [panelMod, sfxMod] = await Promise.all([
     import("../StudioScrollRhythmPanel"),
     import("../StudioScrollRhythmSfxStrip"),
@@ -139,7 +140,7 @@ const LazyReaderScrollRhythmBundle = lazy(async () => {
       );
     },
   };
-});
+}, "ReaderScrollRhythmBundle");
 
 function warningTone(severity: ReaderPreviewWarningSeverity): string {
   if (severity === "critical") return "bg-bad";

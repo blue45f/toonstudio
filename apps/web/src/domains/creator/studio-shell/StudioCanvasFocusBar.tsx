@@ -13,7 +13,6 @@ import {
 } from "lucide-react";
 import {
   Suspense,
-  lazy,
   useCallback,
   useEffect,
   useId,
@@ -26,6 +25,7 @@ import {
 
 import { ActionIcon } from "@/shared/components/icons/ActionIcon";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 
 import {
@@ -79,10 +79,9 @@ import {
 
 export type { StudioCanvasFocusSaveState };
 
-const LazyStudioFocusQuickPalette = lazy(() =>
-  import("./StudioFocusQuickPalette").then((module) => ({
-    default: module.StudioFocusQuickPalette,
-  })),
+const LazyStudioFocusQuickPalette = lazyRetry(
+  () => import("./StudioFocusQuickPalette").then((module) => ({ default: module.StudioFocusQuickPalette })),
+  "StudioFocusQuickPalette",
 );
 
 interface StudioCanvasFocusBarProps {

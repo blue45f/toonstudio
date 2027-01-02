@@ -327,6 +327,7 @@ apps/web/src/domains/creator/StudioFrameAnimationPanel.test.tsx
 apps/web/src/domains/creator/StudioInsertBatchPreflight.test.tsx
 apps/web/src/domains/creator/StudioInspectorBatchRenameSection.test.tsx
 apps/web/src/domains/creator/StudioInspectorBubbleAppearanceControls.test.tsx
+apps/web/src/domains/creator/StudioInspectorFocusSpeedFrameControls.test.tsx
 apps/web/src/domains/creator/StudioInspectorOrderAlignSection.test.tsx
 apps/web/src/domains/creator/StudioInterchangeLossPreviewDialog.test.tsx
 apps/web/src/domains/creator/StudioKonvaImageNode.test.tsx
@@ -1853,6 +1854,7 @@ apps/web/src/domains/creator/publishing/submission-archive/use-submission-packag
 apps/web/src/domains/creator/publishing/submission-archive/use-submission-package-draft.test.tsx
 apps/web/src/domains/creator/publishing/watermark-preferences-sqlite.test.ts
 apps/web/src/domains/creator/puppet-mesh-warp/illustration-puppet-warp.test.tsx
+apps/web/src/domains/creator/reader-preview/ReaderPreviewPanel.test.tsx
 apps/web/src/domains/creator/reader-preview/StudioDocumentViewAreaGuide.test.tsx
 apps/web/src/domains/creator/reader-preview/StudioWebtoonViewAreaOverlay.test.tsx
 apps/web/src/domains/creator/reader-preview/page-picture/StudioPagePicture.test.tsx
@@ -1931,6 +1933,7 @@ apps/web/src/domains/creator/scene-3d/StudioMannequinPoserPanel.test.tsx
 apps/web/src/domains/creator/scene-3d/StudioMannequinRotationControls.test.tsx
 apps/web/src/domains/creator/scene-3d/StudioPoserPage.test.tsx
 apps/web/src/domains/creator/scene-3d/StudioWebtoonPoseGridLabels.test.tsx
+apps/web/src/domains/creator/scene-3d/core-runtime/StudioTeamVrmCutRevisionEditor.test.tsx
 apps/web/src/domains/creator/scene-3d/core-runtime/bg3d-six-pass
 apps/web/src/domains/creator/scene-3d/core-runtime/integration/scene3d-inplace-controller.test.ts
 apps/web/src/domains/creator/scene-3d/core-runtime/specialists/specialist-orchestration.test.ts
@@ -2044,6 +2047,7 @@ apps/web/src/domains/creator/studio-cuttoon-editor/StudioColorWheelOverlay.test.
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioContextMiniDock.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioCreativeLineartHandoffHost.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorSessionDialogs.filter-error.test.tsx
+apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorWorkspace.tablet-panes.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingAppBar.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarity.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarityBarLook.test.tsx
@@ -2165,6 +2169,7 @@ apps/web/src/domains/creator/studio-shell/StudioProjectIntegratedPage.views.test
 apps/web/src/domains/creator/studio-shell/StudioProjectLibraryManagementHeader.clarity.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioProjectLibraryPage.duplication.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioProjectLibraryPage.test.tsx
+apps/web/src/domains/creator/studio-shell/StudioProjectShellPage.integration.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioQuickStart.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioRolePersonalizationCenter.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioSaveStatusChromeMount.floating-suggestion.test.tsx
@@ -2177,6 +2182,8 @@ apps/web/src/domains/creator/studio-shell/StudioStoryToWebtoonStartupWorkbench.t
 apps/web/src/domains/creator/studio-shell/StudioThumbRibbonDrop.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioVisualGuidance.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioVisualIdentity.contract.test.ts
+apps/web/src/domains/creator/studio-shell/creator-essentials/CreatorEssentialsPage.filter.test.tsx
+apps/web/src/domains/creator/studio-shell/creator-essentials/CreatorEssentialsPage.test.tsx
 apps/web/src/domains/creator/studio-shell/studio-active-tool-command.test.ts
 apps/web/src/domains/creator/studio-shell/studio-platform-delivery-plan.test.ts
 apps/web/src/domains/creator/studio-shell/studio-shell-default-safe-viewport.test.ts

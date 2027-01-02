@@ -19,7 +19,6 @@ import {
   UploadCloud,
 } from "lucide-react";
 import {
-  lazy,
   Suspense,
   useCallback,
   useEffect,
@@ -34,6 +33,7 @@ import type { ProductionProjectAggregate } from "@toonstudio/contracts/productio
 import { getApiErrorMessage, httpStatus } from "@/platform/api";
 import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 
 import {
@@ -87,31 +87,30 @@ import { Badge, CapabilityList, DemoWorkspace, ProcessNavigator } from "./Produc
 import { VIEW_ITEMS, episodeLabels, type ManuscriptView } from "./production-manuscript-navigator-catalog";
 import { formatProductionShortDateTime } from "./production-format"; import { hubText } from "./production-hub-text"; import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
 
-const ProductionAdoptionCenter = lazy(async () => ({
+const ProductionAdoptionCenter = lazyRetry(async () => ({
   default: (await import("./ProductionAdoptionCenter")).ProductionAdoptionCenter,
-}));
-const ProductionEpisodeProcessMatrix = lazy(async () => ({
+}), "ProductionAdoptionCenter");
+const ProductionEpisodeProcessMatrix = lazyRetry(async () => ({
   default: (await import("./ProductionEpisodeProcessMatrix")).ProductionEpisodeProcessMatrix,
-}));
-const ProductionFocusedAiWorkflow = lazy(async () => ({
+}), "ProductionEpisodeProcessMatrix");
+const ProductionFocusedAiWorkflow = lazyRetry(async () => ({
   default: (await import("./ProductionFocusedAiWorkflow")).ProductionFocusedAiWorkflow,
-}));
-const ProductionMultiManuscriptWorkbench = lazy(async () => ({
+}), "ProductionFocusedAiWorkflow");
+const ProductionMultiManuscriptWorkbench = lazyRetry(async () => ({
   default: (await import("./ProductionMultiManuscriptWorkbench")).ProductionMultiManuscriptWorkbench,
-}));
-const ProductionPageManifestBuilder = lazy(async () => ({
+}), "ProductionMultiManuscriptWorkbench");
+const ProductionPageManifestBuilder = lazyRetry(async () => ({
   default: (await import("./ProductionPageManifestBuilder")).ProductionPageManifestBuilder,
-}));
-const ProductionQuickExportPanel = lazy(async () => ({
+}), "ProductionPageManifestBuilder");
+const ProductionQuickExportPanel = lazyRetry(async () => ({
   default: (await import("./ProductionQuickExportPanel")).ProductionQuickExportPanel,
-}));
-const ProductionRolePresetPanel = lazy(async () => ({
+}), "ProductionQuickExportPanel");
+const ProductionRolePresetPanel = lazyRetry(async () => ({
   default: (await import("./ProductionRolePresetPanel")).ProductionRolePresetPanel,
-}));
-const ProductionUnifiedManuscriptFlow = lazy(async () => ({
+}), "ProductionRolePresetPanel");
+const ProductionUnifiedManuscriptFlow = lazyRetry(async () => ({
   default: (await import("./ProductionUnifiedManuscriptFlow")).ProductionUnifiedManuscriptFlow,
-}));
-
+}), "ProductionUnifiedManuscriptFlow");
 
 interface LoadedManuscriptData {
   readonly project: StudioProjectRecord;

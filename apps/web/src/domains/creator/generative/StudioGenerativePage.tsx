@@ -1,6 +1,6 @@
 import { Brush, Download, FileVideo, ImageIcon, Link2, LoaderCircle, Network, Play, SlidersHorizontal, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 
 import { useAuthActorId } from "@/domains/auth/public/session/use-auth-actor-id";
@@ -13,6 +13,7 @@ import { SceneSwitch } from "@/shared/components/scene/SceneSwitch";
 import { SiteArtSurfaceSpotlight } from "@/shared/components/site-experience/SiteArtSurfaceSpotlight";
 import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { toast } from "@/shared/lib/toast-store";
 import { useApp } from "@/shared/lib/store";
 import { cn } from "@/shared/lib/utils";
@@ -68,9 +69,9 @@ import type { MotionWorkflowRequest } from "./motion-workflow-editor";
 import type { IncomingBoardImage } from "./creative-workspace/creative-board-handoff";
 import type { IncomingLayeredPsd } from "./LayeredStageIncomingPsdBanner";
 
-const MotionProductionWorkspace = lazy(() => import("./MotionProductionWorkspace").then((module) => ({ default: module.MotionProductionWorkspace })));
-const StudioCreativeWorkspace = lazy(() => import("./creative-workspace/StudioCreativeWorkspace").then((module) => ({ default: module.StudioCreativeWorkspace })));
-const StudioCreativeImageWorkspace = lazy(() => import("./StudioCreativeImageWorkspace").then((module) => ({ default: module.StudioCreativeImageWorkspace })));
+const MotionProductionWorkspace = lazyRetry(() => import("./MotionProductionWorkspace").then((module) => ({ default: module.MotionProductionWorkspace })), "MotionProductionWorkspace");
+const StudioCreativeWorkspace = lazyRetry(() => import("./creative-workspace/StudioCreativeWorkspace").then((module) => ({ default: module.StudioCreativeWorkspace })), "StudioCreativeWorkspace");
+const StudioCreativeImageWorkspace = lazyRetry(() => import("./StudioCreativeImageWorkspace").then((module) => ({ default: module.StudioCreativeImageWorkspace })), "StudioCreativeImageWorkspace");
 const INPUT = "min-h-11 w-full rounded-xl border border-line bg-panel px-3 py-2 text-sm text-fg outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/35";
 const SECONDARY_BUTTON = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-card px-3 text-sm font-bold text-fg-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
 const IMAGE_ACCEPT = "image/png,image/jpeg,image/webp";
@@ -79,7 +80,7 @@ const PROMPT_LIMIT = 2_000;
 const NEGATIVE_LIMIT = 1_000;
 const MAX_SEED = 2_147_483_647;
 const DEFAULT_PROMPTS = new Set(GENERATIVE_MODES.flatMap((mode) => [mode.defaultPrompt.ko, mode.defaultPrompt.en]));
-const CreativeMediaWorkbench = lazy(() => import("./creative-tools/CreativeMediaWorkbench"));
+const CreativeMediaWorkbench = lazyRetry(() => import("./creative-tools/CreativeMediaWorkbench"), "CreativeMediaWorkbench");
 const WORKSPACES = ["layers", "images", "tools", "media", "creative"] as const;
 type GenerativeWorkspace = typeof WORKSPACES[number];
 
