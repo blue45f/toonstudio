@@ -10,8 +10,10 @@ import {
   type AdminApiError,
   type AdminBenchmarkResult,
 } from "../../../platform/http/admin-console-client";
+import { useAdminMutationEpoch } from "../../../platform/http/admin-gate-state";
 import { getApiErrorMessage } from "../../../platform/http/web-api";
 import { useT } from "../../../shared/lib/i18n";
+import { useBilingual } from "../../../shared/lib/i18n-bilingual-copy";
 import { Switch } from "../../../shared/ui/Switch";
 
 import { AdminNotice, AdminSpinner } from "./admin-ui";
@@ -216,10 +218,12 @@ function Section({
 function MonetizationToggle({
   config,
   savingKey,
+  canWrite,
   onSave,
 }: {
   config: AppConfig;
   savingKey: ConfigKey | null;
+  canWrite: boolean;
   onSave: (key: ConfigKey, value: boolean) => Promise<void>;
 }) {
   const t = useT();
@@ -242,7 +246,7 @@ function MonetizationToggle({
           checked={on}
           aria-label={t("admin.ops.monetizationTitle")}
           onCheckedChange={() => void toggle()}
-          disabled={savingKey === "monetizationEnabled"}
+          disabled={!canWrite || savingKey === "monetizationEnabled"}
         />
       </div>
       <p className="text-xs leading-relaxed text-fg-3">{t("admin.ops.monetizationDesc")}</p>
@@ -253,10 +257,12 @@ function MonetizationToggle({
 function ContentKillSwitches({
   config,
   savingKey,
+  canWrite,
   onSave,
 }: {
   config: AppConfig;
   savingKey: ConfigKey | null;
+  canWrite: boolean;
   onSave: (key: ConfigKey, value: boolean) => Promise<void>;
 }) {
   const t = useT();
@@ -285,7 +291,7 @@ function ContentKillSwitches({
               checked={on}
               aria-label={label}
               onCheckedChange={() => void toggle(key)}
-              disabled={savingKey !== null}
+              disabled={!canWrite || savingKey !== null}
             />
           </div>
         );
@@ -295,6 +301,7 @@ function ContentKillSwitches({
 }
 
 function AdminBenchmarkPanel({ uid }: { uid: string }) {
+  const { canWrite, epoch } = useAdminMutationEpoch(uid);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<AdminBenchmarkResult | null>(null);
@@ -304,7 +311,11 @@ function AdminBenchmarkPanel({ uid }: { uid: string }) {
   const t = useT();
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    setLoading(false);
+    setError(null);
+    setResult(null);
+    setPreviousResult(null);
+    if (!canWrite || typeof window === "undefined") return;
     const raw = window.localStorage.getItem(BENCHMARK_PREVIOUS_RESULT_KEY);
     if (!raw) return;
     try {
@@ -315,10 +326,11 @@ function AdminBenchmarkPanel({ uid }: { uid: string }) {
     } catch {
       window.localStorage.removeItem(BENCHMARK_PREVIOUS_RESULT_KEY);
     }
-  }, []);
+  }, [canWrite, uid]);
 
   const run = async () => {
-    if (loading) return;
+    const authority = epoch.current;
+    if (!authority || authority.uid !== uid || loading) return;
     const normalizedIterations = normalizeIterations(iterationsInput);
     setIterationsInput(String(normalizedIterations));
     const query = new URLSearchParams({
@@ -333,6 +345,7 @@ function AdminBenchmarkPanel({ uid }: { uid: string }) {
         `/benchmark?${query.toString()}`,
         uid,
       );
+      if (epoch.current !== authority) return;
 
       let previous = previousResult;
       if (typeof window !== "undefined") {
@@ -353,14 +366,15 @@ function AdminBenchmarkPanel({ uid }: { uid: string }) {
       setPreviousResult(previous);
       setResult(next);
     } catch (e) {
-      setError(await getApiErrorMessage(e, t("admin.ops.benchmarkError")));
+      const message = await getApiErrorMessage(e, t("admin.ops.benchmarkError"));
+      if (epoch.current === authority) setError(message);
     } finally {
-      setLoading(false);
+      if (epoch.current === authority) setLoading(false);
     }
   };
 
   const exportJson = () => {
-    if (!result) return;
+    if (!canWrite || !result) return;
     downloadAdminFile(
       `admin-benchmark-${new Date(result.generatedAt).toISOString()}.json`,
       JSON.stringify(result, null, 2),
@@ -369,7 +383,7 @@ function AdminBenchmarkPanel({ uid }: { uid: string }) {
   };
 
   const exportCsv = () => {
-    if (!result) return;
+    if (!canWrite || !result) return;
     downloadAdminFile(
       `admin-benchmark-${new Date(result.generatedAt).toISOString()}.csv`,
       buildBenchmarkCsv(result),
@@ -399,6 +413,7 @@ function AdminBenchmarkPanel({ uid }: { uid: string }) {
             max={BENCHMARK_ITERATION_MAX}
             step={1}
             value={iterationsInput}
+            disabled={!canWrite || loading}
             onChange={(e) => setIterationsInput(e.target.value)}
             className="mt-1 w-full rounded-lg border border-line bg-panel px-3 py-2 text-sm text-fg outline-none transition focus:border-accent"
           />
@@ -408,7 +423,7 @@ function AdminBenchmarkPanel({ uid }: { uid: string }) {
           type="button"
           className={adminButtonClass("accent")}
           onClick={() => void run()}
-          disabled={loading}
+          disabled={!canWrite || loading}
         >
           <Gauge size={15} /> {loading ? t("admin.ops.runningBenchmark") : t("admin.ops.runBenchmark")}
         </button>
@@ -418,7 +433,7 @@ function AdminBenchmarkPanel({ uid }: { uid: string }) {
             className="size-3.5 accent-accent"
             checked={warmupEnabled}
             onChange={(e) => setWarmupEnabled(e.target.checked)}
-            disabled={loading}
+            disabled={!canWrite || loading}
           />
           <span className="text-fg-3">워밍업 1회 포함</span>
         </label>
@@ -428,7 +443,7 @@ function AdminBenchmarkPanel({ uid }: { uid: string }) {
             type="button"
             className={adminButtonClass("ghost")}
             onClick={() => void exportJson()}
-            disabled={!result || loading}
+            disabled={!canWrite || !result || loading}
             title="JSON 저장"
           >
             <Download size={15} /> JSON
@@ -437,7 +452,7 @@ function AdminBenchmarkPanel({ uid }: { uid: string }) {
             type="button"
             className={adminButtonClass("ghost")}
             onClick={() => void exportCsv()}
-            disabled={!result || loading}
+            disabled={!canWrite || !result || loading}
             title="CSV 저장"
           >
             <Download size={15} /> CSV
@@ -447,7 +462,7 @@ function AdminBenchmarkPanel({ uid }: { uid: string }) {
 
       {error && <AdminNotice title={t("admin.ops.benchmarkError")} body={error} />}
 
-      {result ? (
+      {canWrite && result ? (
         <div className="rounded-xl border border-line bg-panel p-4">
           <div className="flex flex-col gap-1 text-xs">
             <span className="font-medium text-fg">{t("admin.ops.benchmarkResult")}</span>
@@ -503,6 +518,8 @@ function AdminBenchmarkPanel({ uid }: { uid: string }) {
 
 
 export function AdminOps({ uid }: { uid: string }) {
+  const { canWrite, epoch } = useAdminMutationEpoch(uid);
+  const bt = useBilingual("AdminOps");
   const [config, setConfig] = useState<AppConfig | null>(null);
   const [configError, setConfigError] = useState<string | null>(null);
   const [savingConfigKey, setSavingConfigKey] = useState<ConfigKey | null>(null);
@@ -525,7 +542,11 @@ export function AdminOps({ uid }: { uid: string }) {
     };
   }, [uid]);
 
+  useEffect(() => { setSavingConfigKey(null); }, [canWrite, uid]);
+
   const saveConfig = useCallback(async (key: ConfigKey, value: boolean) => {
+    const authority = epoch.current;
+    if (!authority || authority.uid !== uid) return;
     setConfigError(null);
     setSavingConfigKey(key);
     try {
@@ -533,6 +554,7 @@ export function AdminOps({ uid }: { uid: string }) {
         method: "POST",
         body: JSON.stringify({ [key]: value }),
       });
+      if (epoch.current !== authority) return;
       setConfig((current) => {
         if (!current) return current;
         if (updated) {
@@ -541,11 +563,11 @@ export function AdminOps({ uid }: { uid: string }) {
         return { ...current, [key]: value } as AppConfig;
       });
     } catch (e) {
-      setConfigError((e as AdminApiError).message);
+      if (epoch.current === authority) setConfigError((e as AdminApiError).message);
     } finally {
-      setSavingConfigKey(null);
+      if (epoch.current === authority) setSavingConfigKey(null);
     }
-  }, [uid]);
+  }, [epoch, uid]);
 
   if (configError && !config) {
     return <div className="flex flex-col gap-6"><AdminPreparationEntries /><AdminNotice title={t("admin.ops.loadError")} body={configError} /></div>;
@@ -561,6 +583,9 @@ export function AdminOps({ uid }: { uid: string }) {
   return (
     <div className="flex flex-col gap-6">
       <AdminPreparationEntries />
+      {!canWrite && <p role="status" className="rounded-xl border border-line bg-panel px-4 py-3 text-sm text-fg-2">
+        {bt("읽기 전용: 서비스 설정은 조회할 수 있으며, 변경과 벤치마크 실행은 관리자만 할 수 있어요.", "Read-only: service settings are visible; only administrators can change them or run benchmarks.")}
+      </p>}
       <AdminConsoleVisualHud
         title={t("admin.ops.killSwitchTitle")}
         alertActive={disabledSwitchCount > 0 || !config.monetizationEnabled}
@@ -584,7 +609,7 @@ export function AdminOps({ uid }: { uid: string }) {
         title={t("admin.ops.monetizationTitle")}
         description={t("admin.ops.monetizationDesc")}
       >
-        <MonetizationToggle config={config} savingKey={savingConfigKey} onSave={saveConfig} />
+        <MonetizationToggle config={config} savingKey={savingConfigKey} canWrite={canWrite} onSave={saveConfig} />
       </Section>
 
       <Section
@@ -592,7 +617,7 @@ export function AdminOps({ uid }: { uid: string }) {
         title={t("admin.ops.killSwitchTitle")}
         description={t("admin.ops.killSwitchDesc")}
       >
-        <ContentKillSwitches config={config} savingKey={savingConfigKey} onSave={saveConfig} />
+        <ContentKillSwitches config={config} savingKey={savingConfigKey} canWrite={canWrite} onSave={saveConfig} />
       </Section>
 
       <Section

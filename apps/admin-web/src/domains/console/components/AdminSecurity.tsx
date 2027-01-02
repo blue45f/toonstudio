@@ -2,6 +2,7 @@ import { ShieldCheck, Plus, Trash2, Key, AlertOctagon } from "lucide-react";
 import { useState, useEffect, useCallback, useRef } from "react";
 
 import { adminButtonClass, adminFetch, formatDate } from "../../../platform/http/admin-console-client";
+import { useAdminMutationEpoch } from "../../../platform/http/admin-gate-state";
 import { useT } from "../../../shared/lib/i18n";
 import { translateBilingualValueForActiveLocale } from "../../../shared/lib/i18n-bilingual-copy";
 
@@ -35,6 +36,7 @@ interface AdminSecurityProps {
 }
 
 export function AdminSecurity({ userId }: AdminSecurityProps) {
+  const { canWrite, epoch } = useAdminMutationEpoch(userId);
   const [ipRules, setIpRules] = useState<IpRuleItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -71,7 +73,20 @@ export function AdminSecurity({ userId }: AdminSecurityProps) {
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [confirmingDeleteId, confirmingRevoke]);
 
+  useEffect(() => {
+    setConfirmingDeleteId(null);
+    setConfirmingRevoke(false);
+    setShowModal(false);
+    setIpAddress("");
+    setReason("");
+    setModalError(null);
+    setSubmitting(false);
+    setDeleting(false);
+    setRevoking(false);
+  }, [canWrite, userId]);
+
   const openModal = () => {
+    if (!canWrite) return;
     setModalError(null);
     setShowModal(true);
   };
@@ -95,7 +110,8 @@ export function AdminSecurity({ userId }: AdminSecurityProps) {
 
   const handleAddIp = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!ipAddress.trim()) return;
+    const authority = epoch.current;
+    if (!authority || authority.uid !== userId || !ipAddress.trim()) return;
     try {
       setSubmitting(true);
       setModalError(null);
@@ -103,41 +119,48 @@ export function AdminSecurity({ userId }: AdminSecurityProps) {
         method: "POST",
         body: JSON.stringify({ ipAddress, reason }),
       });
+      if (epoch.current !== authority) return;
       setShowModal(false);
       setIpAddress("");
       setReason("");
       void loadData();
     } catch (err) {
-      setModalError(err instanceof Error ? err.message : t("admin.security.saveError"));
+      if (epoch.current === authority) setModalError(err instanceof Error ? err.message : t("admin.security.saveError"));
     } finally {
-      setSubmitting(false);
+      if (epoch.current === authority) setSubmitting(false);
     }
   };
 
   const handleDeleteIp = async (id: string) => {
+    const authority = epoch.current;
+    if (!authority || authority.uid !== userId) return;
     try {
       setDeleting(true);
       await adminFetch(`/security/ip-rules/${id}`, userId, { method: "DELETE" });
+      if (epoch.current !== authority) return;
       setConfirmingDeleteId(null);
       void loadData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("admin.security.saveError"));
+      if (epoch.current === authority) setError(err instanceof Error ? err.message : t("admin.security.saveError"));
     } finally {
-      setDeleting(false);
+      if (epoch.current === authority) setDeleting(false);
     }
   };
 
   const handleRevokeAllSessions = async () => {
+    const authority = epoch.current;
+    if (!authority || authority.uid !== userId) return;
     try {
       setRevoking(true);
       setNotice(null);
       const res = await adminFetch<{ message: string }>("/system/revoke-sessions", userId, { method: "POST" });
+      if (epoch.current !== authority) return;
       setNotice(res.message);
       setConfirmingRevoke(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("admin.security.saveError"));
+      if (epoch.current === authority) setError(err instanceof Error ? err.message : t("admin.security.saveError"));
     } finally {
-      setRevoking(false);
+      if (epoch.current === authority) setRevoking(false);
     }
   };
 
@@ -153,7 +176,7 @@ export function AdminSecurity({ userId }: AdminSecurityProps) {
             {t("admin.security.desc")}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
+        {canWrite ? <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
             onClick={() => setConfirmingRevoke(true)}
@@ -171,10 +194,12 @@ export function AdminSecurity({ userId }: AdminSecurityProps) {
             <Plus className="h-4 w-4" aria-hidden="true" />
             {t("admin.security.addIp")}
           </button>
-        </div>
+        </div> : <p role="status" className="text-sm text-fg-2">
+          {bi("읽기 전용: 접근 제어 규칙은 조회할 수 있고 변경과 세션 만료는 관리자만 할 수 있어요.", "Read-only: access rules are visible; only administrators can modify them or revoke sessions.")}
+        </p>}
       </div>
 
-      {confirmingRevoke && (
+      {canWrite && confirmingRevoke && (
         <div
           role="alert"
           className="flex flex-col gap-3 rounded-xl border border-warn/30 bg-warn/10 p-4 text-sm sm:flex-row sm:items-center"
@@ -231,13 +256,13 @@ export function AdminSecurity({ userId }: AdminSecurityProps) {
           icon={<ShieldCheck size={20} />}
           title={t("admin.security.empty")}
         >
-          <button
+          {canWrite && <button
             type="button"
             className={adminButtonClass("accent")}
             onClick={openModal}
           >
             <Plus size={15} aria-hidden="true" /> {t("admin.security.addIp")}
-          </button>
+          </button>}
         </AdminEmptyState>
       ) : (
         <>
@@ -271,7 +296,7 @@ export function AdminSecurity({ userId }: AdminSecurityProps) {
                   <th scope="col" className="p-4">{t("admin.security.thReason")}</th>
                   <th scope="col" className="p-4">{t("admin.security.thAction")}</th>
                   <th scope="col" className="p-4">{t("admin.security.thDate")}</th>
-                  <th scope="col" className="p-4 text-right">{t("admin.plans.tableHeaderAction")}</th>
+                  {canWrite && <th scope="col" className="p-4 text-right">{t("admin.plans.tableHeaderAction")}</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-line/60">
@@ -288,7 +313,7 @@ export function AdminSecurity({ userId }: AdminSecurityProps) {
                       </span>
                     </td>
                     <td className="p-4 text-xs text-fg-3">{formatDate(rule.createdAt)}</td>
-                    <td className="p-4 text-right">
+                    {canWrite && <td className="p-4 text-right">
                       {confirmingDeleteId === rule.id ? (
                         <div
                           role="alert"
@@ -326,7 +351,7 @@ export function AdminSecurity({ userId }: AdminSecurityProps) {
                           <Trash2 className="h-4 w-4" aria-hidden="true" />
                         </button>
                       )}
-                    </td>
+                    </td>}
                   </tr>
                 ))}
               </tbody>
@@ -336,7 +361,7 @@ export function AdminSecurity({ userId }: AdminSecurityProps) {
       )}
 
       <AdminDialog
-        open={showModal}
+        open={canWrite && showModal}
         onClose={() => setShowModal(false)}
         title={t("admin.security.modalTitle")}
         size="sm"
