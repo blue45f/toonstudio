@@ -244,6 +244,16 @@ export async function settleMarketplaceCreditPayment(
     );
   }
 
+  if (reservation.requestedAmount !== priceCredits || reservation.capturedAmount !== 0) {
+    // 기존 멱등 예약일 수 있으므로 다른 요청이 사용하는 예약을 임의로 해제하지 않는다.
+    throw new MarketplaceCreditError(
+      "marketplace_reservation_amount_mismatch",
+      409,
+      "예약 금액이 상품 가격과 일치하지 않아 결제를 확정하지 않았어요.",
+      { buyerPaymentId: reservation.id, priceCredits, reservedCredits: reservation.requestedAmount },
+    );
+  }
+
   const settled = await wallet.captureCreditReservation(reservation.id);
   if (settled.status !== "captured") {
     throw new MarketplaceCreditError(
@@ -251,6 +261,16 @@ export async function settleMarketplaceCreditPayment(
       409,
       "마켓 크레딧 결제 확정에 실패했어요.",
       { buyerPaymentId: reservation.id },
+    );
+  }
+
+  if (settled.id !== reservation.id || settled.requestedAmount !== priceCredits || settled.capturedAmount !== priceCredits) {
+    // 이미 확정되었을 수 있어 임의 환불 대신 관리자 대조 경로로 보낸다.
+    throw new MarketplaceCreditError(
+      "marketplace_capture_amount_mismatch",
+      409,
+      "구매자 확정 금액을 확인할 수 없어 판매자 적립을 중단했어요. 관리자 대조가 필요해요.",
+      { buyerPaymentId: reservation.id, priceCredits, capturedCredits: settled.capturedAmount },
     );
   }
 
