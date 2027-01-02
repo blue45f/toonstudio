@@ -1,0 +1,277 @@
+#![forbid(unsafe_code)]
+//! 세션 인증, 신뢰 엣지 클라이언트 IP 추출 및 CSRF 방어 하위 모듈.
+
+use serde_json::{json, Value};
+use std::net::IpAddr;
+
+use super::{
+    apply_cors_headers, apply_security_headers, database_unavailable_503, is_edge_health_probe,
+    session_cookie_name, ApiError, AuthSource, CSRF_HEADER, CSRF_HEADER_VALUE,
+    EDGE_ORIGIN_AUTH_HEADER,
+};
+use crate::aes_gcm::{decrypt_session_cookie_token_cached, verify_session_token, VerifiedSession};
+use crate::config::{is_canonical_browser_origin, ApiRuntimeRole, ServerConfig};
+use crate::crypto::constant_time_eq;
+use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
+use crate::outbound_http::{OutboundHttpClient, OutboundRequest};
+use crate::pg_read::PgReadPool;
+use crate::pg_read_queries::{demo_session_profile_for_env, fetch_auth_user, PgAuthUser};
+use crate::storage::CoreStorage;
+
+pub struct ResolvedAuthSession {
+    pub session: Option<VerifiedSession>,
+    pub source: Option<AuthSource>,
+    pub pg_user: Option<PgAuthUser>,
+}
+
+pub fn authenticate_session(
+    req: &HttpRequest,
+    config: &ServerConfig,
+    storage: &dyn CoreStorage,
+    now_ms: u64,
+) -> (Option<VerifiedSession>, Option<AuthSource>) {
+    authenticate_session_with_mode(req, config, storage, now_ms, true)
+}
+
+pub fn authenticate_session_with_mode(
+    req: &HttpRequest,
+    config: &ServerConfig,
+    storage: &dyn CoreStorage,
+    now_ms: u64,
+    rust_db_authoritative: bool,
+) -> (Option<VerifiedSession>, Option<AuthSource>) {
+    match authenticate_session_with_pg(req, config, storage, None, now_ms, rust_db_authoritative) {
+        Ok(resolved) => (resolved.session, resolved.source),
+        Err(_) => (None, None),
+    }
+}
+
+pub fn authenticate_session_with_pg(
+    req: &HttpRequest,
+    config: &ServerConfig,
+    storage: &dyn CoreStorage,
+    pg_read: Option<&PgReadPool>,
+    now_ms: u64,
+    rust_db_authoritative: bool,
+) -> Result<ResolvedAuthSession, ApiError> {
+    let empty = || ResolvedAuthSession { session: None, source: None, pg_user: None };
+    if config.runtime_role == ApiRuntimeRole::CapabilityWorker
+        || is_edge_health_probe(req)
+        || (req.method.is_read_only() && req.path == "/api/health/capabilities")
+    {
+        return Ok(empty());
+    }
+    let Some((session, source)) = extract_verified_session_candidate(req, config, now_ms) else {
+        return Ok(empty());
+    };
+    if let Some(pg) = pg_read {
+        if let Some(demo) = demo_session_profile_for_env(
+            &session.user_id,
+            session.session_version,
+            config.is_production(),
+        ) {
+            return Ok(ResolvedAuthSession { session: Some(session), source: Some(source), pg_user: Some(demo) });
+        }
+        let user_opt = fetch_auth_user(pg, &session.user_id)
+            .map_err(|_| database_unavailable_503("auth.session"))?;
+        let Some(user) = user_opt else { return Ok(empty()); };
+        if user.is_active() && user.session_version == session.session_version.max(1) {
+            return Ok(ResolvedAuthSession { session: Some(session), source: Some(source), pg_user: Some(user) });
+        }
+        return Ok(empty());
+    }
+    if !rust_db_authoritative
+        || storage.is_session_allowed_for_env(&session.user_id, session.session_version, config.is_production())
+    {
+        return Ok(ResolvedAuthSession { session: Some(session), source: Some(source), pg_user: None });
+    }
+    Ok(empty())
+}
+
+fn extract_verified_session_candidate(
+    req: &HttpRequest,
+    config: &ServerConfig,
+    now_ms: u64,
+) -> Option<(VerifiedSession, AuthSource)> {
+    if let Some(raw_header) = req.single_header("x-user-id") {
+        let session = verify_session_token(raw_header, &config.auth_session_secret, now_ms)?;
+        return Some((session, AuthSource::Header));
+    }
+    if req.headers.iter().filter(|(k, _)| k == "x-user-id").count() > 1 {
+        return None;
+    }
+    let cookie_name = session_cookie_name(config);
+    let raw_cookie = req.cookie_value(cookie_name)?;
+    let token = decrypt_session_cookie_token_cached(&raw_cookie, &config.session_crypto)?;
+    let session = verify_session_token(&token, &config.auth_session_secret, now_ms)?;
+    Some((session, AuthSource::Cookie))
+}
+
+pub fn verify_upstream_session(
+    req: &HttpRequest,
+    candidate: &VerifiedSession,
+    config: &ServerConfig,
+    outbound: &dyn OutboundHttpClient,
+    request_id: &str,
+) -> bool {
+    let Some(upstream) = config.legacy_api_upstream_url.as_deref() else { return false; };
+    let mut headers = vec![
+        ("Accept".to_string(), "application/json".to_string()),
+        ("X-Request-Id".to_string(), request_id.to_string()),
+    ];
+    if let Some(secret) = config.edge_origin_secret.as_deref() {
+        headers.push((EDGE_ORIGIN_AUTH_HEADER.to_string(), String::from_utf8_lossy(secret).into_owned()));
+    }
+    if let Some(uid_hdr) = req.single_header("x-user-id") {
+        headers.push(("x-user-id".to_string(), uid_hdr.to_string()));
+    } else if let Some(cookie) = req.merged_cookie_header() {
+        headers.push(("cookie".to_string(), cookie));
+    }
+    // 세션 확인은 원래 요청에 딸린 구간으로만 집계한다.
+    let _session = crate::http_metrics::stage("upstream_session");
+    let Ok(res) = outbound.execute(&OutboundRequest {
+        method: "GET".into(),
+        url: format!("{}/api/auth/session", upstream.trim_end_matches('/')),
+        headers,
+        body: None,
+        timeout_ms: 1_500,
+        max_response_bytes: 32 * 1024,
+    }) else {
+        return false;
+    };
+    if res.status != 200 { return false; }
+    let Ok(val) = serde_json::from_slice::<Value>(&res.body) else { return false; };
+    val.get("authenticated").and_then(Value::as_bool) == Some(true)
+        && val.get("user").and_then(|u| u.get("id")).and_then(Value::as_str)
+            == Some(candidate.user_id.as_str())
+}
+
+/// 신뢰된 엣지(`edge_origin_secret` 인증) 또는 신뢰 프록시 경유 요청에서만 전달 IP를 인정한다.
+pub fn extract_client_ip(req: &HttpRequest, peer: Option<IpAddr>, config: &ServerConfig) -> String {
+    let edge_ok = config.edge_origin_secret.as_deref().is_some_and(|expected| {
+        req.single_header(EDGE_ORIGIN_AUTH_HEADER)
+            .is_some_and(|supplied| constant_time_eq(supplied.as_bytes(), expected))
+    });
+    if edge_ok {
+        if config.rate_limit_env.edge_client_ip_enabled {
+            if let Some(ip) = req.single_header("x-toonstudio-client-ip").and_then(|v| v.trim().parse::<IpAddr>().ok()) {
+                return ip.to_canonical().to_string();
+            }
+        }
+        if let Some(ip) = req.single_header("cf-connecting-ip").and_then(|v| v.trim().parse::<IpAddr>().ok()) {
+            return ip.to_canonical().to_string();
+        }
+    }
+    crate::routes::shared_rate_limit::resolve_rate_limit_client_ip(req, peer, config)
+        .unwrap_or_else(|| "unknown".to_string())
+}
+
+pub fn is_allowed_csrf_origin(origin: &str, config: &ServerConfig) -> bool {
+    is_canonical_browser_origin(origin, config.is_production())
+        && config.cors_allowed_origins.contains(origin)
+}
+
+pub fn is_same_request_origin(origin: &str, req: &HttpRequest, config: &ServerConfig) -> bool {
+    if !is_canonical_browser_origin(origin, config.is_production()) {
+        return false;
+    }
+    let Some(origin_host) = origin.split("://").nth(1) else { return false; };
+    let Some(req_host) = req.single_header("host") else { return false; };
+    origin_host.eq_ignore_ascii_case(req_host)
+}
+
+pub fn is_auth_mutation_path(lower_path: &str) -> bool {
+    lower_path == "/auth"
+        || lower_path == "/api/auth"
+        || lower_path.starts_with("/auth/")
+        || lower_path.starts_with("/api/auth/")
+}
+
+pub fn is_realtime_ticket_mutation_path(lower_path: &str) -> bool {
+    lower_path == "/studio-realtime/tickets" || lower_path == "/api/studio-realtime/tickets"
+}
+
+pub fn is_community_participation_mutation_path(lower_path: &str) -> bool {
+    matches!(
+        lower_path,
+        "/community/participation"
+            | "/api/community/participation"
+            | "/community/participation/withdraw"
+            | "/api/community/participation/withdraw"
+    )
+}
+
+fn is_cross_site_form_post_callback(req: &HttpRequest) -> bool {
+    if req.method != HttpMethod::Post {
+        return false;
+    }
+    let ct = req
+        .single_header("content-type")
+        .and_then(|s| s.split(';').next())
+        .map(|s| s.trim().to_ascii_lowercase());
+    if ct.as_deref() != Some("application/x-www-form-urlencoded") {
+        return false;
+    }
+    let p = req.normalized_lower_path.as_str();
+    if p == "/auth/oauth/apple/callback"
+        || p == "/api/auth/oauth/apple/callback"
+        || p == "/education/lti/launch"
+        || p == "/api/education/lti/launch"
+    {
+        return true;
+    }
+    if let Some(rest) = p.strip_prefix("/api/auth/sso/") {
+        if let Some(provider) = rest.strip_suffix("/callback") {
+            return !provider.is_empty() && !provider.contains('/');
+        }
+    }
+    false
+}
+
+pub fn check_csrf_protection(
+    req: &HttpRequest,
+    auth_source: Option<AuthSource>,
+    config: &ServerConfig,
+    request_id: &str,
+) -> Option<HttpResponse> {
+    if config.runtime_role == ApiRuntimeRole::CapabilityWorker || !req.method.is_csrf_protected() {
+        return None;
+    }
+    if is_cross_site_form_post_callback(req) || auth_source == Some(AuthSource::Header) {
+        return None;
+    }
+    let p = req.normalized_lower_path.as_str();
+    let auth_mut = is_auth_mutation_path(p);
+    let ticket_mut = is_realtime_ticket_mutation_path(p);
+    let part_mut = is_community_participation_mutation_path(p);
+    if auth_source != Some(AuthSource::Cookie) && !auth_mut && !ticket_mut && !part_mut {
+        return None;
+    }
+    if req.single_header(CSRF_HEADER) != Some(CSRF_HEADER_VALUE) {
+        return Some(csrf_reject_response(config, request_id, req));
+    }
+    if let Some(origin) = req.single_header("origin") {
+        if !is_same_request_origin(origin, req, config) && !is_allowed_csrf_origin(origin, config) {
+            return Some(csrf_reject_response(config, request_id, req));
+        }
+        return None;
+    }
+    let site = req.single_header("sec-fetch-site");
+    let mode = req.single_header("sec-fetch-mode");
+    let fetch_ok = site == Some("same-origin") && matches!(mode, Some("cors" | "same-origin"));
+    if auth_mut || ticket_mut || part_mut || !fetch_ok {
+        return Some(csrf_reject_response(config, request_id, req));
+    }
+    None
+}
+
+fn csrf_reject_response(config: &ServerConfig, request_id: &str, req: &HttpRequest) -> HttpResponse {
+    let mut res = HttpResponse::json(
+        403,
+        &json!({ "statusCode": 403, "error": "Forbidden", "message": "요청 출처를 확인할 수 없어요." }),
+    );
+    res.set_header("Cache-Control", "no-store");
+    apply_security_headers(&mut res, config, request_id);
+    apply_cors_headers(req, &mut res, config);
+    res
+}
