@@ -121,7 +121,7 @@ describe("StudioCutProductionMannequinEditorTab", () => {
     fireEvent.click(screen.getByRole("button", { name: "마네킹 예시 포즈 분석 (₩0)" }));
     expect(screen.getByText(/수평선 \d+%/u)).toBeTruthy();
 
-    fireEvent.change(screen.getByLabelText("21체형 프리셋"), { target: { value: "fist-foreshortening" } });
+    fireEvent.change(screen.getByLabelText("체형 프리셋 (5종 · 21개 비례)"), { target: { value: "fist-foreshortening" } });
     fireEvent.change(screen.getByLabelText("광학 렌즈"), { target: { value: "ultra-wide" } });
     fireEvent.click(screen.getByRole("button", { name: "5손가락: 주먹" }));
     fireEvent.click(screen.getByRole("button", { name: "헤어 파츠 변경(색 잠금)" }));
@@ -146,7 +146,7 @@ describe("StudioCutProductionMannequinEditorTab", () => {
     expect(commit).toHaveBeenCalledTimes(5);
 
     fireEvent.click(screen.getByRole("button", { name: "말풍선 수정 → 대본 역반영" }));
-    expect(screen.getByRole("status").textContent).toContain("원본 대본에 역반영");
+    expect(screen.getAllByRole("status").some((el) => el.textContent?.includes("원본 대본에 역반영"))).toBe(true);
 
     fireEvent.click(screen.getByRole("button", { name: "방울 효과음 삽입" }));
     expect(commit).toHaveBeenCalledTimes(6);

@@ -30,9 +30,12 @@ export function StudioCutMannequinProToolsDrawer({
   readonly pro: ReturnType<typeof useStudioCutGlobalProActions>;
 }) {
   return (
-    <details className="rounded-xl border border-line bg-card/60 p-3">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-bold text-fg">
-        <span>5. 프로 작화 도구 · 2인 3D 상호작용 · 퍼펫 변형 · 틈새 채우기 · LT 스크린톤</span>
+    <details className="group rounded-xl border border-line bg-card/60 p-3">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-bold text-fg focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+        <span className="flex min-w-0 items-center gap-1.5">
+          <span aria-hidden className="inline-block shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none">▾</span>
+          <span className="min-w-0">5. 프로 작화 도구 · 2인 3D 상호작용 · 퍼펫 변형 · 틈새 채우기 · 명암 톤 (LT 스크린톤)</span>
+        </span>
         <span className="shrink-0 rounded-md border border-line bg-panel px-2 py-0.5 text-xs font-semibold text-fg-2 tabular-nums">
           {DUO_INTERACTION_LABELS[pro.duoPreset]} · {SCREENTONE_PATTERN_LABELS[pro.ltPattern]}
         </span>
@@ -91,13 +94,13 @@ export function StudioCutMannequinProToolsDrawer({
           {pro.duoPreviewUrl ? (
             <div className="flex flex-wrap items-center gap-3 rounded-lg border border-line bg-panel p-2">
               <img src={pro.duoPreviewUrl} alt="2인 3D 상호작용 및 상호 그림자 미리보기" className="h-36 w-28 rounded border border-line bg-[#FAF8F3] object-contain" />
-              {pro.duoSummary ? <p className="text-xs text-fg-2">{pro.duoSummary}</p> : null}
+              {pro.duoSummary ? <p role="status" className="text-xs text-fg-2">{pro.duoSummary}</p> : null}
             </div>
           ) : null}
         </div>
 
         <div className="space-y-2 border-t border-line pt-3">
-          <h4 className="text-xs font-bold text-fg">2D 퍼펫 변형 · 틈새 채우기 · LT 선화/스크린톤 변환</h4>
+          <h4 className="text-xs font-bold text-fg">2D 퍼펫 변형 · 틈새 채우기 · 선화·명암 톤 변환 (LT 스크린톤)</h4>
           {pro.sourceError ? <p className="text-xs text-fg-2">{pro.sourceError}</p> : null}
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             <label className="space-y-1 text-xs font-semibold text-fg-2">
@@ -130,7 +133,7 @@ export function StudioCutMannequinProToolsDrawer({
               />
             </label>
             <label className="space-y-1 text-xs font-semibold text-fg-2">
-              <span>LT 스크린톤 패턴 ({pro.ltLpi} LPI)</span>
+              <span>명암 톤 패턴 · LT 스크린톤 (망점 밀도 {pro.ltLpi} LPI)</span>
               <select
                 aria-label="스크린톤 패턴"
                 value={pro.ltPattern}
@@ -154,7 +157,7 @@ export function StudioCutMannequinProToolsDrawer({
               참조 선화 틈새 채우기 삽입 (₩0)
             </button>
             <button type="button" disabled={pipe.locked || Boolean(pro.sourceError)} className={BTN_PRIMARY} onClick={pro.runLtScreentoneCommit}>
-              LT 선화·스크린톤 {pro.ltLevels}층 삽입 (₩0)
+              선화·명암 톤 — LT 선화·스크린톤 {pro.ltLevels}층 삽입 (₩0)
             </button>
           </div>
           {pro.ltPreviewUrl ? (

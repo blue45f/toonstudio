@@ -60,7 +60,7 @@ export function StudioCutProductionDialog({
       : pipe.freeImageStatus?.configured ? "활성" : "확인 필요";
 
   const engineCards: readonly { id: CutExecutionEngine; title: string; badge: string }[] = [
-    { id: "cloud-free", title: "무료 클라우드 AI · ₩0 보장", badge: `Cloudflare ${cfLabel}` },
+    { id: "cloud-free", title: "무료 클라우드 한도 · 추가 과금 없음", badge: `공용 무료 풀 ${cfLabel}` },
     { id: "byok", title: "개인 API 키 (BYOK)", badge: pipe.hasByokImage ? "개인 이미지 API 키 연결됨" : "설정에서 키 등록" },
     { id: "local", title: "온디바이스 즉시 실행", badge: "₩0 · 오프라인" },
   ];
@@ -131,7 +131,7 @@ export function StudioCutProductionDialog({
           </div>
         </header>
 
-        <div id={panelId} role="tabpanel" aria-labelledby={`${titleId}-tab-${pipe.activeTab}`} className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4">
+        <div id={panelId} role="tabpanel" aria-labelledby={`${titleId}-tab-${pipe.activeTab}`} tabIndex={0} className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 focus-visible:outline-2 focus-visible:outline-accent">
           {pipe.errorMessage ? (
             <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-bad/40 bg-bad/10 p-3 text-xs text-fg">
               <span>{pipe.errorMessage}</span>
