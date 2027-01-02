@@ -3,9 +3,11 @@
 import { preloadStudioAssetToolPopoverBody } from "../../workspace/tool-belt-lazy-ui";
 import { hostErrorText } from "../../status-i18n/studio-host-reason-i18n";
 import { Command } from "lucide-react";
-import { type ReactNode, useCallback, useLayoutEffect, useMemo } from "react";
+import { type ReactNode, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
-import { useStudioReviewCaptureHost } from "../../review/capture/useStudioReviewCaptureHost";
+import { StudioOnDemandModuleStatus } from "../../StudioOnDemandModuleStatus";
+import type { PendingReviewCaptureOpen, StudioReviewCaptureHostMountProps } from "../../review/capture/StudioReviewCaptureHostMount";
+import { useStudioOnDemandModule } from "../../workspace/useStudioOnDemandModule";
 import { captureStudioPagesForReview } from "../studio-review-page-capture";
 import { studioPageCanvasWidth } from "../../canvas/studio-page-canvas-size";
 import { ActionIcon } from "@/shared/components/icons/ActionIcon";
@@ -109,6 +111,62 @@ export interface QuickActionsAndExportSliceDeps {
   readonly rasterFilterDialogSlice: RasterFilterDialogSlice;
   readonly mainMenuSlice: MainMenuSlice;
   readonly forwardSlots: EditorForwardSlots;
+}
+
+type StudioReviewCaptureHostMountModule = typeof import("../../review/capture/StudioReviewCaptureHostMount");
+export type StudioReviewCaptureHostHookBindings = StudioReviewCaptureHostMountProps["bindings"];
+
+const loadStudioReviewCaptureHostMount = (): Promise<StudioReviewCaptureHostMountModule> =>
+  import("../../review/capture/StudioReviewCaptureHostMount");
+
+function hasStudioReviewCaptureUrlIntent(search: string): boolean {
+  if (!search) return false;
+  const query = new URLSearchParams(search);
+  const isCaptureSource = ["captureArtifact", "captureRevision", "captureDigest"]
+    .every((key) => query.getAll(key).length === 1);
+  const isReviewHandoff = ["sharedReview", "artifact", "revision", "digest", "graphProject", "reviewComment"]
+    .every((key) => query.getAll(key).length === 1);
+  return isCaptureSource || isReviewHandoff;
+}
+
+export function useLazyStudioReviewCaptureHost(
+  bindings: StudioReviewCaptureHostHookBindings,
+  load: () => Promise<StudioReviewCaptureHostMountModule> = loadStudioReviewCaptureHostMount,
+) {
+  const [openRequested, setOpenRequested] = useState(false);
+  const openRef = useRef<(() => void) | null>(null);
+  const pendingOpenRef = useRef<PendingReviewCaptureOpen | null>(null);
+  const hasUrlIntent = hasStudioReviewCaptureUrlIntent(bindings.reviewHandoff?.search ?? "");
+  const moduleState = useStudioOnDemandModule(load, openRequested || hasUrlIntent);
+  const open = useCallback(() => {
+    if (openRef.current) {
+      openRef.current();
+      return;
+    }
+    pendingOpenRef.current = { authUserId: bindings.studioAuthUserId, workId: bindings.workId };
+    setOpenRequested(true);
+  }, [bindings.studioAuthUserId, bindings.workId]);
+  const cancelOpen = useCallback(() => {
+    pendingOpenRef.current = null;
+    setOpenRequested(false);
+  }, []);
+  const MountComponent = moduleState.module?.StudioReviewCaptureHostMount;
+  return {
+    open,
+    dialog: MountComponent ? (
+      <MountComponent
+        bindings={bindings}
+        openRef={openRef}
+        pendingOpenRef={pendingOpenRef}
+      />
+    ) : openRequested ? (
+      <StudioOnDemandModuleStatus
+        failed={moduleState.failed}
+        onRetry={moduleState.retry}
+        onCancel={cancelOpen}
+      />
+    ) : null,
+  };
 }
 
 export function useQuickActionsAndExportSlice({
@@ -613,7 +671,7 @@ export function useQuickActionsAndExportSlice({
     });
   }
 
-  const reviewCapture = useStudioReviewCaptureHost({
+  const reviewCapture = useLazyStudioReviewCaptureHost({
     studioAuthUserId, workId, captureStudioMutationTicket, canApplyStudioMutation, collaborationAccessRef,
     editorMountedRef, studioRevisionProjectGenerationRef, drawingRef, pendingStrokeCommitsRef, flushPendingStrokeCommitsRef,
     available: loggedIn && workHydrated && !sourceHydrationPending && !documentReloadRequired
