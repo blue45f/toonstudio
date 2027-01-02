@@ -101,10 +101,10 @@ describe("V12 in-place cutover data-discard policy", () => {
     expect(source("../assets/asset-library-sqlite-opfs-repository.ts")).toContain(
       'STUDIO_ASSET_LIBRARY_SQLITE_NAMESPACE = "studio-asset-library-v12"',
     );
-    expect(source("../vrm/studio-vrm-asset-sqlite-opfs-repository.ts")).toContain(
+    expect(source("../vrm/asset-sqlite-opfs/contracts.ts")).toContain(
       'STUDIO_VRM_MODEL_SQLITE_NAMESPACE = "studio-vrm-model-assets-v12"',
     );
-    expect(source("../vrm/studio-vrm-asset-sqlite-opfs-repository.ts")).toContain(
+    expect(source("../vrm/asset-sqlite-opfs/contracts.ts")).toContain(
       'STUDIO_VRM_TEXTURE_SQLITE_NAMESPACE = "studio-vrm-texture-paint-assets-v12"',
     );
     expect(source("../bg3d/studio-bg3d-libraries-sqlite-opfs-authority.ts")).toContain(

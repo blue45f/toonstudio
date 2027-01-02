@@ -146,7 +146,7 @@ describe("inventory stays in sync with the owning modules (drift contract)", () 
     expect(read("./studio-cuttoon-editor/runtime/history/studio-pages-history-durable-factory.ts")).toContain(
       'rootName: "toonstudio-studio-history-recovery"',
     );
-    expect(read("./vrm/studio-vrm-asset-sqlite-opfs-repository.ts")).toContain(
+    expect(read("./vrm/asset-sqlite-opfs/contracts.ts")).toContain(
       'STUDIO_VRM_ASSET_OPFS_ROOT = "toonstudio-studio-vrm-assets-v12"',
     );
     expect(read("./bg3d/studio-bg3d-libraries-sqlite-opfs-authority.ts")).toContain(

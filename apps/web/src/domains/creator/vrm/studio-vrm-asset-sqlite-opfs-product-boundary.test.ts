@@ -123,23 +123,34 @@ describe("VRM asset SQLite/OPFS product boundary", () => {
   });
 
   it("keeps bytes out of SQLite and commits the canonical manifest last", () => {
-    const repository = source("studio-vrm-asset-sqlite-opfs-repository.ts");
-    const blobWrite = repository.indexOf("assets().put");
-    const markerWrite = repository.indexOf("fs().write(markerPath");
-    const modelCommit = repository.indexOf("async function commitModelManifest");
-    const ownerCommit = repository.indexOf("assets().setOwnerRefs", modelCommit);
-    const sqliteCommit = repository.indexOf("prepared.raw", ownerCommit);
-    const exactOwnerCommit = repository.indexOf("assets().setOwnerRefs", sqliteCommit);
+    const casStorage = source("asset-sqlite-opfs/cas-storage.ts");
+    const manifestStore = source("asset-sqlite-opfs/manifest-store.ts");
+    const repositorySources = [
+      source("studio-vrm-asset-sqlite-opfs-repository.ts"),
+      source("asset-sqlite-opfs/contracts.ts"),
+      source("asset-sqlite-opfs/validation.ts"),
+      source("asset-sqlite-opfs/manifest-paging.ts"),
+      casStorage,
+      manifestStore,
+      source("asset-sqlite-opfs/repository-operations.ts"),
+    ].join("\n");
+    const blobWrite = casStorage.indexOf("assets().put");
+    const markerWrite = casStorage.indexOf("fs().write(markerPath");
+    const modelCommit = manifestStore.indexOf("async function commitModelManifest");
+    const ownerCommit = manifestStore.indexOf("assets().setOwnerRefs", modelCommit);
+    const sqliteCommit = manifestStore.indexOf("prepared.raw", ownerCommit);
+    const exactOwnerCommit = manifestStore.indexOf("assets().setOwnerRefs", sqliteCommit);
     expect(blobWrite).toBeGreaterThan(-1);
     expect(markerWrite).toBeGreaterThan(blobWrite);
-    expect(ownerCommit).toBeGreaterThan(markerWrite);
+    expect(modelCommit).toBeGreaterThan(-1);
+    expect(ownerCommit).toBeGreaterThan(modelCommit);
     expect(sqliteCommit).toBeGreaterThan(ownerCommit);
     expect(exactOwnerCommit).toBeGreaterThan(sqliteCommit);
-    expect(repository.slice(ownerCommit, sqliteCommit)).toContain("unionLiveHashes");
-    expect(repository).toContain("page.descriptor.key");
-    expect(repository.replaceAll("thumbnail-base64-unavailable", "")).not.toContain("base64");
-    expect(repository).not.toContain("THREE.");
-    expect(repository).not.toContain("WebGLRenderer");
+    expect(manifestStore.slice(ownerCommit, sqliteCommit)).toContain("unionLiveHashes");
+    expect(manifestStore).toContain("page.descriptor.key");
+    expect(repositorySources.replaceAll("thumbnail-base64-unavailable", "")).not.toContain("base64");
+    expect(repositorySources).not.toContain("THREE.");
+    expect(repositorySources).not.toContain("WebGLRenderer");
   });
 
   it("labels memory-only use and blocks portable insert until durable storage succeeds", () => {

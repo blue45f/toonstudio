@@ -2239,6 +2239,7 @@ apps/web/src/domains/creator/vrm/studio-project-archive.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-adaptive-face-deformer.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-arm-raise.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-asset-runtime-boundary.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-asset-sqlite-opfs-product-boundary.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-asset-sqlite-opfs-repository.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-attachment-colors.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-avatar-generate-i18n.test.tsx
