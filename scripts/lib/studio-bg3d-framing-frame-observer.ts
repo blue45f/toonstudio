@@ -55,7 +55,7 @@ export function installStudioFramingObserver(): void {
         gl.getParameter(gl.DEPTH_BITS) !== 24 || gl.getParameter(gl.TRANSFORM_FEEDBACK_ACTIVE) ||
         gl.getQuery(gl.ANY_SAMPLES_PASSED, gl.CURRENT_QUERY) || gl.getQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE, gl.CURRENT_QUERY) || gl.getParameter(gl.READ_FRAMEBUFFER_BINDING) !== null ||
         gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING) !== null) {
-      throw new Error("Expected a live default WebGL2 framebuffer with 24-bit depth");
+      throw new Error("실제 24비트 깊이가 있는 WebGL2 기본 프레임버퍼가 필요해요.");
     }
     // Preserve every binding/state touched below; no product renderer cache is invalidated.
     const old = {
@@ -82,8 +82,8 @@ export function installStudioFramingObserver(): void {
     const program = gl.createProgram(), vao = gl.createVertexArray();
     const color = new Uint8Array(width * height * 4), depth = new Uint8Array(color.length);
     try {
-      if (!depthF || !colorF || !depthT || !colorT || !vertex || !fragment || !program || !vao) throw new Error("Cannot allocate framing diagnostic");
-      if (gl.getError() !== gl.NO_ERROR) throw new Error("WebGL error before framing diagnostic");
+      if (!depthF || !colorF || !depthT || !colorT || !vertex || !fragment || !program || !vao) throw new Error("3D 구도 검증 버퍼를 할당하지 못했어요.");
+      if (gl.getError() !== gl.NO_ERROR) throw new Error("3D 구도 검사 전에 WebGL 오류가 발생했어요.");
       // Both reads use the same framebuffer, same resolution and native bottom-up orientation.
       gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
       gl.pixelStorei(gl.PACK_ALIGNMENT, 1); gl.pixelStorei(gl.PACK_ROW_LENGTH, 0);
@@ -97,25 +97,25 @@ export function installStudioFramingObserver(): void {
       gl.framebufferTexture2D(gl.DRAW_FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT, gl.TEXTURE_2D, depthT, 0);
       gl.drawBuffers([gl.NONE]);
       gl.disable(gl.SCISSOR_TEST); // blit obeys the active scissor; read the complete backing frame.
-      if (gl.checkFramebufferStatus(gl.DRAW_FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error("Depth framebuffer incomplete");
+      if (gl.checkFramebufferStatus(gl.DRAW_FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error("깊이 프레임버퍼를 완성하지 못했어요.");
       gl.blitFramebuffer(0, 0, width, height, 0, 0, width, height, gl.DEPTH_BUFFER_BIT, gl.NEAREST);
-      if (gl.getError() !== gl.NO_ERROR) throw new Error("Default framebuffer depth blit unavailable");
+      if (gl.getError() !== gl.NO_ERROR) throw new Error("실제 화면의 깊이를 복사하지 못했어요.");
       gl.shaderSource(vertex, "#version 300 es\nvoid main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.0-1.0,0.0,1.0);}");
       gl.shaderSource(fragment, "#version 300 es\nprecision highp float;precision highp int;uniform highp sampler2D t;out vec4 c;void main(){uint d=uint(round(texelFetch(t,ivec2(gl_FragCoord.xy),0).r*16777215.0));c=vec4(float((d>>16u)&255u),float((d>>8u)&255u),float(d&255u),255.0)/255.0;}");
       gl.compileShader(vertex); gl.compileShader(fragment);
       gl.attachShader(program, vertex); gl.attachShader(program, fragment); gl.linkProgram(program);
-      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error("Depth pack shader failed");
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error("깊이 읽기 셰이더 생성에 실패했어요.");
       gl.bindFramebuffer(gl.FRAMEBUFFER, colorF); gl.bindTexture(gl.TEXTURE_2D, colorT);
       gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, width, height);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, colorT, 0);
-      if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error("Packed depth framebuffer incomplete");
+      if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error("깊이 읽기 프레임버퍼를 완성하지 못했어요.");
       capabilities.forEach(capability => gl.disable(capability));
       gl.viewport(0, 0, width, height); gl.colorMask(true, true, true, true);
       gl.useProgram(program); gl.bindVertexArray(vao); gl.bindTexture(gl.TEXTURE_2D, depthT);
       const unit = old.active - gl.TEXTURE0;
       gl.bindSampler(unit, null); gl.uniform1i(gl.getUniformLocation(program, "t"), unit);
       gl.drawArrays(gl.TRIANGLES, 0, 3); gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, depth);
-      if (gl.getError() !== gl.NO_ERROR) throw new Error("Packed depth read unavailable");
+      if (gl.getError() !== gl.NO_ERROR) throw new Error("실제 화면 깊이를 읽지 못했어요.");
     } finally {
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, old.read); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, old.draw);
       gl.activeTexture(old.active); gl.bindTexture(gl.TEXTURE_2D, old.texture); gl.bindSampler(old.active - gl.TEXTURE0, old.sampler);
@@ -129,7 +129,7 @@ export function installStudioFramingObserver(): void {
       gl.deleteFramebuffer(depthF); gl.deleteFramebuffer(colorF); gl.deleteTexture(depthT); gl.deleteTexture(colorT);
       gl.deleteProgram(program); gl.deleteShader(vertex); gl.deleteShader(fragment); gl.deleteVertexArray(vao);
     }
-    if (gl.getError() !== gl.NO_ERROR) throw new Error("Frame readback state restoration failed");
+    if (gl.getError() !== gl.NO_ERROR) throw new Error("3D 화면 읽기 후 WebGL 상태 복원에 실패했어요.");
     return { width, height, rgba: color, depth };
   };
 
@@ -158,7 +158,7 @@ export function installStudioFramingObserver(): void {
       const modal = viewport(gl.canvas)?.closest('[role="dialog"]');
       if (pending.expectedButton && ![...(modal?.querySelectorAll("button[aria-label]") ?? [])]
         .some(button => button.getAttribute("aria-label") === pending.expectedButton)) return;
-      if (pending.reads >= 12) { pending.error = "Framing viewport did not settle within the bounded frame budget"; return; }
+      if (pending.reads >= 12) { pending.error = "제한된 프레임 안에 3D 화면이 안정되지 않았어요."; return; }
       reading = true;
       try {
         pending.frame = readFrame(gl); pending.canvas = gl.canvas; pending.reads++; pending.stale = false;
@@ -177,7 +177,7 @@ export function installStudioFramingObserver(): void {
       const pending = request; request = null; dirty.clear();
       if (!pending || pending.error || pending.stale || !pending.frame || pending.canvas !== canvas ||
           pending.frame.width !== canvas.width || pending.frame.height !== canvas.height) {
-        throw new Error(pending?.error ?? "No current rendered frame with matching canvas dimensions");
+        throw new Error(pending?.error ?? "현재 캔버스 크기와 일치하는 실제 렌더 프레임이 없어요.");
       }
       const { width, height, rgba, depth } = pending.frame;
       return { width, height, rgba: encode(rgba), depth: encode(depth) };

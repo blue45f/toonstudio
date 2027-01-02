@@ -4,11 +4,11 @@ import { describe, expect, it } from "vitest";
 
 import { STUDIO_HYBRID_DCC_GLB_EXPORT_WORKER_MAX_RESPONSE_BYTES } from "../apps/web/src/domains/creator/hybrid-dcc/studio-hybrid-dcc-glb-export-worker-protocol";
 
+import { measureStudioHybridDccFraming } from "./lib/studio-bg3d-framing-evidence";
 import { buildStudioFramingObserverInitScript } from "./lib/studio-bg3d-framing-frame-observer";
 import {
   STUDIO_HYBRID_DCC_INTEGRATION_REPORT_SCHEMA_VERSION,
   countStudioHybridDccFreshOpfsFiles,
-  measureStudioHybridDccFraming,
   normalizeStudioHybridDccHeadlessGpuDiagnostics,
   type StudioHybridDccIntegrationResult,
   validateStudioHybridDccIntegrationResult,
@@ -311,8 +311,9 @@ describe("Studio Hybrid DCC production-preview integration evidence", () => {
     expect(source).toContain('status: 200');
     expect(source).toContain('contentType: "application/json; charset=utf-8"');
     expect(source).toContain('body: JSON.stringify({ authenticated: false, user: null })');
-    expect(source).toContain("const componentQueue = new Int32Array(totalPixels)");
-    expect(source).toContain("if (componentCount <= subjectPixelCount) continue");
+    const framingSource = readFileSync(new URL("./lib/studio-bg3d-framing-evidence.ts", import.meta.url), "utf8");
+    expect(framingSource).toContain("const componentQueue = new Int32Array(totalPixels)");
+    expect(framingSource).toContain("if (componentCount <= subjectPixelCount) continue");
     expect(installIndex).toBeGreaterThan(-1);
     expect(installIndex).toBeLessThan(monitorIndex);
     expect(monitorIndex).toBeLessThan(runIndex);
@@ -704,11 +705,11 @@ describe("Studio Hybrid DCC production-preview integration evidence", () => {
     const probe = buildStudioFramingObserverInitScript();
     expect(source).toContain("await page.addInitScript({ content: buildStudioFramingObserverInitScript() });");
     expect(source.indexOf("window.__studioVerifierFramingObserver!.arm(null)")).toBeLessThan(source.indexOf("await webgl2.click();"));
-    expect(source).toContain("depthChange > 1 && depthDrift <= 1");
+    expect(readFileSync(new URL("./lib/studio-bg3d-framing-evidence.ts", import.meta.url), "utf8")).toContain("depthChange > 1 && depthDrift <= 1");
     expect(probe).toContain("DEPTH24_STENCIL8");
     expect(probe).toContain("DEPTH_BUFFER_BIT");
     expect(probe).toContain("DRAW_FRAMEBUFFER_BINDING");
-    expect(probe).toContain("No current rendered frame with matching canvas dimensions");
+    expect(probe).toContain("현재 캔버스 크기와 일치하는 실제 렌더 프레임이 없어요.");
     expect(probe).toContain("pending.stale");
     expect(probe).not.toContain("preserveDrawingBuffer"); // No context configuration override.
     expect(probe).not.toContain("import(");
