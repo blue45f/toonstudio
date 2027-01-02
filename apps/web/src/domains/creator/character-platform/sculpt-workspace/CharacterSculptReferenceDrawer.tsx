@@ -8,7 +8,7 @@ import { StudioVrmWebcamDetectionStatus } from "../../vrm/StudioVrmWebcamDetecti
 import { StudioVrmWebcamFreezeButton } from "../../vrm/StudioVrmWebcamFreezeButton";
 import { useStudioVrmWebcamOwner } from "../../vrm/use-studio-vrm-webcam-session";
 import { ImagePlus, Info, LoaderCircle, PersonStanding, TriangleAlert, Video, VideoOff, X } from "lucide-react";
-import { Suspense, lazy, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 import { STUDIO_FOCUS_RING } from "../../studio-panel-ui";
 import {
@@ -37,6 +37,7 @@ import type { StudioVrmPhotoPoseApplyPayload, StudioVrmPhotoPoseHandoff } from "
 import type { DragEvent as ReactDragEvent, KeyboardEvent as ReactKeyboardEvent } from "react";
 
 import { useT } from "@/shared/lib/i18n";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 
 import "./character-sculpt-i18n";
@@ -52,7 +53,7 @@ const TABS: readonly { readonly id: DrawerMode; readonly label: string; readonly
 const ON_DEVICE_NOTE = "MediaPipe 이미지 임베더 · 기기 내 처리 · 업로드 없음";
 
 // 얼굴 파츠 추천(G05)은 분석기 · MediaPipe 를 쓰므로 참고 이미지를 고른 뒤에만 불러온다.
-const CharacterFaceMatchSection = lazy(() => import("./CharacterFaceMatchSection").then((module) => ({ default: module.CharacterFaceMatchSection })));
+const CharacterFaceMatchSection = lazyRetry(() => import("./CharacterFaceMatchSection").then((module) => ({ default: module.CharacterFaceMatchSection })), "CharacterFaceMatchSection");
 
 const PALETTE_MAX_EDGE = 96;
 const MAX_IMAGE_BYTES = 24 * 1024 * 1024;

@@ -13,7 +13,7 @@ import { Maximize2 } from "lucide-react";
 import { StudioDocumentLayoutContext } from "../studio-router/studio-document-layout-context";
 import { StudioLiveCollaborationProviderLazy as StudioLiveCollaborationProvider } from "../live/StudioLiveCollaborationProviderLazy";
 import { STUDIO_ICON_SIZE, STUDIO_ICON_STROKE, studioChromeIconClass } from "../workspace/chrome-ui";
-import { lazy, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { cancelPendingStudioAllTools } from "../inspector/toolbar-channel";
 import { StudioHelpCenterHost } from "../inspector/StudioHelpCenterHost";
 import { useStudioDrawingPresentation } from "../drawing/drawing-presentation";
@@ -63,10 +63,10 @@ const StudioCuttoonEditorHosts = lazyRetry(
   () => import("./StudioCuttoonEditorHosts").then((module) => ({ default: module.StudioCuttoonEditorHosts })),
   "StudioCuttoonEditorHosts",
 );
-const StudioCuttoonEditorContextMenu = lazy(() => import("./StudioCuttoonEditorContextMenu").then(module => ({ default: module.StudioCuttoonEditorContextMenu })));
+const StudioCuttoonEditorContextMenu = lazyRetry(() => import("./StudioCuttoonEditorContextMenu").then(module => ({ default: module.StudioCuttoonEditorContextMenu })), "StudioCuttoonEditorContextMenu");
 const StudioCharacterCutRefreshRunner = lazyRetry(() => import("../character-platform/sculpt-workspace/StudioCharacterCutRefreshRunner"), "StudioCharacterCutRefreshRunner");
-const StudioDraftSaveCenter = lazy(() => import("../workspace/StudioDraftSaveCenter").then((module) => ({ default: module.StudioDraftSaveCenter })));
-const StudioSaveStatusChromeMount = lazy(() => import("../StudioSaveStatusChromeMount").then((module) => ({ default: module.StudioSaveStatusChromeMount })));
+const StudioDraftSaveCenter = lazyRetry(() => import("../workspace/StudioDraftSaveCenter").then((module) => ({ default: module.StudioDraftSaveCenter })), "StudioDraftSaveCenter");
+const StudioSaveStatusChromeMount = lazyRetry(() => import("../StudioSaveStatusChromeMount").then((module) => ({ default: module.StudioSaveStatusChromeMount })), "StudioSaveStatusChromeMount");
 const StudioDrawingAppBar = lazyRetry(
   () => import("./StudioDrawingAppBar").then((module) => ({ default: module.StudioDrawingAppBar })),
   "StudioDrawingAppBar",
@@ -75,13 +75,13 @@ const StudioManuscriptColorCheck = lazyRetry(
   () => import("../color/StudioManuscriptColorCheck").then((module) => ({ default: module.StudioManuscriptColorCheck })),
   "StudioManuscriptColorCheck",
 );
-const StudioDrawingTabletPenPrompt = lazy(() => import("./StudioDrawingTabletPenPrompt"));
-const StudioLegacyPigmentStrokeMigration = lazy(() => import("../brush/StudioLegacyPigmentStrokeMigration"));
-const StudioErgonomicsRuntimeHost = lazy(() =>
+const StudioDrawingTabletPenPrompt = lazyRetry(() => import("./StudioDrawingTabletPenPrompt"), "StudioDrawingTabletPenPrompt");
+const StudioLegacyPigmentStrokeMigration = lazyRetry(() => import("../brush/StudioLegacyPigmentStrokeMigration"), "StudioLegacyPigmentStrokeMigration");
+const StudioErgonomicsRuntimeHost = lazyRetry(() =>
   import("../ergonomics/StudioErgonomicsRuntimeHost").then((module) => ({
     default: module.StudioErgonomicsRuntimeHost,
   })),
-);
+  "StudioErgonomicsRuntimeHost");
 const StudioScopedWriteTargetPicker = lazyRetry(
   () => import("./StudioScopedWriteTargetPicker").then((module) => ({
     default: module.StudioScopedWriteTargetPicker,

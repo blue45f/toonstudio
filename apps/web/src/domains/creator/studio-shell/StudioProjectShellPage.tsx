@@ -2,7 +2,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import {
   ArrowLeftRight, ArrowRight, BookOpen, CheckCircle2, FolderKanban, Layers, LayoutGrid, Users,
 } from "lucide-react";
-import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Navigate, useLocation, useParams } from "react-router-dom";
 
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
@@ -524,7 +524,10 @@ export function StudioProjectShellPage({ section, focusedWorkflow, primaryWorkfl
   );
 }
 
-const ProjectMoodboard = lazy(() => import("../planning/StudioProjectMoodboard").then(module => ({ default: module.StudioProjectMoodboard })));
+const ProjectMoodboard = lazyRetry(
+  () => import("../planning/StudioProjectMoodboard").then((module) => ({ default: module.StudioProjectMoodboard })),
+  "StudioProjectMoodboard",
+);
 const LazyStudioEpisodeStageComparePanel = lazyRetry(
   () => import("./StudioEpisodeStageComparePanel").then((module) => ({ default: module.StudioEpisodeStageComparePanel })),
   "StudioEpisodeStageComparePanel",

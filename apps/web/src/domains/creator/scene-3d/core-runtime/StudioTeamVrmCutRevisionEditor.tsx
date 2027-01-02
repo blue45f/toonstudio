@@ -1,4 +1,5 @@
-import { cloneElement, lazy, Suspense, useEffect, useRef, useState, type ReactElement } from "react";
+import { cloneElement, Suspense, useEffect, useRef, useState, type ReactElement } from "react";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import type { StudioScopedWriteAuthority } from "../../team-collab/studio-scoped-write-authority";
 import { createStudioBg3dHistorySnapshot } from "../../bg3d/studio-bg3d-editor-derivations";
 import type { StudioBackground3DProps } from "../../bg3d/StudioBackground3DTypes";
@@ -10,7 +11,7 @@ import { readTeamVrmCutReceipt, TeamVrmCutAccessError, type TeamCutScope, type r
 import { teamCutAssetPlan, type StudioTeamVrmCutResources } from "./studio-team-vrm-cut-assets";
 import { TeamVrmCutPaintAction, reviseTeamVrmCutPaint } from "./studio-team-vrm-cut-revision";
 
-const Poser = lazy(async () => ({default: (await import("../../vrm/StudioVrmPoser")).StudioVrmPoser}));
+const Poser = lazyRetry(async () => ({default: (await import("../../vrm/StudioVrmPoser")).StudioVrmPoser}), "StudioTeamVrmCutPoser");
 type Loaded = Awaited<ReturnType<typeof readTeamVrmCut>>;
 interface EditorProps {
   scope: TeamCutScope;
