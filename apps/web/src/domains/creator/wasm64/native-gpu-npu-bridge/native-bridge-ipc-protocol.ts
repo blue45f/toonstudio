@@ -481,6 +481,12 @@ export class NativeBridgeIpcClient {
     }
 
     this.lastReceivedSequence = decoded.sequence;
+    if (decoded.kind === "error-notice" || (input.kind === "frame-submit" && decoded.kind !== "frame-complete")) {
+      return this.recordFailure(
+        "crc-or-protocol-error",
+        `네이티브 IPC 응답 실패(요청=${input.kind}, 응답=${decoded.kind}).`,
+      );
+    }
     this.consecutiveFailures = 0;
     this.circuitState = "closed";
     this.openedAtMs = null;
