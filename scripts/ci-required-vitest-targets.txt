@@ -2300,6 +2300,7 @@ apps/web/src/domains/creator/wasm64/drawing-runtime/wasm64-drawing-engine.test.t
 apps/web/src/domains/creator/wasm64/episode-deadline-cpm-assistant-load-balancer/episode-deadline-cpm-and-assistant-load-balancer.test.ts
 apps/web/src/domains/creator/wasm64/episode-end-to-end-preflight-dag-orchestrator/episode-end-to-end-preflight-dag-orchestrator.test.ts
 apps/web/src/domains/creator/wasm64/federated-style-delta/federated-studio-style-delta.test.ts
+apps/web/src/domains/creator/wasm64/gap-closing-flat-fill-underbleed-solver/gap-closing-flat-fill-and-underbleed-solver.test.ts
 apps/web/src/domains/creator/wasm64/hdr-ribbon-spline-opfs-merkle/wasm64-capability.test.ts
 apps/web/src/domains/creator/wasm64/ip-merch-diecut-emoticon/ip-merch-diecut-emoticon-pack.test.ts
 apps/web/src/domains/creator/wasm64/kinematic-pen-dynamics-twin-cleanup/kinematic-pen-dynamics-twin-cleanup.test.ts
@@ -2340,6 +2341,7 @@ apps/web/src/domains/creator/wasm64/sketch-to-parametric-scene-lift/sketch-to-pa
 apps/web/src/domains/creator/wasm64/slang-neural-seethrough-manganinja/slang-neural-seethrough-manganinja.test.ts
 apps/web/src/domains/creator/wasm64/stroke-vectorizer-selfheal-lan-mesh/stroke-vectorizer-selfheal-lan-mesh.test.ts
 apps/web/src/domains/creator/wasm64/tactile-impasto-granulation/tactile-impasto-granulation-engine.test.ts
+apps/web/src/domains/creator/wasm64/vector-ink-reeditable-width-4k-rerender-kernel/vector-ink-reeditable-width-and-4k-rerender-kernel.test.ts
 apps/web/src/domains/creator/wasm64/voice-lipsync-viseme-cut-rig/voice-lipsync-viseme-cut-rig.test.ts
 apps/web/src/domains/creator/wasm64/wardrobe-prop-continuity-bible-compiler/wardrobe-prop-continuity-bible-compiler.test.ts
 apps/web/src/domains/creator/wasm64/webgpu-crdt-layout/smart-cut-layout-reflow-solver.test.ts

@@ -535,7 +535,7 @@ function rejectedFloodFill(
   return {
     ok: false, status, reasonKo, width: barrier.width, height: barrier.height,
     seedX, seedY, connectivity, maxGapWidthPx: barrier.maxGapWidthPx, inkThreshold: barrier.inkThreshold,
-    filledMask: new Uint8Array(barrier.width * barrier.height), filledPixelCount: 0,
+    filledMask: new Uint8Array(barrier.ok ? barrier.combinedBarrierMask.length : 0), filledPixelCount: 0,
     leakedToBorder: false, borderContactPixelCount: 0, bridgePixelCount: barrier.closedGapPixelCount,
     touchedBridgePixelCount: 0, boundingBox: null, barrier,
   };
