@@ -38,6 +38,15 @@ describe("traffic analytics privacy boundaries", () => {
     expect(normalizeTrafficPath("/studio/projects/private-id")).toBe(
       "/studio/*",
     );
+    expect(
+      normalizeTrafficPath("/invite/9f2c41ab77e04d3f8a1b5c6d7e8f90a1"),
+    ).toBe("/invite/:id");
+    expect(normalizeTrafficPath("/class/123456/submissions")).toBe(
+      "/class/:id/submissions",
+    );
+    expect(normalizeTrafficPath("/title/my-webtoon-title")).toBe(
+      "/title/my-webtoon-title",
+    );
   });
 
   it("classifies common devices without retaining the user-agent string", () => {
