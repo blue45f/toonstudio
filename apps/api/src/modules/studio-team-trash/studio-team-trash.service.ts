@@ -135,17 +135,22 @@ export class StudioTeamTrashService {
         "휴지통에 있는 작품만 완전히 삭제할 수 있어요. 먼저 휴지통으로 옮겨주세요.",
       );
     }
-    await this.workAssetService.deleteGeneratedObjectsForWork(
-      ownerUserId,
-      workId,
-      false,
-    );
-    const current = await this.store.findWorkById(workId);
-    if (!current?.deletedAt) {
-      throw new ConflictException("복원된 작품은 완전히 삭제할 수 없어요.");
+    const claim = await this.store.claimPurge(workId);
+    if (!claim) {
+      throw new ConflictException("복원되었거나 이미 삭제가 진행 중인 작품이에요.");
     }
-    const result = await this.deleteWorkPermanently(ownerUserId, workId, false);
-    return { workId, deleted: result.deleted };
+    try {
+      await this.workAssetService.deleteGeneratedObjectsForWork(
+        ownerUserId,
+        workId,
+        false,
+      );
+      const result = await this.deleteWorkPermanently(ownerUserId, workId, false);
+      return { workId, deleted: result.deleted };
+    } catch (error) {
+      await this.store.releasePurge(workId, claim);
+      throw error;
+    }
   }
 
   async purgeExpired(
@@ -156,17 +161,19 @@ export class StudioTeamTrashService {
     const purgedWorkIds: string[] = [];
     const failedWorkIds: string[] = [];
     for (const work of expired) {
+      const claim = await this.store.claimPurge(work.id);
+      if (!claim) continue;
       try {
         await this.workAssetService.deleteGeneratedObjectsForWork(
           adminUserId,
           work.id,
           true,
         );
-        const current = await this.store.findWorkById(work.id);
-        if (!current?.deletedAt) continue;
         const result = await this.deleteWorkPermanently(adminUserId, work.id, true);
         if (result.deleted) purgedWorkIds.push(work.id);
+        else await this.store.releasePurge(work.id, claim);
       } catch {
+        await this.store.releasePurge(work.id, claim);
         failedWorkIds.push(work.id);
       }
     }

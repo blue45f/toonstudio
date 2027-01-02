@@ -127,6 +127,18 @@ describe("StudioTeamTrashService", () => {
     expect(permanentDelete).toHaveBeenCalledWith(OWNER, "work-1", false);
   });
 
+  it("완전삭제 클레임 중에는 복원할 수 없다", async () => {
+    store.seed(makeWork({ deletedAt: new Date(), deletedBy: OWNER }));
+    const claim = await store.claimPurge("work-1");
+    expect(claim).toBeTruthy();
+    await expect(service.restore(OWNER, "work-1")).rejects.toThrow(
+      "휴지통에 없는 작품은 복원할 수 없어요.",
+    );
+    await store.releasePurge("work-1", claim!);
+    const restored = await service.restore(OWNER, "work-1");
+    expect(restored.restored).toBe(true);
+  });
+
   it("자동 파기는 30일이 지난 항목만 파기하고 29일 항목은 남긴다", async () => {
     const now = new Date("2026-12-01T12:00:00.000Z");
     const oldDeletedAt = new Date("2026-11-01T11:59:00.000Z");
