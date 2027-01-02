@@ -377,9 +377,13 @@ export function syncStoryboardWithManuscript(input: StoryboardManuscriptSyncInpu
       const moved = Math.hypot(manu.position.x - base.position.x, manu.position.y - base.position.y) > positionEpsilonPx;
       const manuModified = normalizeDialogueText(manu.dialogueText) !== normalizeDialogueText(base.dialogueText)
         || manu.balloonShape !== base.balloonShape || moved || manu.styleOverrides !== undefined
-        || manu.size.widthPx !== base.size.widthPx || manu.size.heightPx !== base.size.heightPx
-        || manu.cutId !== base.cutId || manu.cutOrderIndex !== base.cutOrderIndex
-        || manu.readingOrderIndex !== base.readingOrderIndex || manu.speakerId !== base.speakerId;
+        // 기준 스냅샷에 없는 값은 편집 증거로 간주하지 않는다.
+        || (base.size?.widthPx != null && manu.size.widthPx !== base.size.widthPx)
+        || (base.size?.heightPx != null && manu.size.heightPx !== base.size.heightPx)
+        || (base.cutId != null && manu.cutId !== base.cutId)
+        || (base.cutOrderIndex != null && manu.cutOrderIndex !== base.cutOrderIndex)
+        || (base.readingOrderIndex != null && manu.readingOrderIndex !== base.readingOrderIndex)
+        || (base.speakerId != null && manu.speakerId !== base.speakerId);
       if (!manuModified) {
         deletedAnchorIds.push(anchorId);
         continue;

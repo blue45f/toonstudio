@@ -423,6 +423,15 @@ describe("wasm64-wave36-parallax-sfx-storyboard-sync", () => {
       }
     });
 
+    it("구형 기준 스냅샷에 비교할 값이 없으면 해당 필드를 새 편집으로 간주하지 않는다", () => {
+      const base = { anchorId: "legacy", dialogueText: "대사", balloonShape: "ellipse", position: { x: 180, y: 160 } } as BaseSyncedDialogueAnchor;
+      const res = syncStoryboardWithManuscript({
+        baseAnchors: [base], storyboardAnchors: [], manuscriptBalloons: [makeManuBalloon("legacy", "대사")],
+      });
+      expect(res.deletedAnchorIds).toEqual(["legacy"]);
+      expect(res.conflicts).toEqual([]);
+    });
+
     it("원고 측 말풍선 삭제 시 대본 대사가 수정된 앵커는 delete-modify-conflict로 보존한다", () => {
       const res = syncStoryboardWithManuscript({
         baseAnchors: [makeBaseAnchor("a-manu-del-clean", "그냥 지나가는 말"), makeBaseAnchor("a-manu-del-edited", "초기 대사", { readingOrderIndex: 1 })],
