@@ -71,6 +71,7 @@ import {
   type ContributorRoyaltyContract,
   type SettlementModelMode,
 } from "./studio-royalty-ledger";
+import { DivisionServerSlicesPanel } from "./DivisionServerSlicesPanel";
 import {
   AdQaRoomView,
   PdControlTowerView,
@@ -574,6 +575,11 @@ export function StudioDivisionOsHub({ aggregate }: StudioDivisionOsHubProps) {
           </div>
         ) : null}
       </header>
+
+      <DivisionServerSlicesPanel
+        projectId={aggregate.projectId}
+        episodeId={primaryEpisodeId}
+      />
 
       <div role="tabpanel" id="divos-tabpanel" aria-labelledby={`divos-tab-${activeTab}`}>
         {activeTab === "pd" ? (
