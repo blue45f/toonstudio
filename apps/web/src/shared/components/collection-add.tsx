@@ -5,12 +5,14 @@ import { CollectionIcon } from "./visual-marks";
 import { COLLECTION_ICON_OPTIONS } from "./visual-marks-utils";
 
 import { MAX_COLLECTION_NAME_LENGTH } from "@/shared/lib/collection-contract";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useApp, useHydrated } from "@/shared/lib/store";
 import { cn } from "@/shared/lib/utils";
 
 const DEFAULT_COLLECTION_ICON = COLLECTION_ICON_OPTIONS[0].value;
 
 export function CollectionAdd({ titleId }: { titleId: string }) {
+  const bt = useBilingual("collection-add");
   const hydrated = useHydrated();
   const [open, setOpen] = useState(false);
   const [newName, setNewName] = useState("");
@@ -51,12 +53,12 @@ export function CollectionAdd({ titleId }: { titleId: string }) {
         )}
       >
         <FolderHeart size={16} />
-        컬렉션에 담기{inCount > 0 ? ` (${inCount})` : ""}
+        {bt("컬렉션에 담기", "Add to collection")}{inCount > 0 ? ` (${inCount})` : ""}
       </button>
 
       {open && (
         <>
-          <button type="button" className="fixed inset-0 z-10" aria-label="닫기" onClick={() => setOpen(false)} />
+          <button type="button" className="fixed inset-0 z-10" aria-label={bt("닫기", "Close")} onClick={() => setOpen(false)} />
           <div className="absolute left-0 right-0 top-full z-20 mt-2 rounded-xl border border-line-strong bg-panel p-2 shadow-xl shadow-[oklch(0.1_0.02_70/0.42)]">
             <div className="max-h-52 overflow-y-auto">
               {collections.map((c) => {
@@ -79,8 +81,8 @@ export function CollectionAdd({ titleId }: { titleId: string }) {
               <input
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
-                aria-label="새 컬렉션 이름"
-                placeholder="새 컬렉션"
+                aria-label={bt("새 컬렉션 이름", "New collection name")}
+                placeholder={bt("새 컬렉션", "New collection")}
                 maxLength={MAX_COLLECTION_NAME_LENGTH}
                 className="min-h-11 flex-1 rounded-lg border border-line bg-canvas px-2.5 text-sm outline-none focus:border-accent/50"
                 onKeyDown={(e) => {
@@ -103,7 +105,7 @@ export function CollectionAdd({ titleId }: { titleId: string }) {
                 }}
                 className="grid min-h-11 min-w-11 place-items-center rounded-lg bg-accent text-on-accent disabled:opacity-50"
                 disabled={!newName.trim()}
-                aria-label="새 컬렉션 만들기"
+                aria-label={bt("새 컬렉션 만들기", "Create collection")}
               >
                 <Plus size={16} />
               </button>
