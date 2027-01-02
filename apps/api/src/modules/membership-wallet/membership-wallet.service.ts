@@ -47,6 +47,7 @@ import {
   positiveInteger,
   nonNegativeInteger,
   signedNonZeroInteger,
+  assertWalletReservationMatches,
   boundedText,
   addUtcMonths,
   sourcePriority,
@@ -242,11 +243,16 @@ export class MembershipWalletService {
       throw new BadRequestException("지원하지 않는 크레딧 기능이에요.");
     }
     const units = Number(unitsValue);
-    if (!Number.isFinite(units) || units < 0 || units > 1_000) {
-      throw new BadRequestException("사용량 단위가 올바르지 않아요.");
-    }
     const overrides = await this.loadPolicyOverrides();
     const policy = await this.effectiveCreditCost(featureValue, overrides);
+    // 가변 가격 기능(market.purchase)은 단위 1 = 1크레딧이라 정책 상한까지 허용한다.
+    // 고정 단가 기능은 기존 1,000단위 상한을 유지한다.
+    const maxUnits = policy.baseCredits > 0
+      ? Math.max(1_000, Math.ceil(policy.maximumCredits / policy.baseCredits))
+      : 1_000;
+    if (!Number.isFinite(units) || units < 0 || units > maxUnits) {
+      throw new BadRequestException("사용량 단위가 올바르지 않아요.");
+    }
     const base = Math.ceil(policy.baseCredits * units);
     return {
       feature: featureValue,
@@ -615,13 +621,19 @@ export class MembershipWalletService {
       const existing = await client.query<ReservationRow>(
         `SELECT id, "accountId", "userId", "featureKey",
                 "requestedAmount", "capturedAmount",
-                "idempotencyKey", status, "expiresAt"
+                "idempotencyKey", status, "expiresAt", metadata
          FROM wallet_reservation
          WHERE "userId" = $1 AND "idempotencyKey" = $2
          FOR UPDATE`,
         [input.userId, idempotencyKey],
       );
       if (existing.rows[0]) {
+        assertWalletReservationMatches(existing.rows[0], {
+          accountId: account.id,
+          featureKey: input.featureKey ?? null,
+          amount: amountToReserve,
+          metadata: input.metadata ?? {},
+        });
         assertStudioCreditReservationLimit(asInt(existing.rows[0].requestedAmount), input.maxCredits);
         return this.projectReservation(existing.rows[0]);
       }
@@ -830,7 +842,7 @@ export class MembershipWalletService {
       const result = await client.query<ReservationRow>(
         `SELECT id, "accountId", "userId", "featureKey",
                 "requestedAmount", "capturedAmount",
-                "idempotencyKey", status, "expiresAt"
+                "idempotencyKey", status, "expiresAt", metadata
          FROM wallet_reservation
          WHERE id = $1
          FOR UPDATE`,
