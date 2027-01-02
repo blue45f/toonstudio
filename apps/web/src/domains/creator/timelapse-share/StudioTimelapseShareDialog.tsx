@@ -1,6 +1,8 @@
 import { CheckCircle2, Eye, Loader2, Share2, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+
+import { useStudioDialogFocus } from "../workspace/useStudioDialogFocus";
 
 import {
   TIMELAPSE_CLIP_VISIBILITY_OPTIONS,
@@ -41,7 +43,7 @@ export const TIMELAPSE_GALLERY_PATH = "/community/timelapses";
 const CONTROL_BUTTON =
   "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
 const ICON_BUTTON =
-  "inline-grid size-9 place-items-center rounded-lg border border-line bg-card text-fg-3 transition-colors hover:bg-accent-soft hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
+  "inline-grid size-11 min-h-11 min-w-11 place-items-center rounded-lg border border-line bg-card text-fg-3 transition-colors hover:bg-accent-soft hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
 
 function cx(...classes: Array<string | false | null | undefined>) {
   return classes.filter(Boolean).join(" ");
@@ -75,6 +77,7 @@ export function StudioTimelapseShareDialog({
   const [visibility, setVisibility] = useState<TimelapseClipVisibility>("public");
   const [publishing, setPublishing] = useState(false);
   const [published, setPublished] = useState<TimelapseSharedClip | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   // 다이얼로그가 열릴 때마다 입력 초기화.
   useEffect(() => {
@@ -98,15 +101,11 @@ export function StudioTimelapseShareDialog({
     };
   }, [previewUrl]);
 
-  // ESC로 닫기 — 게시 완료 화면이 아닐 때만(게시 중 실수로 닫히지 않게).
-  useEffect(() => {
-    if (!open || publishing) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, publishing, onClose]);
+  useStudioDialogFocus({
+    open: open && source !== null,
+    dialogRef,
+    onDismiss: () => { if (!publishing) onClose(); },
+  });
 
   if (!open || !source) return null;
 
@@ -150,6 +149,8 @@ export function StudioTimelapseShareDialog({
 
   const modal = (
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       aria-modal="true"
       role="dialog"
       aria-label={b("타임랩스 공유하기", "Share timelapse")}
