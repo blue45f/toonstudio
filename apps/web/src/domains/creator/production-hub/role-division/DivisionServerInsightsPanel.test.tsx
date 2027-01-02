@@ -6,13 +6,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DivisionServerInsightsPanel } from "./DivisionServerInsightsPanel";
 import type { DivisionPipelineMatrix, DivisionRoyaltyLedger } from "./division-server-api";
 
-const { fetchDivisionPipelineMatrix, fetchDivisionRoyaltyLedger, koOnly } = vi.hoisted(() => ({
+const { fetchDivisionBinaryLocks, fetchDivisionPipelineMatrix, fetchDivisionRoyaltyLedger, koOnly } = vi.hoisted(() => ({
+  fetchDivisionBinaryLocks: vi.fn(),
   fetchDivisionPipelineMatrix: vi.fn(),
   fetchDivisionRoyaltyLedger: vi.fn(),
   koOnly: (ko: string) => ko,
 }));
 
 vi.mock("./division-server-api", () => ({
+  fetchDivisionBinaryLocks,
   fetchDivisionPipelineMatrix,
   fetchDivisionRoyaltyLedger,
 }));
@@ -109,6 +111,15 @@ describe("DivisionServerInsightsPanel", () => {
   it("서버 매트릭스와 본인 원장을 보여준다", async () => {
     fetchDivisionPipelineMatrix.mockResolvedValue(MATRIX);
     fetchDivisionRoyaltyLedger.mockResolvedValue(LEDGER);
+    fetchDivisionBinaryLocks.mockResolvedValue([
+      {
+        assetKey: "ep05/palace_hall.blend",
+        projectId: "project-1",
+        holderUserId: "user-1",
+        lockReason: "조명 보정",
+        expiresAt: "2027-01-02T12:00:00.000Z",
+      },
+    ]);
     render(
       <DivisionServerInsightsPanel
         projectId="project-1"
@@ -124,6 +135,8 @@ describe("DivisionServerInsightsPanel", () => {
     expect(screen.getAllByText("박서윤").length).toBeGreaterThan(0);
     expect(screen.getByText(/본인 원장만 보고 있어요/u)).not.toBeNull();
     expect(screen.getByText(/합계 실지급 96,700원/u)).not.toBeNull();
+    expect(screen.getByText("ep05/palace_hall.blend")).not.toBeNull();
+    expect(fetchDivisionBinaryLocks).toHaveBeenCalledWith("project-1");
   });
 
   it("샘플 프로젝트는 서버를 조회하지 않는다", () => {

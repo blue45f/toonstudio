@@ -560,3 +560,47 @@ export async function stitchDivisionServerStage(
     ),
   };
 }
+
+/** 서버에 저장된 활성 바이너리 잠금 한 건. */
+export interface DivisionBinaryLock {
+  readonly assetKey: string;
+  readonly projectId: string;
+  readonly holderUserId: string;
+  readonly lockReason: string;
+  readonly expiresAt: string;
+}
+
+export function parseDivisionBinaryLocks(
+  value: unknown,
+): readonly DivisionBinaryLock[] {
+  if (!isRecord(value) || !Array.isArray(value.locks)) {
+    throw new Error("서버 잠금 목록을 확인하지 못했어요.");
+  }
+  return value.locks.flatMap((entry): DivisionBinaryLock[] => {
+    if (!isRecord(entry)) return [];
+    if (
+      typeof entry.assetKey !== "string"
+      || typeof entry.projectId !== "string"
+      || typeof entry.holderUserId !== "string"
+      || typeof entry.expiresAt !== "string"
+    ) {
+      return [];
+    }
+    return [{
+      assetKey: entry.assetKey,
+      projectId: entry.projectId,
+      holderUserId: entry.holderUserId,
+      lockReason: typeof entry.lockReason === "string" ? entry.lockReason : "",
+      expiresAt: entry.expiresAt,
+    }];
+  });
+}
+
+export async function fetchDivisionBinaryLocks(
+  projectId: string,
+): Promise<readonly DivisionBinaryLock[]> {
+  const body = await api.get<unknown>(
+    `/production/projects/${encodeURIComponent(projectId)}/locks`,
+  );
+  return parseDivisionBinaryLocks(body);
+}

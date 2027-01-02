@@ -2,9 +2,11 @@ import type { DivisionStageCode } from "@toonstudio/contracts/production-divisio
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
+  fetchDivisionBinaryLocks,
   fetchDivisionPipelineMatrix,
   fetchDivisionRoyaltyLedger,
   type DivisionPipelineCellStatus,
+  type DivisionBinaryLock,
   type DivisionPipelineMatrix,
   type DivisionRoyaltyLedger,
 } from "./division-server-api";
@@ -53,6 +55,7 @@ export function DivisionServerInsightsPanel({
   const isSample = projectId === "sample-project";
   const [matrix, setMatrix] = useState<DivisionPipelineMatrix | null>(null);
   const [ledger, setLedger] = useState<DivisionRoyaltyLedger | null>(null);
+  const [locks, setLocks] = useState<readonly DivisionBinaryLock[]>([]);
   const [loading, setLoading] = useState(!isSample);
   const [error, setError] = useState<string | null>(null);
   const [grossRevenueInput, setGrossRevenueInput] = useState("0");
@@ -68,16 +71,18 @@ export function DivisionServerInsightsPanel({
     const grossRevenueKrw = Number(grossRevenueInput.replaceAll(",", ""));
     const platformFeePercent = Number(platformFeePercentInput);
     try {
-      const [nextMatrix, nextLedger] = await Promise.all([
+      const [nextMatrix, nextLedger, nextLocks] = await Promise.all([
         fetchDivisionPipelineMatrix(projectId, episodeIdsKey ? episodeIdsKey.split(",") : []),
         fetchDivisionRoyaltyLedger(projectId, {
           grossRevenueKrw: Number.isFinite(grossRevenueKrw) ? grossRevenueKrw : 0,
           platformFeeBps: Number.isFinite(platformFeePercent) ? platformFeePercent * 100 : 3_500,
         }),
+        fetchDivisionBinaryLocks(projectId),
       ]);
       if (requestSequence.current === sequence) {
         setMatrix(nextMatrix);
         setLedger(nextLedger);
+        setLocks(nextLocks);
       }
     } catch {
       if (requestSequence.current === sequence) {
@@ -223,6 +228,37 @@ export function DivisionServerInsightsPanel({
                 </tbody>
               </table>
             </div>
+          )}
+        </div>
+      ) : null}
+
+      {!isSample && !loading ? (
+        <div className="space-y-2">
+          <h4 className="text-xs font-bold text-fg">
+            {bt("활성 바이너리 잠금", "Active binary locks")}
+          </h4>
+          {locks.length === 0 ? (
+            <p className="text-xs text-fg-2 [word-break:keep-all]">
+              {bt("지금 잠긴 바이너리 소재가 없어요.", "No binary assets are locked right now.")}
+            </p>
+          ) : (
+            <ul className="space-y-2">
+              {locks.map((lock) => (
+                <li
+                  key={lock.assetKey}
+                  className="rounded-xl border border-line bg-canvas px-3 py-2 text-xs text-fg"
+                >
+                  <span className="font-bold break-all">{lock.assetKey}</span>
+                  <span className="block text-fg-2 [word-break:keep-all]">
+                    {partyNamesByUserId.get(lock.holderUserId) ?? bt("보유자 지정됨", "Holder set")}
+                    {lock.lockReason ? ` · ${lock.lockReason}` : ""}
+                    {formatI18nTemplate(bt(" · 만료 {v0}", " · expires {v0}"), {
+                      v0: lock.expiresAt.slice(0, 16).replace("T", " "),
+                    })}
+                  </span>
+                </li>
+              ))}
+            </ul>
           )}
         </div>
       ) : null}
