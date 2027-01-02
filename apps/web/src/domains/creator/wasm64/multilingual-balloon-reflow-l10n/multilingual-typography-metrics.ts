@@ -435,17 +435,17 @@ export function computeContourChordsPx(params: {
   for (let i = 0; i < lineCount; i += 1) {
     const rawOffset = -totalStack / 2 + fontSizePx / 2 + i * lineHeightPx;
     stackOffsetsPx.push(isVertical ? -rawOffset : rawOffset);
-    if (contour === "rectangle") { chordsPx.push(Math.max(fontSizePx, mainAxisSpan)); continue; }
+    if (contour === "rectangle") { chordsPx.push(Math.max(0, mainAxisSpan)); continue; }
     if (contour === "rounded-rect") {
       const norm = ry > 0 ? Math.min(1, (Math.abs(rawOffset) + fontSizePx * 0.3) / ry) : 1;
       const inset = norm > 0.72 ? (norm - 0.72) / 0.28 : 0;
-      chordsPx.push(Math.max(fontSizePx, mainAxisSpan * (1 - 0.14 * inset * inset)));
+      chordsPx.push(Math.max(0, mainAxisSpan * (1 - 0.14 * inset * inset)));
       continue;
     }
     const factor = contour === "shout-burst" ? 0.88 : contour === "thought-cloud" ? 0.94 : 1.0;
     const normCross = Math.min(0.97, (Math.abs(rawOffset) + fontSizePx * 0.32) / Math.max(1, ry * factor));
     const ratio = Math.sqrt(Math.max(0.06, 1 - normCross * normCross));
-    chordsPx.push(Math.max(fontSizePx, 2 * rx * factor * Math.max(contour === "shout-burst" ? 0.36 : 0.42, ratio)));
+    chordsPx.push(Math.max(0, 2 * rx * factor * Math.max(contour === "shout-burst" ? 0.36 : 0.42, ratio)));
   }
   return { chordsPx, stackOffsetsPx, stackOverflowPx };
 }
@@ -583,8 +583,8 @@ export function layoutMultilingualBalloonLines(input: MultilingualBalloonLayoutI
   const letterSpacingEm = input.letterSpacingEm ?? profile.defaultLetterSpacingEm;
   const allowHyphenation = input.allowHyphenation ?? profile.supportsHyphenation;
   const enableHanging = input.enableHangingPunctuation ?? true;
-  const innerWidthPx = Math.max(fontSizePx, input.innerWidthPx);
-  const innerHeightPx = Math.max(fontSizePx, input.innerHeightPx);
+  const innerWidthPx = Math.max(0, input.innerWidthPx);
+  const innerHeightPx = Math.max(0, input.innerHeightPx);
 
   const paragraphs = input.text.replace(/\r\n/g, "\n").split("\n").map((p) => p.trim()).filter((p) => p.length > 0);
   if (paragraphs.length === 0) {
