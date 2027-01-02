@@ -193,7 +193,7 @@ export function installStudioFramingObserver(): void {
       const pending = request; request = null; dirty.clear();
       if (!pending || pending.error || pending.stale || !pending.frame || pending.canvas !== canvas ||
           pending.frame.width !== canvas.width || pending.frame.height !== canvas.height) {
-        throw new Error(pending?.error ?? "현재 캔버스 크기와 일치하는 실제 렌더 프레임이 없어요.");
+        throw new Error(pending?.error ?? pending?.lastError ?? "현재 캔버스 크기와 일치하는 실제 렌더 프레임이 없어요.");
       }
       const { width, height, rgba, depth } = pending.frame;
       return { width, height, rgba: encode(rgba), depth: encode(depth) };

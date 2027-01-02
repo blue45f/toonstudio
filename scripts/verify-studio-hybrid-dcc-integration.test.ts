@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
 
 import { describe, expect, it } from "vitest";
 
@@ -753,4 +754,39 @@ it("scopes the known no-adapter warning to the canvas actually exercised", () =>
   ], pageErrors: [], requestFailures: [], fiveHundredResponses: [] };
   expect(normalizeStudioHybridDccHeadlessGpuDiagnostics(diagnostics, "http://127.0.0.1:5199/studio/canvas", true).consoleWarnings).toEqual(diagnostics.consoleWarnings.slice(1));
   expect(normalizeStudioHybridDccHeadlessGpuDiagnostics(diagnostics, "http://127.0.0.1:5199/studio/canvas", false).consoleWarnings).toEqual(diagnostics.consoleWarnings);
+});
+
+it("reports the actual transient framebuffer read error without making it terminal", () => {
+  class TestCanvas {
+    width = 2;
+    height = 2;
+    closest() { return { querySelector: () => this, closest: () => null }; }
+  }
+  class TestGl {
+    canvas = new TestCanvas();
+    drawingBufferWidth = 2;
+    drawingBufferHeight = 2;
+    DEPTH_BITS = 1;
+    DRAW_FRAMEBUFFER_BINDING = 2;
+    isContextLost() { return false; }
+    getParameter(key: number) { return key === this.DEPTH_BITS ? 0 : null; }
+    drawArrays() { /* The real observer is evaluating a matching draw. */ }
+    drawElements() { /* unused */ }
+    drawArraysInstanced() { /* unused */ }
+    drawElementsInstanced() { /* unused */ }
+  }
+  const host = { requestAnimationFrame(callback: FrameRequestCallback) { callback(0); return 1; } };
+  runInNewContext(buildStudioFramingObserverInitScript(), {
+    window: host, HTMLCanvasElement: TestCanvas, WebGL2RenderingContext: TestGl,
+  });
+  const observer = (host as unknown as Window).__studioVerifierFramingObserver!;
+  const gl = new TestGl();
+  const canvas = gl.canvas as unknown as HTMLCanvasElement;
+  observer.arm(null);
+  host.requestAnimationFrame(() => gl.drawArrays());
+  expect(observer.ready()).toBe(false);
+  expect(() => observer.take(canvas)).toThrow("실제 24비트 깊이가 있는 WebGL2 기본 프레임버퍼가 필요해요.");
+  observer.arm(null);
+  expect(() => observer.take(canvas)).toThrow("현재 캔버스 크기와 일치하는 실제 렌더 프레임이 없어요.");
+  observer.stop();
 });
