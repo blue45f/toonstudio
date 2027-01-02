@@ -10,6 +10,11 @@
  *   retained `rgba16float` 타일 출력 경계(`@group(0) @binding(0..1)`)에 직접 통합한다.
  */
 
+import {
+  getCachedFastKernelsExtRuntimeSlot,
+  requestFastKernelsPrewarmAsync,
+} from "../wasm64/runtime-bridge/wasm64-cached-runtime-slots";
+
 export const STUDIO_WEBGPU_FSR_VERSION = "fsr-easu-rcas-v1" as const;
 
 const STUDIO_WEBGPU_FSR_SHARED_MATH_WGSL = /* wgsl */ `
@@ -566,6 +571,19 @@ export function rcasSharpenRgbaTileCpu(
   if (clampedSharpness <= 1e-6 || width < 3 || height < 3) {
     dstRgba.set(srcRgba.subarray(0, byteLen));
     return dstRgba;
+  }
+  // 공용 래퍼(`tryWasmRcasSharpenTileRgba`) 대신 캐시 슬롯을 직접 사용해 추가 버퍼 할당·이중 복사와
+  // 초기 진입 그래프(`check-studio-eager-graph`) 증가를 피한다. 미예열·js 백엔드·예외 시 JS 루프로 폴백한다.
+  const fast = getCachedFastKernelsExtRuntimeSlot();
+  if (fast && fast.backend !== "js") {
+    try {
+      fast.rcasSharpenTileRgba(srcRgba, dstRgba, width, height, clampedSharpness);
+      return dstRgba;
+    } catch {
+      /* fail closed to JS RCAS loop below */
+    }
+  } else {
+    requestFastKernelsPrewarmAsync();
   }
   const peakScale = clampedSharpness * 0.22;
   const rowBytes = width * 4;
