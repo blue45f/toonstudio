@@ -11,7 +11,7 @@
  */
 
 import { LayoutGrid, Search } from "lucide-react";
-import { Suspense, lazy, useCallback, useEffect, useEffectEvent, useId, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import {
@@ -19,6 +19,7 @@ import {
   subscribeStudioCommandSearchFromAppShell,
 } from "@/shared/lib/studio-command-search-bridge";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { getStudioCommandExecutionBindings } from "./hardware/command-execution-registry";
 
 import { AiAssistLauncher } from "./ai/assist/AiAssistLauncher";
@@ -45,16 +46,20 @@ import type { ReactNode } from "react";
 let dialogModule: Promise<typeof import("./StudioCommandSearchDialog")> | null = null;
 const loadStudioCommandSearchDialog = () => (dialogModule ??= import("./StudioCommandSearchDialog"));
 
-const StudioCommandSearchDialog = lazy(() =>
-  loadStudioCommandSearchDialog().then((module) => ({
-    default: module.StudioCommandSearchDialog,
-  })),
+const StudioCommandSearchDialog = lazyRetry(
+  () =>
+    loadStudioCommandSearchDialog().then((module) => ({
+      default: module.StudioCommandSearchDialog,
+    })),
+  "StudioCommandSearchDialog",
 );
 
-const LazyStudioExpandedToolsDrawer = lazy(() =>
-  import("./studio-cuttoon-editor/StudioExpandedToolsDrawer").then((module) => ({
-    default: module.StudioExpandedToolsDrawer,
-  })),
+const LazyStudioExpandedToolsDrawer = lazyRetry(
+  () =>
+    import("./studio-cuttoon-editor/StudioExpandedToolsDrawer").then((module) => ({
+      default: module.StudioExpandedToolsDrawer,
+    })),
+  "StudioExpandedToolsDrawer",
 );
 
 export type StudioCommandSearchHostProps = Omit<

@@ -1,6 +1,6 @@
 /** 원고에 기록할 포즈를 다듬고 새 장면에 함께 설 상대역을 고른다. */
 import { ChevronRight, RotateCcw } from "lucide-react";
-import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";
+import { Suspense, useEffect, useId, useRef, useState } from "react";
 
 import { STUDIO_FOCUS_RING } from "../../studio-panel-ui";
 
@@ -15,6 +15,7 @@ import { pushCharacterShaperKeyLayer } from "./character-sculpt-ui-model";
 import type { CharacterShaperInspectorProps } from "./character-sculpt-ui-contract";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 
 const ROW_BUTTON = cn(
@@ -23,7 +24,7 @@ const ROW_BUTTON = cn(
   STUDIO_FOCUS_RING,
 );
 
-const FurniturePlacement = lazy(() => import("./CharacterFurniturePlacement"));
+const FurniturePlacement = lazyRetry(() => import("./CharacterFurniturePlacement"), "CharacterFurniturePlacement");
 
 /** 원고에서 현재 주연 한 명만 배치할 때 연다. 다른 원고와 모델에 선택을 넘기지 않는다. */
 export function CharacterFurnitureSection({ h, binding, locked }: {

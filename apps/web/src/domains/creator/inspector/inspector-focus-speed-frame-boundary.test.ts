@@ -117,7 +117,7 @@ describe("Studio inspector focus, speed, and frame boundary", () => {
 
     expect(leaf.dynamicImports).toEqual([drawerPath]);
     expect(leaf.valueImports).not.toContain(drawerPath);
-    expect(leaf.source).toMatch(/const StudioComicEffectV2Drawer = lazy\(\(\) =>\s*import\("\.\/comic\/StudioComicEffectDrawer"\)/u);
+    expect(leaf.source).toMatch(/const StudioComicEffectV2Drawer = lazyRetry\(\s*\(\) =>\s*import\("\.\/comic\/StudioComicEffectDrawer"\)/u);
 
     const mounts = descendants(leaf.file, ts.isBinaryExpression).flatMap((node) => {
       if (node.operatorToken.kind !== ts.SyntaxKind.AmpersandAmpersandToken

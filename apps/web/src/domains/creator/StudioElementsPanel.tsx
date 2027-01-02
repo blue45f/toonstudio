@@ -5,7 +5,7 @@
  */
 import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { Box, Eye, Grip, MessageCircle, MousePointer2, Search, Compass, Star, X } from "lucide-react";
-import { lazy, Suspense, useEffect, useId, useRef, useState, type DragEvent, type ReactElement } from "react";
+import { Suspense, useEffect, useId, useRef, useState, type DragEvent, type ReactElement } from "react";
 
 import { queryStudioCatalog, type StudioCatalogOrientation, type StudioCatalogSort } from "./catalog/studio-catalog-query";
 import { StudioCatalogControls, StudioCatalogStorageNotice, STUDIO_CATALOG_CONTROL, STUDIO_CATALOG_PRIMARY_CONTROL } from "./catalog/StudioCatalogControls";
@@ -46,14 +46,16 @@ import type { StudioCatalogPreferencesRepository } from "./catalog/studio-catalo
 import type { StudioSvgProductTournament } from "./workspace/svg-vello-product-router";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 
 function PropPlaceholder() {
   return <Box size={22} aria-hidden />;
 }
 
-const PropThumbnail = lazy<typeof import("./assets/StudioElementPropThumbnail").default>(() =>
-  import("./assets/StudioElementPropThumbnail").catch(() => ({ default: PropPlaceholder })),
+const PropThumbnail = lazyRetry<typeof import("./assets/StudioElementPropThumbnail").default>(
+  () => import("./assets/StudioElementPropThumbnail").catch(() => ({ default: PropPlaceholder })),
+  "StudioElementPropThumbnail",
 );
 
 export interface StudioElementsObjectInsertRequest {

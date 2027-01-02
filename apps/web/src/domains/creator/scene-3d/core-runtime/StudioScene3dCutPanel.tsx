@@ -1,13 +1,15 @@
-import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { isStudioLocalDatabaseOwnershipBusyError } from "../../workspace/local-database-ownership";
 import { StudioScene3dCutSession } from "./studio-scene3d-cut-session";
 import { StudioScene3dShotList } from "./StudioScene3dShotList";
 import { LensFovFrustumGuide } from "./StudioSceneVisualWidgets";
 import type { compareStudioScene3dCutSource } from "./studio-scene3d-shot-versions";
 
-const LazyStudio3dBgCharacterCompositorPanel = lazy(
+const LazyStudio3dBgCharacterCompositorPanel = lazyRetry(
   () => import("../../stage-3d-compositor/Studio3dBgCharacterCompositorPanel"),
+  "Studio3dBgCharacterCompositorPanel",
 );
 
 const BUTTON =

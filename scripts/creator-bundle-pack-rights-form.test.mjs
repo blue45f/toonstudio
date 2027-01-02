@@ -290,7 +290,7 @@ test("웹 로더(safeText)가 조용히 버리는 라이선스 이름은 게이�
 });
 
 test("게이트의 라이선스 이름 규칙은 웹 로더 소스의 패턴·상한과 같다", () => {
-  const source = readFileSync(resolve(REPO_ROOT, "apps/web/src/domains/creator/bg3d/bg3d-model-library.ts"), "utf8");
+  const source = readFileSync(resolve(REPO_ROOT, "apps/web/src/domains/creator/bg3d/bg3d-model-library/contracts.ts"), "utf8");
   const literal = (name) => {
     const match = new RegExp(`const ${name} =\\s*(/.+/[a-z]*);`, "u").exec(source);
     assert.ok(match, `웹 소스에서 ${name}을 찾지 못했습니다.`);

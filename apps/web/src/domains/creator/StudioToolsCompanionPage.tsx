@@ -3,7 +3,7 @@
  * this window only receives bounded review projections/WebP previews and sends validated intents.
  */
 import { Eye, EyeOff, Focus, Images, Layers, ListChecks, LoaderCircle, Map, MonitorSmartphone, MonitorUp, Palette, RefreshCw } from "lucide-react";
-import { Suspense, lazy, useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useLocation } from "react-router-dom";
 
 import {
@@ -70,6 +70,7 @@ import "./localization/studio-panel-labels-i18n";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 import { studioCanOpenAuxiliaryWindow } from "@/platform/browser/in-app-browser";
 import Link from "@/shared/navigation/router-link";
@@ -87,10 +88,9 @@ type DedicatedCompanionSurface = Extract<
   "navigator" | "review" | "reference"
 >;
 
-const LazyStudioCompanionReferenceDisplay = lazy(() =>
-  import("./StudioCompanionReferenceDisplay").then((module) => ({
-    default: module.StudioCompanionReferenceDisplay,
-  }))
+const LazyStudioCompanionReferenceDisplay = lazyRetry(
+  () => import("./StudioCompanionReferenceDisplay").then((module) => ({ default: module.StudioCompanionReferenceDisplay })),
+  "StudioCompanionReferenceDisplay",
 );
 
 type ScreenPlacementStatus = {

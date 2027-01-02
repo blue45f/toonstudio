@@ -1,4 +1,6 @@
-import { lazy, Suspense } from "react";
+import { Suspense } from "react";
+
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import type { StudioCharmBarSlotProps } from "./StudioCharmBarSlot";
 
@@ -13,10 +15,12 @@ import type { StudioCharmBarSlotProps } from "./StudioCharmBarSlot";
  * 아무것도 그리지 않는다. 낡은 청크를 고치려고 페이지를 자동으로 다시 불러오지도 않는다 — 작업 중인 편집기를
  * 부가 기능 때문에 새로 고치면 안 된다. 타입은 `import type` 이라 이 파일이 슬롯을 정적으로 끌어오지 않는다.
  */
-const LazyStudioCharmBarSlot = lazy(() =>
-  import("./StudioCharmBarSlot")
-    .then((module) => ({ default: module.StudioCharmBarSlot }))
-    .catch(() => ({ default: () => null })),
+const LazyStudioCharmBarSlot = lazyRetry(
+  () =>
+    import("./StudioCharmBarSlot")
+      .then((module) => ({ default: module.StudioCharmBarSlot }))
+      .catch(() => ({ default: () => null })),
+  "StudioCharmBarSlot",
 );
 
 export function StudioCharmBarSlotLazy(props: StudioCharmBarSlotProps) {

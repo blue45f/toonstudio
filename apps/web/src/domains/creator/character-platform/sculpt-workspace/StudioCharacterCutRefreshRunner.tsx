@@ -1,7 +1,8 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { getCharacterDocumentV3Repository } from "../document/character-document-repository";
 import { StudioSurfaceErrorBoundary } from "../../workspace/StudioSurfaceErrorBoundary";
 import {
@@ -14,7 +15,7 @@ import type { StudioCuttoonEditorViewSession } from "../../studio-cuttoon-editor
 import type { StudioEditorMutationTicket } from "../../workspace/editor-scope";
 import type { PageState } from "../../project/page-state";
 
-const StudioCharacterShaper = lazy(() => import("./StudioCharacterSculpt").then(module => ({ default: module.StudioCharacterShaper })));
+const StudioCharacterShaper = lazyRetry(() => import("./StudioCharacterSculpt").then(module => ({ default: module.StudioCharacterShaper })), "StudioCharacterCutRefreshShaper");
 
 export interface StudioLinkedCutRefreshRequest {
   readonly scope?: StudioCharacterCutRefreshScope;

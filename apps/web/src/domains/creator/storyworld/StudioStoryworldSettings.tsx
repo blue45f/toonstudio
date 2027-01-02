@@ -10,8 +10,9 @@
  * 연결되지 않으며, 그 경계를 화면에 그대로 적는다.
  */
 import { BookOpenCheck, Clapperboard, Film, Plus, Save, Trash2, UserRound } from "lucide-react";
-import { Suspense, lazy, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useT } from "@/shared/lib/i18n";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { resolveJosa } from "@/shared/lib/resolve-josa";
 import "./storyworld-status-i18n";
 import { projectStoryworldToStudioProjectStory } from "./studio-storyworld-project-projection";
@@ -37,16 +38,20 @@ import {
   type StoryworldEditableKind,
 } from "./studio-storyworld-editing";
 
-const LazyStoryworldCrosslinkSection = lazy(() =>
-  import("./StudioStoryworldSettingsExtensions").then((m) => ({
-    default: m.StudioStoryworldSettingsCrosslinkSection,
-  })),
+const LazyStoryworldCrosslinkSection = lazyRetry(
+  () =>
+    import("./StudioStoryworldSettingsExtensions").then((m) => ({
+      default: m.StudioStoryworldSettingsCrosslinkSection,
+    })),
+  "StudioStoryworldSettingsCrosslinkSection",
 );
 
-const LazyStoryworldChangeImpactSection = lazy(() =>
-  import("./StudioStoryworldSettingsExtensions").then((m) => ({
-    default: m.StudioStoryworldChangeImpactSection,
-  })),
+const LazyStoryworldChangeImpactSection = lazyRetry(
+  () =>
+    import("./StudioStoryworldSettingsExtensions").then((m) => ({
+      default: m.StudioStoryworldChangeImpactSection,
+    })),
+  "StudioStoryworldChangeImpactSection",
 );
 
 export interface StoryworldSettingsFocus {

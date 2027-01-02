@@ -1,5 +1,7 @@
 import { Shape } from "react-konva/lib/ReactKonvaCore";
-import { lazy, Suspense } from "react";
+import { Suspense } from "react";
+
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import { renderStudioMaterialBrush, studioMaterialBrushBounds } from "./studio-material-brush-runtime";
 import { requiresLegacyMixboxStrokeMigration } from "./stroke-sandbox/brush-studio-legacy-pigment";
@@ -7,7 +9,10 @@ import { requiresLegacyMixboxStrokeMigration } from "./stroke-sandbox/brush-stud
 import type { StudioBrushEngineProgramSet } from "./studio-brush-engine-program-set";
 import type { DrawEl } from "../studio-element-model";
 
-const LegacyPigmentStrokePlaceholder = lazy(() => import("./StudioLegacyPigmentStrokePlaceholder"));
+const LegacyPigmentStrokePlaceholder = lazyRetry(
+  () => import("./StudioLegacyPigmentStrokePlaceholder"),
+  "StudioLegacyPigmentStrokePlaceholder",
+);
 
 /**
  * One renderer seam for saved V6 material programs.

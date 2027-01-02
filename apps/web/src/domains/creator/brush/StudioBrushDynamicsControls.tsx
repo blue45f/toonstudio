@@ -1,6 +1,6 @@
 import { Activity, ChevronDown, Shuffle, Compass, Waves } from "lucide-react";
 
-import { lazy, Suspense, useState } from "react";
+import { Suspense, useState } from "react";
 
 import {
   findStudioBrushDynamicsMapping,
@@ -37,13 +37,16 @@ import type {
 
 import { Switch } from "@/shared/components/ui/switch";
 import { useT } from "@/shared/lib/i18n";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 
-const StudioBrushAdvancedCspSection = lazy(() =>
-  import("./StudioBrushAdvancedIllustrationSection").then((m) => ({ default: m.StudioBrushAdvancedCspSection })),
+const StudioBrushAdvancedCspSection = lazyRetry(
+  () => import("./StudioBrushAdvancedIllustrationSection").then((m) => ({ default: m.StudioBrushAdvancedCspSection })),
+  "StudioBrushAdvancedIllustrationSection",
 );
-const StudioBrushInputColorSection = lazy(() =>
-  import("./StudioBrushInputColorSection").then((m) => ({ default: m.StudioBrushInputColorSection })),
+const StudioBrushInputColorSection = lazyRetry(
+  () => import("./StudioBrushInputColorSection").then((m) => ({ default: m.StudioBrushInputColorSection })),
+  "StudioBrushInputColorSection",
 );
 
 interface StudioBrushDynamicsControlsProps {

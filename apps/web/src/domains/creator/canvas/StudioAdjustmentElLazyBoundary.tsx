@@ -1,8 +1,12 @@
-import { lazy, Suspense, type ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
+
+import { lazyRetry } from "@/shared/lib/lazy-retry";
+
 import type { AdjustmentElement } from "../layer/studio-adjustment-element-guard";
 
-const StudioAdjustmentElGroup = lazy(() =>
-  import("./StudioAdjustmentElGroup").then((module) => ({ default: module.StudioAdjustmentElGroup })),
+const StudioAdjustmentElGroup = lazyRetry(
+  () => import("./StudioAdjustmentElGroup").then((module) => ({ default: module.StudioAdjustmentElGroup })),
+  "StudioAdjustmentElGroup",
 );
 
 export function StudioAdjustmentElLazyBoundary({

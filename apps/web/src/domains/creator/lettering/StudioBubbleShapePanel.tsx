@@ -26,20 +26,22 @@ import {
   Undo2,
 } from "lucide-react";
 
-import { lazy, Suspense, type ReactElement } from "react";
+import { Suspense, type ReactElement } from "react";
 
 import { BUBBLE_ANCHORED_TAIL_REASON, bubbleQuickTransformReasonCopy } from "./studio-bubble-quick-transform";
 import { StudioToggleChip } from "../studio-panel-ui";
 import { useT } from "@/shared/lib/i18n";
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import "../studio-brush-canvas-status-i18n";
 
 import type { BubbleQuickTransformAction } from "./studio-bubble-quick-transform";
 import type { StudioBalloonOutlineTarget } from "./StudioBalloonPenAndTailsDrawer";
 
-const StudioBalloonPenAndTailsDrawer = lazy(() =>
-  import("./StudioBalloonPenAndTailsDrawer").then((m) => ({ default: m.StudioBalloonPenAndTailsDrawer })),
+const StudioBalloonPenAndTailsDrawer = lazyRetry(
+  () => import("./StudioBalloonPenAndTailsDrawer").then((m) => ({ default: m.StudioBalloonPenAndTailsDrawer })),
+  "StudioBalloonPenAndTailsDrawer",
 );
 
 export type StudioBubbleShapePanelProps = {

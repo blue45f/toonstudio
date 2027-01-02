@@ -12,7 +12,7 @@ import {
   ShieldCheck,
   X,
 } from "lucide-react";
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
   computeZeroBillSafetyGauge,
@@ -27,6 +27,7 @@ import {
 } from "@/shared/ai/free-ai-zero-bill-cascade";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { useApp } from "@/shared/lib/store";
 import { cn } from "@/shared/lib/utils";
 
@@ -43,8 +44,9 @@ import { StudioExportImageFacts } from "./StudioExportImageFacts";
 
 const WORKBENCH_INPUT_MAX_LENGTH = 6_000;
 
-const LazyStudioDesignStoryAi4SuitesPanel = lazy(
+const LazyStudioDesignStoryAi4SuitesPanel = lazyRetry(
   () => import("../ai-creative-suites/StudioDesignStoryAi4SuitesPanel"),
+  "StudioDesignStoryAi4SuitesPanel",
 );
 
 interface SubmittedAssistResult {

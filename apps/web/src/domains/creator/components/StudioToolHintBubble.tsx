@@ -1,7 +1,6 @@
 import { Lightbulb, LockKeyhole, Compass } from "lucide-react";
 import {
   Suspense,
-  lazy,
   useEffect,
   useId,
   useLayoutEffect,
@@ -25,6 +24,7 @@ import { StudioColorVisionHintPreview } from "./StudioColorVisionHintPreview";
 import type { StudioToolHintSpec } from "../studio-tool-hints";
 
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 
 const COMPACT_WIDTH = 240;
@@ -74,9 +74,12 @@ function preloadStudioToolHintPreviewModule(): void {
   });
 }
 
-const LazyStudioToolHintPreview = lazy(async () => ({
-  default: (await loadStudioToolHintPreviewModule()).StudioToolHintPreview,
-}));
+const LazyStudioToolHintPreview = lazyRetry(
+  async () => ({
+    default: (await loadStudioToolHintPreviewModule()).StudioToolHintPreview,
+  }),
+  "StudioToolHintPreview",
+);
 
 function StudioToolHintPreviewFallback({
   preview,

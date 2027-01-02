@@ -1,14 +1,15 @@
-import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
 import { approvedCutChangeSchema, type ApprovedCutChange } from "@toonstudio/studio-project-model";
 import { z } from "zod";
 import { api } from "@/platform/api";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { studioVirtualSpaceReviewHref } from "./studio-virtual-space-review-invitation";
 import { reviewOverlayAllowed } from "./studio-review-comparison-model";
 import { parseStudioVirtualSpaceReviewSubject, sameStudioVirtualSpaceReviewSubject, type StudioVirtualSpaceReviewSubject } from "./studio-virtual-space-review-subject";
 import type { StudioVirtualSpaceReviewPreview } from "./studio-virtual-space-review-preview";
 
-const DialogueReview = lazy(() => import("../ai/StudioApprovedDialogueReview").then(module => ({ default: module.StudioApprovedDialogueReview })));
+const DialogueReview = lazyRetry(() => import("../ai/StudioApprovedDialogueReview").then(module => ({ default: module.StudioApprovedDialogueReview })), "StudioApprovedDialogueReview");
 const resultSchema = z.object({ approved: z.unknown(), current: z.unknown(), decidedAt: z.string().datetime(), changes: z.array(approvedCutChangeSchema) }).strict();
 const control = "min-h-11 min-w-0 rounded-lg border border-line bg-card px-3 text-sm text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent";
 type State = { kind: "loading" } | { kind: "failed" } | { kind: "ready"; changes: readonly ApprovedCutChange[]; decidedAt: string };

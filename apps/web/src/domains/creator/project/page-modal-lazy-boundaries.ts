@@ -1,75 +1,99 @@
-import { lazy } from "react";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
-export const LazyStudioMenubarContent = lazy(() =>
-  import("../StudioMenubarContent").then(({ StudioMenubarContent }) => ({
-    default: StudioMenubarContent,
-  }))
+export const LazyStudioMenubarContent = lazyRetry(
+  () =>
+    import("../StudioMenubarContent").then(({ StudioMenubarContent }) => ({
+      default: StudioMenubarContent,
+    })),
+  "StudioMenubarContent",
 );
 
-export const LazyStudioInterchangeLossPreviewDialog = lazy(() =>
-  import("../StudioInterchangeLossPreviewDialog").then(({
-    StudioInterchangeLossPreviewDialog,
-  }) => ({
-    default: StudioInterchangeLossPreviewDialog,
-  }))
+export const LazyStudioInterchangeLossPreviewDialog = lazyRetry(
+  () =>
+    import("../StudioInterchangeLossPreviewDialog").then(({
+      StudioInterchangeLossPreviewDialog,
+    }) => ({
+      default: StudioInterchangeLossPreviewDialog,
+    })),
+  "StudioInterchangeLossPreviewDialog",
 );
 
-export const LazyStudioQuickComicWizard = lazy(() =>
-  import("../comic/StudioQuickComicWizard").then(({ StudioQuickComicWizard }) => ({
-    default: StudioQuickComicWizard,
-  }))
+export const LazyStudioQuickComicWizard = lazyRetry(
+  () =>
+    import("../comic/StudioQuickComicWizard").then(({ StudioQuickComicWizard }) => ({
+      default: StudioQuickComicWizard,
+    })),
+  "StudioQuickComicWizard",
 );
 
-export const LazyStudioSceneSnapshotDialog = lazy(() =>
-  import("../workspace/StudioSceneSnapshotDialog").then(({ StudioSceneSnapshotDialog }) => ({
-    default: StudioSceneSnapshotDialog,
-  }))
+export const LazyStudioSceneSnapshotDialog = lazyRetry(
+  () =>
+    import("../workspace/StudioSceneSnapshotDialog").then(({ StudioSceneSnapshotDialog }) => ({
+      default: StudioSceneSnapshotDialog,
+    })),
+  "StudioSceneSnapshotDialog",
 );
 
-export const LazyStudioProductionBibleWorkspace = lazy(() =>
-  import("../StudioProductionBibleWorkspace").then(({ StudioProductionBibleWorkspace }) => ({
-    default: StudioProductionBibleWorkspace,
-  }))
+export const LazyStudioProductionBibleWorkspace = lazyRetry(
+  () =>
+    import("../StudioProductionBibleWorkspace").then(({ StudioProductionBibleWorkspace }) => ({
+      default: StudioProductionBibleWorkspace,
+    })),
+  "StudioProductionBibleWorkspace",
 );
 
-export const LazyStudioAssetRightsAuditDialog = lazy(() =>
-  import("../assets/StudioAssetRightsAuditDialog").then(({ StudioAssetRightsAuditDialog }) => ({
-    default: StudioAssetRightsAuditDialog,
-  }))
+export const LazyStudioAssetRightsAuditDialog = lazyRetry(
+  () =>
+    import("../assets/StudioAssetRightsAuditDialog").then(({ StudioAssetRightsAuditDialog }) => ({
+      default: StudioAssetRightsAuditDialog,
+    })),
+  "StudioAssetRightsAuditDialog",
 );
 
-export const LazyStudioAnimaticTimelineDialog = lazy(() =>
-  import("../timeline/StudioAnimaticTimelineDialog").then(({ StudioAnimaticTimelineDialog }) => ({
-    default: StudioAnimaticTimelineDialog,
-  }))
+export const LazyStudioAnimaticTimelineDialog = lazyRetry(
+  () =>
+    import("../timeline/StudioAnimaticTimelineDialog").then(({ StudioAnimaticTimelineDialog }) => ({
+      default: StudioAnimaticTimelineDialog,
+    })),
+  "StudioAnimaticTimelineDialog",
 );
 
-export const LazyStudioHybridDccDialog = lazy(() =>
-  import("../hybrid-dcc/StudioHybridDccDialog").then(({ StudioHybridDccDialog }) => ({
-    default: StudioHybridDccDialog,
-  }))
+export const LazyStudioHybridDccDialog = lazyRetry(
+  () =>
+    import("../hybrid-dcc/StudioHybridDccDialog").then(({ StudioHybridDccDialog }) => ({
+      default: StudioHybridDccDialog,
+    })),
+  "StudioHybridDccDialog",
 );
 
-export const LazyStudioHybridDccRouteGate = lazy(() =>
-  import("../hybrid-dcc/StudioHybridDccRouteGate").then(({ StudioHybridDccRouteGate }) => ({
-    default: StudioHybridDccRouteGate,
-  }))
+export const LazyStudioHybridDccRouteGate = lazyRetry(
+  () =>
+    import("../hybrid-dcc/StudioHybridDccRouteGate").then(({ StudioHybridDccRouteGate }) => ({
+      default: StudioHybridDccRouteGate,
+    })),
+  "StudioHybridDccRouteGate",
 );
 
-export const LazyStudioQuickAccessSurface = lazy(() =>
-  import("../workspace/StudioQuickAccessSurface").then(({ StudioQuickAccessSurface }) => ({
-    default: StudioQuickAccessSurface,
-  }))
+export const LazyStudioQuickAccessSurface = lazyRetry(
+  () =>
+    import("../workspace/StudioQuickAccessSurface").then(({ StudioQuickAccessSurface }) => ({
+      default: StudioQuickAccessSurface,
+    })),
+  "StudioQuickAccessSurface",
 );
 
-export const LazyStudioPageListPane = lazy(() =>
-  import("../StudioPageListPane").then(({ StudioPageListPane }) => ({
-    default: StudioPageListPane,
-  }))
+export const LazyStudioPageListPane = lazyRetry(
+  () =>
+    import("../StudioPageListPane").then(({ StudioPageListPane }) => ({
+      default: StudioPageListPane,
+    })),
+  "StudioPageListPane",
 );
 
-export const LazyStudioLeftToolRail = lazy(() =>
-  import("../StudioLeftToolRail").then(({ StudioLeftToolRail }) => ({
-    default: StudioLeftToolRail,
-  }))
+export const LazyStudioLeftToolRail = lazyRetry(
+  () =>
+    import("../StudioLeftToolRail").then(({ StudioLeftToolRail }) => ({
+      default: StudioLeftToolRail,
+    })),
+  "StudioLeftToolRail",
 );

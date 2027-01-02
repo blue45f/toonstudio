@@ -3,12 +3,13 @@ import { ReviewComparisonStatusSvg } from "./VirtualOfficeVisualDiagrams";
 import { StudioReviewDraftShelf } from "./StudioReviewDraftShelf";
 import { StudioReviewNoteFilters } from "./StudioReviewNoteFilters";
 import { nextReviewNoteId, reviewNoteMatches, type ReviewNoteView } from "./studio-review-note-query";
-import { lazy, Suspense, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { validateStudioReviewSpatialAnchor } from "@toonstudio/studio-project-model";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { getAuthSessionRevision, listeners as sessionListeners, type Session } from "@/domains/auth/public/session/auth-session-state";
 import { httpStatus } from "@/platform/api";
 import { translateBilingualValueForActiveLocale, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { createStudioReviewComment, newStudioProjectGraphId } from "../project-graph/studio-project-graph-client";
 import type { StudioReviewCommentCreateInput } from "../project-graph/studio-project-graph-contract";
 import { getStudioTeam } from "../workspace/team-client";
@@ -30,9 +31,9 @@ import { StudioReviewVoiceNotes } from "./StudioReviewVoiceNotes";
 import { StudioReviewAnnotationLocation, type StudioReviewAnnotationSelection } from "./StudioReviewSpatialAnnotation";
 import { reviewPlacementPageKey, type StudioReviewPlacementFields } from "./studio-review-placement-draft";
 
-const StudioReviewResolution = lazy(async () => ({ default: (await import("../review/resolution/StudioReviewResolution")).StudioReviewResolution }));
-const StudioReviewExport = lazy(async () => ({ default: (await import("../review/export/StudioReviewExport")).StudioReviewExport }));
-const StudioPinnedReviewShareManager = lazy(async () => ({ default: (await import("../review/share/StudioPinnedReviewShareManager")).StudioPinnedReviewShareManager }));
+const StudioReviewResolution = lazyRetry(async () => ({ default: (await import("../review/resolution/StudioReviewResolution")).StudioReviewResolution }), "StudioReviewResolution");
+const StudioReviewExport = lazyRetry(async () => ({ default: (await import("../review/export/StudioReviewExport")).StudioReviewExport }), "StudioPinnedReviewExport");
+const StudioPinnedReviewShareManager = lazyRetry(async () => ({ default: (await import("../review/share/StudioPinnedReviewShareManager")).StudioPinnedReviewShareManager }), "StudioPinnedReviewShareManager");
 
 /** A pinned server review. This surface never substitutes the latest editable document. */
 export function StudioPinnedReviewPanel({

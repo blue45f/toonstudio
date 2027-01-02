@@ -309,7 +309,7 @@ describe("Studio canvas viewport module boundary", () => {
     const offscreenLayer = "../render/StudioOffscreenPaintRasterLayer";
     const overlayLoaders = moduleShape("./studio-canvas-overlay-loaders.ts");
     expect(overlays.runtimeImports).toContain("./studio-canvas-overlay-loaders");
-    expect(overlayLoaders.runtimeImports).toEqual(["react", "@/shared/lib/lazy-retry"]);
+    expect(overlayLoaders.runtimeImports).toEqual(["@/shared/lib/lazy-retry"]);
     expect(overlayLoaders.dynamicImports).toEqual([
       offscreenLayer,
       "./StudioPrintFrameLayer",

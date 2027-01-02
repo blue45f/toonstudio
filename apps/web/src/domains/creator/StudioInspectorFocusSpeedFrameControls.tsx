@@ -6,7 +6,7 @@
  * - ev_4571415adae1548e2078cdaf17fdc17fc7b43d1c9bdbbb5a58461c885bbdd64d
  */
 import { Columns2, Frame, Rows2, Scissors, Wind, Zap } from "lucide-react";
-import { lazy, Suspense } from "react";
+import { Suspense } from "react";
 
 import { STUDIO_CUT_GUTTER_PRESETS_PX } from "./canvas/studio-frame-cut-production";
 import {
@@ -27,9 +27,11 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 import { useT } from "@/shared/lib/i18n";
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
-const StudioComicEffectV2Drawer = lazy(() =>
-  import("./comic/StudioComicEffectDrawer").then((m) => ({ default: m.StudioComicEffectV2Drawer })),
+const StudioComicEffectV2Drawer = lazyRetry(
+  () => import("./comic/StudioComicEffectDrawer").then((m) => ({ default: m.StudioComicEffectV2Drawer })),
+  "StudioComicEffectDrawer",
 );
 
 export interface StudioInspectorFocusSpeedFrameControlsProps {

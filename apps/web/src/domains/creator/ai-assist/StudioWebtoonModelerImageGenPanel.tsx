@@ -1,9 +1,10 @@
 import { Camera, Check, Copy, ImagePlus, Plus, Compass, Trash2 } from "lucide-react";
-import React, { Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import type { ModelerImageActionReceipt } from "./modeler-image-handoff";
 
 import {
@@ -18,8 +19,9 @@ import {
   type WebtoonModelerSceneSpec,
 } from "./webtoon-modeler-imagegen";
 
-const LazyStudioVisualAi4SuitesPanel = React.lazy(
+const LazyStudioVisualAi4SuitesPanel = lazyRetry(
   () => import("../ai-creative-suites/StudioVisualAi4SuitesPanel"),
+  "StudioWebtoonModelerVisualAi4SuitesPanel",
 );
 
 export interface StudioWebtoonModelerImageGenPanelProps {

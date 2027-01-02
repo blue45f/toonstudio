@@ -1,12 +1,13 @@
-import { createContext, lazy, Suspense, useContext, useState, type ReactNode } from "react";
+import { createContext, Suspense, useContext, useState, type ReactNode } from "react";
 import { useT } from "@/shared/lib/i18n";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import "../status-i18n/studio-brush-canvas-status-i18n-core";
 import type { PageState } from "../project/page-state";
 import type { StudioColorProofDocument } from "./studio-color-proof-document";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
-const ProofDialog = lazy(() => import("./StudioColorProofDialog"));
+const ProofDialog = lazyRetry(() => import("./StudioColorProofDialog"), "StudioColorProofDialog");
 const Context = createContext<(() => void) | null>(null);
 export interface StudioColorProofHost {
   readonly page: PageState;

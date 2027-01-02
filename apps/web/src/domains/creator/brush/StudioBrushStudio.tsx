@@ -19,7 +19,6 @@ import {
   X,
 } from "lucide-react";
 import {
-  lazy,
   Suspense,
   useEffect,
   useId,
@@ -121,9 +120,10 @@ import { StudioBrushUnifiedMediaControls } from "./StudioBrushUnifiedMediaContro
 
 import type { StudioBrushSnapshot, StudioSavedBrush } from "./studio-brush-library";
 
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 
-const StudioNativeBrushEngineProbe = lazy(() => import("./StudioNativeBrushEngineProbe"));
+const StudioNativeBrushEngineProbe = lazyRetry(() => import("./StudioNativeBrushEngineProbe"), "StudioNativeBrushEngineProbe");
 
 type BrushStudioCategory =
   | "presets"

@@ -1,7 +1,8 @@
-import { lazy, Suspense, useState } from "react";
+import { Suspense, useState } from "react";
 import { useLocation } from "react-router-dom";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import { STUDIO_IMPORT_HANDOFF_QUERY_KEY } from "../workspace/import-handoff";
 import type { StudioImportHandoffHostProps } from "./StudioImportHandoffHost";
@@ -19,9 +20,12 @@ function ImportHandoffLoadError() {
 }
 
 // 자동 새로고침은 아직 전달하지 않은 브라우저 메모리의 File을 잃게 한다.
-const LazyStudioImportHandoffHost = lazy(() => import("./StudioImportHandoffHost")
-  .then(({ StudioImportHandoffHost }) => ({ default: StudioImportHandoffHost }))
-  .catch(() => ({ default: ImportHandoffLoadError })));
+const LazyStudioImportHandoffHost = lazyRetry(
+  () => import("./StudioImportHandoffHost")
+    .then(({ StudioImportHandoffHost }) => ({ default: StudioImportHandoffHost }))
+    .catch(() => ({ default: ImportHandoffLoadError })),
+  "StudioImportHandoffHost",
+);
 
 export function StudioImportHandoffEntry(props: Omit<StudioImportHandoffHostProps, "handoffToken">) {
   const { search } = useLocation();

@@ -2,14 +2,18 @@
  * VRM 프로젝트 아카이브 사용 확인 호스트의 지연 마운트 경계.
  * 실제 아카이브 확인 요청이 들어오기 전까지 vrm/* 호스트 청크를 진입 그래프에서 분리한다.
  */
-import { Suspense, lazy, useCallback, useEffect, useRef, useState, type ReactElement } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState, type ReactElement } from "react";
+
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import { registerStudioVrmArchiveAttestationLazyHostOwner } from "./studio-vrm-archive-attestation-lazy-bridge";
 
-const LazyStudioVrmProjectArchiveAttestationHost = lazy(() =>
-  import("../vrm/StudioVrmProjectArchiveAttestationHost").then((mod) => ({
-    default: mod.StudioVrmProjectArchiveAttestationHost,
-  })),
+const LazyStudioVrmProjectArchiveAttestationHost = lazyRetry(
+  () =>
+    import("../vrm/StudioVrmProjectArchiveAttestationHost").then((mod) => ({
+      default: mod.StudioVrmProjectArchiveAttestationHost,
+    })),
+  "StudioVrmProjectArchiveAttestationHost",
 );
 
 function MountedSignal({ onMounted }: { readonly onMounted: () => void }): null {

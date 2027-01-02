@@ -1,5 +1,5 @@
 import { AlertTriangle, ArrowRight, CheckCircle2, LockKeyhole } from "lucide-react";
-import { lazy, Suspense, useRef, useState } from "react";
+import { Suspense, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   PRODUCTION_ROLE_LABELS,
@@ -19,10 +19,11 @@ import { ProductionPill } from "./production-ui";
 import { productionErrorMessage } from "./production-error-message";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 const REVIEW = new Set<ProductionTaskStatus>(["internal-review", "external-review", "conditionally-approved"]);
 const CLOSED = new Set<ProductionTaskStatus>(["approved", "done", "cancelled", "out-of-scope"]);
-const ProductionTaskOutputEntry = lazy(() => import("./ProductionTaskOutputEntry"));
+const ProductionTaskOutputEntry = lazyRetry(() => import("./ProductionTaskOutputEntry"), "ProductionRoleTaskOutputEntry");
 
 function nextAction(status: ProductionTaskStatus): { ko: string; en: string; target: ProductionTaskStatus } | null {
   if (["draft", "needs-input", "blocked", "paused"].includes(status))

@@ -11,7 +11,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 
-import { lazy, Suspense, useId, useMemo, useState, type MouseEvent } from "react";
+import { Suspense, useId, useMemo, useState, type MouseEvent } from "react";
 import { flushSync } from "react-dom";
 
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
@@ -19,6 +19,7 @@ import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 
@@ -43,14 +44,17 @@ import { StudioExportScopeSummaryCard } from "./StudioExportScopeSummaryCard";
 import { StudioExportPageMap } from "./StudioWorkflowExamples";
 import { useStudioExportPanelController } from "./useStudioExportPanelController";
 
-const StudioBrowserCreationToolsHub = lazy(
+const StudioBrowserCreationToolsHub = lazyRetry(
   () => import("../browser-creation-tools/StudioBrowserCreationToolsHub"),
+  "StudioBrowserCreationToolsHub",
 );
 
-const StudioPublishMarketingPackPanel = lazy(() =>
-  import("../publishing/marketing-assets/StudioPublishMarketingPackPanel").then((module) => ({
-    default: module.StudioPublishMarketingPackPanel,
-  })),
+const StudioPublishMarketingPackPanel = lazyRetry(
+  () =>
+    import("../publishing/marketing-assets/StudioPublishMarketingPackPanel").then((module) => ({
+      default: module.StudioPublishMarketingPackPanel,
+    })),
+  "StudioPublishMarketingPackPanel",
 );
 
 /** 넓은 화면에서는 접기를 두 줄로 놓고, 펼친 접기만 한 줄을 다 쓴다. */

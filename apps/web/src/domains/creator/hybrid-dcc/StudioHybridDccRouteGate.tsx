@@ -1,5 +1,5 @@
 import { ArrowLeft } from "lucide-react";
-import { lazy, Suspense, useEffectEvent, useLayoutEffect, useRef } from "react";
+import { Suspense, useEffectEvent, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 
 import { activateStudioModalSheet } from "../workspace/useStudioModalSheet";
@@ -7,13 +7,16 @@ import { activateStudioModalSheet } from "../workspace/useStudioModalSheet";
 import { StudioHybridDccHeading } from "./StudioHybridDccHeading";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 // 게이트는 무거운 3D 묶음을 기다리는 동안 보이는 화면이다. 그 시간에 무엇을 하는 도구인지
 // 읽을 수 있게 작은 안내 조각만 따로 불러온다(게이트 자체는 가볍게 유지).
-const LazyStudioHybridDccIntro = lazy(() =>
-  import("./StudioHybridDccIntro").then(({ StudioHybridDccIntro }) => ({
-    default: StudioHybridDccIntro,
-  }))
+const LazyStudioHybridDccIntro = lazyRetry(
+  () =>
+    import("./StudioHybridDccIntro").then(({ StudioHybridDccIntro }) => ({
+      default: StudioHybridDccIntro,
+    })),
+  "StudioHybridDccIntro",
 );
 
 export interface StudioHybridDccRouteGateProps {

@@ -1,11 +1,12 @@
 import { Component, lazy, Suspense, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { loadStudioWorldAuthoring } from "./load-studio-world-authoring";
 import { reloadStudioWorldAfterDraftSave } from "./studio-world-authoring-reload";
 
 // Type-only reference: the live page does not import the actual editor implementation.
 type Props = ComponentProps<typeof import("./StudioVirtualSpaceWorldAuthoringPanel")["StudioVirtualSpaceWorldAuthoringPanel"]>;
-const CloneSection = lazy(() => import("./StudioWorldCloneSection").then((module) => ({ default: module.StudioWorldCloneSection })));
+const CloneSection = lazyRetry(() => import("./StudioWorldCloneSection").then((module) => ({ default: module.StudioWorldCloneSection })), "StudioWorldCloneSection");
 const createAttempt = (scope: string, sequence = 0) => ({ scope, sequence, Editor: lazy(loadStudioWorldAuthoring) });
 class AuthoringBoundary extends Component<{ children: ReactNode; fallback: ReactNode }, { failed: boolean }> {
   state = { failed: false };

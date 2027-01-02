@@ -666,9 +666,9 @@ describe("OKLCH 시맨틱 토큰 · 정적 계약 · StudioCreateQuickPresetStri
     expect(CARD_SOURCE).toContain("motion-reduce:");
   });
 
-  it("StudioCreateQuickPresetStrip은 static import 없이 React.lazy로 지연 연결하고 펼치면 도우미를 마운트한다", async () => {
+  it("StudioCreateQuickPresetStrip은 static import 없이 lazyRetry로 지연 연결하고 펼치면 도우미를 마운트한다", async () => {
     expect(STRIP_SOURCE).toContain(
-      'React.lazy(\n  () => import("../smart-form-autofill/StudioSmartAutofillAssistantCard")',
+      'lazyRetry(\n  () => import("../smart-form-autofill/StudioSmartAutofillAssistantCard")',
     );
     expect(STRIP_SOURCE).not.toMatch(
       /import\s+[\s\S]*from\s+["']\.\.\/smart-form-autofill/u,

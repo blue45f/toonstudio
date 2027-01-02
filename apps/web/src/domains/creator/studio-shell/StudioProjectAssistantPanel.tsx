@@ -9,7 +9,7 @@ import {
   ShieldCheck,
   X,
 } from "lucide-react";
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -17,6 +17,7 @@ import {
   useBilingual,
   useBilingualLocalizer,
 } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { useApp } from "@/shared/lib/store";
 import { cn } from "@/shared/lib/utils";
@@ -55,10 +56,12 @@ import { StudioPlotBranchIdeatorCard } from "./StudioPlotBranchExplorerCard";
 import { updateStudioStoryPlan } from "./studio-story-plan-update";
 import { useStudioProjectFeatureSuite } from "./useStudioProjectFeatureSuite";
 
-const LazyStudioFreeAiAssistWorkbench = lazy(() =>
-  import("./StudioFreeAiAssistWorkbench").then((mod) => ({
-    default: mod.StudioFreeAiAssistWorkbench,
-  })),
+const LazyStudioFreeAiAssistWorkbench = lazyRetry(
+  () =>
+    import("./StudioFreeAiAssistWorkbench").then((mod) => ({
+      default: mod.StudioFreeAiAssistWorkbench,
+    })),
+  "StudioFreeAiAssistWorkbench",
 );
 
 export type StudioProjectAssistantSection = StudioProjectAssistantSectionId;
