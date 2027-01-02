@@ -542,10 +542,10 @@ function assertNotInflatedAgainstHistory(root, relBaseline, current) {
     const shaRes = runGit(root, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`], { allowFailure: true });
     if ((shaRes.status ?? 1) !== 0) continue;
     const sha = shaRes.stdout.trim();
-    if (seen.has(sha)) continue;
+    if (!sha || seen.has(sha)) continue;
     seen.add(sha);
     const shown = runGit(root, ["show", `${sha}:${relBaseline}`], { allowFailure: true });
-    if ((shown.status ?? 1) !== 0) continue;
+    if ((shown.status ?? 1) !== 0 || !shown.stdout.trim()) continue;
     const prev = validateBaseline(JSON.parse(shown.stdout));
     for (const rule of RULE_DEFS) {
       for (const [file, count] of Object.entries(current.rules[rule.id].files)) {

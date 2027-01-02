@@ -72,7 +72,7 @@ describe("welcome milestone trigger", () => {
     );
 
     const result = await controller().verifyEmail(
-      { token: "valid-verify-token", password: "correct horse battery" },
+      { token: "valid-verify-token", password: "correct horse battery", ageConfirmed: true },
       request(),
     );
 
@@ -89,7 +89,10 @@ describe("welcome milestone trigger", () => {
     consumeAuthOneTimeToken.mockResolvedValue(null);
 
     await expect(
-      controller().verifyEmail({ token: "expired-token", password: "correct horse battery" }, request()),
+      controller().verifyEmail(
+        { token: "expired-token", password: "correct horse battery", ageConfirmed: true },
+        request(),
+      ),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(grantRewardMilestone).not.toHaveBeenCalled();
   });

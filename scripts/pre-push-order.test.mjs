@@ -52,10 +52,10 @@ for (const failure of ["validate:architecture", "lint-changed.mjs", "secretlint-
     const result = runHook({ failure });
     assert.equal(result.status, failure ? 17 : 0, result.diagnostic);
     const { calls } = result;
-    const preflight = "--test scripts/agent-harness.test.mjs scripts/verify-ui-ux-contracts.test.mjs scripts/run-changed-unit-tests.test.mjs";
+    const preflight = "--test scripts/agent-harness.test.mjs scripts/check-security-regressions.test.mjs scripts/verify-ui-ux-contracts.test.mjs scripts/run-changed-unit-tests.test.mjs";
     const preflightIndex = calls.indexOf(preflight);
     assert.ok(preflightIndex >= 1, `preflight가 harness:verify 이후에 실행되어야 합니다: ${JSON.stringify(calls)}`);
-    assert.deepEqual(calls.slice(preflightIndex, preflightIndex + 3), [preflight, "scripts/verify-pnpm-lockfile.mjs", "rev-parse --verify --quiet refs/heads/comparison"]);
+    assert.deepEqual(calls.slice(preflightIndex, preflightIndex + 4), [preflight, "scripts/verify-pnpm-lockfile.mjs", "scripts/check-security-regressions.mjs --all", "rev-parse --verify --quiet refs/heads/comparison"]);
     const webChanged = "scripts/typecheck-shards.mjs --changed-only --base=refs/heads/comparison";
     const count = calls.filter((call) => call === webChanged).length;
     if (failure && failure !== "typecheck-shards.mjs --changed-only") {
