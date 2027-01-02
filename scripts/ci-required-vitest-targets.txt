@@ -170,6 +170,7 @@ apps/api/src/modules/studio-team-trash/studio-team-trash.service.test.ts
 apps/api/src/modules/studio-virtual-space-access/studio-virtual-space-access.repository.test.ts
 apps/api/src/modules/studio-virtual-space-decoration/studio-virtual-space-decoration.schema.test.ts
 apps/api/src/modules/submission-review
+apps/api/src/modules/supporter-payment/supporter-payment-reconcile-guard.test.ts
 apps/api/src/modules/supporter-payment/supporter-payment.admin-guard.test.ts
 apps/api/src/modules/supporter-payment/supporter-payment.rate-limit.test.ts
 apps/api/src/modules/traffic-analytics/traffic-analytics-d1.client.test.ts
