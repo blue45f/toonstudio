@@ -170,7 +170,7 @@ fn user_projection(user: &UserRecord) -> Value {
     })
 }
 
-fn apply_session_cookie(res: &mut HttpResponse, user: &UserRecord, config: &ServerConfig) {
+fn apply_session_cookie(res: &mut HttpResponse, user: &UserRecord, config: &ServerConfig) -> Result<(), ApiError> {
     let now = unix_timestamp_ms();
     let jwt = sign_session_jwt(
         &user.id,
@@ -178,13 +178,18 @@ fn apply_session_cookie(res: &mut HttpResponse, user: &UserRecord, config: &Serv
         &config.auth_session_secret,
         now,
     );
-    let wrapped = encrypt_session_cookie_token(&jwt, &config.auth_session_secret).unwrap_or(jwt);
+    let wrapped = encrypt_session_cookie_token(&jwt, &config.auth_session_secret).ok_or_else(|| {
+        let mut err = ApiError::new(503, json!({ "error": "세션 쿠키를 보호하지 못했어요. 잠시 후 다시 시도해 주세요." }));
+        err.headers.push(("Cache-Control".into(), "private, no-store, max-age=0".into()));
+        err
+    })?;
     res.set_cookie(
         session_cookie_name(config),
         &wrapped,
         SESSION_TOKEN_TTL_MS / 1_000,
         config.is_production(),
     );
+    Ok(())
 }
 fn non_empty_env(key: &str) -> Option<String> {
     std::env::var(key).ok().map(|v| v.trim().to_string()).filter(|v| !v.is_empty())
@@ -499,7 +504,7 @@ fn login(
 
     let mut res = HttpResponse::json(200, &json!({ "ok": true, "user": user_projection(&user) }));
     res.set_header("Cache-Control", "no-store, max-age=0");
-    apply_session_cookie(&mut res, &user, config);
+    apply_session_cookie(&mut res, &user, config)?;
     Ok(res)
 }
 

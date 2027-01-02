@@ -581,27 +581,24 @@ pub fn verify_upstream_session(
             == Some(candidate.user_id.as_str())
 }
 
-pub fn extract_client_ip(req: &HttpRequest) -> String {
-    if let Some(cf) = req.single_header("cf-connecting-ip") {
-        let s = cf.trim();
-        if !s.is_empty() {
-            return s.chars().take(64).collect();
-        }
-    }
-    if let Some(xff) = req.single_header("x-forwarded-for") {
-        if let Some(first) = xff.split(',').next().map(str::trim) {
-            if !first.is_empty() {
-                return first.chars().take(64).collect();
+/// 신뢰된 엣지(`edge_origin_secret` 인증) 또는 신뢰 프록시 경유 요청에서만 전달 IP를 인정한다.
+pub fn extract_client_ip(req: &HttpRequest, peer: Option<std::net::IpAddr>, config: &ServerConfig) -> String {
+    let edge_ok = config.edge_origin_secret.as_deref().is_some_and(|expected| {
+        req.single_header(EDGE_ORIGIN_AUTH_HEADER)
+            .is_some_and(|supplied| constant_time_eq(supplied.as_bytes(), expected))
+    });
+    if edge_ok {
+        if config.rate_limit_env.edge_client_ip_enabled {
+            if let Some(ip) = req.single_header("x-toonstudio-client-ip").and_then(|v| v.trim().parse::<std::net::IpAddr>().ok()) {
+                return ip.to_canonical().to_string();
             }
         }
-    }
-    if let Some(real) = req.single_header("x-real-ip") {
-        let s = real.trim();
-        if !s.is_empty() {
-            return s.chars().take(64).collect();
+        if let Some(ip) = req.single_header("cf-connecting-ip").and_then(|v| v.trim().parse::<std::net::IpAddr>().ok()) {
+            return ip.to_canonical().to_string();
         }
     }
-    "unknown".to_string()
+    crate::routes::shared_rate_limit::resolve_rate_limit_client_ip(req, peer, config)
+        .unwrap_or_else(|| "unknown".to_string())
 }
 pub fn is_allowed_csrf_origin(origin: &str, config: &ServerConfig) -> bool {
     is_canonical_browser_origin(origin, config.is_production())

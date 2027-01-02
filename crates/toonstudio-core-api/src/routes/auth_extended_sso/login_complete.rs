@@ -213,8 +213,12 @@ pub(super) fn finish_login_redirect(
                 &rt.config.auth_session_secret,
                 now_ms,
             );
-            let wrapped =
-                encrypt_session_cookie_token(&jwt, &rt.config.auth_session_secret).unwrap_or(jwt);
+            let Some(wrapped) = encrypt_session_cookie_token(&jwt, &rt.config.auth_session_secret) else {
+                let mut err = HttpResponse::json(503, &json!({ "error": "세션 쿠키를 보호하지 못했어요. 잠시 후 다시 시도해 주세요." }));
+                err.set_static_header("Cache-Control", "private, no-store, max-age=0");
+                clear_sso_flow_cookies(&mut err, is_prod, saml_same_site_none);
+                return err;
+            };
             res.set_cookie(
                 session_cookie_name(rt.config),
                 &wrapped,

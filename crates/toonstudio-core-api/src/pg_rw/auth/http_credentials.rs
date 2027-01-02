@@ -364,7 +364,7 @@ fn login(req: &HttpRequest, state: &CoreState, ip: &str, now_ms: u64) -> Result<
     match authenticate_password_login(pool, &email, password).map_err(map_pg_rw_err)? {
         PasswordLoginOutcome::Authenticated { user, .. } => {
             let mut res = no_store_json(200, &json!({ "ok": true, "user": user.to_response_json() }));
-            apply_session_cookie_raw(&mut res, &user.id, user.session_version, &state.config);
+            apply_session_cookie_raw(&mut res, &user.id, user.session_version, &state.config)?;
             Ok(res)
         }
         PasswordLoginOutcome::InvalidInput => Err(no_store_error(400, json!({ "error": INVALID_CREDENTIALS_MSG }))),
@@ -438,7 +438,7 @@ fn merge_confirm(req: &HttpRequest, ctx: &RequestContext, state: &CoreState, ip:
     let mut payload = merged.summary;
     if let Some(obj) = payload.as_object_mut() { obj.insert("ok".into(), Value::Bool(true)); }
     let mut res = no_store_json(200, &payload);
-    apply_session_cookie_raw(&mut res, &merged.target_user_id, merged.target_session_version, &state.config);
+    apply_session_cookie_raw(&mut res, &merged.target_user_id, merged.target_session_version, &state.config)?;
     Ok(res)
 }
 

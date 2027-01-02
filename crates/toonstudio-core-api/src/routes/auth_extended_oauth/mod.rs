@@ -458,7 +458,12 @@ pub(super) fn oauth_callback_core(
             };
             let mut res = HttpResponse::redirect(&dest);
             clear_flow_cookies(&mut res);
-            apply_session_cookie(&mut res, &user, config);
+            if apply_session_cookie(&mut res, &user, config).is_err() {
+                let mut err = HttpResponse::json(503, &json!({ "error": "세션 쿠키를 보호하지 못했어요. 잠시 후 다시 시도해 주세요." }));
+                err.set_static_header("Cache-Control", "private, no-store, max-age=0");
+                clear_flow_cookies(&mut err);
+                return err;
+            }
             res
         }
         Err(OAuthAccountError::AccountLinkRequired) => fail_redirect("account_link_required"),
@@ -583,7 +588,7 @@ pub(super) fn oauth_google_id_token_with_env(
     })?;
     let mut res = HttpResponse::json(200, &json!({ "ok": true, "user": user_projection(&user) }));
     res.set_header("Cache-Control", "no-store, max-age=0");
-    apply_session_cookie(&mut res, &user, config);
+    apply_session_cookie(&mut res, &user, config)?;
     Ok(res)
 }
 
@@ -606,7 +611,7 @@ pub fn oauth_exchange(
     let user = state.exchange_oauth_code(token, unix_timestamp_ms(), storage)?;
     let mut res = HttpResponse::json(200, &json!({ "ok": true, "user": user_projection(&user) }));
     res.set_header("Cache-Control", "no-store, max-age=0");
-    apply_session_cookie(&mut res, &user, config);
+    apply_session_cookie(&mut res, &user, config)?;
     Ok(res)
 }
 
@@ -673,6 +678,6 @@ pub(super) fn oauth_demo_with_env(
     });
     let mut res = HttpResponse::json(200, &json!({ "ok": true, "user": user_projection(&user), "demo": true }));
     res.set_header("Cache-Control", "no-store, max-age=0");
-    apply_session_cookie(&mut res, &user, config);
+    apply_session_cookie(&mut res, &user, config)?;
     Ok(res)
 }

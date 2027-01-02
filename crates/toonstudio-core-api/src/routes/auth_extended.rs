@@ -640,7 +640,7 @@ fn confirm_account_merge(
             "user": user_projection(&target),
         }),
     );
-    apply_session_cookie(&mut res, &target, config);
+    apply_session_cookie(&mut res, &target, config)?;
     Ok(res)
 }
 
@@ -686,20 +686,25 @@ pub(crate) fn apply_session_cookie(
     res: &mut HttpResponse,
     user: &UserRecord,
     config: &ServerConfig,
-) {
+) -> Result<(), ApiError> {
     let jwt = sign_session_jwt(
         &user.id,
         user.session_version,
         &config.auth_session_secret,
         unix_timestamp_ms(),
     );
-    let wrapped = encrypt_session_cookie_token(&jwt, &config.auth_session_secret).unwrap_or(jwt);
+    let wrapped = encrypt_session_cookie_token(&jwt, &config.auth_session_secret).ok_or_else(|| {
+        let mut err = ApiError::new(503, json!({ "error": "세션 쿠키를 보호하지 못했어요. 잠시 후 다시 시도해 주세요." }));
+        err.headers.push(("Cache-Control".into(), "private, no-store, max-age=0".into()));
+        err
+    })?;
     res.set_cookie(
         session_cookie_name(config),
         &wrapped,
         SESSION_TOKEN_TTL_MS / 1_000,
         config.is_production(),
     );
+    Ok(())
 }
 
 pub(crate) fn user_projection(user: &UserRecord) -> Value {

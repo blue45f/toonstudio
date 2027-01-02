@@ -38,3 +38,13 @@
         assert_eq!((img.width, img.height), (4, 8));
         assert_eq!(&img.data[0..4], &[128, 128, 128, 255]);
     }
+
+    #[test]
+    fn rejects_excess_sos_scans_in_baseline_jpeg() {
+        let mut bytes = minimal_gray_jpeg(8, 8, None);
+        // Remove trailing EOI, append a second SOS + entropy byte, then restore EOI.
+        bytes.truncate(bytes.len() - 2);
+        bytes.extend_from_slice(&[0xff, 0xda, 0x00, 0x08, 0x01, 0x01, 0x00, 0x00, 0x3f, 0x00, 0x00, 0xff, 0xd9]);
+        assert_eq!(inspect_strict_jpeg(&bytes).unwrap_err(), "too many jpeg scans");
+        assert_eq!(decode_jpeg_oriented(&bytes).unwrap_err(), "too many jpeg scans");
+    }

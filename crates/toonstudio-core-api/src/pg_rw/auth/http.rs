@@ -83,16 +83,19 @@ pub(super) fn apply_session_cookie_raw(
     user_id: &str,
     session_version: u64,
     config: &ServerConfig,
-) {
+) -> Result<(), ApiError> {
     let now = unix_timestamp_ms();
     let jwt = sign_session_jwt(user_id, session_version.max(1), &config.auth_session_secret, now);
-    let wrapped = encrypt_session_cookie_token(&jwt, &config.auth_session_secret).unwrap_or(jwt);
+    let wrapped = encrypt_session_cookie_token(&jwt, &config.auth_session_secret).ok_or_else(|| {
+        no_store_error(503, json!({ "error": "세션 쿠키를 보호하지 못했어요. 잠시 후 다시 시도해 주세요." }))
+    })?;
     res.set_cookie(
         session_cookie_name(config),
         &wrapped,
         SESSION_TOKEN_TTL_MS / 1_000,
         config.is_production(),
     );
+    Ok(())
 }
 
 pub(super) fn parse_json_object(req: &HttpRequest) -> Result<Value, ApiError> {

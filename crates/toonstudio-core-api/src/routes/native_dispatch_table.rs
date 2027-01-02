@@ -201,9 +201,11 @@ pub(super) fn route_native_request(
             }
             Ok(None)
         }
-        Some("learning") => learning::handle(req, &state.learning, outbound),
+        Some("learning") => {
+            learning::handle(req, &state.learning, outbound, peer, &state.config)
+        }
         Some("creator-resources") => {
-            creator_resources::handle(req, outbound, &state.creator_resources)
+            creator_resources::handle(req, outbound, &state.creator_resources, peer, &state.config)
         }
         Some("analytics" | "og") => traffic_og::handle_with_state(req, state, rust_db_auth),
         Some("legal") => legal::handle(req),
