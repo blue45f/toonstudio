@@ -1,7 +1,7 @@
 /**
  * Industrial CAD fidelity: real OpenCascade WASM path must produce non-zero B-Rep meshes.
  */
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
@@ -50,11 +50,26 @@ function signedMeshVolume(mesh: StudioEditableMesh): number {
 
 describe("industrial OCCT WASM CAD", () => {
   it("owns every operation-scoped Embind constructor behind deterministic cleanup", () => {
+    const facadeDir = new URL("../scene-3d/occt-facade/", import.meta.url);
     const source = readFileSync(
       new URL("../scene-3d/occt-wasm-facade.ts", import.meta.url),
       "utf8",
     );
-    const operationSource = source.slice(source.indexOf("function makeOcctBoxShape"));
+    const makeBoxIndex = source.indexOf("function makeOcctBoxShape");
+    expect(makeBoxIndex).toBeGreaterThanOrEqual(0);
+    const nonOperationModules = new Set([
+      "occt-contracts.ts",
+      "occt-tessellation-and-mass.ts",
+    ]);
+    const extractedOperationSources = readdirSync(facadeDir)
+      .filter((name) => name.endsWith(".ts") && !nonOperationModules.has(name))
+      .sort()
+      .map((name) => readFileSync(new URL(name, facadeDir), "utf8"));
+    expect(extractedOperationSources.length).toBeGreaterThanOrEqual(4);
+    const operationSource = [
+      source.slice(makeBoxIndex),
+      ...extractedOperationSources,
+    ].join("\n");
     // Narrow allowlist: only named ctors used by STEP/ThickSolid no-delete paths.
     // Arbitrary unowned `new oc` still fails. Never allow chained `new oc…().Shape(`.
     const noDeleteCtorAllowlist: readonly RegExp[] = [
