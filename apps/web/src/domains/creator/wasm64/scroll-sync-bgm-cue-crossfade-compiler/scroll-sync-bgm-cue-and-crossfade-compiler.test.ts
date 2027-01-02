@@ -468,7 +468,7 @@ describe("Wave 126 — 에피소드 BGM 큐시트 LUFS·3중 겹침·화성 감�
     const bridge = makeCue({
       cueId: "bridge-silence",
       titleKo: "정적 브리지",
-      startYPx: 1750,
+      startYPx: 1720, // 80px 진입 램프 이후의 실제 코어가 겹침(1800~2000)을 덮어야 한다.
       endYPx: 2150,
       bpm: 0,
       targetLufs: -72,
@@ -646,5 +646,28 @@ describe("Wave 126 — 인쇄 안전 OKLCH SVG 포락선 & 한국어 음악 감�
     expect(brief).toContain("[오류]");
     expect(brief).toContain("조치:");
     expect(brief).toContain("극적 무음 컷");
+  });
+});
+
+describe("화성 겹침은 실제 무음 코어가 전체를 덮을 때만 면제한다", () => {
+  it("페이드 램프가 겹침에 들어오면 합성 gain이 존재하고 releaseReady=false", () => {
+    const a = makeCue({ cueId: "a", startYPx: 0, endYPx: 2400, musicalKeyCamelot: "1A", fadeOutPx: 400 });
+    const b = makeCue({ cueId: "b", startYPx: 2000, endYPx: 4400, musicalKeyCamelot: "7A", fadeInPx: 400 });
+    const silence = makeCue({ cueId: "silence", startYPx: 2000, endYPx: 2400, isDramaticSilenceCut: true, fadeInPx: 100, fadeOutPx: 100 });
+    const mixed = evaluateScrollBgmMixAtPosition([a,b,silence],2050);
+    expect(mixed.activeTracks.every(track => track.linearGain > 0)).toBe(true);
+    const audit = auditEpisodeBgmCueSheet([a,b,silence]);
+    expect(audit.releaseReady).toBe(false);
+    expect(audit.findings.some(f => f.code === "harmonic-clash-warning")).toBe(true);
+    const covered = { ...silence, startYPx: 1900, endYPx: 2500 };
+    expect(auditEpisodeBgmCueSheet([a,b,covered]).releaseReady).toBe(true);
+    for (const y of [2000, 2200, 2400]) expect(evaluateScrollBgmMixAtPosition([a,b,covered],y).maxActiveGainLinear).toBe(0);
+    // 긴 램프도 믹서의 기존 35% 제한에 따라 코어를 계산한다.
+    const capped = { ...silence, startYPx: 1800, endYPx: 2600, fadeInPx: 1000, fadeOutPx: 1000 };
+    const shortA = { ...a, endYPx: 2250 };
+    const shortB = { ...b, startYPx: 2150 };
+    expect(auditEpisodeBgmCueSheet([shortA, shortB, capped]).releaseReady).toBe(true);
+    for (const y of [2150, 2200, 2250]) expect(evaluateScrollBgmMixAtPosition([shortA, shortB, capped],y).maxActiveGainLinear).toBe(0);
+
   });
 });

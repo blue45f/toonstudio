@@ -647,3 +647,19 @@ describe("Wave 131 — 순수 OKLCH 다중 컷 SVG & 자연스러운 한국어 �
     }
   });
 });
+
+describe("수평 위치 변경 금지", () => {
+  it.each([{ polygon: boxPoly(700, 100, 200, 100) }, { polygon: boxPoly(-140, 110, 1080, 120) }])("클램프 금지 피사체는 미해결 잘림으로 원본을 보존한다", ({ polygon }) => {
+    const subject = { ...makeSub("locked", "합성 피사체", "fist", "gutter-breakout", polygon), allowHorizontalClamp: false };
+    const doc: PanelBreakoutDocument = {
+      documentId: "horizontal-locked", titleKo: "합성", canvasWidthPx: 800,
+      panels: [makePanel("p1", "1컷", "classic-rect", { x: 40, y: 20, width: 720, height: 240 }, { breakoutSubjects: [subject] })],
+    };
+    const solved = solveCollisionFreeBreakoutLayout(doc);
+    expect(solved.solved).toBe(false);
+    expect(solved.afterAudit.canvasHorizontalClipViolationCount).toBe(1);
+    expect(solved.horizontalClamps).toHaveLength(0);
+    expect(solved.afterDocument.panels[0]?.breakoutSubjects?.[0]).toMatchObject({ polygon, allowHorizontalClamp: false });
+    expect(doc.panels[0]?.breakoutSubjects?.[0]).toEqual(subject);
+  });
+});
