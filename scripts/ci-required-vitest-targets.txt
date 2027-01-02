@@ -1361,6 +1361,7 @@ apps/web/src/domains/creator/filter/studio-filter-mask-surface-hydrator.test.ts
 apps/web/src/domains/creator/filter/studio-wasm64-filter-bridge.test.ts
 apps/web/src/domains/creator/filter/useStudioAdjustmentLayerCommands.test.tsx
 apps/web/src/domains/creator/forensic-watermark-blur/illustration-watermark-velocity.test.tsx
+apps/web/src/domains/creator/foundation/studio-version-coordinates.test.ts
 apps/web/src/domains/creator/generative/CreativeRegionEditor.test.tsx
 apps/web/src/domains/creator/generative/CreativeShotPlanner.test.tsx
 apps/web/src/domains/creator/generative/GeneratedClipEditor.test.tsx
@@ -2346,6 +2347,7 @@ apps/web/src/domains/creator/work-session/StudioSessionEvidencePanel.test.tsx
 apps/web/src/domains/creator/work-session/studio-session-evidence-client.test.ts
 apps/web/src/domains/creator/work-session/use-session-evidence.test.tsx
 apps/web/src/domains/creator/workflow-automation/studio-asset-reference.test.ts
+apps/web/src/domains/creator/workflow-automation/studio-project-archive.test.ts
 apps/web/src/domains/creator/workflow-automation/studio-workflow-integrity.test.ts
 apps/web/src/domains/creator/workspace/BlendIsolationGroup.test.tsx
 apps/web/src/domains/creator/workspace/CreateWorkPage.reader-focus.test.ts

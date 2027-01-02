@@ -97,6 +97,28 @@ describe("Studio project archive v3", () => {
     expect(() => serializeStudioProjectArchiveV3(archive)).not.toThrow();
   });
 
+  it("reports invalid counters and blank review identity in archive coordinates", () => {
+    const { archive } = migrate();
+    const original = archive.manifest.sourceCoordinates;
+    const variants = [
+      { ...original, local: { ...original.local, sequence: -1 } },
+      { ...original, local: { ...original.local, pendingServerMutations: Number.NaN } },
+      { ...original, server: { revision: 1, contentDigest: "digest" },
+        review: { cycleId: "cycle", snapshotId: "", sourceRevision: 1,
+          sourceDigest: "digest", status: "approved" as const },
+        approval: { approvalId: "", reviewSnapshotId: "", sourceRevision: 1, sourceDigest: "digest" } },
+    ];
+    for (const sourceCoordinates of variants) {
+      const malformed: StudioProjectArchiveV3 = {
+        ...archive, manifest: { ...archive.manifest, sourceCoordinates },
+      };
+      expect(validateStudioProjectArchiveV3(malformed)).toEqual(expect.arrayContaining([
+        expect.objectContaining({ code: "invalid-version-coordinates", path: "manifest.sourceCoordinates" }),
+      ]));
+      expect(() => serializeStudioProjectArchiveV3(malformed)).toThrow();
+    }
+  });
+
   it("round-trips the complete v2 compatibility payload without making v2 canonical", () => {
     const source = snapshot();
     const { archive, workspace } = migrate(source);
