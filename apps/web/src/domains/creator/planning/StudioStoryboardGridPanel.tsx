@@ -367,6 +367,7 @@ export function StudioStoryboardGridPanel({
                     })();
                   }}
                   disabled={!canDelete}
+                  aria-describedby={!canDelete ? "storyboard-last-page-note" : undefined}
                   data-unavailable-reason={!canDelete ? "마지막 남은 페이지는 삭제할 수 없어요." : undefined}
                   title={canDelete ? "페이지 삭제" : "마지막 남은 페이지는 삭제할 수 없어요."}
                   aria-label={`${label} 삭제`}
@@ -693,11 +694,18 @@ export function StudioStoryboardGridPanel({
 
             <button
               type="button" disabled={visibleRows.length === 0}
+              aria-describedby={visibleRows.length === 0 ? "storyboard-csv-empty-note" : undefined}
               data-unavailable-reason={visibleRows.length === 0 ? "조건에 맞는 페이지가 없어서 CSV를 내보낼 수 없어요." : undefined}
               onClick={() => downloadStoryboardReviewCsv(visibleRows)}
               title={visibleRows.length === 0 ? "조건에 맞는 페이지가 없어서 CSV를 내보낼 수 없어요." : `지금 검색과 필터 결과 ${visibleRows.length}개, 준비도 진단을 CSV로 내보내요.`}
               className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/50 hover:bg-raised disabled:cursor-not-allowed disabled:opacity-40"
             ><Download size={13} aria-hidden /> 검토표 CSV</button>
+            {visibleRows.length === 0 ? (
+              <span id="storyboard-csv-empty-note" className="text-xs text-fg-3">조건에 맞는 페이지가 없어서 CSV를 내보낼 수 없어요.</span>
+            ) : null}
+            {!canDelete ? (
+              <span id="storyboard-last-page-note" className="sr-only">마지막 남은 페이지는 삭제할 수 없어요.</span>
+            ) : null}
           </div>
         </div>
 
