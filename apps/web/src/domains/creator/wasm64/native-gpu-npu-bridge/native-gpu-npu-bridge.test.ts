@@ -480,6 +480,36 @@ describe("wasm64-wave65-native-gpu-npu-bridge", () => {
       }
     });
 
+    it("valid native error notices and mismatched frame replies count as failures and trip the breaker", async () => {
+      let replyKind: "error-notice" | "heartbeat" | "frame-complete" = "error-notice";
+      let clock = 1000;
+      const client = new NativeBridgeIpcClient({
+        transport: {
+          async sendFrame(bytes) {
+            return encodeIpcFramePacket({ ...decodeIpcFramePacket(bytes), kind: replyKind });
+          },
+        },
+        failureThreshold: 3, cooldownMs: 100, nowMs: () => clock,
+      });
+      const request = {
+        kind: "frame-submit" as const, vendor: "apple" as const,
+        shm: { handleId: BigInt(0), byteOffset: 0, byteLength: 0 },
+        flags: 0, frameBudgetUs: 8333, actualLatencyUs: 0, payload: new Uint8Array(0),
+      };
+      for (const kind of ["error-notice", "heartbeat", "error-notice"] as const) {
+        replyKind = kind;
+        expect(await client.sendPacket(request)).toMatchObject({ ok: false, fallbackToWebGpu: true });
+      }
+      expect(client.getDiagnostics()).toMatchObject({
+        totalSucceeded: 0, totalFailed: 3, consecutiveFailures: 3, circuitState: "open",
+      });
+      expect(await client.sendPacket(request)).toMatchObject({ ok: false, reason: "circuit-open" });
+      clock += 101;
+      replyKind = "frame-complete";
+      expect(await client.sendPacket(request)).toMatchObject({ ok: true, circuitState: "closed" });
+      expect(client.getDiagnostics()).toMatchObject({ totalSucceeded: 1, totalFailed: 3, consecutiveFailures: 0 });
+    });
+
     it("IPC 타임아웃 초과 시 호출을 차단하고 안전한 WebGPU 폴백 결과를 반환한다", async () => {
       const slowTransport: NativeBridgeTransport = {
         sendFrame() {

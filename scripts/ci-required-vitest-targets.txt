@@ -2255,6 +2255,7 @@ apps/web/src/domains/creator/wasm64/localization-expansion-budget-typeset-bridge
 apps/web/src/domains/creator/wasm64/motion-toon-animatic-director/motion-toon-animatic-director.test.ts
 apps/web/src/domains/creator/wasm64/multiverse-branching-canon-compiler/multiverse-branching-canon-compiler.test.ts
 apps/web/src/domains/creator/wasm64/native-gpu-npu-bridge/browser-accelerator.test.ts
+apps/web/src/domains/creator/wasm64/native-gpu-npu-bridge/native-gpu-npu-bridge.test.ts
 apps/web/src/domains/creator/wasm64/native-gpu-npu-bridge/onnx-provider-session-options.test.ts
 apps/web/src/domains/creator/wasm64/neural-brush-3dgs-provenance/neural-brush-3dgs-provenance.test.ts
 apps/web/src/domains/creator/wasm64/neural-distill-adaptive-merkle-sync/neural-distill-adaptive-merkle-sync.test.ts
