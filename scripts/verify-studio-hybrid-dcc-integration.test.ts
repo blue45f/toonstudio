@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { STUDIO_HYBRID_DCC_GLB_EXPORT_WORKER_MAX_RESPONSE_BYTES } from "../apps/web/src/domains/creator/hybrid-dcc/studio-hybrid-dcc-glb-export-worker-protocol";
 
+import { buildStudioFramingObserverInitScript } from "./lib/studio-bg3d-framing-frame-observer";
 import {
   STUDIO_HYBRID_DCC_INTEGRATION_REPORT_SCHEMA_VERSION,
   countStudioHybridDccFreshOpfsFiles,
@@ -167,6 +168,7 @@ function successfulResult(): StudioHybridDccIntegrationResult {
       reopenedAssetId: ASSET_ID,
       reopenedTransform: TARGET_TRANSFORM,
       renderedFraming: {
+        method: "same-frame-webgl2-color-depth",
         width: 960,
         height: 540,
         subjectPixelCount: 64_800,
@@ -195,6 +197,7 @@ describe("3D 편집기로 넘긴 모델의 실측 구도", () => {
   function scene(left?: number, tone = 192) {
     const width = 128, height = 96;
     const data = new Uint8Array(width * height * 4);
+    const depth = new Uint8Array(data.length).fill(255);
     const paint = (x: number, y: number, value: number) => {
       data.set([value, value, value, 255], (y * width + x) * 4);
     };
@@ -207,10 +210,13 @@ describe("3D 편집기로 넘긴 모델의 실측 구도", () => {
     }
     if (left !== undefined) {
       for (let y = 32; y < 56; y++) {
-        for (let x = left; x < left + 20; x++) paint(x, y, y < 38 ? tone + 6 : tone);
+        for (let x = left; x < left + 20; x++) {
+          paint(x, y, y < 38 ? tone + 6 : tone);
+          depth.set([120, 128, 80, 255], (y * width + x) * 4);
+        }
       }
     }
-    return { width, height, data };
+    return { width, height, data, depth };
   }
 
   it.each([192, 94])("명도 %i인 모델의 두 면을 합치고 도구와 떨어진 변화는 제외한다", tone => {
@@ -255,10 +261,39 @@ describe("3D 편집기로 넘긴 모델의 실측 구도", () => {
     expect(measureStudioHybridDccFraming(visible, background, visible).subjectPixelCount).toBe(0);
   });
 
+  it("모델과 붙은 그림자가 화면 끝까지 가도 실제 깊이가 변한 모델만 측정한다", () => {
+    const shown = scene(54), hidden = scene();
+    for (let y = 56; y < 64; y++) for (let x = 0; x < 74; x++) {
+      shown.data.set([150, 150, 150, 255], (y * 128 + x) * 4);
+    }
+    expect(measureStudioHybridDccFraming(shown, hidden, shown)).toMatchObject({
+      subjectPixelCount: 480, fullyInsideViewport: true,
+      bounds: { left: 54, top: 32, right: 73, bottom: 55 },
+    });
+  });
+
+  it("그림자만 변화하면 모델로 승인하지 않는다", () => {
+    const shadow = scene(), empty = scene();
+    for (let y = 58; y < 70; y++) for (let x = 36; x < 72; x++) {
+      shadow.data.set([150, 150, 150, 255], (y * 128 + x) * 4);
+    }
+    expect(measureStudioHybridDccFraming(shadow, empty, shadow)).toMatchObject({
+      subjectPixelCount: 0, fullyInsideViewport: false,
+    });
+  });
+
+  it("색상과 달리 깊이가 복원되지 않으면 승인하지 않는다", () => {
+    const shown = scene(54), empty = scene();
+    expect(measureStudioHybridDccFraming(shown, empty, { ...shown, depth: empty.depth })).toMatchObject({
+      subjectPixelCount: 0, fullyInsideViewport: false,
+    });
+  });
+
   it("캔버스 크기와 픽셀 배열이 맞지 않으면 비교를 중단한다", () => {
     const shot = scene(54);
     expect(() => measureStudioHybridDccFraming(shot, { ...shot, height: 95 }, shot)).toThrow("화면 크기");
     expect(() => measureStudioHybridDccFraming(shot, shot, { ...shot, data: shot.data.slice(1) })).toThrow("픽셀");
+    expect(() => measureStudioHybridDccFraming(shot, shot, { ...shot, depth: shot.depth.slice(1) })).toThrow("픽셀");
   });
 });
 
@@ -486,6 +521,18 @@ describe("Studio Hybrid DCC production-preview integration evidence", () => {
     );
   });
 
+  it("rejects color-only historical reports even if their numeric bounds pass", () => {
+    const baseline = successfulResult();
+    if (!baseline.bg3d) throw new Error("missing BG3D evidence");
+    const { method: _method, ...oldFraming } = baseline.bg3d.renderedFraming;
+    expect(validateStudioHybridDccIntegrationResult({ ...baseline, schemaVersion: 3,
+      bg3d: { ...baseline.bg3d, renderedFraming: oldFraming } })).not.toEqual([]);
+    expect(validateStudioHybridDccIntegrationResult({ ...baseline,
+      bg3d: { ...baseline.bg3d, renderedFraming: oldFraming } })).toContain(
+      "BG3D did not visibly frame the asset or DCC reopen changed stable identity/TRS",
+    );
+  });
+
   it("rejects a handed-off subject that touches the WebGL viewport edge", () => {
     const baseline = successfulResult();
     const result: StudioHybridDccIntegrationResult = {
@@ -650,6 +697,21 @@ describe("Studio Hybrid DCC production-preview integration evidence", () => {
     expect(helper).toContain('visibleStudioControl(group.getByRole("button", { name: groupName })');
     expect(helper).toContain('await selectStudioBg3dTaskTab(dialog, "view", timeoutMs);');
     expect(helper).toContain('dialog.locator("#bg3d-view-tab-camera")');
+  });
+
+  it("observes the real WebGL2 frame without exposing production state or using an alternate camera", () => {
+    const source = readFileSync(new URL("./verify-studio-hybrid-dcc-integration.mts", import.meta.url), "utf8");
+    const probe = buildStudioFramingObserverInitScript();
+    expect(source).toContain("await page.addInitScript({ content: buildStudioFramingObserverInitScript() });");
+    expect(source.indexOf("window.__studioVerifierFramingObserver!.arm(null)")).toBeLessThan(source.indexOf("await webgl2.click();"));
+    expect(source).toContain("depthChange > 1 && depthDrift <= 1");
+    expect(probe).toContain("DEPTH24_STENCIL8");
+    expect(probe).toContain("DEPTH_BUFFER_BIT");
+    expect(probe).toContain("DRAW_FRAMEBUFFER_BINDING");
+    expect(probe).toContain("No current rendered frame with matching canvas dimensions");
+    expect(probe).toContain("pending.stale");
+    expect(probe).not.toContain("preserveDrawingBuffer"); // No context configuration override.
+    expect(probe).not.toContain("import(");
   });
 
   it("anchors a durable receipt and OPFS signature before Redo, then requires a matching generation", () => {

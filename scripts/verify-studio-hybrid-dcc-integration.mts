@@ -5,7 +5,8 @@
  * Hybrid DCC entry -> primitive -> object/face selection -> numeric TRS -> Undo/Redo -> OPFS
  * autosave -> real reload/recovery -> verified GLB Worker handoff -> BG3D -> Hybrid DCC reopen.
  * Browser-side observation is limited to diagnostics, the public OPFS browser API, and a passive
- * Worker proxy which records the request/response caused by the shipped handoff button. It never
+ * Worker proxy which records the request/response caused by the shipped handoff button. Framing
+ * diagnostics sample the same native WebGL2 color/depth frame without product hooks. It never
  * imports or calls a Studio implementation module from `page.evaluate`.
  *
  * This file never builds the application. Run it after a known-good `dist` exists:
@@ -26,7 +27,6 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { decodePng } from "image-js";
 import {
   chromium,
   type Browser,
@@ -36,6 +36,7 @@ import {
 
 import { STUDIO_HYBRID_DCC_GLB_EXPORT_WORKER_MAX_RESPONSE_BYTES as GLB_RESPONSE_BUDGET_BYTES } from "../apps/web/src/domains/creator/hybrid-dcc/studio-hybrid-dcc-glb-export-worker-protocol";
 
+import { buildStudioFramingObserverInitScript, type StudioFramingFrame } from "./lib/studio-bg3d-framing-frame-observer";
 import { openStudioBg3dEnginePanel, selectStudioBg3dTaskTab } from "./lib/studio-bg3d-ui-interactions";
 import { openStudioLayerNavigator } from "./lib/studio-shell-interactions";
 import { openStudioProjectCenter } from "./lib/studio-verifier-entry-points";
@@ -45,7 +46,7 @@ import {
   waitForServer,
 } from "./lib/studio-verify-preview-harness.mjs";
 
-export const STUDIO_HYBRID_DCC_INTEGRATION_REPORT_SCHEMA_VERSION = 3 as const;
+export const STUDIO_HYBRID_DCC_INTEGRATION_REPORT_SCHEMA_VERSION = 4 as const;
 const SCRATCH =
   process.env.TOONSPECTRUM_HYBRID_DCC_VERIFY_DIR
   ?? process.env.TOONSPECTRUM_VERIFY_DIR
@@ -230,6 +231,7 @@ export interface StudioHybridDccBg3dEvidence {
 }
 
 export interface StudioHybridDccRenderedFramingEvidence {
+  readonly method: "same-frame-webgl2-color-depth";
   readonly width: number;
   readonly height: number;
   readonly subjectPixelCount: number;
@@ -568,6 +570,7 @@ export function validateStudioHybridDccIntegrationResult(candidate: unknown): st
     const framing = bg3d.renderedFraming;
     const bounds = record(framing) ? framing.bounds : null;
     const framingValid = record(framing)
+      && framing.method === "same-frame-webgl2-color-depth"
       && integer(framing.width, 64)
       && integer(framing.height, 64)
       && integer(framing.subjectPixelCount, 100)
@@ -1133,42 +1136,57 @@ async function visibleOrBlock(locator: Locator, boundary: string, message: strin
     .catch(() => false)) block(boundary, message);
 }
 
-type ViewportFrame = { width: number; height: number; data: ArrayLike<number> };
-
 async function readNeutralBg3dSubjectFraming(
-  dialog: Locator, canvas: Locator, identity: Locator, assetId: string,
+  page: Page, dialog: Locator, canvas: Locator, identity: Locator, assetId: string,
 ): Promise<StudioHybridDccRenderedFramingEvidence> {
-  const snapshot = async () => {
-    // 표시 버튼이 바뀐 뒤 실제 WebGL 프레임이 합성될 때까지 기다린다.
-    await canvas.evaluate(() => new Promise<void>(resolve => {
-      requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-    }));
-    const image = decodePng(await canvas.screenshot({ animations: "disabled" }));
-    return image.convertColor("RGBA").getRawImage();
+  const arm = (expected: string) => page.evaluate(value => window.__studioVerifierFramingObserver!.arm(value), expected);
+  const snapshot = async (): Promise<StudioFramingFrame> => {
+    await page.waitForFunction(() => window.__studioVerifierFramingObserver?.ready() === true, undefined, { timeout: 8_000 });
+    // Let normal painting settle; observer rejects superseded/incorrect canvas receipts.
+    await canvas.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    const encoded = await canvas.evaluate(element => window.__studioVerifierFramingObserver!.take(element as HTMLCanvasElement));
+    const { width, height } = encoded;
+    const topDown = (base64: string) => {
+      const input = Buffer.from(base64, "base64"), stride = width * 4;
+      if (input.length !== stride * height) throw new Error("Incomplete rendered framebuffer");
+      const output = Buffer.allocUnsafe(input.length);
+      for (let y = 0; y < height; y++) input.copy(output, y * stride, (height - 1 - y) * stride, (height - y) * stride);
+      return output;
+    };
+    return { width, height, data: topDown(encoded.rgba), depth: topDown(encoded.depth) };
   };
-  const hide = dialog.getByRole("button", { name: `${assetId} 숨기기`, exact: true });
-  const show = dialog.getByRole("button", { name: `${assetId} 보이기`, exact: true });
-  const before = await snapshot();
-  await identity.hover();
-  await hide.click();
-  let background: ViewportFrame;
+  const hiddenLabel = `${assetId} 보이기`, visibleLabel = `${assetId} 숨기기`;
+  const hide = dialog.getByRole("button", { name: visibleLabel, exact: true });
+  const show = dialog.getByRole("button", { name: hiddenLabel, exact: true });
   try {
-    await show.waitFor({ state: "visible" });
-    background = await snapshot();
+    // The initial observer was armed before selecting the actual WebGL2 backend, not after
+    // hiding the asset; this preserves first-entry evidence rather than silently healing it.
+    const before = await snapshot();
+    await identity.hover();
+    await arm(hiddenLabel);
+    await hide.click();
+    let background: StudioFramingFrame;
+    try {
+      await show.waitFor({ state: "visible" });
+      background = await snapshot();
+    } finally {
+      await arm(visibleLabel);
+      await show.click();
+    }
+    await hide.waitFor({ state: "visible" });
+    return measureStudioHybridDccFraming(before, background, await snapshot());
   } finally {
-    await show.click();
+    await page.evaluate(() => window.__studioVerifierFramingObserver?.stop());
   }
-  await hide.waitFor({ state: "visible" });
-  return measureStudioHybridDccFraming(before, background, await snapshot());
 }
 
-/** 배경과 도구는 그대로 두고, 모델을 숨겼다가 다시 표시했을 때 복원되는 무채색 면만 잰다. */
+/** 실제 색상 화면과 같은 프레임의 깊이가 함께 바뀌고 복원되는 무채색 면만 잰다. */
 export function measureStudioHybridDccFraming(
-  before: ViewportFrame, background: ViewportFrame, restored: ViewportFrame,
+  before: StudioFramingFrame, background: StudioFramingFrame, restored: StudioFramingFrame,
 ): StudioHybridDccRenderedFramingEvidence {
   const { width, height, data } = before;
   const totalPixels = width * height;
-  if ([before, background, restored].some(frame => frame.width !== width || frame.height !== height || frame.data.length !== totalPixels * 4)) {
+  if ([before, background, restored].some(frame => frame.width !== width || frame.height !== height || frame.data.length !== totalPixels * 4 || frame.depth.length !== totalPixels * 4)) {
     throw new Error("3D 화면 크기가 바뀌었거나 픽셀이 누락됐습니다. 화면 크기를 고정하고 구도 검사를 다시 실행하세요.");
   }
   // 8비트 채널에서 밝은 윗면과 바닥 차이는 약 11이다. 재표시 오차는 그보다 작게 제한한다.
@@ -1183,7 +1201,12 @@ export function measureStudioHybridDccFraming(
       change = Math.max(change, Math.abs(data[k]! - background.data[k]!));
       drift = Math.max(drift, Math.abs(data[k]! - restored.data[k]!));
     }
-    if (change >= minChange && drift <= maxDrift) candidateMask[i] = 1;
+    // Exact framebuffer depth distinguishes geometry from shadows on unchanged floor pixels.
+    // Allow only one least-significant bit of GPU packing drift; no color-only fallback.
+    const depthAt = (frame: StudioFramingFrame) => frame.depth[p]! * 65536 + frame.depth[p + 1]! * 256 + frame.depth[p + 2]!;
+    const depthChange = Math.abs(depthAt(before) - depthAt(background));
+    const depthDrift = Math.abs(depthAt(before) - depthAt(restored));
+    if (change >= minChange && drift <= maxDrift && depthChange > 1 && depthDrift <= 1) candidateMask[i] = 1;
   }
   // 가장 큰 연결 영역만 남겨 떨어진 포커스 테두리나 버튼이 구도를 늘리지 않도록 한다.
   const componentQueue = new Int32Array(totalPixels);
@@ -1221,7 +1244,7 @@ export function measureStudioHybridDccFraming(
   const minimumEdgeMarginRatio = subjectPixelCount === 0 ? 0
     : Math.min(left / width, (width - 1 - right) / width, top / height, (height - 1 - bottom) / height);
   return {
-    width, height, subjectPixelCount,
+    method: "same-frame-webgl2-color-depth", width, height, subjectPixelCount,
     subjectPixelRatio: totalPixels > 0 ? subjectPixelCount / totalPixels : 0,
     bounds: { left, top, right, bottom },
     minimumEdgeMarginRatio,
@@ -1710,6 +1733,7 @@ async function runVerticalSlice(
     "bg3d-engine-selection",
     "The explicit WebGL2 engine choice is not visible",
   );
+  await page.evaluate(() => window.__studioVerifierFramingObserver!.arm(null));
   await webgl2.click();
   const explicitWebgl2Active = await page.waitForFunction(() => {
     const choice = document.querySelector(
@@ -1746,7 +1770,7 @@ async function runVerticalSlice(
     );
   }
   await page.waitForTimeout(500);
-  const renderedFraming = await readNeutralBg3dSubjectFraming(bg3dDialog, bg3dCanvas, bg3dIdentity, assetId);
+  const renderedFraming = await readNeutralBg3dSubjectFraming(page, bg3dDialog, bg3dCanvas, bg3dIdentity, assetId);
   await page.screenshot({ path: screenshotBg3d, animations: "disabled" });
   const closeBg3d = bg3dDialog.getByRole("button", { name: "닫기", exact: true });
   await closeBg3d.click();
@@ -1860,6 +1884,7 @@ async function main(): Promise<void> {
     Object.assign(diagnostics, collectBrowserDiagnostics(page, studioUrl));
     await installStudioGuestSessionBoundary(page);
     await installStudioStateAndWorkerMonitor(page);
+    await page.addInitScript({ content: buildStudioFramingObserverInitScript() });
     try {
       await runVerticalSlice(page, studioUrl, evidence);
       const verifiedDiagnostics = normalizeStudioHybridDccHeadlessGpuDiagnostics(
