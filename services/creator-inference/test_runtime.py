@@ -219,6 +219,8 @@ def test_dependency_security_floor(manifest, package, patched, vulnerable):
     ('requirements-models.txt', 'accelerate', '1.15.0'),
     ('requirements-core.txt', 'fastapi', '0.161.0'),
     ('requirements-core.txt', 'starlette', '1.3.1'),
+    # Pillow 13.1.0(GHSA-rr9w-vmjp-9cg9 수정) 출시 전이라 현재 하한 13.0.0 아래를 제외한다.
+    ('requirements-core.txt', 'pillow', '12.3.0'),
 ])
 def test_dependency_current_floor_excludes_previous_allowed_examples(manifest, package, below_current_floor):
     """이전 허용 예시도 현재 선언한 최소 버전보다 낮으면 제외한다."""
