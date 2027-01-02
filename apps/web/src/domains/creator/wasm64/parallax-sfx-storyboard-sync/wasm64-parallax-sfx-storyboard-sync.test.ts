@@ -397,6 +397,41 @@ describe("wasm64-wave36-parallax-sfx-storyboard-sync", () => {
       expect(res.syncedAnchors[0]?.anchorId).toBe("a-artist-moved");
     });
 
+    it.each([
+      { size: { widthPx: 200, heightPx: 80 } },
+      { size: { widthPx: 100, heightPx: 160 } },
+      { cutId: "cut-2" },
+      { cutOrderIndex: 3 },
+      { readingOrderIndex: 4 },
+      { speakerId: "other-speaker" },
+    ] satisfies Partial<ManuscriptBalloonNode>[])("스토리보드 삭제와 원고의 단독 필드 편집이 겹치면 수정본을 보존한다 (%j)", (overrides) => {
+      const base = makeBaseAnchor("edited", "원래 대사", { size: { widthPx: 100, heightPx: 80 } });
+      const manuscript = makeManuBalloon("edited", "원래 대사", { size: base.size, ...overrides });
+      for (const conflictPolicy of ["prefer-manuscript-flag-conflict", "prefer-storyboard-flag-conflict"] as const) {
+        const res = syncStoryboardWithManuscript({
+          baseAnchors: [base], storyboardAnchors: [], manuscriptBalloons: [manuscript], conflictPolicy,
+        });
+        expect(res.deletedAnchorIds).toEqual([]);
+        expect(res.conflicts).toHaveLength(1);
+        expect(res.conflicts[0]?.kind).toBe("delete-modify-conflict");
+        expect(res.syncedAnchors).toHaveLength(1);
+        expect(res.syncedAnchors[0]).toMatchObject({
+          anchorId: "edited", syncStatus: "conflicted",
+          size: manuscript.size, cutId: manuscript.cutId, cutOrderIndex: manuscript.cutOrderIndex,
+          readingOrderIndex: manuscript.readingOrderIndex, speakerId: manuscript.speakerId,
+        });
+      }
+    });
+
+    it("구형 기준 스냅샷에 비교할 값이 없으면 해당 필드를 새 편집으로 간주하지 않는다", () => {
+      const base = { anchorId: "legacy", dialogueText: "대사", balloonShape: "ellipse", position: { x: 180, y: 160 } } as BaseSyncedDialogueAnchor;
+      const res = syncStoryboardWithManuscript({
+        baseAnchors: [base], storyboardAnchors: [], manuscriptBalloons: [makeManuBalloon("legacy", "대사")],
+      });
+      expect(res.deletedAnchorIds).toEqual(["legacy"]);
+      expect(res.conflicts).toEqual([]);
+    });
+
     it("원고 측 말풍선 삭제 시 대본 대사가 수정된 앵커는 delete-modify-conflict로 보존한다", () => {
       const res = syncStoryboardWithManuscript({
         baseAnchors: [makeBaseAnchor("a-manu-del-clean", "그냥 지나가는 말"), makeBaseAnchor("a-manu-del-edited", "초기 대사", { readingOrderIndex: 1 })],

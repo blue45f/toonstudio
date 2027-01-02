@@ -376,7 +376,14 @@ export function syncStoryboardWithManuscript(input: StoryboardManuscriptSyncInpu
     if (base && !story && manu) {
       const moved = Math.hypot(manu.position.x - base.position.x, manu.position.y - base.position.y) > positionEpsilonPx;
       const manuModified = normalizeDialogueText(manu.dialogueText) !== normalizeDialogueText(base.dialogueText)
-        || manu.balloonShape !== base.balloonShape || moved || manu.styleOverrides !== undefined;
+        || manu.balloonShape !== base.balloonShape || moved || manu.styleOverrides !== undefined
+        // 기준 스냅샷에 없는 값은 편집 증거로 간주하지 않는다.
+        || (base.size?.widthPx != null && manu.size.widthPx !== base.size.widthPx)
+        || (base.size?.heightPx != null && manu.size.heightPx !== base.size.heightPx)
+        || (base.cutId != null && manu.cutId !== base.cutId)
+        || (base.cutOrderIndex != null && manu.cutOrderIndex !== base.cutOrderIndex)
+        || (base.readingOrderIndex != null && manu.readingOrderIndex !== base.readingOrderIndex)
+        || (base.speakerId != null && manu.speakerId !== base.speakerId);
       if (!manuModified) {
         deletedAnchorIds.push(anchorId);
         continue;
@@ -384,7 +391,7 @@ export function syncStoryboardWithManuscript(input: StoryboardManuscriptSyncInpu
       conflicts.push(makeConflict(
         anchorId, manu.cutId, "delete-modify-conflict", conflictPolicy,
         normalizeDialogueText(base.dialogueText), "<deleted>", normalizeDialogueText(manu.dialogueText),
-        "대본에서 삭제된 대사이나 원고에서 작가가 위치·대사·스타일을 수정해 보존 후 충돌로 표시했습니다.",
+        "대본에서 삭제된 대사이나 원고에서 작가가 말풍선 정보를 수정해 보존 후 충돌로 표시했습니다.",
       ));
       const box = estimateKoreanBalloonBox({ balloonShape: manu.balloonShape, fontSizePx: manu.styleOverrides?.fontSizePx ?? defaultFontSizePx, text: manu.dialogueText });
       syncedAnchors.push(makeSyncedResult({
