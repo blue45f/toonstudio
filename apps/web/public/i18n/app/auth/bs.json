@@ -19,5 +19,6 @@
   "auth.callback.message.doneDemo": "Demo prijava je završena. Uskoro preusmjeravanje.",
   "auth.callback.demo.message": "Prijavljeni ste s demo računom. Neke funkcije mogu biti ograničene.",
   "auth.callback.backToLogin": "Nazad na prijavu",
-  "auth.callback.slowHelp": "Ovo traje duže nego inače. Ako ovaj ekran ostane, vratite se na prijavu i pokušajte ponovo."
+  "auth.callback.slowHelp": "Ovo traje duže nego inače. Ako ovaj ekran ostane, vratite se na prijavu i pokušajte ponovo.",
+  "auth.callback.error.ageConfirmationRequired": "Age confirmation is required. Check the confirmation box on the sign-in screen and try again."
 }

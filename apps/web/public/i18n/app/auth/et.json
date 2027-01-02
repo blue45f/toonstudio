@@ -19,5 +19,6 @@
   "auth.callback.message.doneDemo": "Demo sisselogimine on lõpetatud. Teid suunatakse peagi ümber.",
   "auth.callback.demo.message": "Olete sisse logitud demokontoga. Mõned funktsioonid võivad olla piiratud.",
   "auth.callback.backToLogin": "Tagasi sisselogimise juurde",
-  "auth.callback.slowHelp": "See võtab tavapärasest kauem aega. Kui see ekraan jääb püsima, minge tagasi sisselogimise juurde ja proovige uuesti."
+  "auth.callback.slowHelp": "See võtab tavapärasest kauem aega. Kui see ekraan jääb püsima, minge tagasi sisselogimise juurde ja proovige uuesti.",
+  "auth.callback.error.ageConfirmationRequired": "Age confirmation is required. Check the confirmation box on the sign-in screen and try again."
 }

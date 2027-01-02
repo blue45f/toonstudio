@@ -12,5 +12,6 @@
   "common.notFoundWithQuery": "'{query}' хайлтын үр дүн олдсонгүй.",
   "common.openSearch": "Бүх хайлтаас дахин олох →",
   "common.loading.empty": "Өгөгдөл ирсэнгүй.",
-  "common.retry.all": "Дахин оролдоорой эсвэл нүүр хуудас руу буцаарай."
+  "common.retry.all": "Дахин оролдоорой эсвэл нүүр хуудас руу буцаарай.",
+  "common.undo": "Undo"
 }

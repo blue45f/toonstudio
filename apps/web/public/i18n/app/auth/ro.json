@@ -19,5 +19,6 @@
   "auth.callback.message.doneDemo": "Conectarea demo a fost finalizată. Veți fi redirecționat în scurt timp.",
   "auth.callback.demo.message": "Sunteți conectat cu un cont demo. Unele funcții pot fi limitate.",
   "auth.callback.backToLogin": "Reveniți la conectare",
-  "auth.callback.slowHelp": "Durează mai mult decât de obicei. Dacă acest ecran rămâne, reveniți la conectare și încercați din nou."
+  "auth.callback.slowHelp": "Durează mai mult decât de obicei. Dacă acest ecran rămâne, reveniți la conectare și încercați din nou.",
+  "auth.callback.error.ageConfirmationRequired": "Age confirmation is required. Check the confirmation box on the sign-in screen and try again."
 }

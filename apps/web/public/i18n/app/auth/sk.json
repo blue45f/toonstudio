@@ -19,5 +19,6 @@
   "auth.callback.message.doneDemo": "Demo prihlásenie dokončené. O chvíľu budete presmerovaní.",
   "auth.callback.demo.message": "Ste prihlásení pomocou demo účtu. Niektoré funkcie môžu byť obmedzené.",
   "auth.callback.backToLogin": "Späť na prihlásenie",
-  "auth.callback.slowHelp": "Trvá to dlhšie než zvyčajne. Ak táto obrazovka zostane, vráťte sa na prihlásenie a skúste to znova."
+  "auth.callback.slowHelp": "Trvá to dlhšie než zvyčajne. Ak táto obrazovka zostane, vráťte sa na prihlásenie a skúste to znova.",
+  "auth.callback.error.ageConfirmationRequired": "Age confirmation is required. Check the confirmation box on the sign-in screen and try again."
 }

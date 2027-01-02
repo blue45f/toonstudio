@@ -12,5 +12,6 @@
   "common.notFoundWithQuery": "Ni rezultatov za '{query}'.",
   "common.openSearch": "Poišči znova v celotnem iskanju →",
   "common.loading.empty": "Odziv ne vsebuje podatkov.",
-  "common.retry.all": "Poskusi znova ali pojdi na domačo stran."
+  "common.retry.all": "Poskusi znova ali pojdi na domačo stran.",
+  "common.undo": "Undo"
 }

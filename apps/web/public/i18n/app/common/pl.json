@@ -12,5 +12,6 @@
   "common.notFoundWithQuery": "Brak wyników dla zapytania '{query}'.",
   "common.openSearch": "Wyszukaj ponownie w wyszukiwaniu globalnym →",
   "common.loading.empty": "Brak zwróconych danych.",
-  "common.retry.all": "Spróbuj ponownie lub wróć na stronę główną."
+  "common.retry.all": "Spróbuj ponownie lub wróć na stronę główną.",
+  "common.undo": "Undo"
 }

@@ -12,5 +12,6 @@
   "common.notFoundWithQuery": "{query} kohta ei ole tulemusi.",
   "common.openSearch": "Otsi uuesti üldotsingust →",
   "common.loading.empty": "Andmeid ei tagastatud.",
-  "common.retry.all": "Proovi uuesti või mine avalehele."
+  "common.retry.all": "Proovi uuesti või mine avalehele.",
+  "common.undo": "Undo"
 }

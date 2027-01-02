@@ -12,5 +12,6 @@
   "common.notFoundWithQuery": "'{query}' üçün nəticə yoxdur.",
   "common.openSearch": "Axtarışda tap →",
   "common.loading.empty": "Məlumat qaytarılmadı.",
-  "common.retry.all": "Yenidən cəhd edin və ya ana səhifəyə qayıdın."
+  "common.retry.all": "Yenidən cəhd edin və ya ana səhifəyə qayıdın.",
+  "common.undo": "Undo"
 }

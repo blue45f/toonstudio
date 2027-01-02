@@ -12,5 +12,6 @@
   "common.notFoundWithQuery": "„{query}“-ის ძიების შედეგები ვერ მოიძებნა.",
   "common.openSearch": "ხელახლა მოძებნა სრულ ძებნაში →",
   "common.loading.empty": "პასუხის მონაცემები ცარიელია.",
-  "common.retry.all": "სცადეთ ხელახლა ან გადადით მთავარ გვერდზე."
+  "common.retry.all": "სცადეთ ხელახლა ან გადადით მთავარ გვერდზე.",
+  "common.undo": "Undo"
 }

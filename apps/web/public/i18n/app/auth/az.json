@@ -19,5 +19,6 @@
   "auth.callback.message.doneDemo": "Demo daxilolma tamamlandı. Tezliklə yönləndiriləcəksiniz.",
   "auth.callback.demo.message": "Demo hesabı ilə daxil olmusunuz. Bəzi funksiyalar məhdud ola bilər.",
   "auth.callback.backToLogin": "Girişə qayıt",
-  "auth.callback.slowHelp": "Bu, adi haldan uzun çəkir. Ekran belə qalarsa, girişə qayıdıb yenidən cəhd edin."
+  "auth.callback.slowHelp": "Bu, adi haldan uzun çəkir. Ekran belə qalarsa, girişə qayıdıb yenidən cəhd edin.",
+  "auth.callback.error.ageConfirmationRequired": "Age confirmation is required. Check the confirmation box on the sign-in screen and try again."
 }

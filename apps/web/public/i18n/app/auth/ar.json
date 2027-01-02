@@ -19,5 +19,6 @@
   "auth.callback.message.doneDemo": "اكتمل تسجيل الدخول التجريبي. ستتم إعادة توجيهك قريبًا.",
   "auth.callback.demo.message": "لقد سجّلت الدخول بحساب تجريبي. قد تكون بعض الميزات محدودة.",
   "auth.callback.backToLogin": "العودة إلى تسجيل الدخول",
-  "auth.callback.slowHelp": "يستغرق هذا وقتاً أطول من المعتاد. إذا بقيت هذه الشاشة، ارجع إلى تسجيل الدخول وحاول مجدداً."
+  "auth.callback.slowHelp": "يستغرق هذا وقتاً أطول من المعتاد. إذا بقيت هذه الشاشة، ارجع إلى تسجيل الدخول وحاول مجدداً.",
+  "auth.callback.error.ageConfirmationRequired": "Age confirmation is required. Check the confirmation box on the sign-in screen and try again."
 }

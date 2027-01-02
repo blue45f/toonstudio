@@ -19,5 +19,6 @@
   "auth.callback.message.doneDemo": "Демо најавата е завршена. Наскоро ќе бидете пренасочени.",
   "auth.callback.demo.message": "Најавени сте со демо сметка. Некои функции може да бидат ограничени.",
   "auth.callback.backToLogin": "Назад кон најавувањето",
-  "auth.callback.slowHelp": "Ова трае подолго од вообичаено. Ако овој екран остане, вратете се на најавувањето и обидете се повторно."
+  "auth.callback.slowHelp": "Ова трае подолго од вообичаено. Ако овој екран остане, вратете се на најавувањето и обидете се повторно.",
+  "auth.callback.error.ageConfirmationRequired": "Age confirmation is required. Check the confirmation box on the sign-in screen and try again."
 }

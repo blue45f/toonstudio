@@ -12,5 +12,6 @@
   "common.notFoundWithQuery": "Нема резултата за „{query}“.",
   "common.openSearch": "Пронађите у Претрази →",
   "common.loading.empty": "Нема враћених података.",
-  "common.retry.all": "Покушај поново или се врати на почетну."
+  "common.retry.all": "Покушај поново или се врати на почетну.",
+  "common.undo": "Undo"
 }

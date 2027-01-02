@@ -12,5 +12,6 @@
   "common.notFoundWithQuery": "Rezultatų pagal '{query}' nėra.",
   "common.openSearch": "Rasti paieškoje →",
   "common.loading.empty": "Jokių duomenų negauta.",
-  "common.retry.all": "Bandykite dar kartą arba grįžkite į pradžią."
+  "common.retry.all": "Bandykite dar kartą arba grįžkite į pradžią.",
+  "common.undo": "Undo"
 }

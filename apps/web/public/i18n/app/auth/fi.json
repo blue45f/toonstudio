@@ -19,5 +19,6 @@
   "auth.callback.message.doneDemo": "Demo-kirjautuminen valmis. Ohjataan pian eteenpäin.",
   "auth.callback.demo.message": "Olet kirjautunut sisään demotilillä. Jotkin ominaisuudet voivat olla rajoitettuja.",
   "auth.callback.backToLogin": "Takaisin kirjautumiseen",
-  "auth.callback.slowHelp": "Tämä kestää tavallista kauemmin. Jos tämä näyttö jää näkyviin, palaa kirjautumiseen ja yritä uudelleen."
+  "auth.callback.slowHelp": "Tämä kestää tavallista kauemmin. Jos tämä näyttö jää näkyviin, palaa kirjautumiseen ja yritä uudelleen.",
+  "auth.callback.error.ageConfirmationRequired": "Age confirmation is required. Check the confirmation box on the sign-in screen and try again."
 }

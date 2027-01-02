@@ -19,5 +19,6 @@
   "auth.callback.message.doneDemo": "დემო შესვლა დასრულდა. მალე გადამისამართდებით.",
   "auth.callback.demo.message": "თქვენ შესული ხართ დემო ანგარიშით. ზოგიერთი ფუნქცია შეიძლება შეზღუდული იყოს.",
   "auth.callback.backToLogin": "შესვლასთან დაბრუნება",
-  "auth.callback.slowHelp": "ეს ჩვეულებრივზე მეტხანს გრძელდება. თუ ეს ეკრანი დარჩა, დაუბრუნდით შესვლას და ისევ სცადეთ."
+  "auth.callback.slowHelp": "ეს ჩვეულებრივზე მეტხანს გრძელდება. თუ ეს ეკრანი დარჩა, დაუბრუნდით შესვლას და ისევ სცადეთ.",
+  "auth.callback.error.ageConfirmationRequired": "Age confirmation is required. Check the confirmation box on the sign-in screen and try again."
 }
