@@ -581,6 +581,16 @@ export function StudioDivisionOsHub({ aggregate }: StudioDivisionOsHubProps) {
         episodeId={primaryEpisodeId}
       />
 
+      <p
+        role="note"
+        className="rounded-xl border border-warn/40 bg-warn/10 px-3 py-2 text-xs leading-relaxed text-fg-2 [word-break:keep-all]"
+      >
+        {bt(
+          "아래 역할 탭은 시뮬레이션이에요. 샘플 데이터로 계산만 하고 서버에 저장되지 않으며, 새로고침하면 사라져요. 실제 슬라이스 상태는 위 서버 목록에서 바꿔 주세요.",
+          "The role tabs below are a simulation. They only calculate with sample data, are not saved to the server, and disappear on refresh. Change real slice status in the server list above.",
+        )}
+      </p>
+
       <div role="tabpanel" id="divos-tabpanel" aria-labelledby={`divos-tab-${activeTab}`}>
         {activeTab === "pd" ? (
           <PdControlTowerView

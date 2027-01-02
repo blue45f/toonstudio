@@ -3,32 +3,21 @@
  * 모든 쓰기 가드는 Fail-Closed 원칙을 따르며, 권한이 없는 폴더·잠긴 슬라이스에 대한 쓰기를 원천 차단한다.
  */
 
-export const DIVISION_ROLE_IDS = [
-  "pd",
-  "art_director",
-  "writer",
-  "storyboard",
-  "bg3d",
-  "line",
-  "flat",
-  "shade",
-  "finishing_lettering",
-] as const;
+import {
+  DIVISION_LAYER_FOLDERS,
+  DIVISION_ROLE_CODES,
+  type DivisionLayerFolder,
+  type DivisionRoleCode,
+} from "@toonstudio/contracts/production-division";
 
-export type DivisionRoleId = (typeof DIVISION_ROLE_IDS)[number];
+// 역할·폴더 어휘는 공유 계약이 정본이다. 웹 상수는 계약 값을 그대로 쓴다.
+export const DIVISION_ROLE_IDS = DIVISION_ROLE_CODES;
 
-export const STANDARD_LAYER_FOLDERS = [
-  "00_CONTI",
-  "10_BG3D",
-  "20_LINE",
-  "30_FLAT",
-  "40_SHADE",
-  "50_FX",
-  "60_LETTERING",
-  "99_AD_REDLINE",
-] as const;
+export type DivisionRoleId = DivisionRoleCode;
 
-export type LayerFolderId = (typeof STANDARD_LAYER_FOLDERS)[number];
+export const STANDARD_LAYER_FOLDERS = DIVISION_LAYER_FOLDERS;
+
+export type LayerFolderId = DivisionLayerFolder;
 
 export type LayerAccessLevel = "none" | "read" | "comment" | "write" | "admin";
 
