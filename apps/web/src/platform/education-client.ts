@@ -428,6 +428,8 @@ export interface EducationLtiPlatform {
   readonly clientId: string;
   readonly deploymentId: string;
   readonly status: string;
+  readonly learnerAgeAttested: boolean;
+  readonly learnerAgeAttestedAt: string | null;
   readonly createdBy: string;
   readonly createdAt: string;
   readonly updatedAt: string;
@@ -457,6 +459,7 @@ export async function registerEducationLtiPlatform(
     authTokenUrl: string;
     keySetUrl: string;
     deploymentId: string;
+    learnerAgeAttested: boolean;
   },
 ): Promise<{ platform: EducationLtiPlatform }> {
   return api.post<{ platform: EducationLtiPlatform }>(

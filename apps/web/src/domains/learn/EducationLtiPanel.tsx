@@ -35,6 +35,7 @@ export function EducationLtiPanel({ institutionId }: { institutionId: string }) 
   const [authTokenUrl, setAuthTokenUrl] = useState("");
   const [keySetUrl, setKeySetUrl] = useState("");
   const [deploymentId, setDeploymentId] = useState("");
+  const [learnerAgeAttested, setLearnerAgeAttested] = useState(false);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -71,6 +72,7 @@ export function EducationLtiPanel({ institutionId }: { institutionId: string }) 
         authTokenUrl,
         keySetUrl,
         deploymentId,
+        learnerAgeAttested,
       });
       setPlatforms((current) => [platform, ...current]);
       setName("");
@@ -80,6 +82,7 @@ export function EducationLtiPanel({ institutionId }: { institutionId: string }) 
       setAuthTokenUrl("");
       setKeySetUrl("");
       setDeploymentId("");
+      setLearnerAgeAttested(false);
       setMessage(bt("LMS 플랫폼을 등록했어요.", "LMS platform registered."));
     } catch (cause) {
       setError(
@@ -207,6 +210,18 @@ export function EducationLtiPanel({ institutionId }: { institutionId: string }) 
             onChange={(event) => setDeploymentId(event.currentTarget.value)}
           />
         </label>
+        <label htmlFor="academy-education-lti-age-attestation">
+          <input
+            id="academy-education-lti-age-attestation"
+            type="checkbox"
+            checked={learnerAgeAttested}
+            onChange={(event) => setLearnerAgeAttested(event.currentTarget.checked)}
+          />
+          {bt(
+            "이 LMS를 쓰는 학습자가 모두 만 14세 이상임을 기관이 확인해요. 확인이 없으면 런치로 새 계정을 만들지 않아요.",
+            "The institution confirms every learner on this LMS is 14 or older. Without this, launches will not create new accounts.",
+          )}
+        </label>
         <button type="submit" className={buttonClass({ variant: "solid" })}>
           {bt("LMS 플랫폼 등록", "Register LMS platform")}
         </button>
@@ -239,6 +254,14 @@ export function EducationLtiPanel({ institutionId }: { institutionId: string }) 
               {bt("클라이언트 ID: ", "Client ID: ")}
               {platform.clientId} · {bt("배포 ID: ", "Deployment ID: ")}
               {platform.deploymentId}
+            </p>
+            <p>
+              {platform.learnerAgeAttested
+                ? bt("학습자 만 14세 이상 확인됨", "Learners confirmed 14 or older")
+                : bt(
+                    "학습자 연령 미확인 — 런치로 새 계정을 만들지 않아요",
+                    "Learner age not confirmed — launches will not create new accounts",
+                  )}
             </p>
             <p>
               {bt("LMS에 등록할 도구 주소", "Tool URLs to register in the LMS")}

@@ -182,3 +182,4 @@ apps/api/src/platform/database/migrations/0182_user_age_confirmation.sql
 apps/api/src/platform/database/migrations/0183_character_chat_profile_tombstone.sql
 apps/api/src/platform/database/migrations/0184_account_deletion_job.sql
 apps/api/src/platform/database/migrations/0185_organization_credit_pool.sql
+apps/api/src/platform/database/migrations/0186_education_lti_learner_age_attestation.sql

@@ -14,6 +14,8 @@ export interface LtiPlatformInput {
   readonly authTokenUrl: string;
   readonly keySetUrl: string;
   readonly deploymentId: string;
+  /** 기관이 학습자 전원이 만 14세 이상임을 확인했는지. 새 계정 자동 생성의 전제다. */
+  readonly learnerAgeAttested: boolean;
 }
 
 const MAX_TEXT_LENGTH = 2_048;
@@ -54,6 +56,7 @@ export function validateLtiPlatformInput(body: unknown): LtiPlatformInput | null
     authTokenUrl: String(body.authTokenUrl).trim(),
     keySetUrl: String(body.keySetUrl).trim(),
     deploymentId,
+    learnerAgeAttested: body.learnerAgeAttested === true,
   };
 }
 
