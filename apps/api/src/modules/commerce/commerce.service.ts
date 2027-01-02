@@ -4,7 +4,7 @@ import {
   BadRequestException, ConflictException, ForbiddenException,
   Injectable, NotFoundException, ServiceUnavailableException,
 } from "@nestjs/common";
-import { and, desc, eq, or } from "drizzle-orm";
+import { and, desc, eq, isNull, or } from "drizzle-orm";
 
 import {
   type CommerceOrderPublicEntry, type CommerceOrderReceipt,
@@ -576,7 +576,27 @@ export class CommerceService {
     row: CommerceOrderRow,
     reason: string,
   ): Promise<CommerceOrderRow> {
-    const cancelKey = row.cancelIdempotencyKey || randomUUID();
+    // 취소 키는 공급자 호출 전에 조건부로 확정한다. 동시 취소가 서로 다른
+    // 키로 두 번 시도하거나, 성공 후 저장 실패로 새 키가 발급되지 않게 한다.
+    let cancelKey = row.cancelIdempotencyKey;
+    if (!cancelKey) {
+      const candidate = randomUUID();
+      const [claimed] = await db.update(commerceOrders).set({
+        cancelIdempotencyKey: candidate,
+        cancelReason: reason,
+        updatedAt: new Date(),
+      }).where(and(
+        eq(commerceOrders.id, row.id),
+        isNull(commerceOrders.cancelIdempotencyKey),
+      )).returning({ cancelIdempotencyKey: commerceOrders.cancelIdempotencyKey });
+      if (claimed?.cancelIdempotencyKey) {
+        cancelKey = claimed.cancelIdempotencyKey;
+      } else {
+        const [current] = await db.select({ cancelIdempotencyKey: commerceOrders.cancelIdempotencyKey })
+          .from(commerceOrders).where(eq(commerceOrders.id, row.id)).limit(1);
+        cancelKey = current?.cancelIdempotencyKey ?? candidate;
+      }
+    }
     let payment: SupporterTossPayment;
     if (row.provider === "mock") {
       payment = {
