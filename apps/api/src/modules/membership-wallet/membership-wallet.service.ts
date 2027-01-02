@@ -294,7 +294,9 @@ export class MembershipWalletService {
     targetAmount: number,
   ): Promise<void> {
     if (!Number.isSafeInteger(targetAmount) || targetAmount <= 0) return;
-    const { cycleKey, end } = kstMonthBounds();
+    const { cycleKey } = kstMonthBounds();
+    // 구독 포함 크레딧은 발급 후 90일 이월 뒤 만료한다(확정 사업 결정).
+    const expiresAt = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000);
     await this.transaction(async (client) => {
       await client.query(
         `SELECT pg_advisory_xact_lock(hashtext($1))`,
@@ -319,7 +321,7 @@ export class MembershipWalletService {
         source: "membership",
         sourceKey: "membership-credit:" + cycleKey + ":target:" + targetAmount,
         sourceRef: cycleKey,
-        expiresAt: end,
+        expiresAt,
         reason: planId + " monthly Studio Credit",
         metadata: { planId, cycleKey, targetAmount },
       });
