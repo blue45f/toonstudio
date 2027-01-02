@@ -1621,6 +1621,7 @@ apps/web/src/domains/creator/live/studio-retained-stroke-undo-durability.test.ts
 apps/web/src/domains/creator/live/studio-saved-clip-sqlite-repository.test.ts
 apps/web/src/domains/creator/live/studio-scoped-write-wire.test.ts
 apps/web/src/domains/creator/live/studio-ui-preferences-sqlite.test.ts
+apps/web/src/domains/creator/live/studio-workspace-recommendation.test.ts
 apps/web/src/domains/creator/localization-model-sync/__tests__/localization-sync.test.tsx
 apps/web/src/domains/creator/localization-model-sync/__tests__/offline-sync-storage-boundary.test.tsx
 apps/web/src/domains/creator/localization/studio-i18n-priority-loader.test.ts
@@ -2087,6 +2088,7 @@ apps/web/src/domains/creator/studio-shell/StudioAssetGovernancePanel.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioCanvasFocusHeldTool.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioCanvasFocusMode.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioCanvasGestureGuidePopover.test.tsx
+apps/web/src/domains/creator/studio-shell/StudioCompetitorCapabilityPanel.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioIntuitiveWorkflowBar.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioLocalizationPanel.triage.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioMarketplaceSellerPanel.async-ownership.test.tsx

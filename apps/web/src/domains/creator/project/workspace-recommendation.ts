@@ -539,35 +539,40 @@ export function computeToonStudioSiteWideQualityScorecard(
   });
 }
 
-export interface CompetitorServiceDeepProfile { readonly serviceName: string; readonly domainId: StudioPageDomainId; readonly matchedWorkspaceId: StudioDefaultWorkspaceId; readonly matchedWorkspaceNameKo: string; readonly recommendedRoles: readonly CreatorRoleId[]; readonly reaArchitectureKo: string; readonly reaArchitectureEn: string; readonly internalizedFeaturesKo: readonly [string, string, string]; readonly internalizedFeaturesEn: readonly [string, string, string]; readonly targetModulePath: string; }
+export interface CompetitorServiceDeepProfile { readonly serviceName: string; readonly domainId: StudioPageDomainId; readonly matchedWorkspaceId: StudioDefaultWorkspaceId | null; readonly matchedWorkspaceNameKo: string; readonly recommendedRoles: readonly CreatorRoleId[]; readonly reaArchitectureKo: string; readonly reaArchitectureEn: string; readonly internalizedFeaturesKo: readonly [string, string, string]; readonly internalizedFeaturesEn: readonly [string, string, string]; readonly targetModulePath: string; }
 
 export function resolveCompetitorServiceDeepProfile(
   serviceName: string,
   domainId: StudioPageDomainId,
 ): CompetitorServiceDeepProfile {
   const domain = resolveStudioPageReaBenchmark(domainId);
-  const matchedPreset = matchStudioCompetitorWorkflowPreset(serviceName)[0] ?? STUDIO_COMPETITOR_WORKFLOW_QUICK_MATCHES[0];
-  const subIdx = Math.abs([...serviceName].reduce((acc, ch) => acc * 31 + ch.charCodeAt(0), 7)) % domain.subEnhancements.length;
-  const primarySub = domain.subEnhancements[subIdx] ?? domain.subEnhancements[0];
-  const secondarySub = domain.subEnhancements[(subIdx + 1) % domain.subEnhancements.length] ?? primarySub;
+  const [primarySub, secondarySub] = domain.subEnhancements.filter((sub) => sub.referenceServices.includes(serviceName));
+  // 검색의 유사어·도메인 전체 fallback은 서비스별 기능/작업공간 근거가 아니다.
+  const matchedPreset = STUDIO_COMPETITOR_WORKFLOW_QUICK_MATCHES.find((preset) =>
+    preset.competitorFamily === serviceName || preset.searchAliases.includes(serviceName),
+  );
   return {
     serviceName,
     domainId,
-    matchedWorkspaceId: matchedPreset.workspaceId,
-    matchedWorkspaceNameKo: matchedPreset.workspaceName,
-    recommendedRoles: matchedPreset.recommendedRoles,
-    reaArchitectureKo: `${serviceName} 역공학: ${primarySub.reaMechanismKo} (DOM 예산 ${domain.observedDomNodes}/${domain.targetDomBudgetNodes} 노드 준수)`,
-    reaArchitectureEn: `${serviceName} REA: ${primarySub.reaMechanismEn} (DOM budget ${domain.observedDomNodes}/${domain.targetDomBudgetNodes} nodes)`,
+    matchedWorkspaceId: matchedPreset?.workspaceId ?? null,
+    matchedWorkspaceNameKo: matchedPreset?.workspaceName ?? "",
+    recommendedRoles: matchedPreset?.recommendedRoles ?? [],
+    reaArchitectureKo: primarySub
+      ? `${serviceName} 참조 등록: ${primarySub.reaMechanismKo}`
+      : `${serviceName}의 직접 참조 기능이 등록되지 않았어요. ${domain.labelKo} 공통 안내입니다.`,
+    reaArchitectureEn: primarySub
+      ? `${serviceName} registered reference: ${primarySub.reaMechanismEn}`
+      : `No direct service reference for ${serviceName}. General ${domain.labelEn} guidance only.`,
     internalizedFeaturesKo: [
-      `[핵심 엔진] ${primarySub.titleKo}`,
-      `[연동 파이프라인] ${secondarySub.titleKo}`,
-      `[워크스페이스 직결] ${matchedPreset.workspaceName} (${matchedPreset.workspaceId}) 1-Click 도구·단축키·레이어 슬롯 자동 구성`,
+      primarySub ? `[직접 참조] ${primarySub.titleKo}` : `[공통 안내] ${domain.labelKo}`,
+      secondarySub ? `[추가 직접 참조] ${secondarySub.titleKo}` : "추가 직접 참조 없음",
+      matchedPreset ? `[작업공간 추천] ${matchedPreset.workspaceName} · 서비스 호환 검증과는 별개` : "공통 작업공간 목록에서 선택하세요.",
     ],
     internalizedFeaturesEn: [
-      `[Core Engine] ${primarySub.titleEn}`,
-      `[Linked Pipeline] ${secondarySub.titleEn}`,
-      `[Workspace Link] 1-Click ${matchedPreset.workspaceId} tool, shortcut & layer slot configuration`,
+      primarySub ? `[Direct Reference] ${primarySub.titleEn}` : `[General Guidance] ${domain.labelEn}`,
+      secondarySub ? `[Additional Direct Reference] ${secondarySub.titleEn}` : "No additional direct reference",
+      matchedPreset ? `[Suggested Workspace] ${matchedPreset.workspaceId} · not a compatibility claim` : "Choose from the general workspace list.",
     ],
-    targetModulePath: primarySub.internalizedModulePath,
+    targetModulePath: primarySub?.internalizedModulePath ?? "",
   };
 }

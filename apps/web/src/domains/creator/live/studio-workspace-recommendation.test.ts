@@ -7,6 +7,7 @@ import {
   STUDIO_SIMPLE_WORKSPACE_RECOMMENDATION,
   computeToonStudioSiteWideQualityScorecard,
   matchStudioCompetitorWorkflowPreset,
+  resolveCompetitorServiceDeepProfile,
   resolveStudioWorkspaceRecommendation,
   studioWorkspaceSearchAliases,
 } from "../project/workspace-recommendation";
@@ -165,5 +166,44 @@ describe("Studio workspace recommendation model", () => {
     for (const sub of subs) expect(sub.reaMechanismKo, sub.id).not.toMatch(/[가-힣]다\.(?:\s|$)/u);
     const pixai = subs.find((sub) => sub.id === "studio-pixai-graphite-18lang-simulrelease");
     expect(pixai?.reaMechanismKo).toContain("포즈 프리셋 문구로만 프롬프트에 넣음.");
+  });
+});
+
+describe("서비스 참조 기반 심층 프로필", () => {
+  it("전체 도메인 서비스 칩이 직접 참조에만 연결된다", () => {
+    for (const domain of STUDIO_PAGE_BY_PAGE_REA_BENCHMARKS) {
+      for (const name of domain.competitorServices) {
+        const matches = domain.subEnhancements.filter(sub => sub.referenceServices.includes(name));
+        const profile = resolveCompetitorServiceDeepProfile(name, domain.id);
+        expect(profile.targetModulePath).toBe(matches[0]?.internalizedModulePath ?? "");
+        if (matches[0]) expect(profile.internalizedFeaturesEn[0]).toContain(matches[0].titleEn);
+        else expect(profile.reaArchitectureEn).toContain("No direct service reference");
+        if (matches[1]) expect(profile.internalizedFeaturesEn[1]).toContain(matches[1].titleEn);
+        else expect(profile.internalizedFeaturesEn[1]).toBe("No additional direct reference");
+      }
+    }
+  });
+  it.each([
+    ["CLO 3D Fashion", "asset-market", "apps/web/src/domains/market/components/MarketResourceFamilyExplorer.tsx"],
+    ["ComicStudio EX", "studio-role-workspace", "apps/web/src/domains/creator/manga-toolkit/studio-manga-toolkit.ts"],
+  ] as const)("직접 참조 서비스 %s에 실제 관련 모듈을 표시한다", (name, domain, path) => {
+    expect(resolveCompetitorServiceDeepProfile(name, domain).targetModulePath).toBe(path);
+  });
+  it("여러 직접 참조는 선언 순서를 따르고 나머지 임의 기능을 연결하지 않는다", () => {
+    const domain = STUDIO_PAGE_BY_PAGE_REA_BENCHMARKS.find(b => b.id === "catalog-ranking")!;
+    const matches = domain.subEnhancements.filter(s => s.referenceServices.includes("Piccoma"));
+    expect(matches.length).toBeGreaterThan(1);
+    const profile = resolveCompetitorServiceDeepProfile("Piccoma", domain.id);
+    expect(profile.targetModulePath).toBe(matches[0]?.internalizedModulePath);
+    expect(profile.internalizedFeaturesEn[0]).toContain(matches[0]?.titleEn);
+    expect(profile.internalizedFeaturesEn[1]).toContain(matches[1]?.titleEn);
+  });
+  it("도메인에 있어도 직접 참조가 없는 서비스와 알 수 없는 서비스는 일반 안내만 표시한다", () => {
+    for (const name of ["Tapas", "Unknown service", "CLO 3D"]) {
+      const profile = resolveCompetitorServiceDeepProfile(name, "catalog-ranking");
+      expect(profile.targetModulePath).toBe("");
+      expect(profile.reaArchitectureEn).toContain("No direct service reference");
+      if (name === "Unknown service") expect(profile.matchedWorkspaceId).toBeNull();
+    }
   });
 });
