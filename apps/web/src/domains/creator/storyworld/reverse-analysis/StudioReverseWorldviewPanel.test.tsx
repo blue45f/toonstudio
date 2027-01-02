@@ -293,6 +293,7 @@ describe("StudioReverseWorldviewPanel", () => {
     unmount();
 
     // 2) 관리자 권한 조직 동기화 성공
+    const worldviewList = Promise.withResolvers<{ worldviews: [] }>();
     const commandOrgWorldview = vi
       .fn()
       .mockResolvedValueOnce({ organizationId: "org-1", worldviewId: "wv-1", revision: 2 })
@@ -319,7 +320,9 @@ describe("StudioReverseWorldviewPanel", () => {
               },
             ],
           }),
-          listOrgWorldviews: vi.fn().mockResolvedValue({ worldviews: [] }),
+          listOrgWorldviews: vi.fn()
+            .mockImplementationOnce(() => worldviewList.promise)
+            .mockResolvedValue({ worldviews: [] }),
           createOrgWorldview: vi.fn().mockResolvedValue({
             organizationId: "org-1",
             worldviewId: "wv-1",
@@ -373,10 +376,15 @@ describe("StudioReverseWorldviewPanel", () => {
     );
 
     fireEvent.click(screen.getByText("조직 서버 세계관 · 공용 라이브러리 동기화"));
-    await waitFor(() => {
-      expect(screen.getByRole("button", { name: "조직 서버에 동기화" })).toBeTruthy();
-    });
-    fireEvent.click(screen.getByRole("button", { name: "조직 서버에 동기화" }));
+    const syncButton = () => screen.getByRole("button", { name: "조직 서버에 동기화" }) as HTMLButtonElement;
+    await waitFor(() => expect(syncButton().disabled).toBe(true));
+    fireEvent.click(syncButton());
+    expect(commandOrgWorldview).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("reverse-org-sync-result")).toBeNull();
+
+    await act(async () => { worldviewList.resolve({ worldviews: [] }); });
+    await waitFor(() => expect(syncButton().disabled).toBe(false));
+    fireEvent.click(syncButton());
     await waitFor(() => {
       expect(screen.getByTestId("reverse-org-sync-result").textContent).toContain("리비전 3");
     });

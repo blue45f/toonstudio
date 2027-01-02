@@ -18,6 +18,9 @@ interface ContextInFlightTracker {
 
 const TRACKED_RESOURCE_TYPES = new Set(["document", "script", "stylesheet", "font", "fetch", "xhr"]);
 const inFlightByContext = new WeakMap<BrowserContext, ContextInFlightTracker>();
+const MARKET_SETTLE_TIMEOUT_MS = 20_000;
+// 요청 자체의 수명은 현재 settle 호출의 남은 예산과 독립적이다.
+const MARKET_STALE_REQUEST_AGE_MS = 20_000;
 
 function safeRequestFrame(request: BrowserRequest): Frame | null {
   try { return request.frame(); } catch { return null; }
@@ -38,11 +41,11 @@ function shouldTrackMarketRequest(request: BrowserRequest, allowedOrigin: string
   return isSameOrigin ? (isApi || TRACKED_RESOURCE_TYPES.has(request.resourceType())) : isApi;
 }
 
-function countActiveInFlight(tracker: ContextInFlightTracker, page: Page, staleMs?: number): number {
+function countActiveInFlight(tracker: ContextInFlightTracker, page: Page): number {
   const now = Date.now();
   let active = 0;
   for (const [request, meta] of tracker.requests) {
-    const expired = staleMs !== undefined && now - meta.startedAt > staleMs;
+    const expired = now - meta.startedAt > MARKET_STALE_REQUEST_AGE_MS;
     if (request.failure() !== null || meta.frame?.isDetached() || meta.page?.isClosed() || expired) {
       tracker.requests.delete(request);
       continue;
@@ -57,7 +60,7 @@ function isTransientNavigationContextError(error: unknown): boolean {
   return /Execution context was destroyed|Cannot find context|Frame was detached|Target page, context or browser has been closed/u.test(message);
 }
 
-export async function waitForMarketSettled(page: Page, timeout = 20_000): Promise<void> {
+export async function waitForMarketSettled(page: Page, timeout: number = MARKET_SETTLE_TIMEOUT_MS): Promise<void> {
   if (page.isClosed()) return;
   const deadline = Date.now() + timeout;
   const tracker = inFlightByContext.get(page.context());
@@ -65,7 +68,7 @@ export async function waitForMarketSettled(page: Page, timeout = 20_000): Promis
     if (page.isClosed()) return;
     try {
       if (tracker) {
-        await expect.poll(() => countActiveInFlight(tracker, page, timeout), {
+        await expect.poll(() => countActiveInFlight(tracker, page), {
           timeout: Math.max(1, deadline - Date.now()),
         }).toBe(0);
       }
@@ -260,8 +263,8 @@ export async function openMarket(page: Page, route: string) {
   // until scroll or the 6.5s fallback. Drain the outgoing document before a
   // test-driven hard navigation, not just the requests already in flight.
   if (/^\/market(?:\/|$)/u.test(new URL(page.url()).pathname)) {
-    const deadline = Date.now() + 20_000;
-    await page.locator('footer[data-site-chrome="footer"]').waitFor({ state: "attached", timeout: 20_000 });
+    const deadline = Date.now() + MARKET_SETTLE_TIMEOUT_MS;
+    await page.locator('footer[data-site-chrome="footer"]').waitFor({ state: "attached", timeout: MARKET_SETTLE_TIMEOUT_MS });
     await waitForMarketSettled(page, Math.max(1, deadline - Date.now()));
   }
   await page.goto(route, { waitUntil: "domcontentloaded" });
