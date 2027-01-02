@@ -23,22 +23,30 @@ test("닫힌 details의 양수 이미지 사각형과 실제 summary 그림을 �
   const details = node("DETAILS"); details.open = false;
   const summary = node("SUMMARY", details);
   const inner = node("DETAILS", details); inner.open = true;
-  const img = (parent, complete, naturalWidth) => ({
+  const img = (parent, complete, naturalWidth, top = 0) => ({
     ...node("IMG", parent), complete, naturalWidth, naturalHeight: naturalWidth, alt: "",
-    currentSrc: "", src: "/fixture.webp", getBoundingClientRect: () => ({ width: 128, height: 128 }),
+    currentSrc: "", src: "/fixture.webp",
+    getBoundingClientRect: () => ({ width: 128, height: 128, top, left: 0, right: 128, bottom: top + 128 }),
   });
   const collapsed = img(details, false, 0);
   const nested = img(inner, false, 0);
   const paintedSummary = img(summary, false, 0);
   const paintedBroken = img(null, true, 0);
-  const document = { images: [collapsed, nested, paintedSummary, paintedBroken] };
+  // Below-the-fold lazy art is painted in layout but not visible; it must not block.
+  const belowFoldLazy = img(null, false, 0, 4_000);
+  const document = { images: [collapsed, nested, paintedSummary, paintedBroken, belowFoldLazy] };
   const sample = () => JSON.parse(JSON.stringify(runInNewContext(
     `(${sampleStudio3dAuditImages.toString()})({deviceScaleFactor: 1})`,
-    { document, getComputedStyle: () => ({ visibility: "visible", display: "block", opacity: "1" }) },
+    {
+      document,
+      window: { innerWidth: 1_440, innerHeight: 1_000 },
+      getComputedStyle: () => ({ visibility: "visible", display: "block", opacity: "1" }),
+    },
   )));
   const before = sample().map(classifyStudio3dImage);
-  assert.deepEqual(before.map(item => item.visible), [false, false, true, true]);
-  assert.deepEqual(before.map(item => item.incomplete), [false, false, true, false]);
+  assert.deepEqual(before.map(item => item.visible), [false, false, true, true, false]);
+  assert.deepEqual(before.map(item => item.incomplete), [false, false, true, false, false]);
+  assert.equal(before[4].relevant, false);
   assert.equal(before[3].broken, true);
   details.open = true;
   const opened = sample().map(classifyStudio3dImage);
