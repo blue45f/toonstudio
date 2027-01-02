@@ -23,6 +23,7 @@ import type { CutsClip } from "./cuts-types";
 
 const STORAGE_KEY = "toonstudio-cuts-store-v1";
 const MAX_CLIPS = 200;
+const MAX_PENDING_SYNC = 200;
 /** 리워드 정산용 조회 이벤트 원장 상한 — 오래된 이벤트부터 버린다. */
 const MAX_VIEW_EVENTS = 1000;
 
@@ -208,7 +209,7 @@ export const useCutsStore = create<CutsState>()(
             existing.id === clipId ? { ...existing, views: existing.views + 1 } : existing,
           ),
           viewedClipIds: [...state.viewedClipIds, clipId],
-          pendingSync: [...state.pendingSync, { kind: "view", clipId }],
+          pendingSync: [...state.pendingSync, { kind: "view" as const, clipId }].slice(-MAX_PENDING_SYNC),
         });
         return true;
       },
@@ -239,9 +240,9 @@ export const useCutsStore = create<CutsState>()(
           // bind 전 토글이 와도 누른 계정 파티션에 바로 기록한다.
           likedByActor: { ...state.likedByActor, [actorId]: nextLikedClipIds },
           pendingSync: [
-            ...state.pendingSync,
-            { kind: liked ? "unlike" : "like", clipId },
-          ],
+            ...state.pendingSync.filter((item) => item.clipId !== clipId || item.kind === "view"),
+            { kind: liked ? "unlike" as const : "like" as const, clipId },
+          ].slice(-MAX_PENDING_SYNC),
         });
         return { liked: !liked, needsLogin: false };
       },
