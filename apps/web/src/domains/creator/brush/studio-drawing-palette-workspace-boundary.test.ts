@@ -27,8 +27,12 @@ const lazyRegistrySource = readFileSync(
   new URL("../studio-page-lazy-ui.ts", import.meta.url),
   "utf8",
 );
-const workspaceSource = readFileSync(
-  new URL("../studio-workspaces.ts", import.meta.url),
+const workspaceContractsSource = readFileSync(
+  new URL("../studio-workspaces/workspace-contracts.ts", import.meta.url),
+  "utf8",
+);
+const workspaceNormalizationSource = readFileSync(
+  new URL("../studio-workspaces/workspace-layout-normalization.ts", import.meta.url),
   "utf8",
 );
 // The manual-chunk policy moved out of `apps/web/vite.config.ts` into `apps/web/config/vite-manual-chunks.ts`
@@ -68,13 +72,13 @@ describe("Studio drawing palette workspace integration boundary", () => {
 
   it("owns drawing palettes in workspace v3 and initializes the live page model from them", () => {
     const layoutContract = sourceBetween(
-      workspaceSource,
+      workspaceContractsSource,
       "export interface StudioWorkspaceLayout",
       "export interface StudioDefaultWorkspace",
       "workspace layout",
     );
     const frozenLayout = sourceBetween(
-      workspaceSource,
+      workspaceNormalizationSource,
       "function freezeLayout",
       "function createQuickActions",
       "workspace normalization",
@@ -100,10 +104,10 @@ describe("Studio drawing palette workspace integration boundary", () => {
 
     // The palette layout has been part of the workspace envelope since v3; the device-override
     // axis moved it to v4. Both constants must keep moving together.
-    expect(workspaceSource).toContain(
+    expect(workspaceContractsSource).toContain(
       "export const STUDIO_WORKSPACE_STATE_VERSION = 4 as const",
     );
-    expect(workspaceSource).toContain(
+    expect(workspaceContractsSource).toContain(
       "export const STUDIO_WORKSPACE_PAYLOAD_VERSION = 4 as const",
     );
     expect(layoutContract).toContain(
