@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { createCorsOptions } from "../../config/cors";
+
 import { AdminController } from "./admin.controller";
 import { AdminService } from "./admin.service";
 
@@ -19,9 +21,9 @@ describe("AdminController", () => {
     setMaintenanceMode: vi.fn().mockResolvedValue({ maintenanceModeEnabled: true }),
     getUserDetails: vi.fn().mockResolvedValue({ user: { id: "u-1" }, activity: { reviewsCount: 5 } }),
     bulkSetUserStatus: vi.fn().mockResolvedValue({ ok: true, count: 2 }),
-    exportUsersCsv: vi.fn().mockResolvedValue("ID,Name\n1,Test"),
+    exportUsersCsv: vi.fn().mockResolvedValue({ csv: "ID,Name\n1,Test", exportedCount: 1, truncated: false }),
     bulkSetRevenueStatus: vi.fn().mockResolvedValue({ ok: true, count: 1 }),
-    exportRevenueCsv: vi.fn().mockResolvedValue("ID,Amount\n1,100"),
+    exportRevenueCsv: vi.fn().mockResolvedValue({ csv: "ID,Amount\n1,100", exportedCount: 1, truncated: false }),
     listModerationComments: vi.fn().mockResolvedValue({ items: [] }),
     listModerationReviews: vi.fn().mockResolvedValue({ items: [] }),
     getBannedWords: vi.fn().mockResolvedValue({ items: [{ word: "badword" }] }),
@@ -150,9 +152,23 @@ describe("AdminController", () => {
     const guards = Reflect.getMetadata("__guards__", AdminController.prototype.exportRevenueCsv) as unknown[] | undefined;
     expect(guards ?? []).not.toContainEqual(expect.objectContaining({ name: "AdminMutationGuard" }));
 
-    const csv = await controller.exportRevenueCsv("operator-1");
+    const setHeader = vi.fn();
+    const csv = await controller.exportRevenueCsv("operator-1", { setHeader } as never);
+    expect(setHeader).toHaveBeenCalledWith("X-Admin-Csv-Exported-Count", "1");
+    expect(setHeader).toHaveBeenCalledWith("X-Admin-Csv-Truncated", "false");
+    expect(setHeader).not.toHaveBeenCalledWith("Content-Disposition", expect.anything());
     expect(csv).toBe("ID,Amount\n1,100");
     expect(mockService.exportRevenueCsv).toHaveBeenCalledWith("operator-1");
+  });
+
+  it("signals a truncated member CSV in metadata and the filename, never a fake CSV row", async () => {
+    vi.mocked(mockService.exportUsersCsv).mockResolvedValueOnce({ csv: "ID,Name\n1,Test", exportedCount: 5000, truncated: true });
+    const setHeader = vi.fn();
+    await expect(controller.exportUsersCsv("admin-1", { setHeader } as never)).resolves.toBe("ID,Name\n1,Test");
+    expect(setHeader).toHaveBeenCalledWith("X-Admin-Csv-Exported-Count", "5000");
+    expect(setHeader).toHaveBeenCalledWith("X-Admin-Csv-Truncated", "true");
+    expect(setHeader).toHaveBeenCalledWith("Content-Disposition", 'attachment; filename="members-partial-5000.csv"');
+    expect(createCorsOptions().exposedHeaders).toEqual(expect.arrayContaining(["x-admin-csv-truncated", "x-admin-csv-exported-count"]));
   });
 
   it("rejects null, undefined, or array request bodies with 400 BadRequestException instead of TypeError", async () => {

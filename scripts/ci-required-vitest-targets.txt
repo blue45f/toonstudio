@@ -23,10 +23,14 @@ apps/api/src/modules/admin-production-changes
 apps/api/src/modules/admin-workspace
 apps/api/src/modules/admin/admin-cloud-workboard.integration.test.ts
 apps/api/src/modules/admin/admin-cloud-workboard.test.ts
+apps/api/src/modules/admin/admin-csv.http.test.ts
+apps/api/src/modules/admin/admin-members.authorization.test.ts
 apps/api/src/modules/admin/admin-metrics.service.test.ts
+apps/api/src/modules/admin/admin-revenue.service.test.ts
 apps/api/src/modules/admin/admin-traffic-d1-query.test.ts
 apps/api/src/modules/admin/admin-traffic-query.test.ts
 apps/api/src/modules/admin/admin-traffic.service.test.ts
+apps/api/src/modules/admin/admin.controller.test.ts
 apps/api/src/modules/admin/ai-operations
 apps/api/src/modules/auth/anonymous-client-limit.test.ts
 apps/api/src/modules/auth/auth-client-ip.test.ts

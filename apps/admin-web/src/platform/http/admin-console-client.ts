@@ -227,9 +227,11 @@ export type TrafficOverview = {
 
 export type AdminTrafficTranslator = (key: string) => string;
 
+interface AdminReadResult { text: string; csvTruncated: boolean }
+
 interface PendingAdminRead {
   controller: AbortController;
-  promise: Promise<string>;
+  promise: Promise<AdminReadResult>;
   subscribers: number;
 }
 
@@ -259,7 +261,7 @@ function createRead(key: string | null, request: (signal: AbortSignal) => Promis
     const response = await request(controller.signal);
     const text = response.status === 204 ? "" : await response.text();
     controller.signal.throwIfAborted();
-    return text;
+    return { text, csvTruncated: response.headers?.get("X-Admin-Csv-Truncated") === "true" };
   });
   const entry: PendingAdminRead = { controller, promise: Promise.race([responseText, aborted]), subscribers: 0 };
   entry.promise = entry.promise.finally(() => {
@@ -276,13 +278,13 @@ function buildReadKey(path: string, uid: string, headers: Headers): string | nul
   return JSON.stringify([getAuthSessionRevision(), uid, path, sortedHeaders]);
 }
 
-export function readAdminResponse(
+function readAdminResponseDetails(
   path: string,
   uid: string,
   headers: Headers,
   callerSignal: AbortSignal | null | undefined,
   request: (signal: AbortSignal) => Promise<Response>,
-): Promise<string> {
+): Promise<AdminReadResult> {
   callerSignal?.throwIfAborted();
   const revision = getAuthSessionRevision();
   const key = buildReadKey(path, uid, headers);
@@ -292,13 +294,23 @@ export function readAdminResponse(
   return awaitSharedRead(entry, key, revision, callerSignal);
 }
 
+export function readAdminResponse(
+  path: string,
+  uid: string,
+  headers: Headers,
+  callerSignal: AbortSignal | null | undefined,
+  request: (signal: AbortSignal) => Promise<Response>,
+): Promise<string> {
+  return readAdminResponseDetails(path, uid, headers, callerSignal, request).then((result) => result.text);
+}
+
 function awaitSharedRead(
   current: PendingAdminRead,
   key: string | null,
   revision: number,
   callerSignal: AbortSignal | null | undefined,
-): Promise<string> {
-  return new Promise<string>((resolve, reject) => {
+): Promise<AdminReadResult> {
+  return new Promise<AdminReadResult>((resolve, reject) => {
     let finished = false;
     const finish = (): boolean => {
       if (finished) return false;
@@ -433,6 +445,12 @@ export async function adminFetchText(path: string, uid: string, init?: RequestIn
   } finally {
     if (init?.method?.toUpperCase() !== "HEAD") invalidateAdminReads();
   }
+}
+
+export async function adminFetchCsv(path: string, uid: string): Promise<{ csv: string; truncated: boolean }> {
+  const result = await readAdminResponseDetails(apiPath(`/api/admin${path}`), uid, buildAdminHeaders(), undefined,
+    (signal) => adminRaw(path, { signal }));
+  return { csv: result.text, truncated: result.csvTruncated };
 }
 
 export async function adminFetch<T>(path: string, uid: string, init?: RequestInit): Promise<T> {

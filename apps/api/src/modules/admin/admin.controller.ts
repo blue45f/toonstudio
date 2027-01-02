@@ -11,8 +11,10 @@ import {
   Param,
   Post,
   Query,
+  Res,
   UseGuards,
 } from "@nestjs/common";
+import type { Response } from "express";
 
 import {
   requireAdminCommandBoolean,
@@ -21,6 +23,19 @@ import {
 import { AdminMutationGuard } from "./admin-mutation.guard";
 import { normalizeAdminBenchmarkQuery } from "./admin-types";
 import { AdminService } from "./admin.service";
+
+function adminCsvResponse(
+  response: Pick<Response, "setHeader">,
+  exportResult: { csv: string; exportedCount: number; truncated: boolean },
+  filename: string,
+) {
+  response.setHeader("X-Admin-Csv-Exported-Count", String(exportResult.exportedCount));
+  response.setHeader("X-Admin-Csv-Truncated", String(exportResult.truncated));
+  if (exportResult.truncated) {
+    response.setHeader("Content-Disposition", `attachment; filename="${filename}-partial-5000.csv"`);
+  }
+  return exportResult.csv;
+}
 
 interface PlanPayload {
   id?: unknown;
@@ -420,9 +435,10 @@ export class AdminController {
   @UseGuards(AdminMutationGuard)
   async exportUsersCsv(
     @Headers("x-user-id") userId: string | undefined,
+    @Res({ passthrough: true }) response: Response,
   ) {
     const uid = enforceUserOrError(userId);
-    return this.adminService.exportUsersCsv(uid);
+    return adminCsvResponse(response, await this.adminService.exportUsersCsv(uid), "members");
   }
 
   @Post("revenue/bulk-status")
@@ -449,9 +465,10 @@ export class AdminController {
   @Header("Content-Disposition", 'attachment; filename="revenue_ledger.csv"')
   async exportRevenueCsv(
     @Headers("x-user-id") userId: string | undefined,
+    @Res({ passthrough: true }) response: Response,
   ) {
     const uid = enforceUserOrError(userId);
-    return this.adminService.exportRevenueCsv(uid);
+    return adminCsvResponse(response, await this.adminService.exportRevenueCsv(uid), "revenue_ledger");
   }
 
   @Get("moderation/comments")

@@ -53,6 +53,7 @@ vi.mock("./traffic/WebVitalsDashboardPage", () => ({ WebVitalsDashboardPage: () 
 const {
   adminFetch,
   adminFetchText,
+  adminFetchCsv,
   ADMIN_READ_TIMEOUT_MS,
   startAdminVisiblePolling,
   useAdminReadTask,
@@ -151,6 +152,26 @@ describe("관리자 GET 요청의 공유·기한·인증 경계", () => {
     vi.restoreAllMocks();
     vi.useRealTimers();
     persistSession(null);
+  });
+
+  it("CSV metadata uses the same shared request and session revision guard", async () => {
+    const pending = deferred<Response>();
+    const raw = vi.spyOn(api, "raw").mockReturnValue(pending.promise as ReturnType<typeof api.raw>);
+    const csv = adminFetchCsv("/users/export/csv", "admin-1");
+    const text = adminFetchText("/users/export/csv", "admin-1");
+    await Promise.resolve();
+    expect(raw).toHaveBeenCalledTimes(1);
+    pending.resolve(new Response("id,name\n1,Artist", { headers: { "X-Admin-Csv-Truncated": "true" } }));
+    await expect(csv).resolves.toEqual({ csv: "id,name\n1,Artist", truncated: true });
+    await expect(text).resolves.toBe("id,name\n1,Artist");
+
+    const stale = deferred<Response>();
+    raw.mockReturnValue(stale.promise as ReturnType<typeof api.raw>);
+    const rejected = expect(adminFetchCsv("/users/export/csv", "admin-1")).rejects.toMatchObject({ name: "AbortError" });
+    await Promise.resolve();
+    login("admin-2");
+    stale.resolve(new Response("private,content", { headers: { "X-Admin-Csv-Truncated": "true" } }));
+    await rejected;
   });
 
   it("진행 중인 동일 조회는 한 번 전송하고 각 호출자에게 별도 JSON 객체를 돌려준다", async () => {

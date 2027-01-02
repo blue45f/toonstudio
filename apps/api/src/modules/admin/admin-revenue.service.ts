@@ -473,7 +473,7 @@ export class AdminRevenueService {
       exportedCount: exportedRows.length,
       truncated,
     });
-    return `${header}\n${body}${truncated ? "\n# truncated: 최신 5000행까지만 내보냈어요" : ""}`;
+    return { csv: `${header}${body ? `\n${body}` : ""}`, exportedCount: exportedRows.length, truncated };
   }
 
   async bulkSetRevenueStatus(
