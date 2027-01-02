@@ -82,6 +82,7 @@ export function resolveOwnArtifactSlicePayload(
   snapshot: EpisodePreflightArtifactSnapshot,
   releaseScope: EpisodeReleaseScope,
   strictZeroWarnings: boolean,
+  hasCustomEvaluator = false,
 ): unknown {
   const sliceKey = gate.artifactSliceKey;
   let sliceValue: unknown;
@@ -104,6 +105,8 @@ export function resolveOwnArtifactSlicePayload(
     gateId: gate.gateId,
     evaluatorVersion: gate.evaluatorVersion ?? "150.1.0",
     artifactSliceKey: sliceKey,
+    // 사용자 평가기는 정책에 직접 접근하므로 기본 게이트의 슬라이스 캐시를 그대로 공유하지 않는다.
+    ...(hasCustomEvaluator ? { customEvaluatorPolicy: { strictZeroWarnings } } : {}),
     sliceValue,
     signal: snapshot.gateSignals?.[gate.gateId] ?? null,
   };

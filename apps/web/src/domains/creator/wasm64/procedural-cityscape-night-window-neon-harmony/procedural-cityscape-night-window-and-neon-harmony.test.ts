@@ -496,6 +496,10 @@ describe("Wave 151 — Kelvin→OKLCH 변환, 60-30-10 조화 감사 및 자동 
     expect(result.afterAudit.passed).toBe(true);
     expect(result.afterAudit.isDepthChromaMonotonic).toBe(true);
     expect(result.adjustmentsKo[0]).toContain("이미 60-30-10 조화 기준을 충족");
+    expect(result.scene).toBe(clean);
+    expect(result.afterAudit).toEqual(result.beforeAudit);
+    expect(harmonizeCityscapeNightPalette(result.scene).scene).toBe(clean);
+
   });
 });
 
