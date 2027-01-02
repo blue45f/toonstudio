@@ -18,12 +18,12 @@ postgres("Creator Asset platform PostgreSQL integrity", () => {
   let pool: Pool;
   let owner: string;
 
-  async function migrate(connection: Pool | PoolClient, targetSchema: string, lastMigration = 44) {
+  async function migrate(connection: Pool | PoolClient, targetSchema: string, lastMigration = 175) {
     const manifest = await readFile(new URL("../../../../../../scripts/production-database-migrations.manifest", import.meta.url), "utf8");
     for (const path of manifest.trim().split("\n")) {
       // 0043 provisions unrelated administrator tables, absent from this asset-only fixture.
-      const number = /\/00(39|40|41|42|44)_/u.exec(path)?.[1];
-      if (!number || Number(number) > lastMigration) continue;
+      const number = Number(/\/(\d{4})_/u.exec(path)?.[1]);
+      if (![39, 40, 41, 42, 44, 175].includes(number) || number > lastMigration) continue;
       const migration = await readFile(new URL(`../../../../../../${path}`, import.meta.url), "utf8");
       await connection.query(migration.replaceAll("public.", `"${targetSchema}".`));
     }
@@ -643,10 +643,67 @@ postgres("Creator Asset platform PostgreSQL integrity", () => {
       await expect(changeDraft(connection, selected.draft, "published", selected.set, selected.license, unrelated.id)).rejects.toMatchObject({ constraint: "creator_marketplace_draft_publication_evidence" });
       await connection.query("ROLLBACK TO SAVEPOINT publication");
       await connection.query("SAVEPOINT publication_license");
-      await expect(changeDraft(connection, selected.draft, "published", selected.set, unrelated.license, selected.id)).rejects.toMatchObject({ constraint: "creator_marketplace_draft_publication_evidence" });
+      await expect(changeDraft(connection, selected.draft, "published", selected.set, unrelated.license, selected.id)).rejects.toMatchObject({ constraint: "creator_marketplace_draft_reviewed_content_immutable" });
       await connection.query("ROLLBACK TO SAVEPOINT publication_license");
       await changeDraft(connection, selected.draft, "published", selected.set, selected.license, selected.id);
       expect((await connection.query('SELECT "publishedReleaseId" FROM creator_marketplace_draft WHERE id=$1', [selected.draft])).rows[0].publishedReleaseId).toBe(selected.id);
+    });
+  });
+
+  it("preserves approved content across legitimate publishing transitions", async () => {
+    await transaction(async (connection) => {
+      const selected = await release(connection);
+      const unrelated = await release(connection);
+      await changeDraft(connection, selected.draft, "processing", null, null);
+      await changeDraft(connection, selected.draft, "ready-to-submit", selected.set, selected.license);
+      await changeDraft(connection, selected.draft, "in-review", selected.set, selected.license);
+      await changeDraft(connection, selected.draft, "approved", selected.set, selected.license);
+      const reviewed = async () => (await connection.query(`SELECT
+        "baseReleaseId",name,description,tags,"accessModel","artifactSetId","licenseSnapshotId"
+        FROM creator_marketplace_draft WHERE id=$1`, [selected.draft])).rows[0];
+      const before = await reviewed();
+      const changes: Array<[string, unknown]> = [
+        ["baseReleaseId", unrelated.id], ["name", "Unreviewed name"],
+        ["description", "Unreviewed description"], ["tags", JSON.stringify(["unreviewed"])],
+        ["accessModel", "paid"], ["artifactSetId", unrelated.set], ["licenseSnapshotId", unrelated.license],
+      ];
+      for (const state of ["approved", "publishing"]) {
+        for (const [field, value] of changes) {
+          await rejects(connection, `UPDATE creator_marketplace_draft SET "${field}"=$2,
+            "currentRevision"="currentRevision"+1,
+            "updatedAt"=greatest(statement_timestamp(),"updatedAt"+interval '1 microsecond')
+            WHERE id=$1`, [selected.draft, value], "creator_marketplace_draft_reviewed_content_immutable");
+        }
+        expect(await reviewed(), state).toEqual(before);
+        await changeDraft(connection, selected.draft, state, selected.set, selected.license);
+        if (state === "approved") await changeDraft(connection, selected.draft, "publishing", selected.set, selected.license);
+      }
+      await changeDraft(connection, selected.draft, "published", selected.set, selected.license, selected.id);
+      expect(await reviewed()).toEqual(before);
+      expect((await connection.query('SELECT state,"publishedReleaseId" FROM creator_marketplace_draft WHERE id=$1',
+        [selected.draft])).rows[0]).toEqual({ state: "published", publishedReleaseId: selected.id });
+    });
+  });
+
+  it("requires renewed review before modified content can be approved again", async () => {
+    await transaction(async (connection) => {
+      const selected = await release(connection);
+      await changeDraft(connection, selected.draft, "processing", null, null);
+      await changeDraft(connection, selected.draft, "ready-to-submit", selected.set, selected.license);
+      await changeDraft(connection, selected.draft, "in-review", selected.set, selected.license);
+      await changeDraft(connection, selected.draft, "approved", selected.set, selected.license);
+      await changeDraft(connection, selected.draft, "changes-requested", selected.set, selected.license);
+      await connection.query(`UPDATE creator_marketplace_draft SET name='Revised after review',
+        "currentRevision"="currentRevision"+1,
+        "updatedAt"=greatest(statement_timestamp(),"updatedAt"+interval '1 microsecond') WHERE id=$1`, [selected.draft]);
+      await rejects(connection, `UPDATE creator_marketplace_draft SET state='publishing',
+        "currentRevision"="currentRevision"+1,
+        "updatedAt"=greatest(statement_timestamp(),"updatedAt"+interval '1 microsecond') WHERE id=$1`,
+      [selected.draft], "creator_marketplace_draft_state_transition");
+      await changeDraft(connection, selected.draft, "in-review", selected.set, selected.license);
+      await changeDraft(connection, selected.draft, "approved", selected.set, selected.license);
+      expect((await connection.query('SELECT state,name FROM creator_marketplace_draft WHERE id=$1',
+        [selected.draft])).rows[0]).toEqual({ state: "approved", name: "Revised after review" });
     });
   });
 
@@ -861,6 +918,64 @@ postgres("Creator Asset platform PostgreSQL integrity", () => {
       await rejects(connection, 'DELETE FROM creator_marketplace_release_availability WHERE "releaseId"=$1', [source.id], "creator_marketplace_release_availability_delete_immutable");
       expect((await connection.query('SELECT state FROM creator_marketplace_release_availability WHERE "releaseId"=$1', [source.id])).rows[0].state).toBe(state);
     });
+  });
+
+  it.each(["owner-delisted", "moderation-hold", "rights-suspended", "security-blocked", "revoked"])(
+    "requires a reason for non-active availability: %s", async (state) => {
+      await transaction(async (connection) => {
+        const selected = await release(connection);
+        await rejects(connection, 'INSERT INTO creator_marketplace_release_availability ("releaseId",state,"reasonCode") VALUES ($1,$2,NULL)',
+          [selected.id, state], "creator_marketplace_release_availability_reason_check");
+        await connection.query('INSERT INTO creator_marketplace_release_availability ("releaseId",state,"reasonCode") VALUES ($1,$2,$3)',
+          [selected.id, state, "review-result"]);
+        expect((await connection.query('SELECT state,"reasonCode" FROM creator_marketplace_release_availability WHERE "releaseId"=$1',
+          [selected.id])).rows[0]).toEqual({ state, reasonCode: "review-result" });
+      });
+    },
+  );
+
+  it("retains historical missing reasons without permitting new or updated invalid rows", async () => {
+    const legacy = `asset_legacy_${randomUUID().replaceAll("-", "")}`;
+    const connection = await client();
+    try {
+      await connection.query(`CREATE SCHEMA "${legacy}"`);
+      for (const table of ["user", "creator_work", "creator_marketplace_resource", "creator_asset_storage_object"]) {
+        await connection.query(`CREATE TABLE "${legacy}"."${table}" (LIKE public."${table}" INCLUDING ALL)`);
+      }
+      await migrate(connection, legacy, 44);
+      await connection.query(`SET search_path TO "${legacy}", public`);
+      await connection.query(`INSERT INTO "user" (id,name) VALUES ($1,'Migration fixture')`, [owner]);
+      const historical = await release(connection);
+      const fresh = await release(connection);
+      await connection.query(`INSERT INTO creator_marketplace_release_availability ("releaseId",state,"reasonCode") VALUES ($1,'rights-suspended',NULL)`, [historical.id]);
+      const before = (await connection.query('SELECT * FROM creator_marketplace_release_availability WHERE "releaseId"=$1',
+        [historical.id])).rows[0];
+      const sql = (await readFile(new URL("../../../../../../apps/api/src/platform/database/migrations/0175_marketplace_review_integrity.sql", import.meta.url), "utf8"))
+        .replaceAll("public.", `"${legacy}".`);
+      await connection.query(sql);
+      expect((await connection.query('SELECT * FROM creator_marketplace_release_availability WHERE "releaseId"=$1',
+        [historical.id])).rows[0]).toEqual(before);
+      const validated = async () => (await connection.query<{ convalidated: boolean }>(
+        "SELECT convalidated FROM pg_constraint WHERE conrelid=$1::regclass AND conname='creator_marketplace_release_availability_reason_check'",
+        [`"${legacy}".creator_marketplace_release_availability`])).rows[0]?.convalidated;
+      expect(await validated()).toBe(false);
+      await connection.query("BEGIN");
+      await rejects(connection, `INSERT INTO creator_marketplace_release_availability ("releaseId",state) VALUES ($1,'rights-suspended')`,
+        [fresh.id], "creator_marketplace_release_availability_reason_check");
+      await rejects(connection, `UPDATE creator_marketplace_release_availability SET "revision"="revision"+1,
+        "updatedAt"=greatest(statement_timestamp(),"updatedAt"+interval '1 microsecond') WHERE "releaseId"=$1`,
+      [historical.id], "creator_marketplace_release_availability_reason_check");
+      await connection.query(`UPDATE creator_marketplace_release_availability SET "reasonCode"='verified-original-reason',
+        "revision"="revision"+1,"updatedAt"=greatest(statement_timestamp(),"updatedAt"+interval '1 microsecond')
+        WHERE "releaseId"=$1`, [historical.id]);
+      await connection.query('ALTER TABLE creator_marketplace_release_availability VALIDATE CONSTRAINT creator_marketplace_release_availability_reason_check');
+      expect(await validated()).toBe(true);
+      await connection.query("ROLLBACK");
+    } finally {
+      await connection.query("ROLLBACK");
+      await connection.query(`DROP SCHEMA IF EXISTS "${legacy}" CASCADE`);
+      connection.release();
+    }
   });
 
   it.each(["artifact-first", "cleanup-first"])("serializes active storage admission against cleanup: %s", async (order) => {
