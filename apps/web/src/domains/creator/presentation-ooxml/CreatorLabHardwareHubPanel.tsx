@@ -1,58 +1,58 @@
 import { Bot, Camera, CheckCircle2, Clapperboard, Compass, Eye, Gauge, Glasses, MessageSquareText, Music, Package, PenTool, ShieldCheck, Smartphone, UserCheck } from "lucide-react";
-import { lazy, Suspense, useId, useState } from "react";
+import { Suspense, useId, useState } from "react";
 
 import { useI18n } from "@/shared/lib/i18n";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import { StudioHubCalmTabNavigator } from "./StudioHubCalmTabNavigator";
 
-const LazyStudioCreatorCalibratorPanel = lazy(() =>
-  import("../creator-experience-calibrator/StudioCreatorCalibratorPanel").then((m) => ({
-    default: m.StudioCreatorCalibratorPanel,
-  })),
+const LazyStudioCreatorCalibratorPanel = lazyRetry(
+  () => import("../creator-experience-calibrator/StudioCreatorCalibratorPanel").then((m) => ({ default: m.StudioCreatorCalibratorPanel })),
+  "StudioCreatorCalibratorPanel",
 );
 const loadCreatorHardwarePack = () => import("./creator-hardware-lab-panels-pack");
-const LazyStudioSignatureWebtoonLabPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioSignatureWebtoonLabPanel })));
-const LazyStudioProductionGoodsPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioProductionGoodsPanel })));
-const LazyStudioRetentionBgmAcademyPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioRetentionBgmAcademyPanel })));
-const LazyStudioStylusDigitizerPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioStylusDigitizerPanel })));
-const LazyStudioSpatialDeviceHubPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioSpatialDeviceHubPanel })));
-const LazyStudioAppleGalaxyHardwarePanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioAppleGalaxyHardwarePanel })));
-const LazyStudioLocalCreatorCopilotPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioLocalCreatorCopilotPanel })));
-const LazyStudioVrmNaturalRigPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioVrmNaturalRigPanel })));
-const LazyStudioWebtoonContinuityGuardPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioWebtoonContinuityGuardPanel })));
-const LazyStudioSketchTo3dStagePanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioSketchTo3dStagePanel })));
-const LazyStudioCutRhythmPromoDirectorPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioCutRhythmPromoDirectorPanel })));
-const LazyStudioVoiceToBalloonPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioVoiceToBalloonPanel })));
-const LazyStudioCameraLensBlockingPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioCameraLensBlockingPanel })));
-const LazyStudioSpatialStagePanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioSpatialStagePanel })));
-const LazyStudioCanvasOrbitalUxPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioCanvasOrbitalUxPanel })));
-const LazyStudioFeatureAtlasPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioFeatureAtlasPanel })));
-const LazyStudioHandcraftedAtelierPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioHandcraftedAtelierPanel })));
-const LazyStudioOnboardingDioramaPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioOnboardingDioramaPanel })));
-const LazyPerfDoctorPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioPerfDoctorPanel })));
-const LazyErgonomicsPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioErgonomicsMasterPanel })));
-const LazyCraftLauncherPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioAtelierCraftLauncherPanel })));
-const LazyAtelierFoleyMixerPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioAtelierFoleyMixerPanel })));
-const LazyStudioFocusPanHapticPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioFocusPanHapticPanel })));
-const LazyStudioAdaptiveCalmGuardPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioAdaptiveCalmGuardPanel })));
-const LazyStudioStylusNeuralCompensationPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioStylusNeuralCompensationPanel })));
-const LazyStudioCalmIntentUxPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioCalmIntentUxPanel })));
-const LazyStudioOneshotCutDirectorPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioOneshotCutDirectorPanel })));
-const LazyStudioImmersiveFeedbackHudPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioImmersiveFeedbackHudPanel })));
-const LazyStudioAtelierVisualSignaturePanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioAtelierVisualSignaturePanel })));
-const LazyStudioMobileThumbzonePanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioMobileThumbzonePanel })));
-const LazyStudioAtelierBrandRegistryPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioAtelierBrandRegistryPanel })));
-const LazyStudioAtelierStageLivingPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioAtelierStageLivingPanel })));
-const LazyStudioAtelierNavFlowPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioAtelierNavFlowPanel })));
-const LazyStudioAtelierVibrantUiPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioAtelierVibrantUiPanel })));
-const LazyManualLearningOrder = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.ManualLearningOrder })));
-const LazyStudioToonMeshAndCutLockPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioToonMeshAndCutLockPanel })));
-const LazyStudioSemanticMentorTriagePanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioSemanticMentorTriagePanel })));
-const LazySubRouterArchitecturePanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.SubRouterArchitecturePanel })));
-const LazyStudioEffortlessUxAndCrewPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioEffortlessUxAndCrewPanel })));
-const LazyStudioAdaptiveMotionAndStylePanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioAdaptiveMotionAndStylePanel })));
+const LazyStudioSignatureWebtoonLabPanel = lazyRetry(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioSignatureWebtoonLabPanel })), "StudioSignatureWebtoonLabPanel");
+const LazyStudioProductionGoodsPanel = lazyRetry(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioProductionGoodsPanel })), "StudioProductionGoodsPanel");
+const LazyStudioRetentionBgmAcademyPanel = lazyRetry(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioRetentionBgmAcademyPanel })), "StudioRetentionBgmAcademyPanel");
+const LazyStudioStylusDigitizerPanel = lazyRetry(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioStylusDigitizerPanel })), "StudioStylusDigitizerPanel");
+const LazyStudioSpatialDeviceHubPanel = lazyRetry(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioSpatialDeviceHubPanel })), "StudioSpatialDeviceHubPanel");
+const LazyStudioAppleGalaxyHardwarePanel = lazyRetry(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioAppleGalaxyHardwarePanel })), "StudioAppleGalaxyHardwarePanel");
+const LazyStudioLocalCreatorCopilotPanel = lazyRetry(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioLocalCreatorCopilotPanel })), "StudioLocalCreatorCopilotPanel");
+const LazyStudioVrmNaturalRigPanel = lazyRetry(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioVrmNaturalRigPanel })), "StudioVrmNaturalRigPanel");
+const LazyStudioWebtoonContinuityGuardPanel = lazyRetry(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioWebtoonContinuityGuardPanel })), "StudioWebtoonContinuityGuardPanel");
+const LazyStudioSketchTo3dStagePanel = lazyRetry(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioSketchTo3dStagePanel })), "StudioSketchTo3dStagePanel");
+const LazyStudioCutRhythmPromoDirectorPanel = lazyRetry(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioCutRhythmPromoDirectorPanel })), "StudioCutRhythmPromoDirectorPanel");
+const LazyStudioVoiceToBalloonPanel = lazyRetry(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioVoiceToBalloonPanel })), "StudioVoiceToBalloonPanel");
+const LazyStudioCameraLensBlockingPanel = lazyRetry(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioCameraLensBlockingPanel })), "StudioCameraLensBlockingPanel");
+const LazyStudioSpatialStagePanel = lazyRetry(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioSpatialStagePanel })), "StudioSpatialStagePanel");
+const LazyStudioCanvasOrbitalUxPanel = lazyRetry(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioCanvasOrbitalUxPanel })), "StudioCanvasOrbitalUxPanel");
+const LazyStudioFeatureAtlasPanel = lazyRetry(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioFeatureAtlasPanel })), "StudioFeatureAtlasPanel");
+const LazyStudioHandcraftedAtelierPanel = lazyRetry(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioHandcraftedAtelierPanel })), "StudioHandcraftedAtelierPanel");
+const LazyStudioOnboardingDioramaPanel = lazyRetry(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioOnboardingDioramaPanel })), "StudioOnboardingDioramaPanel");
+const LazyPerfDoctorPanel = lazyRetry(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioPerfDoctorPanel })), "StudioPerfDoctorPanel");
+const LazyErgonomicsPanel = lazyRetry(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioErgonomicsMasterPanel })), "StudioErgonomicsMasterPanel");
+const LazyCraftLauncherPanel = lazyRetry(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioAtelierCraftLauncherPanel })), "StudioAtelierCraftLauncherPanel");
+const LazyAtelierFoleyMixerPanel = lazyRetry(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioAtelierFoleyMixerPanel })), "StudioAtelierFoleyMixerPanel");
+const LazyStudioFocusPanHapticPanel = lazyRetry(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioFocusPanHapticPanel })), "StudioFocusPanHapticPanel");
+const LazyStudioAdaptiveCalmGuardPanel = lazyRetry(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioAdaptiveCalmGuardPanel })), "StudioAdaptiveCalmGuardPanel");
+const LazyStudioStylusNeuralCompensationPanel = lazyRetry(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioStylusNeuralCompensationPanel })), "StudioStylusNeuralCompensationPanel");
+const LazyStudioCalmIntentUxPanel = lazyRetry(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioCalmIntentUxPanel })), "StudioCalmIntentUxPanel");
+const LazyStudioOneshotCutDirectorPanel = lazyRetry(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioOneshotCutDirectorPanel })), "StudioOneshotCutDirectorPanel");
+const LazyStudioImmersiveFeedbackHudPanel = lazyRetry(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioImmersiveFeedbackHudPanel })), "StudioImmersiveFeedbackHudPanel");
+const LazyStudioAtelierVisualSignaturePanel = lazyRetry(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioAtelierVisualSignaturePanel })), "StudioAtelierVisualSignaturePanel");
+const LazyStudioMobileThumbzonePanel = lazyRetry(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioMobileThumbzonePanel })), "StudioMobileThumbzonePanel");
+const LazyStudioAtelierBrandRegistryPanel = lazyRetry(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioAtelierBrandRegistryPanel })), "StudioAtelierBrandRegistryPanel");
+const LazyStudioAtelierStageLivingPanel = lazyRetry(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioAtelierStageLivingPanel })), "StudioAtelierStageLivingPanel");
+const LazyStudioAtelierNavFlowPanel = lazyRetry(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioAtelierNavFlowPanel })), "StudioAtelierNavFlowPanel");
+const LazyStudioAtelierVibrantUiPanel = lazyRetry(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioAtelierVibrantUiPanel })), "StudioAtelierVibrantUiPanel");
+const LazyManualLearningOrder = lazyRetry(() => loadCreatorHardwarePack().then((m) => ({ default: m.ManualLearningOrder })), "CreatorLabManualLearningOrder");
+const LazyStudioToonMeshAndCutLockPanel = lazyRetry(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioToonMeshAndCutLockPanel })), "StudioToonMeshAndCutLockPanel");
+const LazyStudioSemanticMentorTriagePanel = lazyRetry(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioSemanticMentorTriagePanel })), "StudioSemanticMentorTriagePanel");
+const LazySubRouterArchitecturePanel = lazyRetry(() => loadCreatorHardwarePack().then((m) => ({ default: m.SubRouterArchitecturePanel })), "SubRouterArchitecturePanel");
+const LazyStudioEffortlessUxAndCrewPanel = lazyRetry(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioEffortlessUxAndCrewPanel })), "StudioEffortlessUxAndCrewPanel");
+const LazyStudioAdaptiveMotionAndStylePanel = lazyRetry(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioAdaptiveMotionAndStylePanel })), "StudioAdaptiveMotionAndStylePanel");
 
-const LazyDrawingInputDeckSandbox = lazy(async () => {
+const LazyDrawingInputDeckSandbox = lazyRetry(async () => {
   const m = await import("../brush/StudioDrawingInputDeck");
   return {
     default: function DrawingInputDeckSandbox() {
@@ -89,7 +89,7 @@ const LazyDrawingInputDeckSandbox = lazy(async () => {
       );
     },
   };
-});
+}, "DrawingInputDeckSandbox");
 
 type CreatorLabTabId =
   | "manualGuide"

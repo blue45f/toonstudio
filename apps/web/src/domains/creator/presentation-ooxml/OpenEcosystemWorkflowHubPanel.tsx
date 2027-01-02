@@ -1,55 +1,55 @@
 import { Activity, BookOpen, Calculator, Cpu, Database, Gauge, Glasses, Globe, Layers, Link2, PackageCheck, Palette, PenTool, Presentation, Radio, Scale, Shield, ShieldCheck, Wand2, Workflow } from "lucide-react";
-import { lazy, Suspense, useId, useState } from "react";
+import { Suspense, useId, useState } from "react";
 
 import { useI18n } from "@/shared/lib/i18n";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import { StudioHubCalmTabNavigator } from "./StudioHubCalmTabNavigator";
 
-const LazyStudioDynamicWorkflowPanel = lazy(() =>
-  import("../dynamic-workflow-ecosystem/StudioDynamicWorkflowPanel").then((m) => ({
-    default: m.StudioDynamicWorkflowPanel,
-  })),
+const LazyStudioDynamicWorkflowPanel = lazyRetry(
+  () => import("../dynamic-workflow-ecosystem/StudioDynamicWorkflowPanel").then((m) => ({ default: m.StudioDynamicWorkflowPanel })),
+  "StudioDynamicWorkflowPanel",
 );
 const loadOpenEcosystemPack = () => import("./open-ecosystem-panels-pack");
-const LazyStudioOpenEcosystemPanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioOpenEcosystemPanel })));
-const LazyStudioOpenStandardsPublishPanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioOpenStandardsPublishPanel })));
-const LazyStudioGlobalReflowDnaPanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioGlobalReflowDnaPanel })));
-const LazyStudioFleetShieldPanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioFleetShieldPanel })));
-const LazyStudioCollabKmSafeZonePanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioCollabKmSafeZonePanel })));
-const LazyStudioRightsWatermarkGatePanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioRightsWatermarkGatePanel })));
-const LazyStudioStreamingExportBudgeterPanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioStreamingExportBudgeterPanel })));
-const LazyStudioAutoStyleDnaPipelinePanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioAutoStyleDnaPipelinePanel })));
-const LazyStudioStyleShaderPackExchangePanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioStyleShaderPackExchangePanel })));
-const LazyStudioEpisodeColorScriptPanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioEpisodeColorScriptPanel })));
-const LazyStudioWebcodecsOpfsPanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioWebcodecsOpfsPanel })));
-const LazyStudioAiLatentStoryboardPanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioAiLatentStoryboardPanel })));
-const LazyStudioCreatorMonetizationPanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioCreatorMonetizationPanel })));
-const LazyStudioOfflineResiliencePanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioOfflineResiliencePanel })));
-const LazyAssistantHandoffPanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioAssistantHandoffKitPanel })));
-const LazyStudioGlobalIpPitchPanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioGlobalIpPitchPanel })));
-const LazyStudioProDigitizerCalibratorPanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioProDigitizerCalibratorPanel })));
-const LazyStudioSpatialWearablePanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioSpatialWearablePanel })));
-const LazyStudioHeterogeneousSiliconPanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioHeterogeneousSiliconPanel })));
-const LazyStudioRustExpansionArchitectPanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioRustExpansionArchitectPanel })));
-const LazyStudioMulticoreVelloSchedulerPanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioMulticoreVelloSchedulerPanel })));
-const LazyStudioRustHotspotPorterPanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioRustHotspotPorterPanel })));
-const LazyStudioWebNnNpuThermalPanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioWebNnNpuThermalPanel })));
-const LazyStudioToonSiliconPanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioToonSiliconPanel })));
-const LazyStudioMasterAtlasAndP2pMeshPanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioMasterAtlasAndP2pMeshPanel })));
-const LazyStudioDeploySecretMapBoard = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioDeploySecretMapBoard })));
-const LazyStudioDagTimelineAndCutPatchPanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioDagTimelineAndCutPatchPanel })));
-const LazyStudioIpDealroomStoryFandomPanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioIpDealroomStoryFandomPanel })));
-const LazyStudioProductionSafetyAndMerchPanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioProductionSafetyAndMerchPanel })));
-const LazyStudioOrgWorldview3dPanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioOrgWorldview3dPanel })));
+const LazyStudioOpenEcosystemPanel = lazyRetry(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioOpenEcosystemPanel })), "StudioOpenEcosystemPanel");
+const LazyStudioOpenStandardsPublishPanel = lazyRetry(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioOpenStandardsPublishPanel })), "StudioOpenStandardsPublishPanel");
+const LazyStudioGlobalReflowDnaPanel = lazyRetry(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioGlobalReflowDnaPanel })), "StudioGlobalReflowDnaPanel");
+const LazyStudioFleetShieldPanel = lazyRetry(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioFleetShieldPanel })), "StudioFleetShieldPanel");
+const LazyStudioCollabKmSafeZonePanel = lazyRetry(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioCollabKmSafeZonePanel })), "StudioCollabKmSafeZonePanel");
+const LazyStudioRightsWatermarkGatePanel = lazyRetry(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioRightsWatermarkGatePanel })), "StudioRightsWatermarkGatePanel");
+const LazyStudioStreamingExportBudgeterPanel = lazyRetry(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioStreamingExportBudgeterPanel })), "StudioStreamingExportBudgeterPanel");
+const LazyStudioAutoStyleDnaPipelinePanel = lazyRetry(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioAutoStyleDnaPipelinePanel })), "StudioAutoStyleDnaPipelinePanel");
+const LazyStudioStyleShaderPackExchangePanel = lazyRetry(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioStyleShaderPackExchangePanel })), "StudioStyleShaderPackExchangePanel");
+const LazyStudioEpisodeColorScriptPanel = lazyRetry(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioEpisodeColorScriptPanel })), "StudioEpisodeColorScriptPanel");
+const LazyStudioWebcodecsOpfsPanel = lazyRetry(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioWebcodecsOpfsPanel })), "StudioWebcodecsOpfsPanel");
+const LazyStudioAiLatentStoryboardPanel = lazyRetry(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioAiLatentStoryboardPanel })), "StudioAiLatentStoryboardPanel");
+const LazyStudioCreatorMonetizationPanel = lazyRetry(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioCreatorMonetizationPanel })), "StudioCreatorMonetizationPanel");
+const LazyStudioOfflineResiliencePanel = lazyRetry(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioOfflineResiliencePanel })), "StudioOfflineResiliencePanel");
+const LazyAssistantHandoffPanel = lazyRetry(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioAssistantHandoffKitPanel })), "StudioAssistantHandoffKitPanel");
+const LazyStudioGlobalIpPitchPanel = lazyRetry(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioGlobalIpPitchPanel })), "StudioGlobalIpPitchPanel");
+const LazyStudioProDigitizerCalibratorPanel = lazyRetry(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioProDigitizerCalibratorPanel })), "StudioProDigitizerCalibratorPanel");
+const LazyStudioSpatialWearablePanel = lazyRetry(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioSpatialWearablePanel })), "StudioSpatialWearablePanel");
+const LazyStudioHeterogeneousSiliconPanel = lazyRetry(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioHeterogeneousSiliconPanel })), "StudioHeterogeneousSiliconPanel");
+const LazyStudioRustExpansionArchitectPanel = lazyRetry(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioRustExpansionArchitectPanel })), "StudioRustExpansionArchitectPanel");
+const LazyStudioMulticoreVelloSchedulerPanel = lazyRetry(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioMulticoreVelloSchedulerPanel })), "StudioMulticoreVelloSchedulerPanel");
+const LazyStudioRustHotspotPorterPanel = lazyRetry(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioRustHotspotPorterPanel })), "StudioRustHotspotPorterPanel");
+const LazyStudioWebNnNpuThermalPanel = lazyRetry(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioWebNnNpuThermalPanel })), "StudioWebNnNpuThermalPanel");
+const LazyStudioToonSiliconPanel = lazyRetry(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioToonSiliconPanel })), "StudioToonSiliconPanel");
+const LazyStudioMasterAtlasAndP2pMeshPanel = lazyRetry(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioMasterAtlasAndP2pMeshPanel })), "StudioMasterAtlasAndP2pMeshPanel");
+const LazyStudioDeploySecretMapBoard = lazyRetry(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioDeploySecretMapBoard })), "StudioDeploySecretMapBoard");
+const LazyStudioDagTimelineAndCutPatchPanel = lazyRetry(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioDagTimelineAndCutPatchPanel })), "OpenEcosystemStudioDagTimelineAndCutPatchPanel");
+const LazyStudioIpDealroomStoryFandomPanel = lazyRetry(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioIpDealroomStoryFandomPanel })), "OpenEcosystemStudioIpDealroomStoryFandomPanel");
+const LazyStudioProductionSafetyAndMerchPanel = lazyRetry(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioProductionSafetyAndMerchPanel })), "OpenEcosystemStudioProductionSafetyAndMerchPanel");
+const LazyStudioOrgWorldview3dPanel = lazyRetry(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioOrgWorldview3dPanel })), "OpenEcosystemStudioOrgWorldview3dPanel");
 
-const LazyStudioZeroOverageInfraPage = lazy(async () => {
+const LazyStudioZeroOverageInfraPage = lazyRetry(async () => {
   const m = await loadOpenEcosystemPack();
   return {
     default: function EmbeddedZeroOverageInfra() {
       return <m.StudioInfraArchitecturePage embedded />;
     },
   };
-});
+}, "StudioZeroOverageInfraPage");
 
 type EcosystemTabId =
   | "siliconPlan"

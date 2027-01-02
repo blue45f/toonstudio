@@ -23,7 +23,9 @@ import {
   Wand2,
   Wrench,
 } from "lucide-react";
-import { lazy, Suspense, useId, useState, type KeyboardEvent } from "react";
+import { Suspense, useId, useState, type KeyboardEvent } from "react";
+
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import {
   CompetitorShapeFillEraserTab,
@@ -35,98 +37,81 @@ import {
 } from "./PptPrecisionWorkbenchTab";
 import "./drawing-ppt-suite.css";
 
-const LazyPptxDeckStudioTab = lazy(() =>
-  import("./pptx-ooxml/PptxDeckStudioTab").then((m) => ({ default: m.PptxDeckStudioTab })),
+const LazyPptxDeckStudioTab = lazyRetry(
+  () => import("./pptx-ooxml/PptxDeckStudioTab").then((m) => ({ default: m.PptxDeckStudioTab })),
+  "PptxDeckStudioTab",
 );
-const LazyDesignEditorWorkbenchPanel = lazy(() =>
-  import("../design-layout-editor/DesignEditorWorkbenchPanel").then((m) => ({
-    default: m.DesignEditorWorkbenchPanel,
-  })),
+const LazyDesignEditorWorkbenchPanel = lazyRetry(
+  () => import("../design-layout-editor/DesignEditorWorkbenchPanel").then((m) => ({ default: m.DesignEditorWorkbenchPanel })),
+  "DesignEditorWorkbenchPanel",
 );
-const LazyGlobalMasterBrushGalleryPanel = lazy(() =>
-  import("../brush/global-master-collection/GlobalMasterBrushGalleryPanel").then((m) => ({
-    default: m.GlobalMasterBrushGalleryPanel,
-  })),
+const LazyGlobalMasterBrushGalleryPanel = lazyRetry(
+  () => import("../brush/global-master-collection/GlobalMasterBrushGalleryPanel").then((m) => ({ default: m.GlobalMasterBrushGalleryPanel })),
+  "GlobalMasterBrushGalleryPanel",
 );
-const LazyMasterFilterLutGalleryPanel = lazy(() =>
-  import("../filter/master-lut-fx/MasterFilterLutGalleryPanel").then((m) => ({
-    default: m.MasterFilterLutGalleryPanel,
-  })),
+const LazyMasterFilterLutGalleryPanel = lazyRetry(
+  () => import("../filter/master-lut-fx/MasterFilterLutGalleryPanel").then((m) => ({ default: m.MasterFilterLutGalleryPanel })),
+  "MasterFilterLutGalleryPanel",
 );
-const LazyHologramWebtoonStagePanel = lazy(() =>
-  import("../hologram-webtoon/HologramWebtoonStagePanel").then((m) => ({
-    default: m.HologramWebtoonStagePanel,
-  })),
+const LazyHologramWebtoonStagePanel = lazyRetry(
+  () => import("../hologram-webtoon/HologramWebtoonStagePanel").then((m) => ({ default: m.HologramWebtoonStagePanel })),
+  "HologramWebtoonStagePanel",
 );
-const LazyIdeaToWebtoonPipelinePanel = lazy(() =>
-  import("../story-premise/PremisePipelinePanel").then((m) => ({
-    default: m.IdeaToWebtoonPipelinePanel,
-  })),
+const LazyIdeaToWebtoonPipelinePanel = lazyRetry(
+  () => import("../story-premise/PremisePipelinePanel").then((m) => ({ default: m.IdeaToWebtoonPipelinePanel })),
+  "IdeaToWebtoonPipelinePanel",
 );
-const LazyStudioVoiceCoachPanel = lazy(() =>
-  import("../voice-coach/StudioVoiceCoachPanel").then((m) => ({
-    default: m.StudioVoiceCoachPanel,
-  })),
+const LazyStudioVoiceCoachPanel = lazyRetry(
+  () => import("../voice-coach/StudioVoiceCoachPanel").then((m) => ({ default: m.StudioVoiceCoachPanel })),
+  "StudioVoiceCoachPanel",
 );
-const LazyProCraftEnginesPanel = lazy(() =>
-  import("../lighting-cutline-calibration/ProCraftEnginesPanel").then((m) => ({
-    default: m.ProCraftEnginesPanel,
-  })),
+const LazyProCraftEnginesPanel = lazyRetry(
+  () => import("../lighting-cutline-calibration/ProCraftEnginesPanel").then((m) => ({ default: m.ProCraftEnginesPanel })),
+  "ProCraftEnginesPanel",
 );
-const LazyWebGpuFlattingWorkbenchPanel = lazy(() =>
-  import("../fill/webgpu-flatting/WebGpuFlattingWorkbenchPanel").then((m) => ({
-    default: m.WebGpuFlattingWorkbenchPanel,
-  })),
+const LazyWebGpuFlattingWorkbenchPanel = lazyRetry(
+  () => import("../fill/webgpu-flatting/WebGpuFlattingWorkbenchPanel").then((m) => ({ default: m.WebGpuFlattingWorkbenchPanel })),
+  "WebGpuFlattingWorkbenchPanel",
 );
-const LazyShortsMp4ExporterPanel = lazy(() =>
-  import("../export/shorts-webcodecs-mp4/ShortsMp4ExporterPanel").then((m) => ({
-    default: m.ShortsMp4ExporterPanel,
-  })),
+const LazyShortsMp4ExporterPanel = lazyRetry(
+  () => import("../export/shorts-webcodecs-mp4/ShortsMp4ExporterPanel").then((m) => ({ default: m.ShortsMp4ExporterPanel })),
+  "ShortsMp4ExporterPanel",
 );
-const LazyRedlineCanvasOverlayPanel = lazy(() =>
-  import("../review/redline-overlay/RedlineCanvasOverlayPanel").then((m) => ({
-    default: m.RedlineCanvasOverlayPanel,
-  })),
+const LazyRedlineCanvasOverlayPanel = lazyRetry(
+  () => import("../review/redline-overlay/RedlineCanvasOverlayPanel").then((m) => ({ default: m.RedlineCanvasOverlayPanel })),
+  "RedlineCanvasOverlayPanel",
 );
-const LazyCreatorReliefAutopilotPanel = lazy(() =>
-  import("../creator-relief-autopilot/CreatorReliefAutopilotPanel").then((m) => ({
-    default: m.CreatorReliefAutopilotPanel,
-  })),
+const LazyCreatorReliefAutopilotPanel = lazyRetry(
+  () => import("../creator-relief-autopilot/CreatorReliefAutopilotPanel").then((m) => ({ default: m.CreatorReliefAutopilotPanel })),
+  "CreatorReliefAutopilotPanel",
 );
-const LazyStoryGrowthInspirerPanel = lazy(() =>
-  import("../story-evolution-inspirer/StoryGrowthInspirerPanel").then((m) => ({
-    default: m.StoryGrowthInspirerPanel,
-  })),
+const LazyStoryGrowthInspirerPanel = lazyRetry(
+  () => import("../story-evolution-inspirer/StoryGrowthInspirerPanel").then((m) => ({ default: m.StoryGrowthInspirerPanel })),
+  "StoryGrowthInspirerPanel",
 );
-const LazyWebtoonViralPromoPanel = lazy(() =>
-  import("../webtoon-viral-promo/WebtoonViralPromoPanel").then((m) => ({
-    default: m.WebtoonViralPromoPanel,
-  })),
+const LazyWebtoonViralPromoPanel = lazyRetry(
+  () => import("../webtoon-viral-promo/WebtoonViralPromoPanel").then((m) => ({ default: m.WebtoonViralPromoPanel })),
+  "WebtoonViralPromoPanel",
 );
-const LazyAutoQaCollabHubPanel = lazy(() =>
-  import("./AutoQaCollabHubPanel").then((m) => ({
-    default: m.AutoQaCollabHubPanel,
-  })),
+const LazyAutoQaCollabHubPanel = lazyRetry(
+  () => import("./AutoQaCollabHubPanel").then((m) => ({ default: m.AutoQaCollabHubPanel })),
+  "AutoQaCollabHubPanel",
 );
-const LazyCsp3dUpgradeHubPanel = lazy(() =>
-  import("./Csp3dUpgradeHubPanel").then((m) => ({
-    default: m.Csp3dUpgradeHubPanel,
-  })),
+const LazyCsp3dUpgradeHubPanel = lazyRetry(
+  () => import("./Csp3dUpgradeHubPanel").then((m) => ({ default: m.Csp3dUpgradeHubPanel })),
+  "Csp3dUpgradeHubPanel",
 );
-const LazyBrushWasm3dFrontierHubPanel = lazy(() =>
-  import("./BrushWasm3dFrontierHubPanel").then((m) => ({
-    default: m.BrushWasm3dFrontierHubPanel,
-  })),
+const LazyBrushWasm3dFrontierHubPanel = lazyRetry(
+  () => import("./BrushWasm3dFrontierHubPanel").then((m) => ({ default: m.BrushWasm3dFrontierHubPanel })),
+  "BrushWasm3dFrontierHubPanel",
 );
-const LazyOpenEcosystemWorkflowHubPanel = lazy(() =>
-  import("./OpenEcosystemWorkflowHubPanel").then((m) => ({
-    default: m.OpenEcosystemWorkflowHubPanel,
-  })),
+const LazyOpenEcosystemWorkflowHubPanel = lazyRetry(
+  () => import("./OpenEcosystemWorkflowHubPanel").then((m) => ({ default: m.OpenEcosystemWorkflowHubPanel })),
+  "OpenEcosystemWorkflowHubPanel",
 );
-const LazyCreatorLabHardwareHubPanel = lazy(() =>
-  import("./CreatorLabHardwareHubPanel").then((m) => ({
-    default: m.CreatorLabHardwareHubPanel,
-  })),
+const LazyCreatorLabHardwareHubPanel = lazyRetry(
+  () => import("./CreatorLabHardwareHubPanel").then((m) => ({ default: m.CreatorLabHardwareHubPanel })),
+  "CreatorLabHardwareHubPanel",
 );
 
 export type PptProDrawingTabId =
