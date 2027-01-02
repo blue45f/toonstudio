@@ -1,14 +1,14 @@
 # ToonStudio 자동화 스크립트 유지보수 인덱스
 
-기준일: `2026-12-01` (현재 상태)
+기준일: `2027-01-02` (현재 상태)
 
 이 디렉터리는 ToonStudio 저장소의 배포·인증, 아키텍처·래칫 검증, 타입·빌드·번들 게이트, 스튜디오 2D/3D/Blender 파이프라인, 테스트·QA, 문서·하네스 스크립트를 보관한다. 새 스크립트를 추가하거나 기존 스크립트를 수정할 때는 [`scripts/AGENTS.md`](./AGENTS.md)와 루트 [`AGENTS.md`](../AGENTS.md)를 함께 따른다.
 
-- **기계 판독 카탈로그**: [`scripts/script-catalog.json`](./script-catalog.json) (6대 기능 카테고리·대표 진입점·20개 하위 디렉터리 원장)
-- **대화형 `package.json` 탐색 CLI**: `pnpm run scripts:help` (`scripts/repo-scripts-catalog.mjs`, 339개 스크립트 10대 그룹 검색)
+- **기계 판독 카탈로그**: [`scripts/script-catalog.json`](./script-catalog.json) (6대 기능 카테고리·대표 진입점·24개 하위 디렉터리 원장)
+- **대화형 `package.json` 탐색 CLI**: `pnpm run scripts:help` (`scripts/repo-scripts-catalog.mjs`, 366개 스크립트 10대 그룹 검색)
 - **카탈로그·경로 무결성 게이트**: `pnpm run check:package-scripts-catalog` (`scripts/check-package-scripts-catalog.mjs`)
 
-## 1. 디렉터리 구조 (최상위 + 20개 하위 디렉터리)
+## 1. 디렉터리 구조 (최상위 + 24개 하위 디렉터리)
 
 | 경로 | 상태 | 역할 | 비고 |
 | --- | --- | --- | --- |
@@ -21,19 +21,19 @@
 | `scripts/seed/` | active | 개발·페르소나·마켓플레이스 시드 스크립트 | `pnpm run seed:market:dev` 등 |
 | `scripts/dontdraw/` | active | 승인 자산 인테이크 및 권리·무결성 경계 검증 스크립트 | 권리 경계 테스트 포함 |
 | `scripts/qa/` | active | 장시간 소크·크로스 브라우저 QA 설정과 러너 | 일회성 결과물은 커밋 금지 |
-| `scripts/accessibility-sweep-20261107/` | active | 라우트 접근성 인벤토리·계약 회귀 스위트 | `scripts/ci-required-vitest-targets.txt` 등록 |
-| `scripts/project-roundtrip-audit-20261107/` | active | 프로젝트 왕복 마이그레이션·장애 주입 회귀 테스트 | Vitest 수집 대상 유지 |
+| `scripts/accessibility-sweep/` | active | 라우트 접근성 인벤토리·계약 회귀 스위트 | `scripts/ci-required-vitest-targets.txt` 등록 |
+| `scripts/project-roundtrip-audit/` | active | 프로젝트 왕복 마이그레이션·장애 주입 회귀 테스트 | Vitest 수집 대상 유지 |
 | `scripts/studio-hair-stack/` | active | 헤어 스택 접촉·측정·리뷰 보조 하네스 | 3D 헤어 품질 검증 지원 |
 | `scripts/virtual-studio/` | active | 가상 스튜디오 LPC 캐릭터 빌드·테스트 및 스타일팩 재생성 맵 | 가상 스튜디오 자산 생성 지원 |
 | `scripts/dev/` | active | 잠재 안료 혼합 비교·리포트 등 로컬 분석 도구 | 개발자 수동 실행 전용 |
-| `scripts/studio-quality-assets-20260913/` | historical | 2026-09-13 2D/3D 자산 출처 원장·검증 도우미 | 이력·재현성 보존 |
+| `scripts/studio-quality-assets/` | historical | 2D/3D 자산 출처 원장·검증 도우미 | 이력·재현성 보존 |
 | `scripts/experiments/` | historical | 2026-09-08 복구 실험 아카이브(`historical`) | [`experiments/recovered-20260908/README.md`](./experiments/ink-fluid-recovery/README.md) 참고 |
 | `scripts/__tests__/`, `scripts/tests/` | active | Node/Vitest 보조 단위·통합 테스트 스위트 | 정책·유틸 회귀 검증 |
 | `scripts/fixtures/`, `scripts/data/`, `scripts/types/` | active | 테스트 픽스처, 정적 참조 데이터, 공용 `.d.ts` 선언 | 테스트·타입체크 지원 |
 
 ## 2. 6대 기능 카테고리별 진입점 (`scripts/script-catalog.json` 연동)
 
-루트 [`package.json`](../package.json)의 339개 스크립트는 12개 논리 도메인 순서(`dev → build → deploy → harness → check/validate → lint/typecheck/quality → test → studio → audit → db/seed → mobile → verify/ci`)로 정렬되어 있으며, `scripts/` 핵심 진입점은 아래 6개 기능 카테고리로 분류한다.
+루트 [`package.json`](../package.json)의 366개 스크립트는 12개 논리 도메인 순서(`dev → build → deploy → harness → check/validate → lint/typecheck/quality → test → studio → audit → db/seed → mobile → verify/ci`)로 정렬되어 있으며, `scripts/` 핵심 진입점은 아래 6개 기능 카테고리로 분류한다.
 
 ### 2.1 배포 · 인증 · 클라우드 인프라 (`deploy-auth`)
 - **주요 진입점**: `dispatch-cloud-deploy.mjs`, `deploy-cloudflare-static.mjs`, `setup-deploy-auth.mjs`, `deployment-preflight.mjs`, `verify-free-infrastructure-policy.mjs`, `verify-core-api-origin.mjs`, `verify-production-post-deploy-smoke.mjs`
