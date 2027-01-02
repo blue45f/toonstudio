@@ -10,6 +10,8 @@ import {
   MEMBER_TRUST_LEVELS,
   MEMBERSHIP_ECONOMY_POLICY,
   MEMBERSHIP_ENTITLEMENT_KEYS,
+  type CreditFeatureKey,
+  type CreditCostPolicy,
   type MemberCreatorLevel,
   type MemberSellerLevel,
   type MemberTrustLevel,
@@ -204,4 +206,25 @@ export function assertWalletReservationMatches(
       message: "같은 요청 식별자로 다른 예약이 이미 있어요. 새 요청으로 다시 시도해 주세요.",
     });
   }
+}
+
+/** 적용된 서버 정책으로 예약 견적을 반환한다. */
+export function projectWalletCreditEstimate<T extends CreditCostPolicy>(featureValue: CreditFeatureKey, units: number, policy: T) {
+  // 가변 가격 기능(market.purchase)은 단위 1 = 1크레딧이라 정책 상한까지 허용한다.
+  // 고정 단가 기능은 기존 1,000단위 상한을 유지한다.
+  const maxUnits = featureValue === "market.purchase" && policy.baseCredits > 0
+    ? Math.max(1_000, Math.ceil(policy.maximumCredits / policy.baseCredits))
+    : 1_000;
+  if (!Number.isFinite(units) || units < 0 || units > maxUnits) {
+    throw new BadRequestException("사용량 단위가 올바르지 않아요.");
+  }
+  const base = Math.ceil(policy.baseCredits * units);
+  return {
+    feature: featureValue,
+    credits: Math.min(
+      policy.maximumCredits,
+      Math.max(policy.minimumCredits, base),
+    ),
+    policy,
+  };
 }

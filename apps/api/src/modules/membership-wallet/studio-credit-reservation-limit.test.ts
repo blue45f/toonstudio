@@ -73,18 +73,29 @@ describe("실제 지갑 트랜잭션의 예약 재사용·캡처 경계", () => 
 
   it("현재 견적이 낮아져도 같은 멱등키의 기존 고액 예약을 상한 안이라고 재사용하지 않는다", async () => {
     const wallet = new MembershipWalletService();
-    await expect(wallet["reserveAsset"]({ userId: input.userId, asset: "studio_credit", amount: 3,
-      idempotencyKey: input.idempotencyKey, maxCredits: 5 })).rejects.toBeInstanceOf(ConflictException);
+    await expect(wallet["reserveAsset"]({ userId: input.userId, asset: "studio_credit", featureKey: input.feature, amount: 3,
+      idempotencyKey: input.idempotencyKey, maxCredits: 5 })).rejects.toMatchObject({
+        response: { code: "wallet_reservation_idempotency_mismatch" },
+      });
     expect(database.queries).toContain("ROLLBACK");
     expect(database.queries.some(sql => /UPDATE wallet|INSERT INTO wallet_reservation/u.test(sql))).toBe(false);
   });
 
-  it("기존 예약이 상한 이내일 때만 실제 requestedAmount를 돌려준다", async () => {
+  it("금액과 기능이 같은 예약이라도 새 요청의 상한을 넘으면 트랜잭션 전에 거절한다", async () => {
+    await expect(new MembershipWalletService()["reserveAsset"]({ userId: input.userId, asset: "studio_credit",
+      featureKey: input.feature, amount: database.requested, idempotencyKey: input.idempotencyKey, maxCredits: 5 })).rejects.toMatchObject({
+        response: { code: "studio_credit_limit_exceeded" },
+      });
+    expect(database.queries).toEqual([]);
+  });
+
+  it("기존 예약과 같은 금액·기능·멱등키 재시도는 상한 이내에서 실제 requestedAmount를 돌려준다", async () => {
     database.requested = 4;
-    const result = await new MembershipWalletService()["reserveAsset"]({ userId: input.userId, asset: "studio_credit", amount: 3,
-      idempotencyKey: input.idempotencyKey, maxCredits: 5 });
+    const result = await new MembershipWalletService()["reserveAsset"]({ userId: input.userId, asset: "studio_credit",
+      featureKey: input.feature, amount: 4, idempotencyKey: input.idempotencyKey, maxCredits: 5 });
     expect(result.requestedAmount).toBe(4);
     expect(database.queries).toContain("COMMIT");
+    expect(database.queries.some(sql => /UPDATE wallet|INSERT INTO wallet_reservation/u.test(sql))).toBe(false);
   });
 
   it("capture가 요청별 상한으로 보호한 실제 예약액보다 커질 수 없다", async () => {
