@@ -67,10 +67,11 @@ describe("수정 버전 minimatch의 구형 소비자 호환", () => {
     try {
       writeFileSync(join(directory, "Button.tsx"), "");
       writeFileSync(join(directory, "skip.txt"), "");
-      const currentRequire = installedRequire("glob", "15.0.12");
+      const currentRequire = installedRequire("glob", "15.0.14");
       const current = currentRequire("glob");
-      // GHSA-c6wh-w8c3-cv3g · #187 · #188 · #191: glob 7 경로는 asar 4·chrome-launcher 1·temp 패치로
-      // 제거했고 lockfile의 glob 15.0.12 + minimatch 11.0.31만 남긴다.
+      // GHSA-c6wh-w8c3-cv3g · #187 · #188 · #191 · GHSA-w4g8-mp59-hhc3(#195): glob 7 경로는 asar 4·
+      // chrome-launcher 1·temp 패치로 제거했고 lockfile의 glob 15.0.14 + minimatch 11.0.31만 남긴다.
+      expect(currentRequire("glob/package.json").version).toBe("15.0.14");
       expect(currentRequire("minimatch/package.json").version).toBe("11.0.31");
       expect(current.globSync("*.tsx", { cwd: directory })).toEqual(["Button.tsx"]);
       expect(await current.glob("*.tsx", { cwd: directory })).toEqual(["Button.tsx"]);
