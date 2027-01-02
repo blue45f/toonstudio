@@ -100,6 +100,12 @@ export const CUT_TIME_OF_DAY_PRESETS: Readonly<Record<CutTimeOfDayId, CutTimeOfD
   flashback: { id: "flashback", labelKo: "회상 세피아", linkedMood: "soft-romance", temperatureRgb: { r: 214, g: 186, b: 146 }, temperatureMix: 0.46, saturationFactor: 0.42, shadowTint: { r: 132, g: 108, b: 86 }, shadowOpacity: 0.46, rimHex: "#FDE6C4", rimOpacity: 0.58, rimWindDeg: -115 },
 });
 
+const HEX_COLOR_RE = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/iu;
+const tryParseHex = (hex: string | undefined): CutRgb | null => {
+  if (typeof hex !== "string") return null;
+  const trimmed = hex.trim();
+  return HEX_COLOR_RE.test(trimmed) ? parseHexRgb(trimmed) : null;
+};
 const rngOf = (seed: number) => { let s = (seed >>> 0) || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 0x100000000); };
 const rgbToHex = (c: CutRgb) => `#${[c.r, c.g, c.b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("").toUpperCase()}`;
 const mixByte = (a: number, b: number, t: number) => Math.round(a + (b - a) * clamp01(t));
@@ -156,7 +162,8 @@ function drawSeg(buf: CutRgbaBuffer, mask: Float32Array | null, x0: number, y0: 
 export function generateGenreVfxLayer(width: number, height: number, presetId: CutGenreFxId, options?: GenerateGenreVfxOptions): CutGenreVfxLayer {
   const preset = GENRE_FX_PRESETS[presetId];
   const buf = createCutRgbaBuffer(width, height); const mask = buildAvoidMask(width, height, options);
-  const rng = rngOf(options?.seed ?? 73); const power = Math.max(0.2, Math.min(1.5, options?.intensity ?? 1));
+  const rng = rngOf(options?.seed ?? 73);
+  const power = Number.isFinite(options?.intensity) ? Math.max(0.2, Math.min(1.5, options!.intensity!)) : 1;
   const windDeg = Number.isFinite(options?.windDeg) ? options!.windDeg! : preset.defaultWindDeg;
   const vx = width * clamp01(options?.vanishingXRatio ?? 0.5); const vy = height * clamp01(options?.vanishingYRatio ?? 0.46);
   const glow = parseHexRgb(preset.glowHex); const sec = parseHexRgb(preset.secondaryHex); const minSide = Math.min(width, height);
@@ -264,7 +271,7 @@ export function bakeEmissiveBounceAndRimLight(input: BakeEmissiveBounceInput): B
   const preset = input.presetId ? GENRE_FX_PRESETS[input.presetId] : undefined;
   const glowHex = input.glowHex ?? preset?.glowHex ?? "#22D3EE"; const glow = parseHexRgb(glowHex);
   const windDeg = Number.isFinite(input.windDeg) ? input.windDeg! : (preset?.defaultWindDeg ?? -28);
-  const intensity = Math.max(0, Math.min(1.5, input.intensity ?? 0.72));
+  const intensity = Number.isFinite(input.intensity) ? Math.max(0, Math.min(1.5, input.intensity!)) : 0.72;
   const wx = Math.cos((windDeg * Math.PI) / 180); const wy = Math.sin((windDeg * Math.PI) / 180);
   const nextShadow = new Uint8ClampedArray(celShadowLayer.rgba.data); const nextHighlight = new Uint8ClampedArray(highlightLayer.rgba.data);
   const rimStep = Math.max(2, Math.min(14, Math.round(Math.min(width, height) * 0.055)));
@@ -353,7 +360,8 @@ export function colorizeWithColorDots(input: ColorizeWithColorDotsInput): Colori
     const si = (py * width + px) * 4;
     return { px, py, rgb: parseHexRgb(dot.hex), srcRgb: { r: src[si]!, g: src[si + 1]!, b: src[si + 2]! } };
   });
-  const normScale = Math.max(1, Math.hypot(width, height) * Math.max(0.01, Math.min(0.5, input.softness ?? 0.08)));
+  const softness = Number.isFinite(input.softness) ? Math.max(0.01, Math.min(0.5, input.softness!)) : 0.08;
+  const normScale = Math.max(1, Math.hypot(width, height) * softness);
   const lumKeep = clamp01(input.preserveLuminance ?? 0.28);
   const nextBase = new Uint8ClampedArray(src); const nextShadow = new Uint8ClampedArray(celShadowLayer.rgba.data); const nextHighlight = new Uint8ClampedArray(highlightLayer.rgba.data);
   const profile = CUT_LIGHTING_PROFILES[input.mood ?? "neutral-day"];
@@ -420,7 +428,8 @@ const bubbleInFrame = (b: BubbleEl, f: FrameEl) =>
 /** 에피소드 요소와 잠금 팔레트를 점검해 수정 가능한 빨간 핀 이슈 목록을 반환한다. */
 export function auditEpisodeRedPins(elements: readonly El[], options?: AuditEpisodeRedPinsOptions): readonly CutRedPinIssue[] {
   const minGutter = options?.minVerticalGutterPx ?? 80; const maxBubbles = options?.maxBubblesPerFrame ?? 4;
-  const killerRatio = options?.killerCutMinHeightRatio ?? 1.35; const lockedRgbs = (options?.lockedPaletteHexes ?? []).map((hex) => parseHexRgb(hex));
+  const killerRatio = options?.killerCutMinHeightRatio ?? 1.35;
+  const lockedRgbs = (options?.lockedPaletteHexes ?? []).map((hex) => tryParseHex(hex)).filter((c): c is CutRgb => c !== null);
   const frames = elements.filter((el): el is FrameEl => el.type === "frame" && !el.hidden).sort((a, b) => a.y - b.y || a.x - b.x);
   const bubbles = elements.filter((el): el is BubbleEl => el.type === "bubble" && !el.hidden);
   const issues: CutRedPinIssue[] = [];
@@ -445,8 +454,11 @@ export function auditEpisodeRedPins(elements: readonly El[], options?: AuditEpis
     });
     if (isKiller && !hasFx) issues.push({ id: `pin-fx-${frame.id}`, frameId: frame.id, severity: "warn", messageKo: "강조 컷에 속도선이나 효과음이 빠져 있어요.", fixActionLabelKo: "장르 효과 넣기", fixKind: "apply-killer-cut-fx" });
     if (lockedRgbs.length > 0 && frame.bgColor) {
-      const bg = parseHexRgb(frame.bgColor); const lum = (0.299 * bg.r + 0.587 * bg.g + 0.114 * bg.b) / 255;
-      if (lum > 0.12 && lum < 0.93 && Math.min(...lockedRgbs.map((c) => rgbDist(bg, c))) > 0.25) issues.push({ id: `pin-palette-${frame.id}`, frameId: frame.id, severity: "warn", messageKo: `컷 배경색(${rgbToHex(bg)})이 잠금 팔레트와 달라요.`, fixActionLabelKo: "잠금 색조 맞추기", fixKind: "align-palette-tone" });
+      const bg = tryParseHex(frame.bgColor);
+      if (bg) {
+        const lum = (0.299 * bg.r + 0.587 * bg.g + 0.114 * bg.b) / 255;
+        if (lum > 0.12 && lum < 0.93 && Math.min(...lockedRgbs.map((c) => rgbDist(bg, c))) > 0.25) issues.push({ id: `pin-palette-${frame.id}`, frameId: frame.id, severity: "warn", messageKo: `컷 배경색(${rgbToHex(bg)})이 잠금 팔레트와 달라요.`, fixActionLabelKo: "잠금 색조 맞추기", fixKind: "align-palette-tone" });
+      }
     }
   });
   return issues;

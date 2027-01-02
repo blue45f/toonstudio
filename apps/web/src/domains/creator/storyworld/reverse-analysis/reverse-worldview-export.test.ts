@@ -51,7 +51,9 @@ describe("reverse-worldview-export & ai enricher", () => {
       projectTitle: "봉인된 계약",
     });
     const orgDrafts = buildOrgWorldviewCharacterDrafts(report);
-    expect(orgDrafts.some((draft) => draft.name === "강혁" && draft.faction === "백야단")).toBe(true);
+    // 인물에 직접 근거가 없는 대표 세력(report.factions[0])을 일괄 부여하지 않는다.
+    expect(orgDrafts.some((draft) => draft.name === "강혁" && draft.faction === "")).toBe(true);
+    expect(orgDrafts.every((draft) => draft.faction === "")).toBe(true);
 
     const profiles = buildDialogueVoiceGuardProfiles(report);
     expect(profiles.length).toBeGreaterThanOrEqual(2);

@@ -48,6 +48,9 @@ function pixelLuminance(data: Uint8ClampedArray, offset: number): number {
   return 0.2126 * (data[offset] ?? 0) + 0.7152 * (data[offset + 1] ?? 0) + 0.0722 * (data[offset + 2] ?? 0);
 }
 
+export const MAX_SERIAL_CUT_DIMENSION = 4096;
+export const MAX_SERIAL_CUT_PIXELS = 4_194_304;
+
 function assertValidCutInput(input: SerialCutRgbaInput): void {
   if (!Number.isSafeInteger(input.width) || !Number.isSafeInteger(input.height)) {
     throw new Error("연재 컷 이미지 크기는 안전한 정수여야 해요.");
@@ -55,10 +58,18 @@ function assertValidCutInput(input: SerialCutRgbaInput): void {
   if (input.width <= 0 || input.height <= 0) {
     throw new Error("연재 컷 이미지 크기는 1px 이상이어야 해요.");
   }
+  if (input.width > MAX_SERIAL_CUT_DIMENSION || input.height > MAX_SERIAL_CUT_DIMENSION) {
+    throw new Error(`연재 컷 이미지 한 변은 최대 ${MAX_SERIAL_CUT_DIMENSION}px까지만 지원해요.`);
+  }
+  const pixelCount = input.width * input.height;
+  if (!Number.isSafeInteger(pixelCount) || pixelCount > MAX_SERIAL_CUT_PIXELS) {
+    throw new Error(`연재 컷 이미지 총 픽셀 수는 최대 ${MAX_SERIAL_CUT_PIXELS.toLocaleString("ko-KR")}px까지만 지원해요.`);
+  }
   if (!(input.data instanceof Uint8ClampedArray)) {
     throw new Error("연재 컷 픽셀 버퍼는 Uint8ClampedArray 여야 해요.");
   }
-  if (input.data.length < input.width * input.height * 4) {
+  const expectedLength = pixelCount * 4;
+  if (!Number.isSafeInteger(expectedLength) || input.data.length < expectedLength) {
     throw new Error("연재 컷 픽셀 버퍼 길이가 이미지 크기와 맞지 않아요.");
   }
 }

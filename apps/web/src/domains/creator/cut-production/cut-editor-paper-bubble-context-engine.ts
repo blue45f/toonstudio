@@ -229,8 +229,17 @@ export function syncCanvasBubbleEditsBackToScript(
   frames: readonly FrameEl[],
   bubbles: readonly (BubbleEl & { readonly hidden?: boolean; readonly frameClipId?: string })[],
 ): string {
-  const sortedFrames = [...frames].sort((a, b) => (Math.abs(a.y - b.y) > 20 ? a.y - b.y : a.x - b.x));
-  const visibleBubbles = bubbles.filter((b) => !b.hidden && b.text.trim().length > 0).sort((a, b) => (Math.abs(a.y - b.y) > 16 ? a.y - b.y : a.x - b.x));
+  const compareByRowBucket = (a: { readonly id: string; readonly x: number; readonly y: number }, b: { readonly id: string; readonly x: number; readonly y: number }): number => {
+    const rowOf = (y: number) => (Number.isFinite(y) ? Math.round(y / 20) : 0);
+    const rowDiff = rowOf(a.y) - rowOf(b.y);
+    if (rowDiff !== 0) return rowDiff;
+    const xDiff = (Number.isFinite(a.x) ? a.x : 0) - (Number.isFinite(b.x) ? b.x : 0);
+    if (xDiff !== 0) return xDiff;
+    const yDiff = (Number.isFinite(a.y) ? a.y : 0) - (Number.isFinite(b.y) ? b.y : 0);
+    return yDiff !== 0 ? yDiff : a.id.localeCompare(b.id);
+  };
+  const sortedFrames = [...frames].sort(compareByRowBucket);
+  const visibleBubbles = bubbles.filter((b) => !b.hidden && b.text.trim().length > 0).sort(compareByRowBucket);
   const perCut = new Map<number, string[]>();
   for (const b of visibleBubbles) {
     let cutNo = 1;

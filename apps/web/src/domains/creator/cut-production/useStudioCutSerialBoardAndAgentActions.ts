@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { triggerBinaryDownload } from "./cut-production-browser-io";
 import { analyzeScriptToStoryboardCuts } from "./cut-script-consistency-workbench-engine";
+import { loadSerialAssetDrawerEntries } from "./serial-asset-drawer-store";
 import {
   advanceSerialEpisodeStage,
   auditManuscriptAndProductionPack,
@@ -40,13 +41,17 @@ export function useStudioCutSerialBoardAndAgentActions(
   const mountedRef = useRef(true);
   const boardOpSeqRef = useRef(0);
   const importSeqRef = useRef(0);
+  const formDirtyRef = useRef(false);
+  const fallbackAssetCountRef = useRef<number | null>(null);
+  const prevDrawerCountRef = useRef(director.drawerEntries.length);
   const [trackId, setTrackId] = useState<ProductionTrackId>("webtoon-serial");
   const [episodes, setEpisodes] = useState<readonly SerialProductionEpisodeRecord[]>([]);
   const [boardLoadError, setBoardLoadError] = useState<string | null>(null);
-  const [episodeNumber, setEpisodeNumber] = useState(1);
-  const [episodeTitle, setEpisodeTitle] = useState("1화 초안");
-  const [dueDateIso, setDueDateIso] = useState("");
-  const [assignedRoleKo, setAssignedRoleKo] = useState("총괄 PD");
+  const [episodeNumber, setEpisodeNumberState] = useState(1);
+  const [episodeTitle, setEpisodeTitleState] = useState("1화 초안");
+  const [dueDateIso, setDueDateIsoState] = useState("");
+  const [assignedRoleKo, setAssignedRoleKoState] = useState("총괄 PD");
+  const [fallbackAssetCount, setFallbackAssetCount] = useState<number | null>(null);
   const [importedWorldview, setImportedWorldview] = useState<SharedWorldviewBibleBundle | null>(null);
   const [agentState, setAgentState] = useState<{
     readonly snapshotKey: string;
@@ -54,11 +59,43 @@ export function useStudioCutSerialBoardAndAgentActions(
   } | null>(null);
   const [boardBusy, setBoardBusy] = useState(false);
 
+  const setEpisodeNumber = (value: number) => {
+    formDirtyRef.current = true;
+    setEpisodeNumberState(value);
+  };
+  const setEpisodeTitle = (value: string) => {
+    formDirtyRef.current = true;
+    setEpisodeTitleState(value);
+  };
+  const setDueDateIso = (value: string) => {
+    formDirtyRef.current = true;
+    setDueDateIsoState(value);
+  };
+  const setAssignedRoleKo = (value: string) => {
+    formDirtyRef.current = true;
+    setAssignedRoleKoState(value);
+  };
+
+  useEffect(() => {
+    const prev = prevDrawerCountRef.current;
+    prevDrawerCountRef.current = director.drawerEntries.length;
+    if (director.drawerEntries.length > 0) {
+      fallbackAssetCountRef.current = director.drawerEntries.length;
+    } else if (prev > 0) {
+      fallbackAssetCountRef.current = null;
+      setFallbackAssetCount(null);
+    }
+  }, [director.drawerEntries.length]);
+
+  const effectiveAssetDrawerCount = director.drawerEntries.length > 0
+    ? director.drawerEntries.length
+    : (fallbackAssetCount ?? 0);
+
   const effectiveWorldRules = [...new Set([
     ...worldview.wikiReport.worldRules.map((rule) => rule.labelKo),
     ...(importedWorldview?.worldRules.map((rule) => rule.labelKo) ?? []),
   ])];
-  const snapshotKey = [
+  const buildSnapshotKey = (assetCount: number): string => [
     trackId,
     String(episodeNumber),
     episodeTitle.trim(),
@@ -69,13 +106,28 @@ export function useStudioCutSerialBoardAndAgentActions(
     storyFlow.novelText,
     effectiveWorldRules.join("|"),
     pipe.lockedDna ? "dna" : "no-dna",
-    String(director.drawerEntries.length),
+    String(assetCount),
     pipe.rightsStatus,
   ].join("\u001f");
+  const snapshotKey = buildSnapshotKey(effectiveAssetDrawerCount);
 
   const agentResult = agentState?.result ?? null;
   const isAgentResultStale = Boolean(agentState && agentState.snapshotKey !== snapshotKey);
-  const isDuplicateEpisode = episodes.some((item) => item.episodeNumber === episodeNumber && item.trackId === trackId);
+  const matchingEpisode = episodes.find(
+    (item) => item.episodeNumber === episodeNumber && item.trackId === trackId,
+  ) ?? null;
+  const isDuplicateEpisode = matchingEpisode !== null;
+
+  const loadEpisodeIntoForm = (ep: SerialProductionEpisodeRecord) => {
+    formDirtyRef.current = true;
+    setTrackId(ep.trackId);
+    setEpisodeNumberState(ep.episodeNumber);
+    setEpisodeTitleState(ep.titleKo);
+    setDueDateIsoState(ep.dueDateIso);
+    setAssignedRoleKoState(ep.assignedRoleKo);
+    pipe.setErrorMessage(null);
+    pipe.setStatusMessage(`${ep.episodeNumber}화 '${ep.titleKo}' 정보를 편집 폼에 불러왔어요.`);
+  };
 
   useEffect(() => {
     mountedRef.current = true;
@@ -85,11 +137,11 @@ export function useStudioCutSerialBoardAndAgentActions(
         if (!mountedRef.current || seq !== boardOpSeqRef.current) return;
         setBoardLoadError(null);
         setEpisodes(rows);
-        if (rows.length > 0) {
+        if (rows.length > 0 && !formDirtyRef.current) {
           const maxEp = rows.reduce((max, item) => Math.max(max, item.episodeNumber), 0);
           const nextEp = Math.min(9999, maxEp + 1);
-          setEpisodeNumber(nextEp);
-          setEpisodeTitle(`${nextEp}화 초안`);
+          setEpisodeNumberState(nextEp);
+          setEpisodeTitleState(`${nextEp}화 초안`);
         }
       })
       .catch((error: unknown) => {
@@ -126,7 +178,26 @@ export function useStudioCutSerialBoardAndAgentActions(
     }
   };
 
-  const buildFreshAgentResult = () =>
+  const resolveAssetDrawerCount = async (): Promise<number> => {
+    if (director.drawerEntries.length > 0) {
+      fallbackAssetCountRef.current = director.drawerEntries.length;
+      return director.drawerEntries.length;
+    }
+    if (fallbackAssetCountRef.current !== null) return fallbackAssetCountRef.current;
+    try {
+      const entries = await loadSerialAssetDrawerEntries();
+      const count = entries.length;
+      fallbackAssetCountRef.current = count;
+      if (mountedRef.current) setFallbackAssetCount(count);
+      return count;
+    } catch {
+      fallbackAssetCountRef.current = 0;
+      if (mountedRef.current) setFallbackAssetCount(0);
+      return 0;
+    }
+  };
+
+  const buildFreshAgentResult = (assetDrawerCount: number) =>
     runAutonomousProductionAgent({
       trackId,
       episodeNumber,
@@ -138,13 +209,17 @@ export function useStudioCutSerialBoardAndAgentActions(
       cuts: parseCurrentCuts(),
       worldRules: effectiveWorldRules,
       hasLockedDna: Boolean(pipe.lockedDna),
-      assetDrawerCount: director.drawerEntries.length,
+      assetDrawerCount,
       rightsStatus: pipe.rightsStatus,
     });
 
   const runAutonomousAgent = async () => {
-    const result = buildFreshAgentResult();
-    setAgentState({ snapshotKey, result });
+    const preSeq = ++boardOpSeqRef.current;
+    setBoardBusy(true);
+    const assetCount = await resolveAssetDrawerCount();
+    if (!mountedRef.current || preSeq !== boardOpSeqRef.current) return;
+    const result = buildFreshAgentResult(assetCount);
+    setAgentState({ snapshotKey: buildSnapshotKey(assetCount), result });
     await applyBoardMutation(
       () => upsertSerialProductionEpisode(result.suggestedEpisode),
       result.summaryKo,
@@ -153,8 +228,13 @@ export function useStudioCutSerialBoardAndAgentActions(
   };
 
   const saveCurrentEpisodeToBoard = async () => {
+    const preSeq = ++boardOpSeqRef.current;
+    setBoardBusy(true);
+    const assetCount = await resolveAssetDrawerCount();
+    if (!mountedRef.current || preSeq !== boardOpSeqRef.current) return;
+    const currentSnapshotKey = buildSnapshotKey(assetCount);
     const liveCuts = parseCurrentCuts();
-    const qaReport = agentState && agentState.snapshotKey === snapshotKey
+    const qaReport = agentState && agentState.snapshotKey === currentSnapshotKey
       ? agentState.result.qaReport
       : auditManuscriptAndProductionPack({
           scriptText: studio.scriptText,
@@ -163,7 +243,7 @@ export function useStudioCutSerialBoardAndAgentActions(
           trackId,
           worldRules: effectiveWorldRules,
           hasLockedDna: Boolean(pipe.lockedDna),
-          assetDrawerCount: director.drawerEntries.length,
+          assetDrawerCount: assetCount,
           rightsStatus: pipe.rightsStatus,
         });
     await applyBoardMutation(
@@ -175,7 +255,7 @@ export function useStudioCutSerialBoardAndAgentActions(
         dueDateIso,
         assignedRoleKo,
         cutCount: liveCuts.length,
-        linkedAssetCount: director.drawerEntries.length,
+        linkedAssetCount: assetCount,
         qaScore: qaReport.score,
         qaStatus: qaReport.readyForDelivery ? "ready" : "blocked",
         notesKo: qaReport.summaryKo,
@@ -201,22 +281,20 @@ export function useStudioCutSerialBoardAndAgentActions(
     );
   };
 
-  const ensureDeliverable = () => {
+  const resolveDeliverable = () => {
     if (agentState && agentState.snapshotKey === snapshotKey) return agentState.result.deliverable;
-    const fresh = buildFreshAgentResult();
-    setAgentState({ snapshotKey, result: fresh });
-    return fresh.deliverable;
+    return buildFreshAgentResult(effectiveAssetDrawerCount).deliverable;
   };
 
   const downloadDeliverableJson = () => {
-    const deliverable = ensureDeliverable();
+    const deliverable = resolveDeliverable();
     const bytes = new TextEncoder().encode(JSON.stringify(deliverable.json, null, 2));
     triggerBinaryDownload(bytes, "application/json;charset=utf-8", `toonstudio-deliverable-${deliverable.trackId}-${nextSerialStamp()}.json`);
     pipe.setStatusMessage(`${deliverable.trackLabelKo} 납품 시트 JSON을 내려받았어요.`);
   };
 
   const downloadDeliverableMarkdown = () => {
-    const deliverable = ensureDeliverable();
+    const deliverable = resolveDeliverable();
     const bytes = new TextEncoder().encode(deliverable.markdown);
     triggerBinaryDownload(bytes, "text/markdown;charset=utf-8", `toonstudio-deliverable-${deliverable.trackId}-${nextSerialStamp()}.md`);
     pipe.setStatusMessage(`${deliverable.trackLabelKo} 납품 시트 마크다운을 내려받았어요.`);
@@ -224,9 +302,65 @@ export function useStudioCutSerialBoardAndAgentActions(
 
   const downloadSharedWorldviewJson = () => {
     const contextSource = worldview.extraScriptText.trim() || studio.scriptText;
+    const isSameTitle = Boolean(
+      importedWorldview && importedWorldview.titleKo.trim() === worldview.wikiReport.titleKo.trim(),
+    );
+    const isUnsetEra = (era: string) => {
+      const trimmed = era.trim();
+      return !trimmed || trimmed === "미지정" || trimmed === "현대·미정";
+    };
+    const reportForExport = isSameTitle && importedWorldview
+      ? (() => {
+          const mergedEra = !isUnsetEra(worldview.wikiReport.inferredEraKo)
+            ? worldview.wikiReport.inferredEraKo
+            : !isUnsetEra(importedWorldview.inferredEraKo)
+              ? importedWorldview.inferredEraKo
+              : worldview.wikiReport.inferredEraKo;
+          const mergedSoundtrack = importedWorldview.soundtrackCueKo.trim() || worldview.wikiReport.soundtrackCueKo;
+          const existingCharNames = new Set(worldview.wikiReport.characters.map((c) => c.nameKo));
+          const mergedCharacters = [
+            ...worldview.wikiReport.characters,
+            ...importedWorldview.characters
+              .filter((c) => !existingCharNames.has(c.nameKo))
+              .map((c, idx) => ({
+                id: `imported-char-${idx}`,
+                nameKo: c.nameKo,
+                appearanceCount: 0,
+                speechStyleKo: c.speechStyleKo,
+                dominantToneKo: c.dominantToneKo,
+                traitTags: c.traitTags,
+                sampleQuote: "",
+              })),
+          ];
+          const ruleKey = (r: { category: string; labelKo: string }) => `${r.category}\u0000${r.labelKo}`;
+          const existingRuleKeys = new Set(worldview.wikiReport.worldRules.map(ruleKey));
+          const mergedWorldRules = [
+            ...worldview.wikiReport.worldRules,
+            ...importedWorldview.worldRules
+              .filter((r) => !existingRuleKeys.has(ruleKey(r)))
+              .map((r) => ({
+                category: r.category,
+                labelKo: r.labelKo,
+                noteKo: r.noteKo,
+                evidenceCount: 0,
+              })),
+          ];
+          return {
+            ...worldview.wikiReport,
+            inferredEraKo: mergedEra,
+            soundtrackCueKo: mergedSoundtrack,
+            characters: mergedCharacters,
+            worldRules: mergedWorldRules,
+          };
+        })()
+      : worldview.wikiReport;
+    const basePalette = (pipe.lockedDna?.paletteHexes ?? []).map((h) => h.trim().toUpperCase());
+    const mergedPalette = isSameTitle && importedWorldview
+      ? [...new Set([...basePalette, ...importedWorldview.stylePaletteHexes.map((h) => h.trim().toUpperCase())])]
+      : basePalette;
     const bundle = exportSharedWorldviewBundle(
-      worldview.wikiReport,
-      pipe.lockedDna?.paletteHexes ?? importedWorldview?.stylePaletteHexes ?? [],
+      reportForExport,
+      mergedPalette,
       contextSource,
     );
     const bytes = new TextEncoder().encode(JSON.stringify(bundle, null, 2));
@@ -263,10 +397,12 @@ export function useStudioCutSerialBoardAndAgentActions(
     dueDateIso, setDueDateIso,
     assignedRoleKo, setAssignedRoleKo,
     importedWorldview,
+    matchingEpisode,
     isDuplicateEpisode,
     isAgentResultStale,
     agentResult,
     boardBusy,
+    loadEpisodeIntoForm,
     runAutonomousAgent,
     saveCurrentEpisodeToBoard,
     advanceEpisodeStage,

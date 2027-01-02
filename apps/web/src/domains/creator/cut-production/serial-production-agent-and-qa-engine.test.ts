@@ -333,4 +333,55 @@ describe("serial-production-agent-and-qa-engine", () => {
     expect(koreanOversize.length).toBeLessThan(SHARED_WORLDVIEW_MAX_BYTES);
     expect(() => parseSharedWorldviewBundle(koreanOversize)).toThrow("2MB");
   });
+
+  it("UTF-16 서로게이트 쌍 절단 방지·빈 마감일 삭제·웹소설 대사 비중·1단계 본문 분석을 검증한다", async () => {
+    // 1. 서로게이트 쌍(😀 = U+1F600 = \uD83D\uDE00) 경계 절단 시 말단 high surrogate가 남지 않아야 한다.
+    const emojiTitle = `${"가".repeat(99)}😀`;
+    expect(emojiTitle.length).toBe(101);
+    const { db } = makeMemoryDb();
+    const emojiRows = await upsertSerialProductionEpisode(
+      { episodeNumber: 1, titleKo: emojiTitle, trackId: "webtoon-serial", dueDateIso: "2027-03-10", cutCount: 2 },
+      db,
+    );
+    const savedTitle = emojiRows[0]!.titleKo;
+    expect(savedTitle).toBe("가".repeat(99));
+    expect(savedTitle.charCodeAt(savedTitle.length - 1)).not.toBeGreaterThanOrEqual(0xd800);
+
+    // 2. dueDateIso에 빈 문자열을 넘기면 기존 마감일이 삭제되고, undefined면 유지된다.
+    const kept = await upsertSerialProductionEpisode(
+      { episodeNumber: 1, titleKo: "1화", trackId: "webtoon-serial", cutCount: 2 },
+      db,
+    );
+    expect(kept[0]!.dueDateIso).toBe("2027-03-10");
+    const cleared = await upsertSerialProductionEpisode(
+      { episodeNumber: 1, titleKo: "1화", trackId: "webtoon-serial", dueDateIso: "", cutCount: 2 },
+      db,
+    );
+    expect(cleared[0]!.dueDateIso).toBe("");
+
+    // 3 & 4. webnovel-qa + novelText 단독일 때 대사 비중 계산 및 1단계 done/문구 확인
+    const novelText = "그녀는 조용히 창밖을 보며 말했다. \"정말 괜찮아?\" 바람이 스쳤다. “응, 걱정 마.”";
+    const expectedDialogueChars = "정말 괜찮아?".length + "응, 걱정 마.".length;
+    const expectedRatio = Math.round(Math.min(100, (expectedDialogueChars / novelText.length) * 100));
+    const novelAgent = runAutonomousProductionAgent({
+      trackId: "webnovel-qa",
+      episodeNumber: 1,
+      titleKo: "소설 1화",
+      scriptText: "",
+      novelText,
+      cuts: [],
+      worldRules: ["시간 규칙"],
+      hasLockedDna: true,
+      assetDrawerCount: 0,
+      rightsStatus: "owned",
+    });
+    expect(novelAgent.deliverable.json.dialogueRatioPct).toBe(expectedRatio);
+    expect(novelAgent.deliverable.json.dialogueRatioPct).toBeGreaterThan(0);
+    expect(novelAgent.steps[0]).toMatchObject({
+      id: "parse-script",
+      status: "done",
+      detailKo: `소설 본문 ${novelText.length}자 분석 완료`,
+    });
+    expect(novelAgent.suggestedEpisode.dueDateIso).toBeUndefined();
+  });
 });

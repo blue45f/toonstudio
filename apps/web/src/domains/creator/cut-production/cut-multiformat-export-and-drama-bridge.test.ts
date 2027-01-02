@@ -143,6 +143,35 @@ describe("cut-multiformat-export-and-drama-bridge", () => {
     const bgFolder = decodedMerged.children?.find((f) => f.name === CUT_PSD_FOLDERS.backgroundCrowd);
     expect(charFolder?.children?.map((l) => l.name)).toEqual(["통합 채색", "통합 선화"]);
     expect(bgFolder?.children ?? []).toHaveLength(0);
+    expect(separated.hasServerAiSource).toBe(false);
+    expect(mergedPaperless.hasServerAiSource).toBe(false);
+
+    const aiMeta = { isServerAi: true, provider: "cloudflare", model: "flux-line", transport: "server" as const };
+    const withAiLine = exportDualModeCutPsd({
+      width: 16,
+      height: 16,
+      layers: [
+        makeLayer("base", "밑색", "base-color", makeSolid(16, 16, 240, 200, 170, 255)),
+        makeLayer("ai-line", "AI 선화", "lineart", makeSolid(16, 16, 25, 24, 30, 255), { source: aiMeta }),
+      ],
+      mode: "merged-line-and-color",
+      includePaperBackground: false,
+    });
+    expect(withAiLine.hasServerAiSource).toBe(true);
+    expect(withAiLine.layerSources).toEqual([{ isServerAi: false }, aiMeta]);
+
+    const withHiddenAi = exportDualModeCutPsd({
+      width: 16,
+      height: 16,
+      layers: [
+        makeLayer("base", "밑색", "base-color", makeSolid(16, 16, 240, 200, 170, 255)),
+        makeLayer("hidden-ai", "숨긴 AI", "cel-shadow", makeSolid(16, 16, 120, 120, 120, 200), { visible: false, source: aiMeta }),
+      ],
+      mode: "merged-line-and-color",
+      includePaperBackground: false,
+    });
+    expect(withHiddenAi.hasServerAiSource).toBe(false);
+    expect(withHiddenAi.layerSources).toEqual([{ isServerAi: false }, { isServerAi: false }]);
   });
 
   it("로컬 협업 QR 초대 카드 SVG는 결정론적이고 외부 요청이 없으며 XML 특수문자를 안전하게 이스케이프한다", () => {

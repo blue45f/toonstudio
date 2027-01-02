@@ -121,4 +121,28 @@ describe("serial-worldview-wiki-engine", () => {
     expect(first.markdown).toContain("## 등장 인물·성격 DNA");
     expect(first.markdown).toContain("## 9:16 숏폼 크롭 가이드");
   });
+
+  it("단어·조사 경계를 반영해 시장님·시계열 등 단순 부분 일치 오탐을 걸러낸다", () => {
+    const falsePositiveReport = extractSerialWorldviewWiki({
+      elements: [
+        makeFrame("f-fp", 0, 0),
+        makeBubble("b-fp", "시장님, 시계열 데이터 편집은 부적절하며 비밀번호와 모자란 예산이 문제입니다.", 40, 40),
+      ],
+    });
+    expect(falsePositiveReport.worldRules.some((r) => r.labelKo === "시장")).toBe(false);
+    expect(falsePositiveReport.worldRules.some((r) => r.labelKo === "시계")).toBe(false);
+    expect(falsePositiveReport.worldRules.some((r) => r.labelKo === "편지")).toBe(false);
+    expect(falsePositiveReport.worldRules.some((r) => r.labelKo === "부적")).toBe(false);
+    expect(falsePositiveReport.worldRules.some((r) => r.labelKo === "비밀")).toBe(false);
+    expect(falsePositiveReport.worldRules.some((r) => r.labelKo === "모자")).toBe(false);
+
+    const truePositiveReport = extractSerialWorldviewWiki({
+      elements: [
+        makeFrame("f-tp", 0, 0),
+        makeBubble("b-tp", "시장에 나가서 오래된 시계를 사고, 시장 골목에서 시계. 소리를 들었다.", 40, 40),
+      ],
+    });
+    expect(truePositiveReport.worldRules.find((r) => r.category === "장소" && r.labelKo === "시장")?.evidenceCount).toBe(2);
+    expect(truePositiveReport.worldRules.find((r) => r.category === "소품" && r.labelKo === "시계")?.evidenceCount).toBe(2);
+  });
 });

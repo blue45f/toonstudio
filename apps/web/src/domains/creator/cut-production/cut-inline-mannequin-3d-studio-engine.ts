@@ -227,7 +227,12 @@ function evalLightIrradiance(worldPos: MannequinVec3, normal: MannequinVec3, lig
 export function renderMannequinCutCameraPreview(rig: MannequinRigState, camera: MannequinCameraState, light: MannequinLightState, width: number, height: number): MannequinCameraPreviewResult {
   assertCutDimensions(width, height);
   const world = computeMannequinWorldJoints(rig);
-  const [yaw, pitch, roll, dolly, tPt] = [clampRange(camera.yawDeg, -360, 360) * DEG2RAD, clampRange(camera.pitchDeg, -82, 82) * DEG2RAD, clampRange(camera.rollDeg, -180, 180) * DEG2RAD, clampRange(camera.dolly, 0.45, 25), camera.targetPoint];
+  const tPt: MannequinVec3 = {
+    x: Number.isFinite(camera.targetPoint.x) ? camera.targetPoint.x : 0,
+    y: Number.isFinite(camera.targetPoint.y) ? camera.targetPoint.y : 0.94,
+    z: Number.isFinite(camera.targetPoint.z) ? camera.targetPoint.z : 0,
+  };
+  const [yaw, pitch, roll, dolly] = [clampRange(camera.yawDeg, -360, 360) * DEG2RAD, clampRange(camera.pitchDeg, -82, 82) * DEG2RAD, clampRange(camera.rollDeg, -180, 180) * DEG2RAD, clampRange(camera.dolly, 0.45, 25)];
   const camPos: MannequinVec3 = { x: tPt.x + dolly * Math.cos(pitch) * Math.sin(yaw), y: tPt.y + dolly * Math.sin(pitch), z: tPt.z + dolly * Math.cos(pitch) * Math.cos(yaw) };
   const forward = norm3(sub3(tPt, camPos));
   const right0 = norm3(cross3(forward, Math.abs(forward.y) > 0.98 ? { x: 0, y: 0, z: 1 } : { x: 0, y: 1, z: 0 }));
@@ -235,7 +240,7 @@ export function renderMannequinCutCameraPreview(rig: MannequinRigState, camera: 
   const right: MannequinVec3 = { x: right0.x * cr + up0.x * sr, y: right0.y * cr + up0.y * sr, z: right0.z * cr + up0.z * sr };
   const up: MannequinVec3 = { x: up0.x * cr - right0.x * sr, y: up0.y * cr - right0.y * sr, z: up0.z * cr - right0.z * sr };
   const focal = (height * 0.5) / Math.tan(resolveMannequinCameraFovDeg(camera) * 0.5 * DEG2RAD);
-  const project = (pt: MannequinVec3) => { const rel = sub3(pt, camPos); const cz = Math.max(0.08, dot3(rel, forward)); return { x: width * 0.5 + (dot3(rel, right) / cz) * focal, y: height * 0.5 - (dot3(rel, up) / cz) * focal, z: cz }; };
+  const project = (pt: MannequinVec3) => { const rel = sub3(pt, camPos); const cz = dot3(rel, forward); const sz = Math.max(0.08, cz); return { x: width * 0.5 + (dot3(rel, right) / sz) * focal, y: height * 0.5 - (dot3(rel, up) / sz) * focal, z: cz }; };
   const jointScreenPoints = {} as Record<MannequinJointId, { readonly x: number; readonly y: number }>;
   for (const id of MANNEQUIN_JOINT_IDS) { const pr = project(world[id]); jointScreenPoints[id] = { x: Number(pr.x.toFixed(2)), y: Number(pr.y.toFixed(2)) }; }
 
@@ -266,7 +271,9 @@ export function renderMannequinCutCameraPreview(rig: MannequinRigState, camera: 
   }
   for (const [a, b, rA, rB, matId] of capsules) {
     const [pa, pb] = [project(a), project(b)];
-    const [prA, prB] = [Math.max(1.2, (rA / pa.z) * focal), Math.max(1.2, (rB / pb.z) * focal)];
+    if (pa.z <= 0.08 && pb.z <= 0.08) continue;
+    const [za, zb] = [Math.max(0.08, pa.z), Math.max(0.08, pb.z)];
+    const [prA, prB] = [Math.max(1.2, (rA / za) * focal), Math.max(1.2, (rB / zb) * focal)];
     const pad = Math.max(prA, prB) + 1;
     const [x0, x1, y0, y1] = [Math.max(0, Math.floor(Math.min(pa.x, pb.x) - pad)), Math.min(width - 1, Math.ceil(Math.max(pa.x, pb.x) + pad)), Math.max(0, Math.floor(Math.min(pa.y, pb.y) - pad)), Math.min(height - 1, Math.ceil(Math.max(pa.y, pb.y) + pad))];
     const [sdx, sdy, baseRgb] = [pb.x - pa.x, pb.y - pa.y, matColors[matId] ?? FALLBACK_RGB];
@@ -278,7 +285,7 @@ export function renderMannequinCutCameraPreview(rig: MannequinRigState, camera: 
       const d2 = dx * dx + dy * dy;
       if (d2 > 1) continue;
       const nz = Math.sqrt(Math.max(0, 1 - d2));
-      const z = pa.z + (pb.z - pa.z) * t - (rA + (rB - rA) * t) * nz;
+      const z = za + (zb - za) * t - (rA + (rB - rA) * t) * nz;
       const idx = py * width + px;
       if (z >= (zBuf[idx] ?? Infinity)) continue;
       zBuf[idx] = z;

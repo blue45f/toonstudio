@@ -45,6 +45,14 @@ const ANALYSIS_TABS: readonly { readonly id: AnalysisTabId; readonly label: stri
   { id: "guardrail", label: "실시간 설정 가드" },
 ];
 
+export const MAX_REVERSE_UPLOAD_FILES = 20;
+export const MAX_REVERSE_UPLOAD_FILE_BYTES = 2 * 1024 * 1024;
+export const MAX_REVERSE_UPLOAD_TOTAL_BYTES = 8 * 1024 * 1024;
+
+function formatByteLimitMb(bytes: number): string {
+  return `${Math.round(bytes / (1024 * 1024))}MB`;
+}
+
 function downloadTextFile(filename: string, content: string, mimeType: string): void {
   const blob = new Blob([content], { type: mimeType });
   const url = URL.createObjectURL(blob);
@@ -71,6 +79,7 @@ function StudioReverseWorldviewPanelContent({
   const [statusMessage, setStatusMessage] = useState<string>(
     "회차 원고(.txt·.md·.json)를 넣거나 현재 스토리월드를 바로 역분석해 보세요.",
   );
+  const [uploadWarnings, setUploadWarnings] = useState<readonly string[]>([]);
   const [aiLoading, setAiLoading] = useState(false);
   const analysisRevisionRef = useRef(0);
   const fileReadRevisionRef = useRef(0);
@@ -94,8 +103,12 @@ function StudioReverseWorldviewPanelContent({
 
   const commitReport = (next: ReverseWorldviewReport, message: string) => {
     setReport(next);
-    saveReverseWorldviewReport(next, project.id);
-    setStatusMessage(message);
+    const saved = saveReverseWorldviewReport(next, project.id);
+    setStatusMessage(
+      saved.persistedToStorage
+        ? message
+        : `${message} 브라우저 저장소 공간이 부족하거나 차단되어 이번 화면에서만 임시로 유지돼요.`,
+    );
   };
 
   const runEpisodesAnalysis = (
@@ -118,11 +131,13 @@ function StudioReverseWorldviewPanelContent({
   };
 
   const runTextAnalysis = (input: string) => {
+    setUploadWarnings([]);
     const episodes = parseEpisodeSourcesFromText(input, project.title);
     runEpisodesAnalysis(episodes);
   };
 
   const runStoryworldAnalysis = () => {
+    setUploadWarnings([]);
     const episodes = parseEpisodeSourcesFromStoryworld(project);
     runEpisodesAnalysis(
       episodes,
@@ -134,6 +149,28 @@ function StudioReverseWorldviewPanelContent({
     const files = [...(event.target.files ?? [])];
     event.target.value = "";
     if (files.length === 0) return;
+
+    if (files.length > MAX_REVERSE_UPLOAD_FILES) {
+      const warning = `한 번에 최대 ${MAX_REVERSE_UPLOAD_FILES}개 파일까지만 불러올 수 있어요. (선택: ${files.length}개)`;
+      setUploadWarnings([warning]);
+      setStatusMessage(warning);
+      return;
+    }
+    const oversizedFile = files.find((file) => file.size > MAX_REVERSE_UPLOAD_FILE_BYTES);
+    if (oversizedFile) {
+      const warning = `${oversizedFile.name} 파일이 개별 상한(${formatByteLimitMb(MAX_REVERSE_UPLOAD_FILE_BYTES)})을 넘었어요. 회차별로 나눠 올려 주세요.`;
+      setUploadWarnings([warning]);
+      setStatusMessage(warning);
+      return;
+    }
+    const totalBytes = files.reduce((sum, file) => sum + file.size, 0);
+    if (totalBytes > MAX_REVERSE_UPLOAD_TOTAL_BYTES) {
+      const warning = `선택한 파일 총합이 상한(${formatByteLimitMb(MAX_REVERSE_UPLOAD_TOTAL_BYTES)})을 넘었어요. 파일 수를 나눠 올려 주세요.`;
+      setUploadWarnings([warning]);
+      setStatusMessage(warning);
+      return;
+    }
+
     const revision = invalidateAnalysis();
     try {
       const readFiles = await Promise.all(
@@ -144,8 +181,22 @@ function StudioReverseWorldviewPanelContent({
       );
       if (fileReadRevisionRef.current !== revision) return;
       const merged = mergeUploadedEpisodeFiles(readFiles, project.title);
+      setUploadWarnings(merged.warnings);
+      if (merged.episodes.length === 0) {
+        if (merged.warnings.length > 0) {
+          setStatusMessage(merged.warnings.join(" / "));
+        } else {
+          setStatusMessage("분석할 회차 텍스트가 비어 있어요. 파일 내용을 확인해 주세요.");
+        }
+        return;
+      }
       setSourceText(merged.displaySourceText);
-      runEpisodesAnalysis(merged.episodes);
+      runEpisodesAnalysis(
+        merged.episodes,
+        merged.warnings.length > 0
+          ? (next) => `${next.episodeCount}화 · 인물 ${next.characters.length}명 · 복선 후보 ${next.foreshadows.length}건을 온디바이스로 분석했어요. (일부 파일 건너뜀: ${merged.warnings.length}건)`
+          : undefined,
+      );
     } catch (error) {
       void error;
       if (fileReadRevisionRef.current !== revision) return;
@@ -251,6 +302,7 @@ function StudioReverseWorldviewPanelContent({
             setSourceText(next);
             if (!next.trim()) {
               invalidateAnalysis();
+              setUploadWarnings([]);
               setReport(null);
               setStatusMessage("분석할 회차 텍스트를 먼저 입력하거나 파일을 골라 주세요.");
             }
@@ -290,6 +342,17 @@ function StudioReverseWorldviewPanelContent({
           />
         </div>
         <p aria-live="polite" className="text-xs text-[var(--color-fg-2)]" role="status">{statusMessage}</p>
+        {uploadWarnings.length > 0 ? (
+          <ul
+            className="list-disc space-y-0.5 rounded-lg border border-warn bg-warning-soft px-6 py-2 text-xs text-warn"
+            data-testid="reverse-upload-warnings"
+            role="alert"
+          >
+            {uploadWarnings.map((warning) => (
+              <li key={warning}>{warning}</li>
+            ))}
+          </ul>
+        ) : null}
       </div>
 
       {report ? (

@@ -211,7 +211,6 @@
     "apps/web/src/domains/creator/storage/recovery-package.ts": 1566,
     "apps/web/src/domains/creator/storyworld/studio-storyworld-causality.ts": 1696,
     "apps/web/src/domains/creator/studio-adjustment-layer-runtime.ts": 1326,
-    "apps/web/src/domains/creator/studio-command-catalog-base.ts": 2694,
     "apps/web/src/domains/creator/studio-component-instance-core.ts": 1738,
     "apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorChrome.tsx": 944,
     "apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorInspectorColumn.tsx": 946,

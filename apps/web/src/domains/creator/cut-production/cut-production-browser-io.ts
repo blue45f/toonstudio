@@ -5,6 +5,7 @@ import {
   type TimeOfDay,
 } from "../auto-bg-crowd/auto-bg-crowd-palettes";
 import {
+  clamp01,
   createCutRgbaBuffer,
   CUT_PSD_FOLDERS,
   parseHexRgb,
@@ -49,17 +50,17 @@ export async function fetchCutCreditCascadeSnapshot(
     const pools = json.tier2CloudPool?.pools ?? [];
     const cf = pools.find((p) => p.id === "cloudflare");
     const an = pools.find((p) => p.id === "anthropic");
+    const isFiniteNum = (value: unknown): value is number =>
+      typeof value === "number" && Number.isFinite(value);
+    const cfCap = isFiniteNum(cf?.safeRequestCutoff) ? cf.safeRequestCutoff : null;
+    const cfUsed = isFiniteNum(cf?.usedRequests) ? cf.usedRequests : null;
+    const anCap = isFiniteNum(an?.safeRequestCutoff) ? an.safeRequestCutoff : null;
+    const anUsed = isFiniteNum(an?.usedRequests) ? an.usedRequests : null;
     return {
-      cloudflareCap: typeof cf?.safeRequestCutoff === "number" ? cf.safeRequestCutoff : null,
-      cloudflareRemaining:
-        typeof cf?.safeRequestCutoff === "number" && typeof cf?.usedRequests === "number"
-          ? Math.max(0, cf.safeRequestCutoff - cf.usedRequests)
-          : null,
-      anthropicCap: typeof an?.safeRequestCutoff === "number" ? an.safeRequestCutoff : null,
-      anthropicRemaining:
-        typeof an?.safeRequestCutoff === "number" && typeof an?.usedRequests === "number"
-          ? Math.max(0, an.safeRequestCutoff - an.usedRequests)
-          : null,
+      cloudflareCap: cfCap,
+      cloudflareRemaining: cfCap !== null && cfUsed !== null ? Math.max(0, cfCap - cfUsed) : null,
+      anthropicCap: anCap,
+      anthropicRemaining: anCap !== null && anUsed !== null ? Math.max(0, anCap - anUsed) : null,
       paidOverageBlocked: json.paidOverageBlocked !== false,
     };
   } catch (error) {
@@ -90,6 +91,7 @@ export async function decodeImageDataUrlToRgba(
     const onAbort = () => {
       el.onload = null;
       el.onerror = null;
+      el.src = "";
       reject(new Error("이미지 디코딩을 취소했어요."));
     };
     signal?.addEventListener("abort", onAbort, { once: true });
@@ -141,7 +143,7 @@ export function compositeLayersToDataUrl(
     if (!layer.visible || layer.rgba.width !== width || layer.rgba.height !== height) continue;
     const src = layer.rgba.data;
     const dst = out.data;
-    const op = Math.max(0, Math.min(1, layer.opacity));
+    const op = clamp01(layer.opacity);
     for (let i = 0; i < dst.length; i += 4) {
       const sa = (src[i + 3]! / 255) * op;
       if (sa <= 0.002) continue;
@@ -223,12 +225,17 @@ const MOOD_TO_TIME_OF_DAY: Readonly<Record<CutLightingMood, TimeOfDay>> = {
 };
 
 function parseOklchStringToRgba(value: string): readonly [number, number, number, number] {
-  const match = /oklch\(\s*([\d.]+)(%?)\s+([\d.]+)\s+([\d.]+)/iu.exec(value);
+  const match = /oklch\(\s*([\d.]+)(%?)\s+([\d.]+)\s+(-?[\d.]+)/iu.exec(value);
   if (!match) return [236, 232, 224, 255];
   const rawL = Number.parseFloat(match[1]!);
+  const rawC = Number.parseFloat(match[3]!);
+  const rawH = Number.parseFloat(match[4]!);
+  if (!Number.isFinite(rawL) || !Number.isFinite(rawC) || !Number.isFinite(rawH)) {
+    return [236, 232, 224, 255];
+  }
   const l = match[2] === "%" ? rawL / 100 : rawL;
-  const c = Number.parseFloat(match[3]!);
-  const h = Number.parseFloat(match[4]!);
+  const c = rawC;
+  const h = ((rawH % 360) + 360) % 360;
   return oklchToSrgbRgba({ l, c, h });
 }
 
