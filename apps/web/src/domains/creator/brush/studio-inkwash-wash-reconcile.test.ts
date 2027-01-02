@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import {
+  commitStudioInkwashWash,
+  ensureStudioInkwashWash,
   getStudioInkwashWash,
   readStudioInkwashWashDocumentCell,
   resetStudioInkwashWash,
@@ -163,6 +165,104 @@ describe("reconcileStudioInkwashWashWithDocument", () => {
     expect(pigmentAlongPath(40, 240, 220)).toBeGreaterThan(0);
     expect(studioInkwashWashAppliedEntries().map(([id]) => id)).toEqual(["pen-1", "pen-3"]);
     expect(getStudioInkwashWash()!.journal.map((entry) => entry.id)).toEqual(["pen-1", "pen-3"]);
+  });
+});
+
+describe("이미 고정된 공유 워시의 재생", () => {
+  beforeEach(() => {
+    resetStudioInkwashWash();
+    reconcileStudioInkwashWashWithDocument([]);
+  });
+
+  function committedPlan(element: DrawEl) {
+    const result = planStudioWetInkBrushReplay(element, { phase: "committed" });
+    if (!result.ok) throw new Error("공유 워시 재생 실패");
+    return result.value;
+  }
+
+  function fieldBytes() {
+    const { fluid, fixed } = getStudioInkwashWash()!.session;
+    return [fluid.wet, fluid.pigment, fixed, fluid.velocity].map((array) =>
+      Buffer.from(new Uint8Array(array.buffer, array.byteOffset, array.byteLength)));
+  }
+
+  it("같은 물붓 committed 스냅샷을 다시 렌더링해도 필드와 RGBA, 캐시를 그대로 유지한다", () => {
+    commit(inkwash("pen", "inkwash-pen", 40, 120, 60));
+    const water = inkwash("water", "inkwash-water-brush", 40, 120, 60);
+    const first = committedPlan(water);
+    const session = getStudioInkwashWash()!.session;
+    const revision = session.revision;
+    const applied = studioInkwashWashAppliedEntries();
+    const before = fieldBytes();
+    const display = studioInkwashWashDisplay()!;
+    const pixels = Buffer.from(display.rgba);
+    const repeat = committedPlan(water);
+
+    expect(getStudioInkwashWash()!.session).toBe(session);
+    expect(fieldBytes().map((array, i) => Buffer.compare(array, before[i]!))).toEqual([0, 0, 0, 0]);
+    expect(Buffer.compare(Buffer.from(studioInkwashWashDisplay()!.rgba), pixels)).toBe(0);
+    expect(studioInkwashWashAppliedEntries()).toEqual(applied);
+    expect(session.revision).toBe(revision);
+    expect(repeat.fieldDigest).toBe(first.fieldDigest);
+    expect(first.uploads).toHaveLength(1);
+    expect(repeat.uploads).toHaveLength(1);
+    expect(repeat.uploads[0]).toBe(first.uploads[0]);
+    expect(studioInkwashWashDisplay()).toBe(display);
+  });
+
+  it("이전 물붓과 같은 ID라도 새 펜의 젖음과 이동 안료가 생기면 원래 고정 과정을 수행한다", () => {
+    const firstPen = inkwash("pen", "inkwash-pen", 40, 120, 60);
+    const water = inkwash("water", "inkwash-water-brush", 40, 120, 60);
+    commit(firstPen);
+    commit(water);
+    const session = getStudioInkwashWash()!.session;
+    const newPen = inkwash("new-pen", "inkwash-pen", 40, 120, 60);
+    commit(newPen);
+    expect(getStudioInkwashWash()!.session).toBe(session);
+    expect(session.fluid.wet.some((value) => value > 0)).toBe(true);
+    expect(session.fluid.pigment.some((value) => value > 0)).toBe(true);
+    const revision = session.revision;
+    const oldDisplay = studioInkwashWashDisplay()!;
+    commit(water);
+
+    expect(session.revision).toBe(revision + 1);
+    expect(session.fluid.wet.every((value) => value === 0)).toBe(true);
+    expect(session.fluid.pigment.every((value) => value === 0)).toBe(true);
+    expect(session.fluid.velocity.every((value) => value === 0)).toBe(true);
+    expect(studioInkwashWashDisplay()).not.toBe(oldDisplay);
+    const revised = session.revision;
+    commit(water);
+    expect(session.revision).toBe(revised);
+  });
+
+  it("다른 물붓으로 새로 칠하거나 워시가 성장·초기화될 때 이전 고정 기록을 재사용하지 않는다", () => {
+    const first = inkwash("water-a", "inkwash-water-brush", 40, 120, 60);
+    commit(first);
+    const initial = getStudioInkwashWash()!.session.revision;
+    const second = inkwash("water-b", "inkwash-water-brush", 40, 120, 60);
+    commit(second);
+    expect(getStudioInkwashWash()!.session.revision).toBeGreaterThan(initial);
+    const wash = getStudioInkwashWash()!;
+    expect(wash.session.fluid.wet.every((value) => value === 0)).toBe(true);
+    expect(wash.session.fluid.velocity.every((value) => value === 0)).toBe(true);
+    const grown = ensureStudioInkwashWash({ originX: wash.originX, originY: wash.originY,
+      width: wash.session.fluid.width + 16, height: wash.session.fluid.height, fieldScale: wash.fieldScale });
+    expect(grown.session).not.toBe(wash.session);
+    const beforeFix = grown.session.revision;
+    expect(commitStudioInkwashWash()).toBe(true);
+    expect(grown.session.revision).toBe(beforeFix + 1);
+    expect(commitStudioInkwashWash()).toBe(true);
+    expect(grown.session.revision).toBe(beforeFix + 1);
+
+    reconcileStudioInkwashWashWithDocument([first, second]);
+    expect(reconcileStudioInkwashWashWithDocument([])).toBe(true);
+    expect(getStudioInkwashWash()).toBeNull();
+    commit(first);
+    const rebuilt = getStudioInkwashWash()!.session;
+    expect(rebuilt).not.toBe(grown.session);
+    const rebuiltRevision = rebuilt.revision;
+    commit(first);
+    expect(rebuilt.revision).toBe(rebuiltRevision);
   });
 });
 

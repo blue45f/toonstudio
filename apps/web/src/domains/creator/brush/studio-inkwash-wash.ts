@@ -71,6 +71,7 @@ interface StudioInkwashWashRecord {
   applied: Map<string, string>;
   displayCache: { revision: number; upload: ReturnType<typeof resolveStudioInkwashFluidDisplay> } | null;
   digestCache: { revision: number; step: number; digest: string } | null;
+  lastFixedRevision: number | null;
 }
 
 const washes = new Map<string, StudioInkwashWashRecord>();
@@ -362,6 +363,7 @@ export function ensureStudioInkwashWash(input: Readonly<{
     applied: sameEpoch && existing ? existing.applied : new Map(),
     displayCache: null,
     digestCache: null,
+    lastFixedRevision: null,
   };
   if (washes.has(key)) {
     washes.delete(key);
@@ -469,7 +471,11 @@ export function commitStudioInkwashWash(
 ): boolean {
   const record = washes.get(key);
   if (!record) return false;
+  // 동일한 고정 필드의 committed 재생은 안료/젖음·속도를 바꾸지 않는다.
+  // 새 침착·시뮬레이션은 revision을 올리고, 교체/성장한 워시는 기록이 없다.
+  if (Number.isSafeInteger(record.session.revision) && record.lastFixedRevision === record.session.revision) return true;
   fixStudioInkwashFluid(record.session);
+  record.lastFixedRevision = record.session.revision;
   return true;
 }
 
