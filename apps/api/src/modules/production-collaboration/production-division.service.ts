@@ -495,6 +495,22 @@ export class ProductionDivisionOsService {
     };
   }
 
+  /** 회차 슬라이스 목록. 새로고침 뒤 상태 복원의 정본 조회다. */
+  async listEpisodeSlices(
+    actorUserId: string,
+    projectId: string,
+    episodeId: string,
+    stageCode?: DivisionStageCode,
+  ) {
+    await this.repository.resolveActorAccess(actorUserId, projectId);
+    const slices = stageCode
+      ? await this.repository.listSlicesByStage(projectId, episodeId, stageCode)
+      : (await this.repository.listProjectSlices(projectId)).filter(
+          (slice) => slice.episodeId === episodeId,
+        );
+    return { projectId, episodeId, slices };
+  }
+
   /** 5. 5주 병렬 멀티 에피소드 매트릭스 + 병목 위험 요약. */
   async getPipelineMatrix(
     actorUserId: string,

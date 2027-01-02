@@ -16,6 +16,8 @@ import { ZodValidationPipe } from "../../platform/http/zod-validation.pipe";
 import {
   AcquireBinaryLockDto,
   EpisodePartitionParamsDto,
+  EpisodeSlicesParamsDto,
+  EpisodeSlicesQueryDto,
   PartitionEpisodeSlicesDto,
   PipelineMatrixQueryDto,
   ProjectDivisionParamsDto,
@@ -108,6 +110,23 @@ export class ProductionDivisionOsController {
       authenticatedProductionUserId(userId),
       params.sliceId,
       body,
+    );
+  }
+
+  @Get("/projects/:projectId/episodes/:episodeId/slices")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  listEpisodeSlices(
+    @Param(new ZodValidationPipe(EpisodeSlicesParamsDto))
+    params: EpisodeSlicesParamsDto,
+    @Query(new ZodValidationPipe(EpisodeSlicesQueryDto))
+    query: EpisodeSlicesQueryDto,
+    @Headers("x-user-id") userId?: string,
+  ) {
+    return this.service.listEpisodeSlices(
+      authenticatedProductionUserId(userId),
+      params.projectId,
+      params.episodeId,
+      query.stageCode,
     );
   }
 
