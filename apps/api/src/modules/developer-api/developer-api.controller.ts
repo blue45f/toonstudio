@@ -129,4 +129,22 @@ export class DeveloperApiController {
       scopes: authenticated.scopes,
     };
   }
+
+  @Get("usage")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  async usage(@Headers("authorization") authorization?: string) {
+    requireEnabled();
+    const authenticated = await this.keys.authenticate({
+      authorization,
+      requiredScope: "profile.read",
+      method: "GET",
+      pathTemplate: "/developer/usage",
+    });
+    return {
+      beta: true,
+      usage: authenticated.usage,
+      scopes: authenticated.scopes,
+    };
+  }
 }
+

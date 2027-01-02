@@ -333,6 +333,11 @@ export class DeveloperApiKeyService {
         keyId: row.id,
         userId: row.user_id,
         scopes,
+        usage: {
+          lastMinute: Number(usage.rows[0]?.minute_total ?? 0) + 1,
+          lastDay: Number(usage.rows[0]?.day_total ?? 0) + 1,
+          limits: DEVELOPER_API_BETA_LIMITS,
+        },
         profile: {
           id: row.user_id,
           name: row.user_name ?? null,
