@@ -356,13 +356,15 @@ export class SupporterPaymentService {
     const identity = parseSupporterWebhookIdentity(input);
     if (!identity) return { received: true } as const;
     const { orderId, paymentKey } = identity;
-    const conditions = [];
-    if (orderId) conditions.push(eq(supporterPayments.orderId, orderId));
-    if (paymentKey) conditions.push(eq(supporterPayments.paymentKey, paymentKey));
     const [row] = await db.select().from(supporterPayments)
-      .where(conditions.length === 2 ? or(conditions[0], conditions[1]) : conditions[0])
+      .where(orderId
+        ? eq(supporterPayments.orderId, orderId)
+        : eq(supporterPayments.paymentKey, paymentKey))
       .limit(1);
     if (!row) return { received: true } as const;
+    if (orderId && paymentKey && row.paymentKey && row.paymentKey !== paymentKey) {
+      return { received: true } as const;
+    }
 
     const key = paymentKey || row.paymentKey || "";
     if (!key) return { received: true } as const;

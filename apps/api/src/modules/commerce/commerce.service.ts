@@ -655,14 +655,19 @@ export class CommerceService {
   }
 
   private async findOrderByProviderIdentity(orderId: string, paymentKey: string) {
-    const predicates = [];
-    if (orderId) predicates.push(eq(commerceOrders.orderId, orderId));
-    if (paymentKey) predicates.push(eq(commerceOrders.paymentKey, paymentKey));
-    if (!predicates.length) return null;
+    if (!orderId && !paymentKey) return null;
+    // OR 조회는 서로 다른 주문의 식별자 쌍이 엉뚱한 행을 잡는다.
+    // 주문 ID를 기준으로 찾고, 저장된 결제 키와 다르면 불일치로 버린다.
     const [row] = await db.select().from(commerceOrders)
-      .where(predicates.length === 1 ? predicates[0] : or(...predicates))
+      .where(orderId
+        ? eq(commerceOrders.orderId, orderId)
+        : eq(commerceOrders.paymentKey, paymentKey))
       .limit(1);
-    return row ?? null;
+    if (!row) return null;
+    if (orderId && paymentKey && row.paymentKey && row.paymentKey !== paymentKey) {
+      return null;
+    }
+    return row;
   }
 
   private async orderResponse(row: CommerceOrderRow): Promise<CommerceOrderResponse> {

@@ -434,8 +434,10 @@ export class AdminRevenueService {
       })
       .from(revenueLedger)
       .orderBy(desc(revenueLedger.createdAt))
-      .limit(5000);
+      .limit(5001);
 
+    const truncated = rows.length > 5000;
+    const exportedRows = truncated ? rows.slice(0, 5000) : rows;
     const header = [
       "ID",
       "PayerID",
@@ -449,7 +451,7 @@ export class AdminRevenueService {
     ]
       .map(spreadsheetSafeCsvCell)
       .join(",");
-    const body = rows
+    const body = exportedRows
       .map((row) =>
         [
           row.id,
@@ -468,9 +470,10 @@ export class AdminRevenueService {
       .join("\n");
 
     await logAuditAction(userId, "REVENUE_EXPORT_CSV", "revenue", null, {
-      exportedCount: rows.length,
+      exportedCount: exportedRows.length,
+      truncated,
     });
-    return `${header}\n${body}`;
+    return `${header}\n${body}${truncated ? "\n# truncated: 최신 5000행까지만 내보냈어요" : ""}`;
   }
 
   async bulkSetRevenueStatus(
