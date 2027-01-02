@@ -592,6 +592,7 @@ describe("bootstrap SQL and repository contract", () => {
       "0189_account_object_deletion_job",
       "0190_apple_refresh_token",
       "0191_studio_story_conti_image",
+      "0192_newsletter_subscription_cadence",
     ]);
     expect(contract.fingerprint).toMatch(/^[0-9a-f]{64}$/u);
     expect(contract.fingerprintPaths).toEqual(expect.arrayContaining([

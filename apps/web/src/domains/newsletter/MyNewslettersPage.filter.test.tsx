@@ -21,6 +21,14 @@ vi.mock("@/domains/auth/public/session/use-auth-actor-id", () => ({
   useAuthActorId: () => storeMocks.actorId,
 }));
 
+vi.mock("./newsletter-subscription-client", () => ({
+  fetchMyNewsletterSubscriptions: async () => [],
+  unsubscribeFromAuthorNewsletter: async () => true,
+  updateAuthorNewsletterCadence: async () => {
+    throw new Error("unused");
+  },
+}));
+
 vi.mock("./newsletter-store", () => ({
   useNewsletterHydrated: () => true,
   useNewsletterStore: (selector: (state: {

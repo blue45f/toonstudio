@@ -1,8 +1,12 @@
-import type { NewsletterSubscription } from "./newsletter-types";
+import type { NewsletterCadence } from "./newsletter-types";
 import { escapeCsvCell } from "@/shared/lib/csv";
 
 export function buildMyNewslettersCsv(
-  rows: readonly NewsletterSubscription[],
+  rows: readonly {
+    readonly authorName: string;
+    readonly cadence: NewsletterCadence;
+    readonly subscribedAt: string;
+  }[],
   isKo: boolean,
 ): string {
   const header = isKo

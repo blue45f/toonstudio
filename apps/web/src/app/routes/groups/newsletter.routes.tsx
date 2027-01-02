@@ -7,6 +7,13 @@ const MyNewslettersPage = lazyRetry(
   () => import("@/domains/newsletter/MyNewslettersPage").then((m) => ({ default: m.MyNewslettersPage })),
   "MyNewslettersPage",
 );
+const NewsletterUnsubscribePage = lazyRetry(
+  () =>
+    import("@/domains/newsletter/NewsletterUnsubscribePage").then((module) => ({
+      default: module.NewsletterUnsubscribePage,
+    })),
+  "NewsletterUnsubscribePage",
+);
 const NewsletterComposePage = lazyRetry(
   () =>
     import("@/domains/newsletter/NewsletterComposePage").then((module) => ({
@@ -17,6 +24,11 @@ const NewsletterComposePage = lazyRetry(
 
 export const newsletterRoutes = defineAppRoutes([
   { id: "newsletter", path: "/newsletter", element: <MyNewslettersPage /> },
+  {
+    id: "newsletter-unsubscribe",
+    path: "/newsletter/unsubscribe",
+    element: withPageBreadcrumb("/newsletter/unsubscribe", <NewsletterUnsubscribePage />),
+  },
   {
     id: "newsletter-compose",
     path: "/newsletter/compose",

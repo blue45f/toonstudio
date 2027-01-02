@@ -8,6 +8,7 @@ import {
   buildNewsletterPreview,
   countNewsletterSubscribers,
   listMyNewsletterSubscriptions,
+  mergeNewsletterSubscriptions,
   listNewsletterRecipientIds,
   validateNewsletterIssueDraft,
 } from "./newsletter-model";
@@ -47,10 +48,11 @@ describe("countNewsletterSubscribers", () => {
     expect(countNewsletterSubscribers(subs, "새작가")).toBe(2);
   });
 
-  it("데모 시드 기준값에 로컬 구독을 더한다", () => {
-    // 김밤하늘 시드 기준 128명.
-    expect(countNewsletterSubscribers([], "김밤하늘")).toBe(128);
-    expect(countNewsletterSubscribers([sub("r1", "김밤하늘")], "김밤하늘")).toBe(129);
+  it("시드 숫자를 더하지 않고 서버 미러도 로컬 수에 섞지 않는다", () => {
+    expect(countNewsletterSubscribers([], "김밤하늘")).toBe(0);
+    expect(countNewsletterSubscribers([sub("r1", "김밤하늘")], "김밤하늘")).toBe(1);
+    const mirror = { ...sub("r2", "김밤하늘"), authorId: "author-9" };
+    expect(countNewsletterSubscribers([mirror], "김밤하늘")).toBe(0);
   });
 
   it("같은 독자의 중복 레코드는 한 번만 센다", () => {
@@ -90,13 +92,43 @@ describe("buildNewsletterPreview", () => {
     expect(preview.paragraphs).toEqual(["첫 단락\n같은 단락 둘째 줄", "둘째 단락", "셋째 단락"]);
   });
 
-  it("해지 경로는 구독 관리 페이지로 고정된다", () => {
+  it("해지 경로는 토큰 확인 페이지로 고정된다", () => {
     const preview = buildNewsletterPreview({ authorName: "작가", title: "제목", body: "본문" });
-    expect(preview.unsubscribePath).toBe("/newsletter");
+    expect(preview.unsubscribePath).toBe("/newsletter/unsubscribe");
   });
 
   it("본문이 비면 단락이 없다", () => {
     const preview = buildNewsletterPreview({ authorName: "작가", title: "제목", body: "  " });
     expect(preview.paragraphs).toEqual([]);
+  });
+});
+
+describe("mergeNewsletterSubscriptions", () => {
+  it("서버 행과 로컬 필명 행을 출처와 함께 병합하고 미러를 접는다", () => {
+    const local = [
+      sub("me", "밤하늘 작가"),
+      { ...sub("me", "밤하늘 작가", "2026-10-02T00:00:00.000Z"), authorId: "author-1" },
+      sub("me", "외부작가", "2026-10-03T00:00:00.000Z"),
+    ];
+    const merged = mergeNewsletterSubscriptions(local, [
+      {
+        id: "sub-1",
+        authorId: "author-1",
+        authorDisplayName: "밤하늘 작가",
+        cadence: "instant",
+        createdAt: "2026-10-02T00:00:00.000Z",
+      },
+    ]);
+    expect(merged.map((row) => [row.authorName, row.source, row.cadence])).toEqual([
+      ["외부작가", "local", "weekly"],
+      ["밤하늘 작가", "server", "instant"],
+      ["밤하늘 작가", "local", "weekly"],
+    ]);
+  });
+
+  it("서버 목록 미확인(null)이면 미러를 유지하고, 확인했으면 낡은 미러를 접는다", () => {
+    const local = [{ ...sub("me", "밤하늘 작가"), authorId: "author-1" }];
+    expect(mergeNewsletterSubscriptions(local, null)).toHaveLength(1);
+    expect(mergeNewsletterSubscriptions(local, [])).toHaveLength(0);
   });
 });

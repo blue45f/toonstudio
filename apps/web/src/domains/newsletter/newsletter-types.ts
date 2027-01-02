@@ -1,8 +1,9 @@
 /**
  * 작가 뉴스레터 도메인 타입.
  *
- * 구독 관계의 정본은 당분간 이 브라우저의 로컬 스토어다(컷츠·캐릭터 챗과 같은
- * 로컬-퍼스트 파일럿). 서버 구독/발송 계약이 생기면 스토어 어댑터만 교체한다.
+ * 자체 창작자 구독은 서버 기록이 정본이고 로컬 항목은 그 미러다. 외부
+ * 카탈로그 작가는 필명뿐이라 계정과 연결할 수 없어 로컬 기록으로만 남는다.
+ * 필명 문자열 매칭으로 두 종류를 잇지 않는다(동명 사칭 방지).
  */
 
 /** 발송 주기 — 설계 기본값은 주 1회 묶음 발송이다. */
@@ -11,6 +12,11 @@ export type NewsletterCadence = "weekly" | "instant";
 export interface NewsletterSubscription {
   readonly readerId: string;
   readonly authorName: string;
+  /**
+   * 서버 구독 대상 작가 계정 id. 있으면 서버 구독의 로컬 미러이고,
+   * 없으면(null/미기록) 이 기기에만 있는 필명 구독이다.
+   */
+  readonly authorId?: string | null;
   readonly cadence: NewsletterCadence;
   /** ISO 8601. */
   readonly subscribedAt: string;

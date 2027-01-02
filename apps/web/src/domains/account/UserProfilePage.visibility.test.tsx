@@ -61,6 +61,9 @@ function deferred<T>() {
 function changeActor(actor: string) {
   mocks.actor = actor; mocks.revision += 1; mocks.listeners.forEach((listener) => listener());
 }
+function reviewCalls() {
+  return mocks.get.mock.calls.filter((call) => String(call[0]).startsWith("/api/reviews"));
+}
 function renderProfile() {
   return render(<MemoryRouter initialEntries={["/u/writer-b"]}><Routes><Route path="/u/:userId" element={<UserProfilePage />} /></Routes></MemoryRouter>);
 }
@@ -68,7 +71,12 @@ function renderProfile() {
 beforeEach(() => {
   mocks.get.mockReset(); mocks.block.mockReset(); mocks.blocked.clear(); changeActor("reader-a");
   useI18n.setState({ lang: "ko" });
-  mocks.get.mockImplementation(async () => response(!mocks.actor || !mocks.blocked.has(mocks.actor)));
+  // 뉴스레터 구독 버튼의 서버 목록 조회는 리뷰 조회와 구분해 응답한다.
+  mocks.get.mockImplementation(async (path: string) =>
+    path.startsWith("/newsletter/")
+      ? { items: [] }
+      : response(!mocks.actor || !mocks.blocked.has(mocks.actor)),
+  );
   mocks.block.mockImplementation(async (id: string) => { if (mocks.actor) mocks.blocked.add(mocks.actor); return { blocked: true, userId: id }; });
 });
 afterEach(cleanup);
@@ -79,17 +87,17 @@ describe("프로필의 실제 리뷰 조회와 회원 차단", () => {
     expect(await screen.findByText(review.text)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "작성자 차단" }));
     fireEvent.click(screen.getByRole("button", { name: "차단하기" }));
-    await waitFor(() => expect(mocks.get).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(reviewCalls()).toHaveLength(2));
     expect(screen.queryByText(review.text)).toBeNull();
     const focused = deferred<ReturnType<typeof response>>();
     mocks.get.mockReturnValueOnce(focused.promise);
     act(() => window.dispatchEvent(new Event("focus")));
-    await waitFor(() => expect(mocks.get).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(reviewCalls()).toHaveLength(3));
     expect(screen.queryByText(review.text)).toBeNull();
     await act(async () => focused.resolve(response(false)));
     expect(screen.queryByText(review.text)).toBeNull();
     expect(screen.getByText("유지되는 공개 소개")).toBeTruthy();
-    expect(mocks.get.mock.calls.every((call) => call[0] === "/api/reviews?userId=writer-b")).toBe(true);
+    expect(reviewCalls().every((call) => call[0] === "/api/reviews?userId=writer-b")).toBe(true);
   });
 
   it("계정 전환 즉시 기존 리뷰를 감추고 새 계정 읽기 실패에도 이전 결과를 돌려놓지 않는다", async () => {
@@ -109,7 +117,7 @@ describe("프로필의 실제 리뷰 조회와 회원 차단", () => {
     renderProfile();
     mocks.blocked.add("reader-c");
     act(() => changeActor("reader-c"));
-    await waitFor(() => expect(mocks.get).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(reviewCalls()).toHaveLength(2));
     await act(async () => previous.resolve(response(true)));
     expect(screen.queryByText(review.text)).toBeNull();
     await act(async () => {

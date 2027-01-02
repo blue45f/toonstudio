@@ -139,6 +139,7 @@ apps/api/src/modules/membership-wallet/membership-wallet.service.test.ts
 apps/api/src/modules/membership-wallet/organization-credit-pool.service.test.ts
 apps/api/src/modules/membership-wallet/studio-credit-reservation-limit.test.ts
 apps/api/src/modules/newsletter/newsletter-relay.controller.test.ts
+apps/api/src/modules/newsletter/newsletter-subscription.service.test.ts
 apps/api/src/modules/og/og-page.test.ts
 apps/api/src/modules/og/og-readers-series.test.ts
 apps/api/src/modules/og/og-readers.test.ts
@@ -245,7 +246,9 @@ apps/web/src/app/routes/groups/learn-route.test.tsx
 apps/web/src/app/routes/groups/studio-bg3d-direct-entry-preload.test.ts
 apps/web/src/app/routes/hardcoded-link-integrity.test.ts
 apps/web/src/app/routes/register-route-chunk-preloaders.test.ts
+apps/web/src/app/routes/route-breadcrumb.test.tsx
 apps/web/src/app/routes/route-preload-intent.test.ts
+apps/web/src/app/routes/route-titles.test.ts
 apps/web/src/app/service-worker
 apps/web/src/app/spatial-campus/SpatialCampusFrame.palette.test.tsx
 apps/web/src/app/spatial-campus/SpatialCampusFrame.test.tsx
@@ -260,7 +263,9 @@ apps/web/src/domains/account/AuthEntryPage.actions.test.tsx
 apps/web/src/domains/account/DeleteAccountSection.test.tsx
 apps/web/src/domains/account/SettingsPage.export.test.tsx
 apps/web/src/domains/account/SettingsPage.test.tsx
+apps/web/src/domains/account/UserProfilePage.filter.test.tsx
 apps/web/src/domains/account/UserProfilePage.test.tsx
+apps/web/src/domains/account/UserProfilePage.visibility.test.tsx
 apps/web/src/domains/account/VerifyEmailPage.actions.test.tsx
 apps/web/src/domains/account/reauthentication-flow.test.ts
 apps/web/src/domains/admin/router/AdminRouter.test.tsx
@@ -2757,9 +2762,13 @@ apps/web/src/domains/marketing/ReferenceCreatorDashboard.test.tsx
 apps/web/src/domains/marketing/home-editorial-redesign.test.tsx
 apps/web/src/domains/marketing/home-nav-create-vivid.contract.test.tsx
 apps/web/src/domains/marketing/home-scene-reel/HomeSceneReelHero.test.tsx
+apps/web/src/domains/newsletter/MyNewslettersPage.filter.test.tsx
 apps/web/src/domains/newsletter/NewsletterComposePage.metrics.test.tsx
 apps/web/src/domains/newsletter/NewsletterComposePage.test.tsx
+apps/web/src/domains/newsletter/newsletter-model.test.ts
+apps/web/src/domains/newsletter/newsletter-pages.test.tsx
 apps/web/src/domains/newsletter/newsletter-store.test.ts
+apps/web/src/domains/newsletter/newsletter-subscription-client.test.ts
 apps/web/src/platform/api.test.ts
 apps/web/src/platform/corporate-billing-client.test.ts
 apps/web/src/platform/creator-client.test.ts
