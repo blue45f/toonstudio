@@ -117,6 +117,8 @@ const EXTRACTED_CONSUMERS = [
   "vrm/studio-vrm-pin-status-text.ts",
   "vrm/studio-vrm-ground-balance-status-text.ts",
   "vrm/studio-vrm-joint-rotation-status-text.ts",
+  "live/collaboration-room/lock-manager.ts",
+  "live/collaboration-room/ink-lane.ts",
 ] as const;
 const CONSUMERS = [
   "studio-pdf-conformance-profile.ts",
