@@ -69,10 +69,10 @@ export function StudioCutSerialBoardAgentDrawer({
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <button type="button" className={BTN} onClick={serialAgent.downloadDeliverableMarkdown}>
+          <button type="button" className={BTN} onClick={() => void serialAgent.downloadDeliverableMarkdown()}>
             납품 시트 마크다운 내려받기
           </button>
-          <button type="button" className={BTN} onClick={serialAgent.downloadDeliverableJson}>
+          <button type="button" className={BTN} onClick={() => void serialAgent.downloadDeliverableJson()}>
             납품 시트 JSON 내려받기
           </button>
           <button type="button" className={BTN} onClick={serialAgent.downloadSharedWorldviewJson}>
@@ -168,6 +168,7 @@ export function StudioCutSerialBoardAgentDrawer({
                 value={displayedEpisodeNumber}
                 onChange={(e) => {
                   const raw = e.target.value;
+                  serialAgent.markFormDirty();
                   setEpisodeDraft(raw);
                   if (raw.trim() !== "") {
                     const parsed = Math.round(Number(raw));
