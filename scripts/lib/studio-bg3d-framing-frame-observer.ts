@@ -32,7 +32,15 @@ declare global {
 export function installStudioFramingObserver(): void {
   if (window.__studioVerifierFramingObserver) return;
   type RawFrame = { width: number; height: number; rgba: Uint8Array; depth: Uint8Array };
-  type Request = { expectedButton: string | null; frame?: RawFrame; canvas?: HTMLCanvasElement; error?: string; reads: number; stale: boolean };
+  type Request = {
+    expectedButton: string | null;
+    frame?: RawFrame;
+    canvas?: HTMLCanvasElement;
+    error?: string;
+    lastError?: string;
+    consecutiveErrors: number;
+    stale: boolean;
+  };
   let request: Request | null = null;
   let reading = false, inFrame = false;
   const dirty = new Set<WebGL2RenderingContext>();
@@ -151,26 +159,34 @@ export function installStudioFramingObserver(): void {
       if (!pending || reading || !dirty.size) return;
       const drawn = [...dirty]; dirty.clear();
       const gl = drawn.find(matches);
-      if (!gl || pending.error) return;
+      if (!gl) return;
       // Any newer native draw invalidates a receipt. Never return an old frame after the
       // browser has already rendered another one, including while the layer label settles.
       pending.stale = true;
       const modal = viewport(gl.canvas)?.closest('[role="dialog"]');
       if (pending.expectedButton && ![...(modal?.querySelectorAll("button[aria-label]") ?? [])]
         .some(button => button.getAttribute("aria-label") === pending.expectedButton)) return;
-      if (pending.reads >= 12) { pending.error = "제한된 프레임 안에 3D 화면이 안정되지 않았어요."; return; }
       reading = true;
       try {
-        pending.frame = readFrame(gl); pending.canvas = gl.canvas; pending.reads++; pending.stale = false;
+        pending.frame = readFrame(gl);
+        pending.canvas = gl.canvas;
+        pending.stale = false;
+        pending.consecutiveErrors = 0;
+        pending.error = undefined;
+        pending.lastError = undefined;
       } catch (error) {
-        pending.error = error instanceof Error ? error.message : String(error);
+        const message = error instanceof Error ? error.message : String(error);
+        pending.consecutiveErrors += 1;
+        pending.lastError = message;
+        pending.frame = undefined;
+        if (pending.consecutiveErrors >= 5) pending.error = message;
       } finally { reading = false; }
     });
   };
   window.requestAnimationFrame = raf;
   window.__studioVerifierFramingObserver = {
     arm(expectedButton) {
-      dirty.clear(); request = { expectedButton, reads: 0, stale: false };
+      dirty.clear(); request = { expectedButton, consecutiveErrors: 0, stale: false };
     },
     ready() { return Boolean(request?.error || (request?.frame && !request.stale)); },
     take(canvas) {
