@@ -32,7 +32,18 @@ export async function reserveStudioCreditsWithLimit<T>(input: StudioCreditReserv
 }): Promise<T> {
   assertStudioCreditReservationLimit(0, input.maxCredits);
   const { dailyLimit, cooldownSeconds } = await dependencies.prepare();
-  const estimate = await dependencies.estimate(input.feature, input.units ?? 1);
+  const units = input.units ?? 1;
+  const estimate = await dependencies.estimate(input.feature, units);
+  // 마켓의 units는 작업량이 아니라 서버가 정한 구매 가격이다.
+  // 관리 정책이 가격과 불일치하면 승인 가격을 바꾸거나 차감하지 않는다.
+  if (input.feature === "market.purchase" && estimate.credits !== units) {
+    throw new ConflictException({
+      code: "marketplace_credit_price_mismatch",
+      message: "상품 가격과 크레딧 정책이 일치하지 않아 예약하지 않았어요.",
+      priceCredits: units,
+      estimatedCredits: estimate.credits,
+    });
+  }
   assertStudioCreditReservationLimit(estimate.credits, input.maxCredits);
   return dependencies.reserve({ userId: input.userId, asset: "studio_credit", amount: estimate.credits,
     featureKey: input.feature, idempotencyKey: input.idempotencyKey, dailyLimit, cooldownSeconds, metadata: input.metadata ?? {},

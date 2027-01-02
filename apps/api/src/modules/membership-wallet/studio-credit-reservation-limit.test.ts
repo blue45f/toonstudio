@@ -105,3 +105,24 @@ describe("실제 지갑 트랜잭션의 예약 재사용·캡처 경계", () => 
     expect(database.queries.some(sql => /^\s*UPDATE\s/u.test(sql))).toBe(false);
   });
 });
+
+describe("marketplace credit obligation", () => {
+  const market = { ...input, feature: "market.purchase" as const, units: 1000 };
+  it.each([500, 1250])("rejects policy price %s before reserving an inconsistent market obligation", async credits => {
+    const reserve = vi.fn();
+    await expect(reserveStudioCreditsWithLimit(market, {
+      prepare: async () => ({ dailyLimit: 2000, cooldownSeconds: 0 }),
+      estimate: async () => ({ credits }),
+      reserve,
+    })).rejects.toMatchObject({ response: { code: "marketplace_credit_price_mismatch" } });
+    expect(reserve).not.toHaveBeenCalled();
+  });
+  it("accepts an exact market obligation without changing the policy limit", async () => {
+    const reserve = vi.fn(async (request: { amount: number }) => ({ requestedAmount: request.amount }));
+    await expect(reserveStudioCreditsWithLimit(market, {
+      prepare: async () => ({ dailyLimit: 2000, cooldownSeconds: 0 }),
+      estimate: async () => ({ credits: 1000 }),
+      reserve,
+    })).resolves.toEqual({ requestedAmount: 1000 });
+  });
+});

@@ -12,6 +12,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   checkoutMarketplaceWithCredits,
+  settleMarketplaceCreditCheckoutPayment,
   MarketplaceCreditCheckoutError,
   type MarketplaceCreditCheckoutDeps,
 } from "./marketplace-credit-checkout";
@@ -177,4 +178,31 @@ describe("marketplace-credit-checkout 게이트·판정", () => {
     ).rejects.toMatchObject({ code: "marketplace_checkout_invalid_input" });
     expect(calls.decision).toBe(0);
   });
+});
+
+it("uses the actual server product price and an exact wallet receipt without a duplicate retry grant", async () => {
+  const { deps, wallet } = stubDeps({
+    resolveDecision: vi.fn(async () => ({ ...paidDecision(), amount: 505 })),
+    settle: settleMarketplaceCreditCheckoutPayment,
+  });
+  let captured = false;
+  wallet.reserveStudioCredits = vi.fn(async input => ({
+    id: "discount-reservation", status: captured ? "captured" as const : "reserved" as const,
+    requestedAmount: input.units ?? 0, capturedAmount: captured ? 51 : 0,
+  }));
+  wallet.captureCreditReservation = vi.fn(async () => {
+    captured = true;
+    return { id: "discount-reservation", status: "captured" as const, requestedAmount: 51, capturedAmount: 51 };
+  });
+  const receipt = await checkoutMarketplaceWithCredits(deps, wallet, BASE, GATE_ON);
+  expect(receipt).toMatchObject({ priceCredits: 51, sellerCredits: 41, platformFeeCredits: 10, krwAmount: 505, entitled: true });
+  expect(wallet.reserveStudioCredits).toHaveBeenCalledWith(expect.objectContaining({ units: 51 }));
+  expect(wallet.grantMarketplaceSellerCredits).toHaveBeenCalledWith(expect.objectContaining({ amount: 41 }));
+  await expect(checkoutMarketplaceWithCredits(deps, wallet, BASE, GATE_ON)).rejects.toMatchObject({
+    code: "marketplace_settlement_ambiguous",
+  });
+  expect(wallet.captureCreditReservation).toHaveBeenCalledTimes(1);
+  expect(wallet.grantMarketplaceSellerCredits).toHaveBeenCalledTimes(1);
+  expect(deps.grantEntitlement).toHaveBeenCalledTimes(1);
+  expect(wallet.releaseCreditReservation).not.toHaveBeenCalled();
 });

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CREDIT_FEATURE_KEYS } from "@toonstudio/contracts/membership-wallet";
 
 import { MembershipWalletService } from "./membership-wallet.service";
+import { reserveStudioCreditsWithLimit } from "./studio-credit-reservation-limit";
 
 // grantRewardMilestone의 지급·멱등·제한 게이트만 검증하는 인메모리 가짜 풀.
 // wallet_lot의 (accountId, sourceKey) 유니크 + ON CONFLICT DO NOTHING 의미를 흉내낸다.
@@ -192,5 +193,25 @@ describe("estimateCredits policy units", () => {
     await expect(service.estimateCredits("market.purchase", 1250)).resolves.toMatchObject({ credits: 1250 });
     await expect(service.estimateCredits("market.purchase", 1_000_000)).resolves.toMatchObject({ credits: 1_000_000 });
     await expect(service.estimateCredits("market.purchase", 1_000_001)).rejects.toMatchObject({ status: 400 });
+  });
+});
+
+describe("marketplace exact policy reservation", () => {
+  beforeEach(() => { fake.overrides = []; });
+
+  it.each([
+    { baseCredits: 1, minimumCredits: 1, maximumCredits: 500 },
+    { baseCredits: 2, minimumCredits: 1, maximumCredits: 10_000 },
+  ])("rejects a policy override that changes a server price before purchase reservation", async value => {
+    fake.overrides = [{ key: "credit:market.purchase", value }];
+    const reserve = vi.fn();
+    await expect(reserveStudioCreditsWithLimit({
+      userId: "user-1", feature: "market.purchase", units: 1000, idempotencyKey: "marketplace-request-1",
+    }, {
+      prepare: async () => ({ dailyLimit: 2000, cooldownSeconds: 0 }),
+      estimate: (feature, units) => service.estimateCredits(feature, units),
+      reserve,
+    })).rejects.toMatchObject({ response: { code: "marketplace_credit_price_mismatch" } });
+    expect(reserve).not.toHaveBeenCalled();
   });
 });

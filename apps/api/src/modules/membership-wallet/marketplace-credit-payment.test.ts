@@ -230,3 +230,64 @@ describe("marketplace-credit-payment 유료 운영 게이트", () => {
       .toMatchObject({ code: "PAID_OPERATIONS_DISABLED" });
   });
 });
+
+describe("marketplace-credit-payment exact priced obligation", () => {
+  it.each([50, 125])("rejects a reserved amount %s different from the server price without capture or release", async requestedAmount => {
+    const { wallet, calls } = stubWallet({
+      reserveStudioCredits: async () => ({ id: "res-market-1", status: "reserved", requestedAmount, capturedAmount: 0 }),
+    });
+    await expect(settleMarketplaceCreditPayment(wallet, BASE, GATE_ON)).rejects.toMatchObject({
+      code: "marketplace_reservation_amount_mismatch",
+    });
+    expect(calls.capture).toBe(0);
+    expect(calls.release).toBe(0);
+    expect(calls.grant).toBe(0);
+  });
+  it.each([50, 125])("rejects reported captured amount %s different from server price before seller grant", async capturedAmount => {
+    const { wallet, calls } = stubWallet({
+      captureCreditReservation: async () => ({
+        id: "res-market-1", status: "captured", requestedAmount: 100, capturedAmount,
+      }),
+    });
+    await expect(settleMarketplaceCreditPayment(wallet, BASE, GATE_ON)).rejects.toMatchObject({
+      code: "marketplace_capture_amount_mismatch",
+    });
+    expect(calls.grant).toBe(0);
+    expect(calls.release).toBe(0);
+  });
+  it("rejects an active reservation that already reports captured credits", async () => {
+    const { wallet, calls } = stubWallet({
+      reserveStudioCredits: async () => ({ id: "res-market-1", status: "reserved", requestedAmount: 100, capturedAmount: 1 }),
+    });
+    await expect(settleMarketplaceCreditPayment(wallet, BASE, GATE_ON)).rejects.toMatchObject({
+      code: "marketplace_reservation_amount_mismatch",
+    });
+    expect(calls.capture).toBe(0);
+    expect(calls.release).toBe(0);
+    expect(calls.grant).toBe(0);
+  });
+  it.each([
+    { id: "other-reservation", requestedAmount: 100 },
+    { id: "res-market-1", requestedAmount: 125 },
+  ])("rejects capture receipt identity or request amount mismatch", async receipt => {
+    const { wallet, calls } = stubWallet({
+      captureCreditReservation: async () => ({ ...receipt, status: "captured", capturedAmount: 100 }),
+    });
+    await expect(settleMarketplaceCreditPayment(wallet, BASE, GATE_ON)).rejects.toMatchObject({
+      code: "marketplace_capture_amount_mismatch",
+    });
+    expect(calls.grant).toBe(0);
+    expect(calls.release).toBe(0);
+  });
+  it.each(["captured", "released", "expired"] as const)("does not capture, grant or release an existing %s reservation", async status => {
+    const { wallet, calls } = stubWallet({
+      reserveStudioCredits: async () => ({ id: "res-market-1", status, requestedAmount: 100, capturedAmount: status === "captured" ? 100 : 0 }),
+    });
+    await expect(settleMarketplaceCreditPayment(wallet, BASE, GATE_ON)).rejects.toMatchObject({
+      code: status === "captured" ? "marketplace_settlement_ambiguous" : "marketplace_request_reused_after_release",
+    });
+    expect(calls.capture).toBe(0);
+    expect(calls.grant).toBe(0);
+    expect(calls.release).toBe(0);
+  });
+});
