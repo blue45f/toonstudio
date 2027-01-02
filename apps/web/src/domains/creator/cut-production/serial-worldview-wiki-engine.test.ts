@@ -185,4 +185,15 @@ describe("serial-worldview-wiki-engine", () => {
     expect(matchReport.worldRules.find((r) => r.category === "장소" && r.labelKo === "교실")?.evidenceCount).toBe(1);
     expect(matchReport.worldRules.find((r) => r.category === "복선" && r.labelKo === "비밀")?.evidenceCount).toBe(1);
   });
+
+  it("받침 여부와 무관하게 정중한 서술격 조사와 완전한 어미를 인식한다", () => {
+    const report = extractSerialWorldviewWiki({
+      elements: [makeFrame("f-copula", 0, 0), makeBubble("b-copula",
+        "학교입니다. 카페입니다. 카페입니까? 카페이다. 카페였어요. 카페이었어요. 카페인과 사진가는 제외합니다. 병원입니다.", 40, 40)],
+    });
+    expect(report.worldRules.find((r) => r.category === "장소" && r.labelKo === "학교")?.evidenceCount).toBe(1);
+    expect(report.worldRules.find((r) => r.category === "장소" && r.labelKo === "카페")?.evidenceCount).toBe(5);
+    expect(report.worldRules.find((r) => r.category === "장소" && r.labelKo === "병원")?.evidenceCount).toBe(1);
+    expect(report.worldRules.some((r) => r.labelKo === "사진")).toBe(false);
+  });
 });

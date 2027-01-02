@@ -463,6 +463,44 @@ describe("StudioCutSerialBoardAgentDrawer", () => {
     });
   });
 
+  it.each([
+    { axis: "회차 번호", other: "2", original: "1", action: "회차 정보 덮어쓰기" },
+    { axis: "제작 공정 트랙 선택", other: "enterprise-shortform", original: "webtoon-serial", action: "자율 제작 에이전트 일괄 실행 (₩0)" },
+  ])("$axis 변경 후 복귀한 회차의 마감일은 $action 에서 보존된다", async ({ axis, other, original, action }) => {
+    const boardKey = `${SERIAL_PRODUCTION_BOARD_NAMESPACE}:${SERIAL_PRODUCTION_BOARD_KEY}`;
+    const readEpisode = () => JSON.parse(kvDb.rows.get(boardKey) ?? "{}").episodes.find((row: { id: string }) => row.id === "ep-original");
+    kvDb.rows.set(boardKey, JSON.stringify({
+      schemaMarker: 1,
+      episodes: [{
+        id: "ep-original", episodeNumber: 1, titleKo: "보존 대상",
+        trackId: "webtoon-serial", stage: "storyboard", dueDateIso: "2027-06-15",
+        cutCount: 4, assignedRoleKo: "총괄 PD", linkedAssetCount: 0,
+        qaScore: 80, qaStatus: "ready", notesKo: "", updatedAtIso: "2027-01-02T00:00:00.000Z",
+      }],
+    }));
+    render(<StudioCutProductionDialog model={makeModel()} initialTab="serial3d" onClose={vi.fn()} />);
+    fireEvent.click(screen.getByText(/6\. 연재 회차 관리/u));
+    fireEvent.click(await screen.findByRole("button", { name: /1화 .* 불러오기/u }));
+    const due = screen.getByLabelText<HTMLInputElement>("회차 마감일");
+    expect(due.value).toBe("2027-06-15");
+    // 아직 저장하지 않은 삭제 의도는 폼이 다른 회차로 이동하면서 해제된다.
+    fireEvent.change(due, { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText(axis), { target: { value: other } });
+    fireEvent.change(screen.getByLabelText(axis), { target: { value: original } });
+    fireEvent.change(screen.getByLabelText("회차 제목"), { target: { value: "복귀 후 수정" } });
+    fireEvent.click(screen.getByRole("button", { name: action }));
+    await waitFor(() => expect(readEpisode().titleKo).toBe("복귀 후 수정"));
+    expect(readEpisode().dueDateIso).toBe("2027-06-15");
+
+    // 실제 데이터를 다시 불러와 이동 없이 명시적으로 비우면 삭제할 수 있다.
+    await waitFor(() => expect(screen.getByRole("button", { name: action }).hasAttribute("disabled")).toBe(false));
+    fireEvent.click(screen.getByRole("button", { name: /1화 .* 불러오기/u }));
+    expect(due.value).toBe("2027-06-15");
+    fireEvent.change(due, { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: action }));
+    await waitFor(() => expect(readEpisode().dueDateIso).toBe(""));
+  });
+
   it("납품 시트 JSON·마크다운 내보내기 시 director.drawerEntries가 비어 있어도 에셋 서랍 폴백 개수를 반영한다", async () => {
     const drawerKey = `${SERIAL_ASSET_DRAWER_SQLITE_NAMESPACE}:${SERIAL_ASSET_DRAWER_SQLITE_KEY}`;
     kvDb.rows.set(drawerKey, JSON.stringify({

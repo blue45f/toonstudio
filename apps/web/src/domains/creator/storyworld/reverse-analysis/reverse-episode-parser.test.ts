@@ -51,6 +51,33 @@ describe("reverse-episode-parser JSON 업로드 안전성", () => {
     }
   });
 
+  it("혼합 회차 배열에서 읽을 수 있는 원고와 원래 회차 위치를 보존한다", () => {
+    const payload = [null, { text: "첫 원고" }, 42, { rawText: " ", content: "다음 원고", episodeNumber: 7 }, { script: "미지원" }];
+    for (const value of [payload, { episodes: payload }]) {
+      const result = parseEpisodeSourcesFromJsonText(JSON.stringify(value));
+      expect(result).toMatchObject({ ok: true, episodes: [
+        { episodeNumber: 2, rawText: "첫 원고" },
+        { episodeNumber: 7, rawText: "다음 원고" },
+      ] });
+      expect(parseEpisodeSourcesFromText(JSON.stringify(value)).map(({ rawText }) => rawText))
+        .toEqual(["첫 원고", "다음 원고"]);
+    }
+  });
+
+  it("본문을 읽을 수 없는 회차 객체는 빈 원고로 오인하지 않는다", () => {
+    for (const entry of [
+      { title: "1화" }, { script: "본문" }, { scene: "본문" },
+      { episodeNumber: 1, content: ["본문"] }, { text: "", script: "본문" },
+      { title: "1화", text: "", scene: { description: "본문" } },
+      { rawText: null }, { title: "1화", description: "본문" },
+    ]) {
+      for (const payload of [entry, [entry], { episodes: [entry] }]) {
+        const result = parseEpisodeSourcesFromJsonText(JSON.stringify(payload));
+        expect(result).toMatchObject({ ok: false, warning: expect.stringContaining("지원하는 회차 배열") });
+      }
+    }
+  });
+
   it("정상 .txt와 깨진 .json을 함께 올리면 정상 회차만 병합하고 경고를 함께 반환한다", () => {
     const merged = mergeUploadedEpisodeFiles([
       { name: "bad.json", text: "[{broken" },
