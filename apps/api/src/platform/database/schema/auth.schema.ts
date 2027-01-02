@@ -61,6 +61,9 @@ export const users = pgTable(
       .default(EMPTY_CREATOR_ROLE_PROFILE),
     regionSettings: jsonb("regionSettings").$type<RegionSettings>(),
     createdAt: timestamp("createdAt", { mode: "date" }).$defaultFn(() => new Date()),
+    // 만 14세 이상 자기 확인 기록(베타 가입 제한, 법률 확정 전 초안 정책).
+    ageConfirmedAt: timestamp("age_confirmed_at", { mode: "date" }),
+    agePolicyVersion: text("age_policy_version"),
   },
   (u) => [index("idx_user_status_created").on(u.status, u.createdAt)],
 );

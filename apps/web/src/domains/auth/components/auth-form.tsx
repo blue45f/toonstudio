@@ -95,6 +95,7 @@ export function AuthForm({
   );
   const [imageErr, setImageErr] = useState("");
   const [passwordVisible, setPasswordVisible] = useState(false);
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
   const modePanelId = useId();
   const ownTitleId = useId();
   const ownDescriptionId = useId();
@@ -225,6 +226,10 @@ export function AuthForm({
       try {
         if (mode === "signup") {
           if (emailAvailable === false) return;
+          if (!ageConfirmed) {
+            setErr("만 14세 이상인지 확인해 주세요. 베타 기간에는 만 14세 미만 가입을 받지 않아요.");
+            return;
+          }
           if (Array.from(password).length < 15) {
             setErr("비밀번호는 15자 이상이어야 해요.");
             return;
@@ -234,7 +239,7 @@ export function AuthForm({
             withCsrfProtection({
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ email, password, name, avatar, image }),
+              body: JSON.stringify({ email, password, name, avatar, image, ageConfirmed }),
             })
           );
           const payload: unknown = await response.json().catch(() => null);
@@ -576,6 +581,23 @@ export function AuthForm({
                     : authFormCopy("domains.auth.components.auth.modal", "ko", "비밀번호를 잊으셨나요?")}
                 </button>
               </div>
+            )}
+            {mode === "signup" && (
+              <label className="flex min-h-11 items-start gap-2.5 text-sm leading-6 text-fg-2">
+                <input
+                  type="checkbox"
+                  className="mt-1 size-5 shrink-0"
+                  checked={ageConfirmed}
+                  onChange={(event) => setAgeConfirmed(event.target.checked)}
+                />
+                <span>
+                  {authFormCopy(
+                    "domains.auth.components.auth.modal",
+                    "ko",
+                    "만 14세 이상이에요. 베타 기간에는 만 14세 미만 가입을 받지 않아요.",
+                  )}
+                </span>
+              </label>
             )}
             {notice && (
               <div role="status" aria-live="polite">
