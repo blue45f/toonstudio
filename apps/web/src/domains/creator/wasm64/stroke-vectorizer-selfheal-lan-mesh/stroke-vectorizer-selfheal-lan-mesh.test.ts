@@ -421,6 +421,46 @@ describe("wasm64-wave67-stroke-vectorizer-selfheal-lan-mesh", () => {
     expect(manifestAudit.isHealthy).toBe(false);
   });
 
+  it.each(["missing", "corrupt"] as const)("unresolved %s layer metadata remains unhealthy after recovery and accepts only a verified backup", (kind) => {
+    const layer: CanvasLayerMetadata = { layerId: "ink", name: "ink", opacity: 1, blendMode: "normal", visible: true, zIndex: 0 };
+    const tile = makeSolidTile("ink", 0, 0, 16, [20, 30, 40, 255]);
+    const manifest = createTileIntegrityManifest({ canvasWidth: 16, canvasHeight: 16, tileSize: 16, headJournalSeq: 0, layers: [layer], tiles: [tile] });
+    const corrupt = { ...layer, opacity: 0 };
+    const layers = kind === "missing" ? [] : [corrupt];
+    const result = auditAndSelfHealCanvasSnapshot({ manifest, layers, tiles: [tile], fallbackLayerMetadata: [corrupt] });
+    expect(result.updatedManifest.layers).toEqual(manifest.layers);
+    expect(result.healedLayers).toEqual(layers);
+    expect(result.recoveredLayerMetadataCount).toBe(0);
+    expect(result.actions).toHaveLength(0);
+    expect(result.summaryMessageKo).not.toContain("100%");
+    const audit = verifyTileIntegrityManifest(result.updatedManifest, result.healedLayers, result.healedTiles);
+    expect(audit).toMatchObject({ isHealthy: false, manifestTampered: false, corruptedLayerIds: ["ink"], healthyTileIds: [tile.tileId] });
+    expect(audit.layerFindings[0].status).toBe(kind === "missing" ? "missing-layer" : "corrupted-metadata");
+    const recovered = auditAndSelfHealCanvasSnapshot({ manifest, layers, tiles: [tile], fallbackLayerMetadata: [layer] });
+    expect(recovered.healedLayers).toEqual([layer]);
+    expect(recovered.recoveredLayerMetadataCount).toBe(1);
+    expect(recovered.updatedManifest).toEqual(manifest);
+    expect(verifyTileIntegrityManifest(recovered.updatedManifest, recovered.healedLayers, recovered.healedTiles).isHealthy).toBe(true);
+  });
+
+  it("preserves untrusted manifest and source records without recovery or re-signing", () => {
+    const layer: CanvasLayerMetadata = { layerId: "ink", name: "ink", opacity: 1, blendMode: "normal", visible: true, zIndex: 0 };
+    const tile = makeSolidTile("ink", 0, 0, 16, [20, 30, 40, 255]);
+    const manifest = createTileIntegrityManifest({ canvasWidth: 16, canvasHeight: 16, tileSize: 16, headJournalSeq: 0, layers: [layer], tiles: [tile] });
+    const tampered = { ...manifest, manifestSha256: "0".repeat(64) };
+    const corrupt = { ...layer, opacity: 0 };
+    const damagedTile = { ...tile, pixels: new Uint8Array(tile.pixels.length) };
+    const result = auditAndSelfHealCanvasSnapshot({ manifest: tampered, layers: [corrupt], tiles: [damagedTile], fallbackLayerMetadata: [layer] });
+    expect(result.updatedManifest).toEqual(tampered);
+    expect(result.healedLayers).toEqual([corrupt]);
+    expect(result.healedTiles).toEqual([damagedTile]);
+    expect(result.actions).toHaveLength(0);
+    expect(result.recoveredLayerMetadataCount).toBe(0);
+    expect(result.losslessRecoveredCount + result.interpolatedRecoveredCount + result.blankFallbackCount).toBe(0);
+    expect(result.summaryMessageKo).not.toContain("100%");
+    expect(verifyTileIntegrityManifest(result.updatedManifest, result.healedLayers, result.healedTiles)).toMatchObject({ isHealthy: false, manifestTampered: true });
+  });
+
   it("18. 저널도 없고 인접 정상 타일도 없는 고립 손상 타일은 빈 타일 폴백으로 안전 격리한다", () => {
     const layer: CanvasLayerMetadata = { layerId: "solo", name: "단독", opacity: 1, blendMode: "normal", visible: true, zIndex: 0 };
     const manifest = createTileIntegrityManifest({
