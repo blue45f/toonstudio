@@ -186,6 +186,24 @@ describe("studio-3d-credit-charge 유료 운영 게이트", () => {
     expect(calls.reserve).toBe(0);
   });
 
+  it("조직 지정 시 게이트 OFF여도 조직 풀로 예약한다", async () => {
+    const { wallet, calls } = stubWallet();
+    const gateOff = new InMemoryPaidOperationsSettingStore(false);
+    const charge = await beginStudio3dCreditCharge(wallet, {
+      userId: "user-1",
+      requestId: "studio-3d-abcdef0123456789abcdef",
+      mode: "text-to-3d",
+      providerApiKey: undefined,
+      operatorFunded: true,
+      organizationId: "org-1",
+    }, gateOff);
+    expect(charge.charged).toBe(true);
+    expect(calls.reserve).toBe(1);
+    expect(wallet.reserveStudioCredits).toHaveBeenCalledWith(
+      expect.objectContaining({ organizationId: "org-1" }),
+    );
+  });
+
   it("게이트 OFF라도 BYOK 경로는 게이트 검사 없이 차감하지 않고 통과한다 (무료 경로)", async () => {
     const { wallet, calls } = stubWallet();
     const gateOff = new InMemoryPaidOperationsSettingStore(false);
@@ -274,6 +292,15 @@ describe("studio-3d-credit-charge 실패 자동 환불", () => {
         studio3dTerminalReason: "provider failed",
       },
     }]);
+  });
+
+  it("조직 풀 차감 잡은 같은 조직으로 환불을 부른다", async () => {
+    const { refunder, calls } = stubRefunder();
+    await refundStudio3dTerminalJob(refunder, {
+      ...job,
+      request: { organizationId: "org-1" },
+    });
+    expect(calls[0]).toMatchObject({ organizationId: "org-1" });
   });
 
   it("사용자 직접 취소와 환불 경로 미주입은 아무것도 하지 않는다", async () => {

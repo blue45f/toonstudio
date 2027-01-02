@@ -5,7 +5,7 @@ import type {
   ProductionTossConfirm,
 } from "./production-integration.dto";
 import {
-  externalFetchJson,
+  pinnedExternalFetchJson,
 } from "./production-integration-http";
 
 export interface TossPaymentResponse {
@@ -28,7 +28,7 @@ export async function confirmTossPayment(input: {
     throw new Error("toss_live_payment_disabled");
   }
   const authorization = Buffer.from(`${secretKey}:`, "utf8").toString("base64");
-  const payment = await externalFetchJson<TossPaymentResponse>(
+  const payment = await pinnedExternalFetchJson<TossPaymentResponse>(
     `${input.config.toss.apiBaseUrl}/v1/payments/confirm`,
     {
       method: "POST",

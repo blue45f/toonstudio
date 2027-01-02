@@ -60,6 +60,7 @@ describe("VerifyEmailPage 재시도·안전 복귀 경로·인증 확인서 CSV"
     );
 
     fireEvent.change(screen.getByLabelText("비밀번호"), { target: { value: "correct horse battery" } });
+    fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.click(screen.getByRole("button", { name: "비밀번호 정하고 인증 마치기" }));
     await waitFor(() => expect(screen.getByText(/인증 서버에 연결하지 못했어요/)).toBeTruthy());
     fireEvent.click(screen.getByRole("button", { name: "비밀번호 정하고 인증 마치기" }));

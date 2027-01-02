@@ -68,6 +68,23 @@ describe("research-credit-charge 예약", () => {
     expect(researchCreditIdempotencyKey("op-1")).toBe("research-credit:op-1");
   });
 
+  it("조직 지정 시 게이트 OFF여도 조직 풀로 예약한다", async () => {
+    const { wallet, reserve } = walletHarness();
+    const store = new InMemoryPaidOperationsSettingStore(false);
+    const charge = await beginResearchCreditCharge(wallet, {
+      userId: "user-1",
+      estimatedUnits: 2,
+      idempotencyKey: "op-1",
+      operation: "brief",
+      organizationId: "org-1",
+    }, store);
+    expect(charge.charged).toBe(true);
+    const input = reserve.mock.calls[0][0];
+    expect(input.organizationId).toBe("org-1");
+    expect(input.idempotencyKey).toMatch(/^research-credit:org:[0-9a-f]{16}:op-1$/);
+    expect(input.metadata).toMatchObject({ organizationId: "org-1" });
+  });
+
   it("상한 20단위를 넘는 예상량은 거부한다", async () => {
     const { wallet } = walletHarness();
     const store = new InMemoryPaidOperationsSettingStore(true);

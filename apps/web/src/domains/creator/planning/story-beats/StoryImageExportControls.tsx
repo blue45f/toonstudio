@@ -1,3 +1,4 @@
+import "./story-beats-i18n";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import type { StoryImageDisclosure } from "./story-image-disclosure";

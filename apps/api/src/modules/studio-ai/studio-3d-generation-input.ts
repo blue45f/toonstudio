@@ -28,6 +28,8 @@ export interface Studio3dGenerationCreateInput {
     Record<string, string | number | boolean | readonly number[] | readonly string[]>
   >;
   readonly estimatedCredits?: number;
+  /** 지정하면 개인 지갑이 아니라 조직 풀에서만 차감한다. */
+  readonly organizationId?: string;
 }
 
 const VALID_3D_MODES = new Set<Studio3dGenerationCreateInput["mode"]>([
@@ -215,6 +217,14 @@ export function validateStudio3dGenerationCreateInput(raw: unknown): Studio3dGen
     throw new BadRequestException("3D 생성 transport는 'server' 또는 'byok'여야 해요.");
   }
   if (
+    obj.organizationId !== undefined &&
+    (typeof obj.organizationId !== "string" ||
+      !obj.organizationId.trim() ||
+      obj.organizationId.trim().length > 200)
+  ) {
+    throw new BadRequestException("organizationId 형식이 올바르지 않아요.");
+  }
+  if (
     obj.estimatedCredits !== undefined &&
     (typeof obj.estimatedCredits !== "number" ||
       !Number.isFinite(obj.estimatedCredits) ||
@@ -258,6 +268,9 @@ export function validateStudio3dGenerationCreateInput(raw: unknown): Studio3dGen
     ...(images ? { images: Object.freeze(images) } : {}),
     ...(model ? { model } : {}),
     ...(obj.transport ? { transport: obj.transport as "server" | "byok" } : {}),
+    ...(typeof obj.organizationId === "string"
+      ? { organizationId: obj.organizationId.trim() }
+      : {}),
     options,
   });
 }

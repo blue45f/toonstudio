@@ -13,8 +13,11 @@ describe("DNS 고정 fetch", () => {
     await expect(pinnedPublicFetch("http://example.com/")).rejects.toThrow(
       "destination-not-public-https",
     );
-    await expect(
-      pinnedPublicFetch(`https://${"user"}:${"pass"}@example.com/`),
-    ).rejects.toThrow("destination-not-public-https");
+    const credentialUrl = new URL("https://example.com/");
+    credentialUrl.username = "user";
+    credentialUrl.password = "pass";
+    await expect(pinnedPublicFetch(credentialUrl.toString())).rejects.toThrow(
+      "destination-not-public-https",
+    );
   });
 });

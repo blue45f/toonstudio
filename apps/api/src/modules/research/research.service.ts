@@ -54,6 +54,8 @@ import {
 } from "./research-credit-meter";
 import { resolvePaidOperationsEnabled } from "../membership-wallet/paid-operations-gate";
 import { MembershipWalletService } from "../membership-wallet/membership-wallet.service";
+import { OrganizationAwareCreditWallet } from "../membership-wallet/organization-aware-credit-wallet";
+import { OrganizationCreditPoolService } from "../membership-wallet/organization-credit-pool.service";
 import type {
   ExistenceCheckDto,
   ResearchBriefDto,
@@ -113,6 +115,9 @@ export class ResearchService {
     @Optional()
     @Inject(RESEARCH_SEARCH_PROVIDER_NAME)
     private readonly providerName?: string,
+    @Optional()
+    @Inject(OrganizationCreditPoolService)
+    private readonly organizationPool?: OrganizationCreditPoolService,
   ) {}
 
   status(): {
@@ -131,21 +136,48 @@ export class ResearchService {
     };
   }
 
+  private creditWallet(
+    organizationId?: string,
+  ): ResearchCreditWallet | undefined {
+    if (!this.wallet) return undefined;
+    if (!organizationId) {
+      return this.wallet as unknown as ResearchCreditWallet;
+    }
+    if (!this.organizationPool) return undefined;
+    return new OrganizationAwareCreditWallet(
+      this.wallet,
+      this.organizationPool,
+    ) as unknown as ResearchCreditWallet;
+  }
+
   /** 지갑 차감 대상일 때만 예약을 잡는다. 그 외에는 미터링만 한다. */
   private async beginCharge(
     userId: string,
     estimatedUnits: number,
     idempotencyKey: string,
     operation: string,
+    organizationId?: string,
   ): Promise<ResearchCreditCharge> {
-    if (!this.wallet) return { charged: false };
-    if (!(await resolvePaidOperationsEnabled(this.paidOperations))) {
+    const wallet = this.creditWallet(organizationId);
+    if (!wallet) {
+      if (organizationId) {
+        throw new ResearchCreditError(
+          "ORGANIZATION_POOL_UNAVAILABLE",
+          503,
+          "조직 풀 지갑을 사용할 수 없어 리서치를 실행하지 않았어요.",
+        );
+      }
       return { charged: false };
     }
-    const wallet = this.wallet as unknown as ResearchCreditWallet;
+    if (
+      !organizationId
+      && !(await resolvePaidOperationsEnabled(this.paidOperations))
+    ) {
+      return { charged: false };
+    }
     return beginResearchCreditCharge(
       wallet,
-      { userId, estimatedUnits, idempotencyKey, operation },
+      { userId, estimatedUnits, idempotencyKey, operation, organizationId },
       this.paidOperations,
     );
   }
@@ -155,6 +187,7 @@ export class ResearchService {
     operation: string,
     estimatedUnits: number,
     idempotencyKey: string | undefined,
+    organizationId: string | undefined,
     task: (client: SearchProvider) => Promise<{
       result: T;
       usage: { searches: number; fetches: number };
@@ -167,8 +200,14 @@ export class ResearchService {
       });
     }
     const key = idempotencyKey ?? randomUUID();
-    const charge = await this.beginCharge(userId, estimatedUnits, key, operation);
-    const wallet = this.wallet as unknown as ResearchCreditWallet | undefined;
+    const charge = await this.beginCharge(
+      userId,
+      estimatedUnits,
+      key,
+      operation,
+      organizationId,
+    );
+    const wallet = this.creditWallet(organizationId);
     try {
       const { result, usage } = await task(this.client);
       const credits = researchCreditsForUsage(usage, this.pricing);
@@ -194,6 +233,7 @@ export class ResearchService {
       "brief",
       1 + fetchCount,
       idempotencyKey,
+      body.organizationId,
       async (client) => {
         const result = await buildResearchBrief(client, {
           question: body.question,
@@ -215,6 +255,7 @@ export class ResearchService {
       "existence-check",
       1,
       idempotencyKey,
+      body.organizationId,
       async (client) => {
         const result = await checkExistence(client, {
           title: body.title,
@@ -236,6 +277,7 @@ export class ResearchService {
       "trend-digest",
       estimated,
       idempotencyKey,
+      body.organizationId,
       async (client) => {
         const result = await buildTrendDigest(client, {
           queries: body.queries,

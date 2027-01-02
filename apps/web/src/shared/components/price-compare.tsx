@@ -5,9 +5,10 @@ import type { Availability } from "@/shared/lib/types";
 import { comparePlatformCosts, formatWon, type PlatformCost } from "@/shared/lib/pricing";
 import { cn } from "@/shared/lib/utils";
 import { useAppConfig } from "@/platform/environment/use-app-config";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
-function formatHonestEstimateWon(won: number): string {
-  return won <= 0 ? "무료" : `≈${formatWon(won)}`;
+function formatHonestEstimateWon(won: number, freeLabel: string): string {
+  return won <= 0 ? freeLabel : `≈${formatWon(won)}`;
 }
 
 
@@ -16,6 +17,7 @@ function formatHonestEstimateWon(won: number): string {
 // 반응형은 구조적(DESIGN.md): 좁은 폭(<sm)에선 다열 표가 글자단위로 붕괴하므로 표를 버리고
 // "플랫폼당 한 카드"(브랜드 도트+이름 한 줄 + 보기/소장 칩)로 재구성한다. sm+ 에선 표 레이아웃.
 export function PriceCompare({ availability }: { availability: Availability[] }) {
+  const bt = useBilingual("price-compare");
   // 가격 추정은 크롤 유통 데이터 기반이라 법적 리스크가 있어 관리자 킬스위치로 끌 수 있다.
   const { showPricing, showAvailability } = useAppConfig();
   if (!showPricing || !showAvailability) return null;
@@ -27,12 +29,16 @@ export function PriceCompare({ availability }: { availability: Availability[] })
     <section className="rounded-2xl border border-line bg-panel/40 p-4">
       <div className="mb-1 flex items-center gap-1.5">
         <Coins size={15} className="text-accent" />
-        <h3 className="text-sm font-semibold text-fg">플랫폼별 가격 비교</h3>
+        <h3 className="text-sm font-semibold text-fg">{bt("플랫폼별 가격 비교", "Price by platform")}</h3>
       </div>
       <p className="mb-3 text-xs leading-relaxed text-fg-2">
-        {multi ? "같은 작품도 플랫폼마다 보는·소장 비용이 달라요. " : ""}
-        회차당 <b className="font-semibold text-fg">보기(대여)</b>·
-        <b className="font-semibold text-fg">소장(영구)</b> 추정가 — 모델은 실데이터, 금액은 추정·예시예요.
+        {multi
+          ? bt("같은 작품도 플랫폼마다 보는·소장 비용이 달라요. ", "Reading and owning costs differ by platform. ")
+          : ""}
+        {bt("회차당 ", "Per episode ")}
+        <b className="font-semibold text-fg">{bt("보기(대여)", "read (rent)")}</b>·
+        <b className="font-semibold text-fg">{bt("소장(영구)", "own (permanent)")}</b>
+        {bt(" 추정가 — 모델은 실데이터, 금액은 추정·예시예요.", " estimates — models are real data, amounts are estimates.")}
       </p>
 
       {/* 모바일(<sm): 카드 리스트 — 표가 무너지는 좁은 폭에서 플랫폼당 한 카드. */}
@@ -47,13 +53,13 @@ export function PriceCompare({ availability }: { availability: Availability[] })
         <table className="w-full text-left text-xs">
           <thead>
             <tr className="border-b border-line bg-card/60 text-xs text-fg-2">
-              <th className="px-3 py-2 font-medium">플랫폼</th>
-              <th className="px-2 py-2 font-medium">모델</th>
+              <th className="px-3 py-2 font-medium">{bt("플랫폼", "Platform")}</th>
+              <th className="px-2 py-2 font-medium">{bt("모델", "Model")}</th>
               <th className="whitespace-nowrap px-2 py-2 text-right font-medium">
-                <span className="inline-flex items-center gap-1"><Eye size={11} /> 보기</span>
+                <span className="inline-flex items-center gap-1"><Eye size={11} /> {bt("보기", "Read")}</span>
               </th>
               <th className="whitespace-nowrap px-3 py-2 text-right font-medium">
-                <span className="inline-flex items-center gap-1"><Crown size={11} /> 소장</span>
+                <span className="inline-flex items-center gap-1"><Crown size={11} /> {bt("소장", "Own")}</span>
               </th>
             </tr>
           </thead>
@@ -74,15 +80,15 @@ export function PriceCompare({ availability }: { availability: Availability[] })
                 <td className="whitespace-nowrap px-2 py-2 text-fg-2">{r.modelLabel}</td>
                 <td className="whitespace-nowrap px-2 py-2 text-right">
                   <span className={cn("numeral tabular-nums", r.cheapestRead ? "font-semibold text-good" : "text-fg-2")}>
-                    {r.monthlyWon > 0 ? "구독" : formatHonestEstimateWon(r.readPerEpWon)}
+                    {r.monthlyWon > 0 ? bt("구독", "Subscription") : formatHonestEstimateWon(r.readPerEpWon, bt("무료", "Free"))}
                   </span>
-                  {r.cheapestRead && multi && <span className="ml-1 text-xs text-good">최저</span>}
+                  {r.cheapestRead && multi && <span className="ml-1 text-xs text-good">{bt("최저", "Lowest")}</span>}
                 </td>
                 <td className="whitespace-nowrap px-3 py-2 text-right">
                   <span className={cn("numeral tabular-nums", r.cheapestOwn ? "font-semibold text-good" : "text-fg-2")}>
-                    {r.ownPerEpWon > 0 ? formatHonestEstimateWon(r.ownPerEpWon) : "—"}
+                    {r.ownPerEpWon > 0 ? formatHonestEstimateWon(r.ownPerEpWon, bt("무료", "Free")) : "—"}
                   </span>
-                  {r.cheapestOwn && multi && <span className="ml-1 text-xs text-good">최저</span>}
+                  {r.cheapestOwn && multi && <span className="ml-1 text-xs text-good">{bt("최저", "Lowest")}</span>}
                 </td>
               </tr>
             ))}
@@ -91,8 +97,10 @@ export function PriceCompare({ availability }: { availability: Availability[] })
       </div>
 
       <p className="mt-2.5 text-xs leading-relaxed text-fg-3">
-        ※ 회차당 추정 단가예요. 실제 비용은 작품 길이·프로모션·미리보기 정책에 따라 달라져요.
-        무료/기다무는 기다리면 0원, 빨리보기 시 과금돼요.
+        {bt(
+          "※ 회차당 추정 단가예요. 실제 비용은 작품 길이·프로모션·미리보기 정책에 따라 달라져요. 무료/기다무는 기다리면 0원, 빨리보기 시 과금돼요.",
+          "Estimated per-episode prices. Actual costs vary by length, promotions and preview policy.",
+        )}
       </p>
     </section>
   );
@@ -100,8 +108,13 @@ export function PriceCompare({ availability }: { availability: Availability[] })
 
 // 모바일 행 — 중첩 카드 없이 헤어라인으로 플랫폼별 추정 보기·소장 단가를 정리한다.
 function PriceCard({ row: r, multi }: { row: PlatformCost; multi: boolean }) {
-  const readLabel = r.monthlyWon > 0 ? "구독" : formatHonestEstimateWon(r.readPerEpWon);
-  const ownLabel = r.ownPerEpWon > 0 ? formatHonestEstimateWon(r.ownPerEpWon) : "—";
+  const bt = useBilingual("price-compare");
+  const readLabel =
+    r.monthlyWon > 0
+      ? bt("구독", "Subscription")
+      : formatHonestEstimateWon(r.readPerEpWon, bt("무료", "Free"));
+  const ownLabel =
+    r.ownPerEpWon > 0 ? formatHonestEstimateWon(r.ownPerEpWon, bt("무료", "Free")) : "—";
   return (
     <li className="border-b border-line/60 pb-2.5 last:border-b-0 last:pb-0">
       <a
@@ -119,8 +132,8 @@ function PriceCard({ row: r, multi }: { row: PlatformCost; multi: boolean }) {
         </span>
       </a>
       <div className="mt-2 grid grid-cols-2 gap-2">
-        <PriceCell icon={<Eye size={11} />} label="보기" value={readLabel} cheapest={!!r.cheapestRead && multi} />
-        <PriceCell icon={<Crown size={11} />} label="소장" value={ownLabel} cheapest={!!r.cheapestOwn && multi} />
+        <PriceCell icon={<Eye size={11} />} label={bt("보기", "Read")} value={readLabel} cheapest={!!r.cheapestRead && multi} />
+        <PriceCell icon={<Crown size={11} />} label={bt("소장", "Own")} value={ownLabel} cheapest={!!r.cheapestOwn && multi} />
       </div>
     </li>
   );
@@ -137,6 +150,7 @@ function PriceCell({
   value: string;
   cheapest: boolean;
 }) {
+  const bt = useBilingual("price-compare");
   return (
     <div
       className={cn(
@@ -150,7 +164,7 @@ function PriceCell({
       </span>
       <span className="inline-flex items-center gap-1">
         <span className={cn("numeral text-sm", cheapest ? "font-semibold text-good" : "text-fg-2")}>{value}</span>
-        {cheapest && <span className="text-xs font-medium text-good">최저</span>}
+        {cheapest && <span className="text-xs font-medium text-good">{bt("최저", "Lowest")}</span>}
       </span>
     </div>
   );

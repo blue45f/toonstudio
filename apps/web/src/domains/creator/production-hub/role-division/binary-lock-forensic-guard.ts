@@ -128,8 +128,8 @@ export function createInitialBinaryLockRegistry(nowIso = "2026-11-21T09:00:00.00
       checkedOutAtIso: nowIso,
       expiresAtIso,
     },
-    "ep12/10_BG_3D/post_office_night.blend": {
-      assetPath: "ep12/10_BG_3D/post_office_night.blend",
+    "ep12/10_BG3D/post_office_night.blend": {
+      assetPath: "ep12/10_BG3D/post_office_night.blend",
       extension: ".blend",
       holderId: "m-bg-1",
       holderName: "정우진",

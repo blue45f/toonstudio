@@ -105,8 +105,16 @@ export interface ProductionDivisionOsRepositoryPort {
   getSliceById(sliceId: string): Promise<CutSliceRecord | null>;
   listSlicesByIds(sliceIds: readonly string[]): Promise<readonly CutSliceRecord[]>;
   markSlicesStitched(sliceIds: readonly string[], now: Date): Promise<readonly CutSliceRecord[]>;
+  /** 현재 상태가 from과 같을 때만 전이한다. 어긋나면 null. */
+  updateSliceStatus(
+    sliceId: string,
+    from: DivisionSliceStatus,
+    to: DivisionSliceStatus,
+    now: Date,
+  ): Promise<CutSliceRecord | null>;
   acquireBinaryLock(params: AcquireBinaryLockParams): Promise<AcquireBinaryLockResult>;
   getBinaryLock(assetKey: string): Promise<BinaryLockRecord | null>;
+  listBinaryLocks(projectId: string, asOf: Date): Promise<readonly BinaryLockRecord[]>;
   releaseBinaryLock(assetKey: string): Promise<boolean>;
   recordQaInspectionAndAccrueLedger(
     params: RecordQaInspectionParams,
@@ -313,6 +321,19 @@ export class InMemoryProductionDivisionOsRepository implements ProductionDivisio
     return updated.sort((a, b) => a.cutStart - b.cutStart);
   }
 
+  async updateSliceStatus(
+    sliceId: string,
+    from: DivisionSliceStatus,
+    to: DivisionSliceStatus,
+    now: Date,
+  ): Promise<CutSliceRecord | null> {
+    const existing = this.slices.get(sliceId);
+    if (!existing || existing.status !== from) return null;
+    const next: CutSliceRecord = { ...existing, status: to, updatedAt: now.toISOString() };
+    this.slices.set(sliceId, next);
+    return next;
+  }
+
   async acquireBinaryLock(params: AcquireBinaryLockParams): Promise<AcquireBinaryLockResult> {
     const existing = this.locks.get(params.assetKey);
     const nowMs = params.now.getTime();
@@ -368,6 +389,18 @@ export class InMemoryProductionDivisionOsRepository implements ProductionDivisio
 
   async getBinaryLock(assetKey: string): Promise<BinaryLockRecord | null> {
     return this.locks.get(assetKey) ?? null;
+  }
+
+  async listBinaryLocks(
+    projectId: string,
+    asOf: Date,
+  ): Promise<readonly BinaryLockRecord[]> {
+    const asOfMs = asOf.getTime();
+    return [...this.locks.values()]
+      .filter(
+        (lock) => lock.projectId === projectId && Date.parse(lock.expiresAt) > asOfMs,
+      )
+      .sort((a, b) => a.assetKey.localeCompare(b.assetKey));
   }
 
   async releaseBinaryLock(assetKey: string): Promise<boolean> {

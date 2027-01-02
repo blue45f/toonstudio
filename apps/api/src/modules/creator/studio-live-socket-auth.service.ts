@@ -65,6 +65,7 @@ export class StudioLiveSocketAuthService {
           userId: `guest_${guestId}`,
           sessionVersion: 1,
           expiresAt: Date.now() + STUDIO_LIVE_GUEST_CREDENTIAL_TTL_MS,
+          authenticatedAt: null,
         };
         this.principalsBySocket.set(client, principal);
         this.guestSockets.add(client);

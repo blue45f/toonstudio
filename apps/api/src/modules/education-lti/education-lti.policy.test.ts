@@ -28,6 +28,7 @@ describe("validateLtiPlatformInput", () => {
       authTokenUrl: "https://canvas.example.edu/login/oauth2/token",
       keySetUrl: "https://canvas.example.edu/api/lti/security/jwks",
       deploymentId: "deployment-1",
+      learnerAgeAttested: false,
     });
   });
 

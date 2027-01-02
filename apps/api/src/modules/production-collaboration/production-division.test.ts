@@ -13,6 +13,7 @@ import {
   QaInspectSliceDto,
   RoyaltyLedgerQueryDto,
   StitchSliceDto,
+  TransitionSliceDto,
 } from "./production-division.dto";
 import { InMemoryProductionDivisionOsRepository } from "./production-division.memory-repository";
 import { ProductionDivisionOsRepository } from "./production-division.repository";
@@ -53,6 +54,13 @@ describe("Production Division OS — API 서비스·컨트롤러·스키마 검�
     service = new ProductionDivisionOsService(repository, () => now);
     controller = new ProductionDivisionOsController(service);
   });
+
+
+  /** 배정 상태 슬라이스를 작업 시작·제출까지 전이시켜 검수 가능 상태로 만든다. */
+  async function submitForQa(sliceId: string): Promise<void> {
+    await service.transitionSlice(PD_USER, sliceId, TransitionSliceDto.create({ toStatus: "in_progress" }));
+    await service.transitionSlice(PD_USER, sliceId, TransitionSliceDto.create({ toStatus: "submitted" }));
+  }
 
   it("1. 미인증 요청(x-user-id 누락)은 6대 엔드포인트 진입 전 403으로 차단한다", () => {
     const partitionBody = PartitionEpisodeSlicesDto.create({
@@ -274,6 +282,7 @@ describe("Production Division OS — API 서비스·컨트롤러·스키마 검�
     ).rejects.toThrow(ConflictException);
 
     // 승인 완료된 슬라이스는 replaceExisting: true 여도 덮어쓸 수 없다.
+    await submitForQa(initial.slices[0]!.id);
     await service.inspectSliceQa(
       AD_USER,
       initial.slices[0]!.id,
@@ -328,6 +337,13 @@ describe("Production Division OS — API 서비스·컨트롤러·스키마 검�
     );
     expect(renewed.renewed).toBe(true);
     expect(renewed.lock.lockReason).toBe("대연회장 조명 2차 보정");
+
+    const listed = await service.listBinaryLocks(PD_USER, PROJECT_ID);
+    expect(listed.locks).toHaveLength(1);
+    expect(listed.locks[0]?.assetKey).toBe("ep05/palace_hall.blend");
+    await expect(service.listBinaryLocks("outsider-1", PROJECT_ID)).rejects.toThrow(
+      ForbiddenException,
+    );
 
     // 다른 작업자의 체크아웃 시도는 409 Conflict
     let caught: unknown;
@@ -455,6 +471,7 @@ describe("Production Division OS — API 서비스·컨트롤러·스키마 검�
       }),
     );
 
+    await submitForQa(partitioned.slices[0]!.id);
     const qa1 = await service.inspectSliceQa(
       AD_USER,
       partitioned.slices[0]!.id,
@@ -484,6 +501,7 @@ describe("Production Division OS — API 서비스·컨트롤러·스키마 검�
     });
 
     // 두 번째 슬라이스 승인 시 동일 원장 행에 누적 적립
+    await submitForQa(partitioned.slices[1]!.id);
     const qa2 = await service.inspectSliceQa(
       AD_USER,
       partitioned.slices[1]!.id,
@@ -513,6 +531,7 @@ describe("Production Division OS — API 서비스·컨트롤러·스키마 검�
     );
     const sliceId = partitioned.slices[0]!.id;
 
+    await submitForQa(sliceId);
     // Rights BOM 미통과 + 강제 승인 시도 → 400 차단
     await expect(
       service.inspectSliceQa(
@@ -582,6 +601,7 @@ describe("Production Division OS — API 서비스·컨트롤러·스키마 검�
     );
     const sliceId = partitioned.slices[0]!.id;
 
+    await submitForQa(sliceId);
     const first = await service.inspectSliceQa(
       AD_USER,
       sliceId,
@@ -637,6 +657,7 @@ describe("Production Division OS — API 서비스·컨트롤러·스키마 검�
     const [s1, s2] = partitioned.slices;
 
     // 1번만 승인 → 2번 미승인이므로 전체 합본 409
+    await submitForQa(s1!.id);
     await service.inspectSliceQa(
       AD_USER,
       s1!.id,
@@ -654,6 +675,7 @@ describe("Production Division OS — API 서비스·컨트롤러·스키마 검�
     ).rejects.toThrow(ConflictException);
 
     // 2번도 승인하지만 expectedTotalCuts: 50 → 41..50 누락 감지 409
+    await submitForQa(s2!.id);
     await service.inspectSliceQa(
       AD_USER,
       s2!.id,
@@ -690,5 +712,79 @@ describe("Production Division OS — API 서비스·컨트롤러·스키마 검�
     );
     expect(restitched.alreadyStitched).toBe(true);
     expect(restitched.masterManuscriptHash).toBe(stitched.masterManuscriptHash);
+  });
+
+  it("슬라이스 전이는 담당자 작업·PD 검수 순서와 전이표를 지킨다", async () => {
+    const partitioned = await service.partitionEpisodeSlices(
+      PD_USER,
+      "ep-01",
+      PartitionEpisodeSlicesDto.create({
+        projectId: PROJECT_ID,
+        stageCode: "line",
+        totalCuts: 20,
+        sliceCount: 1,
+        assigneeUserIds: [LINE_USER_1],
+      }),
+    );
+    const sliceId = partitioned.slices[0]!.id;
+
+    // 전이표 위반과 합본 우회는 막는다.
+    await expect(
+      service.transitionSlice(LINE_USER_1, sliceId, TransitionSliceDto.create({ toStatus: "submitted" })),
+    ).rejects.toThrow(ConflictException);
+    await expect(
+      service.transitionSlice(PD_USER, sliceId, TransitionSliceDto.create({ toStatus: "stitched" })),
+    ).rejects.toThrow(BadRequestException);
+    // 담당자가 아닌 작업자는 시작할 수 없다.
+    await expect(
+      service.transitionSlice(LINE_USER_2, sliceId, TransitionSliceDto.create({ toStatus: "in_progress" })),
+    ).rejects.toThrow(ForbiddenException);
+
+    const started = await service.transitionSlice(
+      LINE_USER_1, sliceId, TransitionSliceDto.create({ toStatus: "in_progress" }),
+    );
+    expect(started.slice.status).toBe("in_progress");
+    await service.transitionSlice(
+      LINE_USER_1, sliceId, TransitionSliceDto.create({ toStatus: "submitted" }),
+    );
+    // 검수 전이는 PD/AD만.
+    await expect(
+      service.transitionSlice(LINE_USER_1, sliceId, TransitionSliceDto.create({ toStatus: "in_qa" })),
+    ).rejects.toThrow(ForbiddenException);
+    await service.transitionSlice(
+      AD_USER, sliceId, TransitionSliceDto.create({ toStatus: "in_qa" }),
+    );
+    const approved = await service.transitionSlice(
+      PD_USER, sliceId, TransitionSliceDto.create({ toStatus: "approved" }),
+    );
+    expect(approved.slice.status).toBe("approved");
+  });
+
+  it("제출 전 슬라이스는 QA 검수를 받지 못한다", async () => {
+    const partitioned = await service.partitionEpisodeSlices(
+      PD_USER,
+      "ep-11",
+      PartitionEpisodeSlicesDto.create({
+        projectId: PROJECT_ID,
+        stageCode: "line",
+        totalCuts: 20,
+        sliceCount: 1,
+        assigneeUserIds: [LINE_USER_1],
+      }),
+    );
+    await expect(
+      service.inspectSliceQa(
+        AD_USER,
+        partitioned.slices[0]!.id,
+        QaInspectSliceDto.create({
+          revisionHash: revHash("f"),
+          paletteDriftMax: 1.0,
+          lineWidthCv: 0.05,
+          mobile375Ok: true,
+          rightsBomOk: true,
+          verdict: "approved",
+        }),
+      ),
+    ).rejects.toThrow(ConflictException);
   });
 });

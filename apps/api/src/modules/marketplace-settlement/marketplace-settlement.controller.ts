@@ -10,10 +10,14 @@ import {
   Param,
   Post,
   Query,
+  Req,
   UseGuards,
 } from "@nestjs/common";
 
+import type { Request } from "express";
+
 import { AdminMutationGuard } from "../admin/admin-mutation.guard";
+import { requireRecentAuthentication } from "../auth/step-up";
 import { MarketplaceSettlementService } from "./marketplace-settlement.service";
 
 @Controller()
@@ -67,7 +71,9 @@ export class MarketplaceSettlementController {
   requestSettlement(
     @Headers("x-user-id") userId: string | undefined,
     @Param("id") id: string,
+    @Req() request: Request,
   ) {
+    requireRecentAuthentication(request);
     return this.settlementService.requestSettlement(userId, id);
   }
 
@@ -121,7 +127,9 @@ export class MarketplaceSettlementController {
     @Headers("x-user-id") userId: string | undefined,
     @Param("id") id: string,
     @Body() body: unknown,
+    @Req() request: Request,
   ) {
+    requireRecentAuthentication(request);
     return this.settlementService.approveSettlement(userId, id, body);
   }
 
@@ -141,7 +149,9 @@ export class MarketplaceSettlementController {
     @Headers("x-user-id") userId: string | undefined,
     @Param("id") id: string,
     @Body() body: unknown,
+    @Req() request: Request,
   ) {
+    requireRecentAuthentication(request);
     return this.settlementService.paySettlement(userId, id, body);
   }
 
@@ -151,7 +161,9 @@ export class MarketplaceSettlementController {
     @Headers("x-user-id") userId: string | undefined,
     @Param("id") id: string,
     @Body() body: unknown,
+    @Req() request: Request,
   ) {
+    requireRecentAuthentication(request);
     return this.settlementService.holdSettlement(userId, id, body);
   }
 
@@ -160,7 +172,9 @@ export class MarketplaceSettlementController {
   releaseSettlement(
     @Headers("x-user-id") userId: string | undefined,
     @Param("id") id: string,
+    @Req() request: Request,
   ) {
+    requireRecentAuthentication(request);
     return this.settlementService.releaseSettlement(userId, id);
   }
 }

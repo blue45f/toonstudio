@@ -82,11 +82,41 @@ export interface CreditSpendInput {
   resourceId?: unknown;
   pointPrice?: unknown;
   requestId?: unknown;
+  /** 지정하면 개인 지갑 대신 조직 풀에서만 차감한다. 잔액 부족 시 개인 지갑으로 넘어가지 않는다. */
+  organizationId?: unknown;
+}
+
+/** 조직 풀 지갑 중 spend가 사용하는 공개 메서드만의 구조적 인터페이스. */
+export interface OrganizationPoolSpendWallet {
+  reserve(input: {
+    organizationId: string;
+    userId: string;
+    amount: number;
+    featureKey: string;
+    idempotencyKey: string;
+  }): Promise<{
+    id: string;
+    organizationId: string;
+    amount: number;
+    capturedAmount: number;
+    status: CreditSpendReservationStatus;
+  }>;
+  capture(reservationId: string): Promise<{
+    id: string;
+    amount: number;
+    capturedAmount: number;
+    status: CreditSpendReservationStatus;
+  }>;
+  getOverview(
+    userId: string,
+    organizationId: string,
+  ): Promise<{ balance: CreditSpendBalance }>;
 }
 
 export interface CreditSpendResult {
   spendEventId: string;
   balance: CreditSpendBalance;
+  organizationId?: string;
 }
 
 export class CreditSpendError extends Error {
@@ -144,6 +174,7 @@ export async function spendStudioCredits(
   userIdValue: string | undefined,
   body: CreditSpendInput,
   paidOperations?: PaidOperationsSettingStore,
+  options: { organizationPool?: OrganizationPoolSpendWallet } = {},
 ): Promise<CreditSpendResult> {
   const userId = userIdValue?.trim();
   if (!userId) {
@@ -171,9 +202,11 @@ export async function spendStudioCredits(
     );
   }
 
+  const organizationId = boundedText(body?.organizationId, 200);
   // 유료 실행 게이트: 입력 검증 뒤, 첫 지갑 호출(단가 조회) 전에 검사한다.
-  // 스토어 미주입·미설정 시 false이므로 기본 OFF에서 지갑을 호출하지 않는다.
-  if (!(await resolvePaidOperationsEnabled(paidOperations))) {
+  // 조직 풀은 구매 충전이 없는 베타 잔액이라, 이미 지급된 풀 소비는 게이트와
+  // 분리한다. 포함분 지급 자체는 유료 운영이 켜졌을 때만 일어난다.
+  if (!organizationId && !(await resolvePaidOperationsEnabled(paidOperations))) {
     throw new CreditSpendError(
       PAID_OPERATIONS_DISABLED,
       403,
@@ -204,6 +237,52 @@ export async function spendStudioCredits(
       "지출 가격이 서버 단가와 일치하지 않아요.",
       { resourceId, expected: estimate.credits, requested: pointPrice },
     );
+  }
+
+  if (organizationId) {
+    const pool = options.organizationPool;
+    if (!pool) {
+      throw new CreditSpendError(
+        "organization_pool_unavailable",
+        409,
+        "조직 풀 지갑을 사용할 수 없어요.",
+        { organizationId },
+      );
+    }
+    const poolReservation = await pool.reserve({
+      organizationId,
+      userId,
+      amount: estimate.credits,
+      featureKey: feature,
+      idempotencyKey: requestId,
+    });
+    let poolSettled: { id: string; status: CreditSpendReservationStatus };
+    if (poolReservation.status === "captured") {
+      poolSettled = poolReservation;
+    } else if (poolReservation.status === "reserved") {
+      poolSettled = await pool.capture(poolReservation.id);
+      if (poolSettled.status !== "captured") {
+        throw new CreditSpendError(
+          "spend_settlement_failed",
+          409,
+          "크레딧 지출 확정에 실패했어요.",
+          { spendEventId: poolReservation.id, organizationId },
+        );
+      }
+    } else {
+      throw new CreditSpendError(
+        "spend_request_reused_after_release",
+        409,
+        "이미 종료된 지출 요청 식별자예요. 새 요청 식별자로 다시 요청하세요.",
+        { spendEventId: poolReservation.id, status: poolReservation.status, organizationId },
+      );
+    }
+    const poolOverview = await pool.getOverview(userId, organizationId);
+    return {
+      spendEventId: poolSettled.id,
+      balance: poolOverview.balance,
+      organizationId,
+    };
   }
 
   const reservation = await wallet.reserveStudioCredits({

@@ -1,6 +1,10 @@
 import { BadRequestException, UnauthorizedException } from "@nestjs/common";
 import { describe, expect, it, vi } from "vitest";
 
+vi.mock("../auth/step-up", () => ({
+  requireRecentAuthentication: vi.fn(),
+}));
+
 import { ZodValidationPipe } from "../../platform/http/zod-validation.pipe";
 
 import { MeController } from "./me.controller";
@@ -120,5 +124,32 @@ describe("MeController collection contract", () => {
     await expect(controller.mergeMe("owner-1", [] as never)).rejects.toBeInstanceOf(BadRequestException);
     expect(updateProfile).not.toHaveBeenCalled();
     expect(merge).not.toHaveBeenCalled();
+  });
+  it("계정 삭제 성공 시 세션 쿠키를 지우고, 확인 문구가 틀리면 지우지 않는다", async () => {
+    const deleteAccount = vi.fn().mockResolvedValue({
+      ok: true,
+      deletedAt: "2027-01-02T00:00:00.000Z",
+    });
+    const controller = new MeController({ deleteAccount } as unknown as MeService);
+    const response = { clearCookie: vi.fn() };
+    await expect(controller.deleteAccount(
+      "owner-1",
+      { confirmation: "계정 삭제" },
+      {} as never,
+      response as never,
+    )).resolves.toMatchObject({ ok: true });
+    expect(deleteAccount).toHaveBeenCalledWith("owner-1");
+    expect(response.clearCookie).toHaveBeenCalledTimes(1);
+
+    deleteAccount.mockClear();
+    response.clearCookie.mockClear();
+    await expect(controller.deleteAccount(
+      "owner-1",
+      { confirmation: "삭제" },
+      {} as never,
+      response as never,
+    )).rejects.toBeInstanceOf(BadRequestException);
+    expect(deleteAccount).not.toHaveBeenCalled();
+    expect(response.clearCookie).not.toHaveBeenCalled();
   });
 });

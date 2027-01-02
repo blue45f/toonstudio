@@ -14,6 +14,7 @@ import {
   type HorizontalScrollController,
   type HorizontalScrollMetrics,
 } from "@/shared/lib/horizontal-scroll-ergonomics";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import "./horizontal-scroll-rail.css";
 
@@ -64,10 +65,10 @@ export function HorizontalScrollRail({
   ariaLabel,
   ariaLabelledBy,
   trackRole = "region",
-  prevLabel = "이전 항목으로 가로 스크롤",
-  nextLabel = "다음 항목으로 가로 스크롤",
-  hintText = "마우스 휠·드래그 또는 버튼으로 좌우 이동",
-  progressLabel = "가로 스크롤 진행 위치",
+  prevLabel,
+  nextLabel,
+  hintText,
+  progressLabel,
   showHint = true,
   showProgress = true,
   controlsPlacement = "overlay",
@@ -84,6 +85,19 @@ export function HorizontalScrollRail({
   onMetricsChange,
   onDraggingChange,
 }: HorizontalScrollRailProps) {
+  const bt = useBilingual("HorizontalScrollRail");
+  const resolvedPrevLabel =
+    prevLabel ?? bt("이전 항목으로 가로 스크롤", "Scroll to previous items");
+  const resolvedNextLabel =
+    nextLabel ?? bt("다음 항목으로 가로 스크롤", "Scroll to next items");
+  const resolvedHintText =
+    hintText
+    ?? bt(
+      "마우스 휠·드래그 또는 버튼으로 좌우 이동",
+      "Use the wheel, drag, or buttons to move sideways",
+    );
+  const resolvedProgressLabel =
+    progressLabel ?? bt("가로 스크롤 진행 위치", "Horizontal scroll position");
   const internalTrackRef = useRef<HTMLDivElement | null>(null);
   const controllerRef = useRef<HorizontalScrollController | null>(null);
   const onControllerReadyRef = useRef(onControllerReady);
@@ -189,7 +203,7 @@ export function HorizontalScrollRail({
               <button
                 type="button"
                 className="ts-hscroll-btn ts-hscroll-btn-header"
-                aria-label={prevLabel}
+                aria-label={resolvedPrevLabel}
                 disabled={metrics.canScroll ? !metrics.canScrollLeft : false}
                 onClick={() => handleStep(-1)}
               >
@@ -198,7 +212,7 @@ export function HorizontalScrollRail({
               <button
                 type="button"
                 className="ts-hscroll-btn ts-hscroll-btn-header"
-                aria-label={nextLabel}
+                aria-label={resolvedNextLabel}
                 disabled={metrics.canScroll ? !metrics.canScrollRight : false}
                 onClick={() => handleStep(1)}
               >
@@ -216,7 +230,7 @@ export function HorizontalScrollRail({
             className="ts-hscroll-btn ts-hscroll-btn-overlay"
             data-direction="prev"
             data-edge-hidden={metrics.canScrollLeft ? "false" : "true"}
-            aria-label={prevLabel}
+            aria-label={resolvedPrevLabel}
             disabled={prevDisabled}
             onClick={() => handleStep(-1)}
           >
@@ -232,7 +246,7 @@ export function HorizontalScrollRail({
           <div
             ref={internalTrackRef}
             role={trackRole}
-            aria-label={ariaLabel ?? (ariaLabelledBy ? undefined : "가로 스크롤 영역")}
+            aria-label={ariaLabel ?? (ariaLabelledBy ? undefined : bt("가로 스크롤 영역", "Horizontal scroll area"))}
             aria-labelledby={ariaLabelledBy}
             tabIndex={0}
             className={cn("ts-hscroll-track", trackClassName)}
@@ -248,7 +262,7 @@ export function HorizontalScrollRail({
             className="ts-hscroll-btn ts-hscroll-btn-overlay"
             data-direction="next"
             data-edge-hidden={metrics.canScrollRight ? "false" : "true"}
-            aria-label={nextLabel}
+            aria-label={resolvedNextLabel}
             disabled={nextDisabled}
             onClick={() => handleStep(1)}
           >
@@ -263,7 +277,7 @@ export function HorizontalScrollRail({
             <div
               role="slider"
               tabIndex={0}
-              aria-label={progressLabel}
+              aria-label={resolvedProgressLabel}
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={progressPercent}
@@ -280,9 +294,9 @@ export function HorizontalScrollRail({
             </div>
           ) : null}
           {showHint ? (
-            <p className="ts-hscroll-hint" aria-label={hintText}>
+            <p className="ts-hscroll-hint" aria-label={resolvedHintText}>
               <Mouse size={13} aria-hidden="true" />
-              <span>{hintText}</span>
+              <span>{resolvedHintText}</span>
             </p>
           ) : null}
         </div>

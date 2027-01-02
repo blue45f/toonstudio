@@ -219,7 +219,7 @@ export { transaction as studioAcousticTransaction, workLock as lockStudioAcousti
 export async function loadStudioAcousticParticipant(client:PoolClient,workId:string,epoch:string) {
   const row=await sessionRow(client,workId,epoch);if(!row?.live) return fail("stale");
   const stored=descriptor(row,row.receiptActor,workId);
-  const principal={userId:stored.actor,sessionVersion:stored.sessionVersion,expiresAt:row.expiresAt.getTime()};
+  const principal={userId:stored.actor,sessionVersion:stored.sessionVersion,expiresAt:row.expiresAt.getTime(),authenticatedAt:null};
   const permissions=await access(client,principal,workId,"view");
   const world=await currentWorld(client,workId,stored.input.world),door=await loadDoor(client,world,stored.input.zoneId);
   if(!door?.input.open||door.epoch!==stored.input.doorEpoch||!door.input.allowedUserIds.includes(stored.actor))return fail("closed");

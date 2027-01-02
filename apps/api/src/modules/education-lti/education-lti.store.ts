@@ -32,6 +32,8 @@ export interface EducationLtiPlatformRecord {
   readonly keySetUrl: string;
   readonly deploymentId: string;
   readonly status: EducationLtiPlatformStatus;
+  readonly learnerAgeAttestedAt: Date | null;
+  readonly learnerAgeAttestedBy: string | null;
   readonly createdBy: string;
   readonly createdAt: Date;
   readonly updatedAt: Date;
@@ -122,7 +124,15 @@ export interface EducationLtiStore {
 
   findUserByEmail(email: string): Promise<EducationLtiUserRecord | null>;
   getUser(id: string): Promise<EducationLtiUserRecord | null>;
-  createUser(record: { id: string; name: string; email: string; image: string | null; avatar: string }): Promise<EducationLtiUserRecord>;
+  createUser(record: {
+    id: string;
+    name: string;
+    email: string;
+    image: string | null;
+    avatar: string;
+    ageConfirmedAt: Date;
+    agePolicyVersion: string;
+  }): Promise<EducationLtiUserRecord>;
   findAccountUserId(provider: string, providerAccountId: string): Promise<string | null>;
   createAccountLink(userId: string, provider: string, providerAccountId: string): Promise<void>;
   findLtiSubByUserPlatform(userId: string, provider: string): Promise<string | null>;
@@ -307,6 +317,8 @@ export const dbEducationLtiStore: EducationLtiStore = {
         avatar: record.avatar,
         role: "user",
         status: "active",
+        ageConfirmedAt: record.ageConfirmedAt,
+        agePolicyVersion: record.agePolicyVersion,
       })
       .returning({
         id: users.id,

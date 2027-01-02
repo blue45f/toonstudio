@@ -7,10 +7,11 @@
  * source는 `refund`, 원장 entryType도 `refund`로 남겨 사용 내역에서
  * 환불로 보인다. 관리자 신원을 빌리지 않는다.
  */
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable, Optional } from "@nestjs/common";
 
 import { dbPool } from "../../platform/database";
 import { MembershipWalletService } from "./membership-wallet.service";
+import { OrganizationCreditPoolRefundService } from "./organization-credit-pool-refund.service";
 import {
   STUDIO_CREDIT_REFUND_SOURCE,
   refundCapturedStudioCredit,
@@ -31,6 +32,9 @@ export class StudioCreditRefundService {
   constructor(
     @Inject(MembershipWalletService)
     private readonly wallet: MembershipWalletService,
+    @Optional()
+    @Inject(OrganizationCreditPoolRefundService)
+    private readonly organizationPoolRefund?: OrganizationCreditPoolRefundService,
   ) {}
 
   async refundCapturedStudioCredit(input: {
@@ -38,7 +42,20 @@ export class StudioCreditRefundService {
     idempotencyKey: string;
     reason: string;
     metadata?: Record<string, unknown>;
+    organizationId?: string;
   }): Promise<StudioCreditRefundResult> {
+    if (input.organizationId) {
+      if (!this.organizationPoolRefund) {
+        throw new Error("organization_pool_refund_unavailable");
+      }
+      return this.organizationPoolRefund.refundCaptured({
+        organizationId: input.organizationId,
+        userId: input.userId,
+        idempotencyKey: input.idempotencyKey,
+        reason: input.reason,
+        metadata: input.metadata,
+      });
+    }
     return refundCapturedStudioCredit(
       {
         findReservation: (lookup) => this.#findReservation(lookup),

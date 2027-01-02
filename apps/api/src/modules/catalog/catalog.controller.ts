@@ -22,6 +22,7 @@ import { getAppConfig, isAdminUser } from "../../server/app-config";
 
 import { searchParamsFromBody } from "@toonstudio/contracts/search-pagination";
 
+import { pinnedPublicFetch, type PinnedFetchResult } from "../../platform/adapters/network/pinned-fetch";
 import { CatalogService } from "./catalog.service";
 import { resolveAffiliateDestination, resolveCoverFetchUrl } from "./catalog-url-policy";
 import { optimizeCoverBytes, transcodeCoverToWidth } from "./cover-transcode";
@@ -88,25 +89,31 @@ export class CatalogController {
     const upstreamAccept = coverUpstreamAccept(req?.headers?.accept);
 
     try {
-      let upstream: globalThis.Response | null = null;
+      let upstream: PinnedFetchResult | null = null;
       for (let hop = 0; hop < 4; hop++) {
         // Referer 를 플랫폼 도메인으로 위조하지 않는다(핫링크 보호 우회 금지). 원본 CDN 이
         // 핫링크를 거부하면 그 거부를 존중해 표지를 표시하지 않고 타이포그래픽 커버로 폴백한다.
-        const response = await fetch(url, {
-          headers: {
-            "User-Agent": COVER_USER_AGENT,
-            Accept: upstreamAccept,
-            // 폭 힌트는 클라이언트 힌트(Width)로 업스트림에 전달한다 — 수용하는 CDN은
-            // 그 폭으로 내려주고 무시하는 CDN은 원본을 준다. 힌트가 무시돼 큰
-            // JPEG/PNG가 도착한 경우는 아래 서빙 단계에서 서버가 직접 줄인다
-            // (cover-transcode.ts — image-js 기반, WebP/AVIF·GIF는 원본 중계).
-            ...(width ? { Width: String(width) } : {}),
-          },
-          redirect: "manual",
-          signal: AbortSignal.timeout(10_000),
-        });
+        // DNS 고정 fetch로 허용 호스트가 사설 주소로 재바인딩되는 것도 막는다.
+        let response: PinnedFetchResult;
+        try {
+          response = await pinnedPublicFetch(url.toString(), {
+            headers: {
+              "User-Agent": COVER_USER_AGENT,
+              Accept: upstreamAccept,
+              ...(width ? { Width: String(width) } : {}),
+            },
+            timeoutMs: 10_000,
+            maxBodyBytes: COVER_MAX_BYTES,
+            returnRedirect: true,
+          });
+        } catch (error) {
+          if (error instanceof Error && error.message === "external-response-too-large") {
+            return res.status(502).send("cover too large");
+          }
+          throw error;
+        }
         if (response.status >= 300 && response.status < 400) {
-          const location = response.headers.get("location");
+          const location = response.headers.location;
           if (!location) return res.status(502).send("bad redirect");
           let nextUrl: URL;
           try {
@@ -125,7 +132,6 @@ export class CatalogController {
 
       if (!upstream) return res.status(502).send("too many redirects");
       if (upstream.status === 403 || upstream.status === 404 || upstream.status === 410) {
-        await upstream.body?.cancel().catch(() => undefined);
         // 원본의 거절·삭제(403·404·410)는 기존 404 폴백을 유지한다. 실패 응답은 짧게 캐시하고
         // 만료 뒤 재검증해, 원본이 복구돼도 정상 이미지의 긴 캐시 정책 때문에 실패가 지속되지 않게 한다.
         res.setHeader("Cache-Control", "public, max-age=60, s-maxage=300, must-revalidate");
@@ -136,9 +142,8 @@ export class CatalogController {
       }
       if (!upstream.ok) return res.status(502).send("upstream error");
 
-      const headerType = upstream.headers.get("content-type") ?? "";
-      const body = await readCoverBody(upstream);
-      if (!body) return res.status(502).send("cover too large");
+      const headerType = upstream.headers["content-type"] ?? "";
+      const body = upstream.body;
       // 헤더가 이미지 타입이거나 매직바이트가 이미지면 통과. 일부 CDN(예: 네이버 확장자 없는 썸네일)은
       // 실제 이미지를 application/octet-stream 으로 응답하므로 헤더만 신뢰하지 않고 바이트로 판별한다.
       const sniffed = sniffImageType(body);
@@ -398,28 +403,6 @@ export function coverUpstreamAccept(clientAccept: string | undefined): string {
 // 업스트림 본문을 상한까지만 읽는다. 선언된 Content-Length가 상한을 넘으면 본문을 아예
 // 읽지 않고, 길이를 속이거나 청크 응답이면 누적량이 상한을 넘는 순간 읽기를 중단한다.
 // 상한 초과 시 null — 호출부는 502로 거절한다.
-async function readCoverBody(response: globalThis.Response): Promise<Buffer | null> {
-  const declared = Number(response.headers.get("content-length"));
-  if (Number.isFinite(declared) && declared > COVER_MAX_BYTES) return null;
-  if (!response.body) {
-    const buffer = Buffer.from(await response.arrayBuffer());
-    return buffer.length > COVER_MAX_BYTES ? null : buffer;
-  }
-  const reader = response.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    total += value.byteLength;
-    if (total > COVER_MAX_BYTES) {
-      await reader.cancel().catch(() => {});
-      return null;
-    }
-    chunks.push(value);
-  }
-  return Buffer.concat(chunks);
-}
 
 // 응답 바이트의 매직넘버로 이미지 포맷 판별 (헤더가 octet-stream/누락이어도 실제 이미지면 인식).
 // HTML 에러페이지 등 비이미지는 null → 415 유지.

@@ -1,8 +1,13 @@
 import { Check, Download, Trash2, TriangleAlert } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { signOut } from "@/domains/auth/public/session/auth-session-store";
-import { deleteMyAccount } from "@/platform/me-client";
+import {
+  deleteMyAccount,
+  getAccountDeletionReadiness,
+  reauthenticateWithPassword,
+  type AccountDeletionReadiness,
+} from "@/platform/me-client";
 import { useT } from "@/shared/lib/i18n";
 import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
@@ -51,8 +56,8 @@ function itemText(item: DeletionChecklistItem): string {
       );
     case "library-data":
       return bi(
-        "서재 데이터(별점·컬렉션)는 설정의 '내 데이터'에서 따로 내보낼 수 있어요. 탈퇴하면 함께 사라져요.",
-        "Library data (ratings, collections) exports separately from Settings > My data, and is removed on deletion.",
+        "서재 데이터(별점·컬렉션)는 설정의 '내 데이터'에서 따로 내보낼 수 있어요. 탈퇴 뒤 파기 단계에서 지워져요.",
+        "Library data (ratings, collections) exports separately from Settings > My data, and is removed during the post-deletion purge.",
       );
   }
 }
@@ -79,6 +84,27 @@ export function DeleteAccountSection({ userId }: { userId: string | null }) {
   const [skipExportAck, setSkipExportAck] = useState(false);
   const [bulkState, setBulkState] = useState<BulkState>({ kind: "idle" });
   const [refreshKey, setRefreshKey] = useState(0);
+  const [serverReadiness, setServerReadiness] = useState<AccountDeletionReadiness | null>(null);
+  const [serverCheckFailed, setServerCheckFailed] = useState(false);
+  const [reauthPassword, setReauthPassword] = useState("");
+  const [reauthBusy, setReauthBusy] = useState(false);
+  const [reauthDone, setReauthDone] = useState(false);
+
+  useEffect(() => {
+    if (!userId) return;
+    let active = true;
+    setServerCheckFailed(false);
+    getAccountDeletionReadiness()
+      .then((result) => {
+        if (active) setServerReadiness(result);
+      })
+      .catch(() => {
+        if (active) setServerCheckFailed(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [userId]);
 
   const readiness = useMemo(() => {
     void refreshKey;
@@ -100,7 +126,11 @@ export function DeleteAccountSection({ userId }: { userId: string | null }) {
 
   const worksBlock = readiness?.items.find((item) => item.id === "works-export");
   const worksBlocked = worksBlock?.status === "block";
-  const canDelete = readiness?.canDelete ?? true;
+  const serverBlocked = serverReadiness !== null && !serverReadiness.ready;
+  const canDelete = (readiness?.canDelete ?? true)
+    && !serverBlocked
+    && serverReadiness !== null
+    && !serverCheckFailed;
   // 걸리는 작품(내보낼 작품·휴지통·읽지 못한 기록)이 있을 때만 점검표를 보인다.
   const showChecklist = readiness != null && readiness.items.some(
     (item) => item.id !== "retained-posts" && item.id !== "library-data" && (item.count ?? 0) > 0,
@@ -124,13 +154,30 @@ export function DeleteAccountSection({ userId }: { userId: string | null }) {
     }
   };
 
+  const onReauthenticate = async () => {
+    if (!reauthPassword || reauthBusy) return;
+    setReauthBusy(true);
+    setError(null);
+    try {
+      await reauthenticateWithPassword(reauthPassword);
+      setReauthPassword("");
+      setReauthDone(true);
+    } catch (err) {
+      setReauthDone(false);
+      setError(err instanceof Error ? err.message : bi("본인 확인을 하지 못했어요.", "Could not verify your identity."));
+    } finally {
+      setReauthBusy(false);
+    }
+  };
+
   const onDeleteAccount = async (confirmation: string) => {
     setDeleting(true);
     setError(null);
     try {
       await deleteMyAccount(confirmation);
-      const logout = await signOut();
-      if (!logout.ok) throw new Error(logout.error);
+      // 삭제는 이미 확정됐고 서버가 세션 쿠키도 지웠다. 후속 로그아웃이
+      // 실패해도 오류로 표시하지 않는다(재시도는 401만 만든다).
+      await signOut().catch(() => undefined);
       globalThis.location.assign("/");
     } catch (err) {
       setError(err instanceof Error ? err.message : t("account.profile.errorDelete"));
@@ -219,6 +266,74 @@ export function DeleteAccountSection({ userId }: { userId: string | null }) {
           </div>
         ) : null}
 
+        {serverReadiness && (serverReadiness.blockers.length > 0 || serverReadiness.warnings.length > 0) ? (
+          <div className="mt-4 rounded-xl border border-line bg-panel/60 p-4">
+            <p className="text-xs font-bold text-fg">
+              {bi("정리할 항목", "Items to resolve")}
+            </p>
+            <ul className="mt-2.5 space-y-2">
+              {serverReadiness.blockers.map((item) => (
+                <li key={item.code} className="flex items-start gap-2 text-xs leading-5 text-bad">
+                  <TriangleAlert size={14} className="mt-0.5 shrink-0" aria-hidden />
+                  <span>{item.message}</span>
+                </li>
+              ))}
+              {serverReadiness.warnings.map((item) => (
+                <li key={item.code} className="flex items-start gap-2 text-xs leading-5 text-fg-2">
+                  <TriangleAlert size={14} className="mt-0.5 shrink-0 text-warn" aria-hidden />
+                  <span>{item.message}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+        {serverCheckFailed ? (
+          <p className="mt-3 text-xs leading-relaxed text-bad" role="alert">
+            {bi(
+              "탈퇴 전 점검을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.",
+              "Couldn't load the pre-deletion check. Try again in a moment.",
+            )}
+          </p>
+        ) : null}
+        <div className="mt-4 rounded-xl border border-line bg-panel/60 p-4">
+          <label htmlFor="delete-account-reauth-password" className="text-xs font-bold text-fg">
+            {bi("본인 확인 비밀번호", "Password for identity check")}
+          </label>
+          <p className="mt-1 text-xs leading-relaxed text-fg-3">
+            {bi(
+              "탈퇴는 최근 본인 인증 뒤 10분 안에만 진행돼요. 비밀번호가 없는 계정은 로그인 제공자로 다시 로그인해 주세요.",
+              "Deletion requires identity verification within the last 10 minutes. Accounts without a password should sign in again with their provider.",
+            )}
+          </p>
+          <div className="mt-2.5 flex flex-wrap gap-2">
+            <input
+              id="delete-account-reauth-password"
+              type="password"
+              autoComplete="current-password"
+              value={reauthPassword}
+              onChange={(event) => {
+                setReauthPassword(event.currentTarget.value);
+                setReauthDone(false);
+              }}
+              className="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-panel px-3 py-2 text-sm text-fg"
+            />
+            <button
+              type="button"
+              onClick={() => { void onReauthenticate(); }}
+              disabled={!reauthPassword || reauthBusy}
+              className="inline-flex min-h-11 items-center rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-fg transition-colors hover:bg-raised disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              {reauthBusy
+                ? bi("확인 중…", "Verifying…")
+                : bi("본인 확인", "Verify identity")}
+            </button>
+          </div>
+          {reauthDone ? (
+            <p className="mt-2 text-xs font-medium text-good" role="status">
+              {bi("본인 확인이 끝났어요. 10분 안에 탈퇴를 진행해 주세요.", "Identity verified. Continue deletion within 10 minutes.")}
+            </p>
+          ) : null}
+        </div>
         {error && (
           <p className="mt-3 rounded-xl border border-bad/40 bg-bad/10 px-3.5 py-2.5 text-sm text-bad" role="alert">
             {error}
@@ -235,10 +350,17 @@ export function DeleteAccountSection({ userId }: { userId: string | null }) {
         </button>
         {!canDelete ? (
           <p className="mt-2 text-xs leading-relaxed text-fg-3">
-            {bi(
-              "위에서 작품을 일괄 다운로드하거나 '내보내지 않고 탈퇴'를 확인하면 탈퇴 버튼이 열려요.",
-              "Download your works above, or confirm deleting without a download, to enable deletion.",
-            )}
+            {serverBlocked
+              ? bi(
+                "위 항목을 정리하면 탈퇴 버튼이 열려요.",
+                "Resolve the items above to enable deletion.",
+              )
+              : serverReadiness === null && !serverCheckFailed
+                ? bi("탈퇴 전 점검 중이에요.", "Checking before deletion…")
+                : bi(
+                  "위에서 작품을 일괄 다운로드하거나 '내보내지 않고 탈퇴'를 확인하면 탈퇴 버튼이 열려요.",
+                  "Download your works above, or confirm deleting without a download, to enable deletion.",
+                )}
           </p>
         ) : null}
       </section>

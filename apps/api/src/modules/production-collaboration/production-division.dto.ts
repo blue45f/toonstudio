@@ -6,101 +6,40 @@ import {
   IsoDateTimeSchema,
 } from "./production-collaboration-schema-primitives";
 
-export const DIVISION_STAGE_CODES = [
-  "script",
-  "storyboard",
-  "bg3d",
-  "line",
-  "flat",
-  "shade",
-  "fx",
-  "lettering",
-  "qa_final",
-] as const;
-
-export type DivisionStageCode = (typeof DIVISION_STAGE_CODES)[number];
-
-export const DIVISION_ROLE_CODES = [
-  "pd",
-  "art_director",
-  "writer",
-  "storyboard",
-  "bg3d",
-  "line",
-  "flat",
-  "shade",
-  "finishing_lettering",
-] as const;
-
-export type DivisionRoleCode = (typeof DIVISION_ROLE_CODES)[number];
-
-export const DIVISION_LAYER_FOLDERS = [
-  "00_CONTI",
-  "10_BG3D",
-  "20_LINE",
-  "30_FLAT",
-  "40_SHADE",
-  "50_FX",
-  "60_LETTERING",
-  "99_AD_REDLINE",
-] as const;
-
-export type DivisionLayerFolder = (typeof DIVISION_LAYER_FOLDERS)[number];
-
-export const DIVISION_SLICE_STATUSES = [
-  "assigned",
-  "in_progress",
-  "submitted",
-  "in_qa",
-  "retake",
-  "approved",
-  "stitched",
-] as const;
-
-export type DivisionSliceStatus = (typeof DIVISION_SLICE_STATUSES)[number];
-
-export const DIVISION_QA_VERDICTS = [
-  "approved",
-  "conditional",
-  "retake",
-  "rejected",
-] as const;
-
-export type DivisionQaVerdict = (typeof DIVISION_QA_VERDICTS)[number];
-
-export const DIVISION_SETTLEMENT_MODELS = [
-  "hybrid-base-plus-royalty",
-  "mg-recoup-rs",
-  "per-cut",
-  "flat",
-] as const;
-
-export type DivisionSettlementModel = (typeof DIVISION_SETTLEMENT_MODELS)[number];
-
-export const DIVISION_LEDGER_STATUSES = [
-  "accruing",
-  "ready",
-  "settled",
-  "disputed",
-  "void",
-] as const;
-
-export type DivisionLedgerStatus = (typeof DIVISION_LEDGER_STATUSES)[number];
-
-export const DIVISION_TEAM_PRESETS = [
-  "solo-plus-bg",
-  "duo-line-color",
-  "studio-9-role",
-] as const;
-
-export type DivisionTeamPreset = (typeof DIVISION_TEAM_PRESETS)[number];
-
-export const DivisionStageCodeSchema = z.enum(DIVISION_STAGE_CODES);
-export const DivisionRoleCodeSchema = z.enum(DIVISION_ROLE_CODES);
-export const DivisionLayerFolderSchema = z.enum(DIVISION_LAYER_FOLDERS);
-export const DivisionQaVerdictSchema = z.enum(DIVISION_QA_VERDICTS);
-export const DivisionSettlementModelSchema = z.enum(DIVISION_SETTLEMENT_MODELS);
-export const DivisionTeamPresetSchema = z.enum(DIVISION_TEAM_PRESETS);
+// 단계·역할·폴더·상태 어휘 정본은 공유 계약이다. 기존 import 경로를 위해 재수출한다.
+export {
+  DIVISION_LAYER_FOLDERS,
+  DIVISION_LEDGER_STATUSES,
+  DIVISION_QA_VERDICTS,
+  DIVISION_ROLE_CODES,
+  DIVISION_SETTLEMENT_MODELS,
+  DIVISION_SLICE_STATUSES,
+  DIVISION_STAGE_CODES,
+  DIVISION_TEAM_PRESETS,
+  DivisionLayerFolderSchema,
+  DivisionQaVerdictSchema,
+  DivisionRoleCodeSchema,
+  DivisionSettlementModelSchema,
+  DivisionStageCodeSchema,
+  DivisionTeamPresetSchema,
+  type DivisionLayerFolder,
+  type DivisionLedgerStatus,
+  type DivisionQaVerdict,
+  type DivisionRoleCode,
+  type DivisionSettlementModel,
+  type DivisionSliceStatus,
+  type DivisionStageCode,
+  type DivisionTeamPreset,
+} from "@toonstudio/contracts/production-division";
+import {
+  DivisionLayerFolderSchema,
+  DivisionSliceStatusSchema,
+  DivisionQaVerdictSchema,
+  DivisionRoleCodeSchema,
+  DivisionSettlementModelSchema,
+  DivisionStageCodeSchema,
+  DivisionTeamPresetSchema,
+} from "@toonstudio/contracts/production-division";
 
 export const DivisionAssetKeySchema = z
   .string()
@@ -299,6 +238,15 @@ export const RoyaltyLedgerQuerySchema = z
     withholdingTaxBps: z.coerce.number().int().min(0).max(5_000).default(330),
   })
   .strict();
+
+export const TransitionSliceSchema = z
+  .object({
+    toStatus: DivisionSliceStatusSchema,
+  })
+  .strict();
+
+export class TransitionSliceDto extends createZodDto(TransitionSliceSchema) {}
+export type TransitionSliceInput = z.infer<typeof TransitionSliceSchema>;
 
 export class EpisodePartitionParamsDto extends createZodDto(EpisodePartitionParamsSchema) {}
 export class PartitionEpisodeSlicesDto extends createZodDto(PartitionEpisodeSlicesSchema) {}

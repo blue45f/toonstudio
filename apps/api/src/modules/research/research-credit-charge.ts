@@ -10,10 +10,15 @@
  *  - 리서치 1요청의 최대 예상 사용량은 트렌드 다이제스트(질의 10건 + 섹션당
  *    fetch 1건 = 20단위)까지로, 예약 상한 20 안에 들어간다. 상한을 넘는
  *    요청은 서비스 계층에서 거부한다.
- *  - 유료 운영 게이트(paid-operations-gate)가 OFF면 차감을 수행하지 않는다
- *    (fail-closed). 이 경우 서비스는 미터링만 기록하고 요청은 계속 처리한다 —
- *    게이트 OFF가 기능 자체를 막지는 않으며, 그 사실은 PR 문서에 명시한다.
+ *  - 유료 운영 게이트(paid-operations-gate)가 OFF면 개인 지갑 차감을
+ *    수행하지 않는다(fail-closed). 이 경우 서비스는 미터링만 기록하고
+ *    요청은 계속 처리한다 — 게이트 OFF가 기능 자체를 막지는 않는다.
+ *  - 조직을 지정하면 이미 지급된 조직 풀 잔액에서만 차감한다. 풀에는
+ *    구매 소스가 없으므로 실결제 게이트와 분리하고, 개인 지갑으로
+ *    대체하지 않는다.
  */
+
+import { createHash } from "node:crypto";
 
 import {
   PAID_OPERATIONS_DISABLED,
@@ -38,6 +43,7 @@ export interface ResearchCreditWallet {
     units?: number;
     idempotencyKey: string;
     metadata?: Record<string, unknown>;
+    organizationId?: string;
   }): Promise<{ id: string; status: string }>;
   captureCreditReservation(
     reservationId: string,
@@ -67,8 +73,16 @@ export class ResearchCreditError extends Error {
 
 export function researchCreditIdempotencyKey(
   idempotencyKey: string,
+  organizationId?: string,
 ): string {
-  return `${RESEARCH_CREDIT_IDEMPOTENCY_PREFIX}${idempotencyKey}`;
+  if (!organizationId) {
+    return `${RESEARCH_CREDIT_IDEMPOTENCY_PREFIX}${idempotencyKey}`;
+  }
+  const organizationHash = createHash("sha256")
+    .update(organizationId)
+    .digest("hex")
+    .slice(0, 16);
+  return `${RESEARCH_CREDIT_IDEMPOTENCY_PREFIX}org:${organizationHash}:${idempotencyKey}`;
 }
 
 /**
@@ -82,11 +96,15 @@ export async function beginResearchCreditCharge(
     estimatedUnits: number;
     idempotencyKey: string;
     operation: string;
+    organizationId?: string;
   },
   paidOperations?: PaidOperationsSettingStore,
 ): Promise<ResearchCreditCharge> {
   if (!wallet) return { charged: false };
-  if (!(await resolvePaidOperationsEnabled(paidOperations))) {
+  if (
+    !input.organizationId
+    && !(await resolvePaidOperationsEnabled(paidOperations))
+  ) {
     throw new ResearchCreditError(
       PAID_OPERATIONS_DISABLED,
       403,
@@ -114,14 +132,31 @@ export async function beginResearchCreditCharge(
       userId: input.userId,
       feature: RESEARCH_CREDIT_FEATURE,
       units,
-      idempotencyKey: researchCreditIdempotencyKey(input.idempotencyKey),
+      idempotencyKey: researchCreditIdempotencyKey(
+        input.idempotencyKey,
+        input.organizationId,
+      ),
       metadata: {
         source: "research",
         operation: input.operation,
+        ...(input.organizationId
+          ? { organizationId: input.organizationId }
+          : {}),
       },
+      ...(input.organizationId
+        ? { organizationId: input.organizationId }
+        : {}),
     });
     return { charged: true, reservationId: reservation.id, units };
-  } catch {
+  } catch (error) {
+    if (
+      error
+      && typeof error === "object"
+      && "getStatus" in error
+      && typeof error.getStatus === "function"
+    ) {
+      throw error;
+    }
     throw new ResearchCreditError(
       "RESEARCH_CHARGE_FAILED",
       402,

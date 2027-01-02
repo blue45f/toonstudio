@@ -7,6 +7,7 @@ import type { ProductionProjectAggregate } from "@toonstudio/contracts/productio
 import { formatProductionDay } from "./production-format";
 import { hubLabelText } from "./production-hub-text";
 import { deriveEpisodeQcChecklist, type EpisodeQcItem } from "./production-episode-qc";
+import type { StageGateStageId } from "./stage-consensus-gate-model";
 import {
   productionEpisodeRoomPath,
   productionSurfacePath,
@@ -86,15 +87,22 @@ function QcItemRow({
 export function ProductionEpisodeQcChecklist({
   aggregate,
   episodeId,
+  stageGateSummary = null,
 }: {
   readonly aggregate: ProductionProjectAggregate;
   readonly episodeId: string;
+  /** 단계 합의 게이트 게시 차단 요약. null이면 아직 읽지 못했거나 읽기에 실패한 상태로, 통과로 치지 않는다. */
+  readonly stageGateSummary?: { readonly publishBlockedBy: readonly StageGateStageId[] } | null;
 }) {
   const bt = useBilingual("ProductionEpisodeQcChecklist");
   const [now] = useState(() => new Date());
   const checklist = useMemo(
-    () => deriveEpisodeQcChecklist(aggregate, episodeId, now),
-    [aggregate, episodeId, now],
+    () => deriveEpisodeQcChecklist(aggregate, episodeId, now, {
+      stageGate: stageGateSummary
+        ? { publishBlockedBy: stageGateSummary.publishBlockedBy }
+        : null,
+    }),
+    [aggregate, episodeId, now, stageGateSummary],
   );
   if (!checklist) return null;
 

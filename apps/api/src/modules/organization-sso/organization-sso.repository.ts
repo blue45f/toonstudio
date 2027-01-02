@@ -23,7 +23,7 @@ import {
   resolveOrganizationSsoEncryptionKey,
 } from "./organization-sso-crypto";
 import { createPkceCodeChallenge, issuePkceVerifier } from "../../server/oauth";
-import { issueSsoNonce, issueSsoState, readSsoStateProvider, verifyBrowserBoundSsoState } from "./organization-sso-state";
+import { issueSsoNonce, issueSsoState, readSsoStateContext, readSsoStateProvider, verifyBrowserBoundSsoState } from "./organization-sso-state";
 import {
   avatarFor, providerKindOf, resolveSamlSigning, toMemberLink, toProviderSummary, toSamlProviderConfig,
   type SsoMemberLinkRow, type SsoProviderRow,
@@ -396,6 +396,7 @@ export class OrganizationSsoRepository {
   async buildLoginStart(
     providerId: string,
     redirectUri: string,
+    options: { ageConfirmed?: boolean } = {},
   ): Promise<{ authorizeUrl: string; state: string; nonce: string; codeVerifier: string }> {
     const provider = await this.transaction(async (client) => {
       const rows = (await client.query<SsoProviderRow>(
@@ -405,7 +406,7 @@ export class OrganizationSsoRepository {
       return rows[0] ?? null;
     });
     if (!provider) throw new OrganizationSsoLoginError("provider_unavailable", "사용할 수 없는 회사 계정 로그인이에요.");
-    const state = issueSsoState(provider.id);
+    const state = issueSsoState(provider.id, options);
     if (provider.kind === "saml") {
       if (!provider.saml_sso_url || !provider.saml_certificate) {
         throw new OrganizationSsoLoginError("provider_unavailable", "사용할 수 없는 회사 계정 로그인이에요.");
@@ -521,7 +522,7 @@ export class OrganizationSsoRepository {
       if (error instanceof OrganizationSsoOidcError) throw new OrganizationSsoLoginError(error.code, error.message);
       throw new OrganizationSsoLoginError("provider_error", "회사 계정 인증을 마치지 못했어요.");
     }
-    return this.completeLoginWithIdentity(provider, identity);
+    return this.completeLoginWithIdentity(provider, identity, readSsoStateContext(input.state)?.ageConfirmed ?? false);
   }
 
   /**
@@ -565,7 +566,7 @@ export class OrganizationSsoRepository {
       name: identity.name,
       picture: null,
       emailTrust: "saml-asserted",
-    });
+    }, readSsoStateContext(input.state)?.ageConfirmed ?? false);
   }
 
   /**
@@ -576,6 +577,7 @@ export class OrganizationSsoRepository {
   private async completeLoginWithIdentity(
     provider: SsoProviderRow,
     identity: VerifiedSsoIdentity,
+    ageConfirmed: boolean,
   ): Promise<{ userId: string; email: string; name: string; sessionVersion: number; isNewAccount: boolean; organizationId: string; role: string }> {
     const domain = ssoDomainOfEmail(identity.email);
     if (!domain || !provider.allowed_domains.includes(domain)) {
@@ -674,11 +676,18 @@ export class OrganizationSsoRepository {
         throw new OrganizationSsoLoginError("membership_required", "이 조직의 구성원이 아니에요. 조직 관리자에게 초대를 요청해 주세요.");
       }
       if (!userId) {
+        // 신규 계정 생성은 만 14세 자기확인이 있을 때만. 기존 연결 계정은 위에서 확정됐다.
+        if (!ageConfirmed) {
+          throw new OrganizationSsoLoginError(
+            "age_confirmation_required",
+            "만 14세 이상 확인이 필요해요. 로그인 화면에서 확인란을 체크한 뒤 다시 시도해 주세요.",
+          );
+        }
         userId = randomUUID();
         isNewAccount = true;
         const name = identity.name ?? identity.email.split("@")[0];
         await client.query(
-          `INSERT INTO "user"(id,name,email,"emailVerified",image,avatar,role) VALUES($1,$2,$3,CASE WHEN $6 THEN now() ELSE NULL END,$4,$5,'user')`,
+          `INSERT INTO "user"(id,name,email,"emailVerified",image,avatar,role,age_confirmed_at,age_policy_version) VALUES($1,$2,$3,CASE WHEN $6 THEN now() ELSE NULL END,$4,$5,'user',now(),'age-14-beta-draft-1')`,
           [userId, name, identity.email, identity.picture, avatarFor(identity.email), identity.emailTrust !== "idp-asserted"],
         );
       }

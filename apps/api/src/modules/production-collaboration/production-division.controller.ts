@@ -27,6 +27,7 @@ import {
   RoyaltyLedgerQueryDto,
   SliceParamsDto,
   StitchSliceDto,
+  TransitionSliceDto,
 } from "./production-division.dto";
 import { ProductionDivisionOsService } from "./production-division.service";
 
@@ -71,6 +72,22 @@ export class ProductionDivisionOsController {
     return this.service.stitchSlice(authenticatedProductionUserId(userId), params.sliceId, body);
   }
 
+  @Post("/slices/:sliceId/transition")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  transitionSlice(
+    @Param(new ZodValidationPipe(SliceParamsDto))
+    params: SliceParamsDto,
+    @Body(new ZodValidationPipe(TransitionSliceDto))
+    body: TransitionSliceDto,
+    @Headers("x-user-id") userId?: string,
+  ) {
+    return this.service.transitionSlice(
+      authenticatedProductionUserId(userId),
+      params.sliceId,
+      body,
+    );
+  }
+
   @Post("/locks/acquire")
   @Header("Cache-Control", "private, no-store, max-age=0")
   acquireBinaryLock(
@@ -79,6 +96,19 @@ export class ProductionDivisionOsController {
     @Headers("x-user-id") userId?: string,
   ) {
     return this.service.acquireBinaryLock(authenticatedProductionUserId(userId), body);
+  }
+
+  @Get("/projects/:projectId/locks")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  listBinaryLocks(
+    @Param(new ZodValidationPipe(ProjectDivisionParamsDto))
+    params: ProjectDivisionParamsDto,
+    @Headers("x-user-id") userId?: string,
+  ) {
+    return this.service.listBinaryLocks(
+      authenticatedProductionUserId(userId),
+      params.projectId,
+    );
   }
 
   @Delete("/locks/:assetKey")

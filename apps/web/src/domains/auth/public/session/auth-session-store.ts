@@ -272,7 +272,7 @@ function waitForSignOutRetry(delayMs: number): Promise<void> {
 
 export async function signInWithGoogleIdToken(
   idToken: string,
-  options?: { signal?: AbortSignal },
+  options?: { signal?: AbortSignal; ageConfirmed?: boolean },
 ): Promise<GoogleIdTokenSignInResult> {
   const token = typeof idToken === "string" ? idToken.trim() : "";
   if (
@@ -288,7 +288,7 @@ export async function signInWithGoogleIdToken(
       const response = await api.raw(apiPath("/auth/oauth/google/id-token"), {
         method: "POST",
         throwHttpErrors: false,
-        json: { idToken: token },
+        json: { idToken: token, ageConfirmed: options?.ageConfirmed === true },
         signal,
         timeout: WRITE_TIMEOUT_MS,
       });
@@ -329,7 +329,7 @@ export async function signIn(provider?: string, options?: Record<string, unknown
     || provider === "naver"
     || provider === "github"
   ) {
-    const url = `/api/auth/oauth/${provider}/start`;
+    const url = `/api/auth/oauth/${provider}/start${options?.ageConfirmed === true ? "?ageConfirmed=1" : ""}`;
     if (typeof window !== "undefined") globalThis.location.assign(url);
     return { ok: true, error: null, status: 0, url };
   }

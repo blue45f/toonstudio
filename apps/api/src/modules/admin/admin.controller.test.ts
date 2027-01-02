@@ -44,6 +44,9 @@ describe("AdminController", () => {
     getContentReports: vi.fn().mockResolvedValue({ items: [{ id: "r-1", status: "pending" }] }),
     resolveContentReport: vi.fn().mockResolvedValue({ ok: true, reportId: "r-1", status: "resolved" }),
     revokeAllSessions: vi.fn().mockResolvedValue({ ok: true, message: "Done" }),
+    revokeUserSessions: vi.fn().mockResolvedValue({ ok: true, message: "Done" }),
+    getAccountDeletionJobs: vi.fn().mockResolvedValue({ items: [] }),
+    requeueAccountDeletionJob: vi.fn().mockResolvedValue({ ok: true, requeued: true }),
   } as unknown as AdminService;
 
   const controller = new AdminController(mockService);
@@ -107,6 +110,15 @@ describe("AdminController", () => {
 
     const revoked = await controller.revokeAllSessions("admin-1");
     expect(revoked).toEqual({ ok: true, message: "Done" });
+
+    const revokedUser = await controller.revokeUserSessions("admin-1", "user-9");
+    expect(revokedUser).toEqual({ ok: true, message: "Done" });
+    expect(mockService.revokeUserSessions).toHaveBeenCalledWith("admin-1", "user-9");
+
+    await expect(controller.getAccountDeletionJobs("admin-1")).resolves.toEqual({ items: [] });
+    await expect(
+      controller.requeueAccountDeletionJob("admin-1", "user-9"),
+    ).resolves.toEqual({ ok: true, requeued: true });
   });
 
   it("clamps benchmark iterations and forwards warmup into the shipped service", async () => {

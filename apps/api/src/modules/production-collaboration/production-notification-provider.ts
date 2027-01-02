@@ -16,7 +16,7 @@ import type {
   ProductionIntegrationConfig,
 } from "./production-integration-config";
 import {
-  externalFetchJson,
+  pinnedExternalFetchJson,
   webhookSignature,
 } from "./production-integration-http";
 import type {
@@ -58,10 +58,9 @@ async function sendDiscord(
 ): Promise<ProductionNotificationProviderResult> {
   const url = config.notification.discordWebhookUrl;
   if (!url) throw new Error("discord_webhook_not_configured");
-  const response = await externalFetchJson<Record<string, unknown>>(
+  const response = await pinnedExternalFetchJson<Record<string, unknown>>(
     url,
     {
-      method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         content: `**${notification.title}**\n${notification.body}`.slice(0, 2_000),
@@ -117,9 +116,9 @@ async function sendNtfy(
   if (config.notification.ntfyToken) {
     headers.Authorization = `Bearer ${config.notification.ntfyToken}`;
   }
-  const response = await externalFetchJson<Record<string, unknown>>(
+  const response = await pinnedExternalFetchJson<Record<string, unknown>>(
     `${baseUrl}/${encodeURIComponent(topic)}`,
-    { method: "POST", headers, body: notification.body },
+    { headers, body: notification.body },
     config.timeoutMs,
   );
   return { sent: 1, removedEndpointHashes: [], providerResponse: response ?? {} };

@@ -40,7 +40,10 @@ export class CreditSpendController {
   ) {
     // 진입부 게이트: 서비스 내부 게이트와 같은 스토어 인스턴스의
     // 현재 값을 호출마다 읽는다 (스토어 미주입 시 미설정=false로 거부).
-    if (!(await resolvePaidOperationsEnabled(this.paidOperations))) {
+    const organizationId = typeof body?.organizationId === "string"
+      ? body.organizationId.trim()
+      : "";
+    if (!organizationId && !(await resolvePaidOperationsEnabled(this.paidOperations))) {
       throw new ForbiddenException({
         code: PAID_OPERATIONS_DISABLED,
         message:

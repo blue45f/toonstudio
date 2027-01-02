@@ -34,6 +34,7 @@ import { ProductionHubDisclosure } from "./ProductionHubDisclosure";
 import { CorporateBillingPanel } from "./CorporateBillingPanel";
 import { CorporateQuotationPanel } from "./CorporateQuotationPanel";
 import { TeamSubscriptionPanel } from "./TeamSubscriptionPanel";
+import { OrganizationCreditPoolPanel } from "./OrganizationCreditPoolPanel";
 import { OrgWorldviewPanel } from "./OrgWorldviewPanel";
 import { OrganizationSsoPanel } from "./OrganizationSsoPanel";
 import {
@@ -585,6 +586,13 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
             {detail && myRole && myRole !== "guest" && activeScreen === "subscription" && (
               <Card title={bt("팀 구독", "Team subscription")}>
                 <TeamSubscriptionPanel organizationId={detail.organization.id} myRole={myRole} />
+                <div className="mt-6 border-t border-line pt-6">
+                  <OrganizationCreditPoolPanel
+                    organizationId={detail.organization.id}
+                    myRole={myRole}
+                    members={detail.members}
+                  />
+                </div>
               </Card>
             )}
 

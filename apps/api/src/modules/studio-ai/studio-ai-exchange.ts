@@ -115,6 +115,7 @@ export type StudioAiExchangeParsed =
 export interface StudioAiExchange {
   readonly task: StudioAiChatDto["task"];
   readonly maxCredits?: number;
+  readonly organizationId?: string;
   readonly reservedTokens: number;
   readonly openRouterAudit?: { readonly channel: "chat" | "messages"; readonly consent: StudioAiTransmissionConsent };
   readonly viaGateway?: (
@@ -436,6 +437,7 @@ export function buildStudioAiChatExchange(
   return {
     task: input.task,
     ...(input.maxCredits === undefined ? {} : { maxCredits: input.maxCredits }),
+    ...(input.organizationId === undefined ? {} : { organizationId: input.organizationId }),
     reservedTokens,
     openRouterAudit: { channel: "chat", consent: { dataClass: input.dataClass, openRouterPolicyVersion: input.openRouterPolicyVersion } },
     viaGateway: (provider, context) => gateway(provider, {

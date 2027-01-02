@@ -45,3 +45,12 @@ export const CharacterChatProfileSchema = z.object({
 });
 
 export type CharacterChatProfileRecord = z.infer<typeof CharacterChatProfileSchema>;
+
+/** 삭제된 프로필의 tombstone. 다른 기기의 구본이 프로필을 되살리지 못하게 막는다. */
+export const CharacterChatProfileTombstoneSchema = z.object({
+  profileId: z.string().min(1).max(80),
+  deletedAt: z.string().max(40),
+});
+export type CharacterChatProfileTombstone = z.infer<
+  typeof CharacterChatProfileTombstoneSchema
+>;

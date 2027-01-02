@@ -1,3 +1,4 @@
+import "./story-beats-i18n";
 import { InlineError } from "@/shared/components/feedback/inline-error";
 import { SaveStatusPill, type SaveStatusKind } from "@/shared/components/feedback/status-pill";
 import { useT } from "@/shared/lib/i18n";

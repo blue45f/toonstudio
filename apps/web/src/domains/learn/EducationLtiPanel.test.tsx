@@ -33,6 +33,8 @@ const PLATFORM = {
   clientId: "toonstudio-lti-client",
   deploymentId: "deployment-1",
   status: "active",
+  learnerAgeAttested: true,
+  learnerAgeAttestedAt: "2026-12-02T00:00:00.000Z",
   createdBy: "owner-1",
   createdAt: "2026-12-02T00:00:00.000Z",
   updatedAt: "2026-12-02T00:00:00.000Z",
@@ -93,6 +95,7 @@ describe("EducationLtiPanel", () => {
         authTokenUrl: "https://canvas.example.edu/login/oauth2/token",
         keySetUrl: "https://canvas.example.edu/api/lti/security/jwks",
         deploymentId: "deployment-1",
+        learnerAgeAttested: false,
       });
       expect(screen.getByText("우리 대학 Canvas")).not.toBeNull();
       expect(

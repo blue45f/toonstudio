@@ -19,14 +19,18 @@ export interface PinnedFetchResult {
   readonly status: number;
   readonly ok: boolean;
   readonly body: Buffer;
+  readonly headers: Readonly<Record<string, string>>;
 }
 
 export interface PinnedFetchOptions {
-  readonly method?: "GET" | "POST";
+  readonly method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   readonly headers?: Readonly<Record<string, string>>;
   readonly body?: string;
   readonly timeoutMs?: number;
   readonly maxBodyBytes?: number;
+  /** true면 3xx를 예외 대신 결과로 돌려준다. 호출자가 목적지를 재검증해야 한다. */
+  readonly returnRedirect?: boolean;
+  readonly signal?: AbortSignal;
 }
 
 export async function pinnedPublicFetch(
@@ -39,7 +43,9 @@ export async function pinnedPublicFetch(
   }
   const timeoutMs = options.timeoutMs ?? 10_000;
   const maxBodyBytes = options.maxBodyBytes ?? 256 * 1024;
-  const signal = AbortSignal.timeout(timeoutMs);
+  const signal = options.signal
+    ? AbortSignal.any([options.signal, AbortSignal.timeout(timeoutMs)])
+    : AbortSignal.timeout(timeoutMs);
   const endpoint = await resolvePublicOutboundAddress(url);
   signal.throwIfAborted();
   const hostname = url.hostname.replace(/^\[|\]$/gu, "");
@@ -68,7 +74,12 @@ export async function pinnedPublicFetch(
       },
       (response) => {
         const status = response.statusCode ?? 0;
-        if (status >= 300 && status < 400) {
+        const headers: Record<string, string> = {};
+        for (const [name, value] of Object.entries(response.headers)) {
+          if (typeof value === "string") headers[name.toLowerCase()] = value;
+          else if (Array.isArray(value)) headers[name.toLowerCase()] = value.join(", ");
+        }
+        if (status >= 300 && status < 400 && !options.returnRedirect) {
           response.destroy();
           reject(new Error("external-redirect-blocked"));
           return;
@@ -90,6 +101,7 @@ export async function pinnedPublicFetch(
             status,
             ok: status >= 200 && status < 300,
             body: Buffer.concat(chunks, length),
+            headers,
           });
         });
       },

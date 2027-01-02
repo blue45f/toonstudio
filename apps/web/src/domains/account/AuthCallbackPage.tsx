@@ -38,6 +38,8 @@ const ERROR_LABEL_KEYS: Record<string, string> = {
   unsupported: "auth.callback.error.unsupported",
   access_denied: "auth.callback.error.accessDenied",
   account_link_required: "auth.callback.error.oauthFailed",
+  age_confirmation_required: "auth.callback.error.ageConfirmationRequired",
+  sso_age_confirmation_required: "auth.callback.error.ageConfirmationRequired",
   account_blocked: "auth.callback.error.oauthFailed",
   identity_already_linked: "auth.callback.error.oauthFailed",
   provider_already_linked: "auth.callback.error.oauthFailed",

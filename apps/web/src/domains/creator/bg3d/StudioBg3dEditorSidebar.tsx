@@ -1,3 +1,4 @@
+import "../studio-misc-i18n";
 "use no memo";
 import type { BgPanelTab } from "./StudioBackground3DTypes";
 import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";

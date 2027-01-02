@@ -35,6 +35,8 @@ export interface VerifiedSessionToken {
   userId: string;
   sessionVersion: number;
   expiresAt: number;
+  /** 최근 본인 인증 시각(ms). 구 토큰·레거시 토큰은 null이라 민감 동작에서 fail-closed. */
+  authenticatedAt: number | null;
 }
 
 function isProduction(): boolean {
@@ -174,6 +176,8 @@ interface JwtPayload {
   aud: string;
   iat: number;
   exp: number;
+  /** 본인 인증 시각(초). 재발급 시 승계해 재인증으로 치지 않는다. */
+  auth_time?: number;
 }
 
 interface StudioLiveAdmissionTicketPayload extends JwtPayload {
@@ -190,9 +194,17 @@ export interface SignedStudioLiveAdmissionTicket {
 }
 
 // ── 신규 발급: HS256 JWT ──
-export function signSession(userId: string, sessionVersion: number = 1, now: number = Date.now()): string {
+export function signSession(
+  userId: string,
+  sessionVersion: number = 1,
+  now: number = Date.now(),
+  options: { authenticatedAt?: number | null } = {},
+): string {
   const safeVersion = normalizeSessionVersion(sessionVersion);
   const iat = Math.floor(now / 1000);
+  const authenticatedAt = options.authenticatedAt === undefined
+    ? now
+    : options.authenticatedAt;
   const exp = Math.floor((now + SESSION_TOKEN_TTL_MS) / 1000);
   const header = b64url(JSON.stringify({ alg: "HS256", typ: "JWT" }));
   const payload: JwtPayload = {
@@ -202,6 +214,9 @@ export function signSession(userId: string, sessionVersion: number = 1, now: num
     aud: JWT_AUDIENCE,
     iat,
     exp,
+    ...(authenticatedAt !== null && Number.isFinite(authenticatedAt)
+      ? { auth_time: Math.floor(authenticatedAt / 1000) }
+      : {}),
   };
   const body = b64url(JSON.stringify(payload));
   const signingInput = `${header}.${body}`;
@@ -319,6 +334,7 @@ export function verifyStudioLiveAdmissionTicket(
     userId: claims.sub,
     sessionVersion: Number(claims.sv),
     expiresAt: sessionExpiresAt * 1_000,
+    authenticatedAt: null,
   };
 }
 
@@ -351,7 +367,16 @@ function verifyJwt(token: string, now: number): VerifiedSessionToken | null {
   const expiresAt = exp * 1000;
   if (expiresAt <= now) return null;
 
-  return { userId: decoded.sub, sessionVersion, expiresAt };
+  const iat = Number(decoded.iat);
+  if (!Number.isSafeInteger(iat) || iat * 1000 > now + 5_000) return null;
+  const authTime = decoded.auth_time === undefined ? null : Number(decoded.auth_time);
+  const authenticatedAt = authTime !== null
+    && Number.isSafeInteger(authTime)
+    && authTime * 1000 <= now + 5_000
+    ? authTime * 1000
+    : null;
+
+  return { userId: decoded.sub, sessionVersion, expiresAt, authenticatedAt };
 }
 
 // ── 레거시 v2 HMAC 토큰 검증(만료 전까지 투명 흡수) ──
@@ -368,7 +393,7 @@ function verifyLegacyV2(token: string, now: number): VerifiedSessionToken | null
   const payload = `v2.${userId}.${sessionVersion}.${expiresAt}`;
   const expected = hmac(payload);
   if (!safeEqual(provided, expected)) return null;
-  return { userId, sessionVersion, expiresAt };
+  return { userId, sessionVersion, expiresAt, authenticatedAt: null };
 }
 
 export function verifySessionToken(

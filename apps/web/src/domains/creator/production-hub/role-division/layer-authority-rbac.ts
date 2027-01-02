@@ -3,32 +3,21 @@
  * 모든 쓰기 가드는 Fail-Closed 원칙을 따르며, 권한이 없는 폴더·잠긴 슬라이스에 대한 쓰기를 원천 차단한다.
  */
 
-export const DIVISION_ROLE_IDS = [
-  "pd",
-  "art_director",
-  "writer",
-  "storyboard",
-  "bg3d",
-  "line",
-  "flat",
-  "shade",
-  "finishing_lettering",
-] as const;
+import {
+  DIVISION_LAYER_FOLDERS,
+  DIVISION_ROLE_CODES,
+  type DivisionLayerFolder,
+  type DivisionRoleCode,
+} from "@toonstudio/contracts/production-division";
 
-export type DivisionRoleId = (typeof DIVISION_ROLE_IDS)[number];
+// 역할·폴더 어휘는 공유 계약이 정본이다. 웹 상수는 계약 값을 그대로 쓴다.
+export const DIVISION_ROLE_IDS = DIVISION_ROLE_CODES;
 
-export const STANDARD_LAYER_FOLDERS = [
-  "00_CONTI",
-  "10_BG_3D",
-  "20_LINE",
-  "30_FLAT",
-  "40_SHADE",
-  "50_FX",
-  "60_LETTERING",
-  "99_AD_REDLINE",
-] as const;
+export type DivisionRoleId = DivisionRoleCode;
 
-export type LayerFolderId = (typeof STANDARD_LAYER_FOLDERS)[number];
+export const STANDARD_LAYER_FOLDERS = DIVISION_LAYER_FOLDERS;
+
+export type LayerFolderId = DivisionLayerFolder;
 
 export type LayerAccessLevel = "none" | "read" | "comment" | "write" | "admin";
 
@@ -147,7 +136,7 @@ export const DIVISION_ROLE_METADATA: Readonly<Record<DivisionRoleId, DivisionRol
     labelEn: "3D Background Artist",
     shortKo: "3D배경",
     shortEn: "BG3D",
-    primaryFolder: "10_BG_3D",
+    primaryFolder: "10_BG3D",
   },
   line: {
     id: "line",
@@ -190,10 +179,10 @@ export const LAYER_FOLDER_METADATA: Readonly<Record<LayerFolderId, LayerFolderMe
     labelEn: "00_Storyboard",
     ownerRole: "storyboard",
   },
-  "10_BG_3D": {
-    id: "10_BG_3D",
+  "10_BG3D": {
+    id: "10_BG3D",
     labelKo: "10_3D 배경",
-    labelEn: "10_BG_3D",
+    labelEn: "10_BG3D",
     ownerRole: "bg3d",
   },
   "20_LINE": {
@@ -240,7 +229,7 @@ export const LAYER_AUTHORITY_MATRIX: Readonly<
 > = {
   pd: {
     "00_CONTI": "read",
-    "10_BG_3D": "read",
+    "10_BG3D": "read",
     "20_LINE": "read",
     "30_FLAT": "read",
     "40_SHADE": "read",
@@ -250,7 +239,7 @@ export const LAYER_AUTHORITY_MATRIX: Readonly<
   },
   art_director: {
     "00_CONTI": "write",
-    "10_BG_3D": "write",
+    "10_BG3D": "write",
     "20_LINE": "write",
     "30_FLAT": "write",
     "40_SHADE": "write",
@@ -260,7 +249,7 @@ export const LAYER_AUTHORITY_MATRIX: Readonly<
   },
   writer: {
     "00_CONTI": "comment",
-    "10_BG_3D": "none",
+    "10_BG3D": "none",
     "20_LINE": "read",
     "30_FLAT": "none",
     "40_SHADE": "none",
@@ -270,7 +259,7 @@ export const LAYER_AUTHORITY_MATRIX: Readonly<
   },
   storyboard: {
     "00_CONTI": "write",
-    "10_BG_3D": "read",
+    "10_BG3D": "read",
     "20_LINE": "read",
     "30_FLAT": "none",
     "40_SHADE": "none",
@@ -280,7 +269,7 @@ export const LAYER_AUTHORITY_MATRIX: Readonly<
   },
   bg3d: {
     "00_CONTI": "read",
-    "10_BG_3D": "write",
+    "10_BG3D": "write",
     "20_LINE": "read",
     "30_FLAT": "none",
     "40_SHADE": "none",
@@ -290,7 +279,7 @@ export const LAYER_AUTHORITY_MATRIX: Readonly<
   },
   line: {
     "00_CONTI": "read",
-    "10_BG_3D": "read",
+    "10_BG3D": "read",
     "20_LINE": "write",
     "30_FLAT": "none",
     "40_SHADE": "none",
@@ -300,7 +289,7 @@ export const LAYER_AUTHORITY_MATRIX: Readonly<
   },
   flat: {
     "00_CONTI": "none",
-    "10_BG_3D": "none",
+    "10_BG3D": "none",
     "20_LINE": "read",
     "30_FLAT": "write",
     "40_SHADE": "none",
@@ -310,7 +299,7 @@ export const LAYER_AUTHORITY_MATRIX: Readonly<
   },
   shade: {
     "00_CONTI": "none",
-    "10_BG_3D": "read",
+    "10_BG3D": "read",
     "20_LINE": "read",
     "30_FLAT": "read",
     "40_SHADE": "write",
@@ -320,7 +309,7 @@ export const LAYER_AUTHORITY_MATRIX: Readonly<
   },
   finishing_lettering: {
     "00_CONTI": "none",
-    "10_BG_3D": "read",
+    "10_BG3D": "read",
     "20_LINE": "read",
     "30_FLAT": "read",
     "40_SHADE": "read",
@@ -336,8 +325,8 @@ export const TEAM_DIVISION_PRESETS: Readonly<Record<TeamDivisionPresetId, TeamDi
     id: "solo-plus-bg",
     labelKo: "1~2인 미니 (메인 + 배경)",
     labelEn: "1–2 Mini (Lead + BG)",
-    summaryKo: "메인 작가가 콘티, 선화, 채색, 식자를 겸임하고 3D 배경 파트너만 10_BG_3D 폴더로 격리해요.",
-    summaryEn: "Main author owns story-to-finish while isolating the 3D BG partner to 10_BG_3D.",
+    summaryKo: "메인 작가가 콘티, 선화, 채색, 식자를 겸임하고 3D 배경 파트너만 10_BG3D 폴더로 격리해요.",
+    summaryEn: "Main author owns story-to-finish while isolating the 3D BG partner to 10_BG3D.",
     headcountRange: "1–2",
     seats: [
       {

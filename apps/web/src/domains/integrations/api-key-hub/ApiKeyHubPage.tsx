@@ -36,6 +36,7 @@ import { Container } from "@/shared/components/section";
 
 import { IntegrationSceneHead } from "../IntegrationSceneHead";
 import { AiKeyStatusCard } from "./AiKeyStatusCard";
+import { DeveloperApiKeyCard } from "./DeveloperApiKeyCard";
 import { ApiKeyVaultVisualHud } from "./ApiKeyVaultVisualHud";
 import { FalKeyConnectCard } from "./FalKeyConnectCard";
 import { ResendKeyConnectCard } from "./ResendKeyConnectCard";
@@ -337,6 +338,10 @@ export function ApiKeyHubPage() {
         <div hidden={selectedKey !== "api-key-unsplash"}><UnsplashKeyConnectCard /></div>
         <div hidden={selectedKey !== "api-key-resend"}><ResendKeyConnectCard /></div>
         <div hidden={selectedKey !== "api-key-fal"}><FalKeyConnectCard /></div>
+      </section>
+
+      <section className="mt-4 grid max-w-3xl gap-4" aria-label={ko ? "개발자 API 키" : "Developer API keys"}>
+        <DeveloperApiKeyCard />
       </section>
 
       <PageExtra>

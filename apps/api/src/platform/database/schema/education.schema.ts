@@ -509,6 +509,10 @@ export const educationLtiPlatforms = pgTable(
     keySetUrl: text("keySetUrl").notNull(),
     deploymentId: text("deploymentId").notNull(),
     status: text("status").$type<EducationLtiPlatformStatus>().notNull().default("active"),
+    learnerAgeAttestedAt: timestamp("learnerAgeAttestedAt", { mode: "date", withTimezone: true }),
+    learnerAgeAttestedBy: text("learnerAgeAttestedBy").references(() => users.id, {
+      onDelete: "set null",
+    }),
     createdBy: text("createdBy")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),

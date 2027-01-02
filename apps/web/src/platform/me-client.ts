@@ -270,6 +270,45 @@ export async function updateMyProfile(payload: UpdateProfilePayload): Promise<Me
   return commitProfile(normalizeMeProfile(data.profile), true);
 }
 
+export interface AccountDeletionReadinessItem {
+  readonly code: string;
+  readonly count: number;
+  readonly message: string;
+}
+
+export interface AccountDeletionReadiness {
+  readonly ready: boolean;
+  readonly blockers: readonly AccountDeletionReadinessItem[];
+  readonly warnings: readonly AccountDeletionReadinessItem[];
+}
+
+export async function getAccountDeletionReadiness(): Promise<AccountDeletionReadiness> {
+  try {
+    return await api.get<AccountDeletionReadiness>("/me/account/deletion-readiness");
+  } catch (err) {
+    throw await toApiError(err, "탈퇴 전 점검을 불러오지 못했어요.");
+  }
+}
+
+/** 비밀번호로 본인 확인해 최근 인증 시각을 새로 발급받는다. */
+export async function reauthenticateWithPassword(
+  password: string,
+): Promise<{ ok: true; authenticatedAt: string }> {
+  let data: { ok?: boolean; authenticatedAt?: string } | undefined;
+  try {
+    data = await api.post<{ ok?: boolean; authenticatedAt?: string }>(
+      "/auth/reauthenticate",
+      { password },
+    );
+  } catch (err) {
+    throw await toApiError(err, "본인 확인을 하지 못했어요.");
+  }
+  if (!data?.ok || !data.authenticatedAt) {
+    throw new Error("본인 확인을 하지 못했어요.");
+  }
+  return { ok: true, authenticatedAt: data.authenticatedAt };
+}
+
 export async function deleteMyAccount(
   confirmation: string,
 ): Promise<{ ok: true; deletedAt: string }> {

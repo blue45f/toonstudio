@@ -105,14 +105,44 @@ export interface CharacterChatServerMergeResult {
   readonly toUpload: readonly CharacterChatProfile[];
 }
 
+export interface CharacterChatProfileDeletion {
+  readonly profileId: string;
+  readonly deletedAt: string;
+}
+
+function parseDeletions(value: unknown): readonly CharacterChatProfileDeletion[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item) => {
+    if (!isRecord(item)) return [];
+    const profileId = text(item.profileId, 80);
+    const deletedAt = text(item.deletedAt, 40);
+    return profileId && deletedAt ? [{ profileId, deletedAt }] : [];
+  });
+}
+
 export function mergeServerCharacterChatProfiles(
   local: readonly CharacterChatProfile[],
   serverItems: unknown,
   ownerId: string,
+  deletedItems?: unknown,
+  localDeletions: readonly CharacterChatProfileDeletion[] = [],
 ): CharacterChatServerMergeResult {
+  // 삭제 tombstone(서버·로컬)보다 최근이 아닌 프로필은 되살리지 않는다.
+  const deletedAtById = new Map<string, string>();
+  for (const deletion of [...parseDeletions(deletedItems), ...localDeletions]) {
+    const known = deletedAtById.get(deletion.profileId);
+    if (!known || deletion.deletedAt > known) {
+      deletedAtById.set(deletion.profileId, deletion.deletedAt);
+    }
+  }
+  const tombstoned = (profile: CharacterChatProfile): boolean => {
+    const deletedAt = deletedAtById.get(profile.id);
+    return deletedAt !== undefined && profile.updatedAt <= deletedAt;
+  };
   const serverProfiles = (Array.isArray(serverItems) ? serverItems : [])
     .map((item) => parseServerCharacterChatProfile(item, ownerId))
-    .filter((profile): profile is CharacterChatProfile => profile !== null);
+    .filter((profile): profile is CharacterChatProfile => profile !== null)
+    .filter((profile) => !tombstoned(profile));
   const serverById = new Map(serverProfiles.map((profile) => [profile.id, profile]));
   const merged: CharacterChatProfile[] = [];
   const toUpload: CharacterChatProfile[] = [];
@@ -124,6 +154,8 @@ export function mergeServerCharacterChatProfiles(
     const mine = !profile.isDemo
       && ((profile.ownerId ?? null) === null || (profile.ownerId ?? null) === ownerId);
     if (!server) {
+      // 내 프로필이 삭제 기록보다 오래됐으면 로컬에서도 지운다.
+      if (mine && tombstoned(profile)) continue;
       merged.push(profile);
       if (mine) toUpload.push({ ...profile, ownerId });
       continue;

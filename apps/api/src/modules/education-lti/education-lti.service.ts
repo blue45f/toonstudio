@@ -103,6 +103,8 @@ export interface EducationLtiPlatformView {
   readonly clientId: string;
   readonly deploymentId: string;
   readonly status: string;
+  readonly learnerAgeAttested: boolean;
+  readonly learnerAgeAttestedAt: string | null;
   readonly createdBy: string;
   readonly createdAt: string;
   readonly updatedAt: string;
@@ -151,6 +153,8 @@ export class EducationLtiService extends EducationServiceBase {
       clientId: row.clientId,
       deploymentId: row.deploymentId,
       status: row.status,
+      learnerAgeAttested: row.learnerAgeAttestedAt !== null,
+      learnerAgeAttestedAt: row.learnerAgeAttestedAt ? toIso(row.learnerAgeAttestedAt) : null,
       createdBy: row.createdBy,
       createdAt: toIso(row.createdAt),
       updatedAt: toIso(row.updatedAt),
@@ -195,11 +199,14 @@ export class EducationLtiService extends EducationServiceBase {
     if (!input) throw new BadRequestException("LMS 플랫폼 정보가 올바르지 않아요.");
     const existing = await this.ltiStore.getPlatformByIdentity(input.issuer, input.clientId, input.deploymentId);
     if (existing) throw new ConflictException("이미 등록된 LMS 플랫폼이에요.");
+    const { learnerAgeAttested, ...platformInput } = input;
     const row = await this.ltiStore.createPlatform({
       id: createLtiId(),
       institutionId,
-      ...input,
+      ...platformInput,
       status: "active",
+      learnerAgeAttestedAt: learnerAgeAttested ? new Date() : null,
+      learnerAgeAttestedBy: learnerAgeAttested ? actorId : null,
       createdBy: actorId,
     });
     return { platform: this.toPlatformView(row) };
@@ -276,12 +283,22 @@ export class EducationLtiService extends EducationServiceBase {
         throw new ForbiddenException("이미 가입된 이메일이에요. 기존 방식으로 로그인한 뒤 LMS 연결을 확인해 주세요.");
       }
     } else {
+      // 베타는 만 14세 이상만 가입한다. LMS 런치만으로는 연령을 알 수 없어,
+      // 기관이 학습자 전원 14세 이상을 확인한 플랫폼에서만 새 계정을 만든다.
+      if (!platform.learnerAgeAttestedAt) {
+        throw new ForbiddenException({
+          code: "age_confirmation_required",
+          message: "기관의 만 14세 이상 확인이 없어 새 계정을 만들 수 없어요. 기관 관리자에게 문의해 주세요.",
+        });
+      }
       user = await this.ltiStore.createUser({
         id: createLtiId(),
         name: claims.name ?? claims.email.split("@")[0],
         email: claims.email,
         image: claims.picture,
         avatar: avatarFor(claims.email),
+        ageConfirmedAt: new Date(),
+        agePolicyVersion: "age-14-institution-attested-1",
       });
     }
     await this.ltiStore.createAccountLink(user.id, provider, claims.sub);

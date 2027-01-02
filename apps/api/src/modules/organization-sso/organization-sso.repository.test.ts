@@ -501,7 +501,7 @@ describe("organization-sso repository", () => {
   it("구성원이 아니면 초대·자동 가입이 없을 때 거절하고 행을 만들지 않는다", async () => {
     const { repository, state } = fixture(initialState(), fakeIdpFetch(idTokenFor({ email: "newbie@example.com", sub: "idp-sub-9" })));
     const providerId = await seedProvider(state);
-    const loginState = issueSsoState(providerId);
+    const loginState = issueSsoState(providerId, { ageConfirmed: true });
     await expect(repository.completeLogin(providerId, {
       code: "code-1", state: loginState, expectedState: loginState,
       nonce: "nonce-1", codeVerifier: "verifier-1", redirectUri: REDIRECT_URI,
@@ -513,7 +513,7 @@ describe("organization-sso repository", () => {
   it("기존 구성원은 SSO 로그인에 성공하고 계정이 연결된다", async () => {
     const { repository, state } = fixture(initialState(), fakeIdpFetch(idTokenFor()));
     const providerId = await seedProvider(state);
-    const loginState = issueSsoState(providerId);
+    const loginState = issueSsoState(providerId, { ageConfirmed: true });
     const result = await repository.completeLogin(providerId, {
       code: "code-1", state: loginState, expectedState: loginState,
       nonce: "nonce-1", codeVerifier: "verifier-1", redirectUri: REDIRECT_URI,
@@ -547,7 +547,7 @@ describe("organization-sso repository", () => {
     const providerId = await seedProvider(state, {});
     const row = state.providers.get(providerId);
     if (row) row.auto_provision = true;
-    const loginState = issueSsoState(providerId);
+    const loginState = issueSsoState(providerId, { ageConfirmed: true });
     const result = await repository.completeLogin(providerId, {
       code: "code-1", state: loginState, expectedState: loginState,
       nonce: "nonce-1", codeVerifier: "verifier-1", redirectUri: REDIRECT_URI,
@@ -565,7 +565,7 @@ describe("organization-sso repository", () => {
       acceptedAt: null, revokedAt: null, expiresAt: new Date(Date.now() + 86_400_000),
     });
     const providerId = await seedProvider(state);
-    const loginState = issueSsoState(providerId);
+    const loginState = issueSsoState(providerId, { ageConfirmed: true });
     const result = await repository.completeLogin(providerId, {
       code: "code-1", state: loginState, expectedState: loginState,
       nonce: "nonce-1", codeVerifier: "verifier-1", redirectUri: REDIRECT_URI,
@@ -659,7 +659,7 @@ describe("organization-sso repository", () => {
 
       // 대소문자가 다른 초대 본인 이메일은 자기 초대를 제외한 대기 초대 0건으로 계산해 통과한다.
       const { repository: invitedRepo } = fixture(state, fakeIdpFetch(idTokenFor({ email: "Reserved@Example.com", sub: "idp-sub-reserved" })));
-      const invitedState = issueSsoState(providerId);
+      const invitedState = issueSsoState(providerId, { ageConfirmed: true });
       const joined = await invitedRepo.completeLogin(providerId, {
         code: "code-1", state: invitedState, expectedState: invitedState,
         nonce: "nonce-1", codeVerifier: "verifier-1", redirectUri: REDIRECT_URI,

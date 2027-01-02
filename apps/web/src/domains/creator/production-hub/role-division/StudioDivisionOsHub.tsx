@@ -71,6 +71,8 @@ import {
   type ContributorRoyaltyContract,
   type SettlementModelMode,
 } from "./studio-royalty-ledger";
+import { DivisionServerInsightsPanel } from "./DivisionServerInsightsPanel";
+import { DivisionServerSlicesPanel } from "./DivisionServerSlicesPanel";
 import {
   AdQaRoomView,
   PdControlTowerView,
@@ -102,7 +104,14 @@ const TOTAL_EPISODE_CUTS = 80;
 
 export function StudioDivisionOsHub({ aggregate }: StudioDivisionOsHubProps) {
   const bt = useBilingual("StudioDivisionOsHub");
-  const primaryEpisodeId = aggregate.episodes[0]?.id ?? "ep-12";
+  const primaryEpisodeId = aggregate.episodes[0]?.episodeId ?? "ep-12";
+  const partyNamesByUserId = useMemo(() => {
+    const names = new Map<string, string>();
+    for (const party of aggregate.parties) {
+      if (party.accountUserId) names.set(party.accountUserId, party.publicDisplayName);
+    }
+    return names;
+  }, [aggregate.parties]);
 
   const [activeTab, setActiveTab] = useState<DivisionOsRoleTab>("pd");
   const [presetId, setPresetId] = useState<TeamDivisionPresetId>("studio-9-role");
@@ -163,7 +172,7 @@ export function StudioDivisionOsHub({ aggregate }: StudioDivisionOsHubProps) {
       projectId: aggregate.projectId,
       episodeId: primaryEpisodeId,
       sliceId: `${primaryEpisodeId}-slice-02`,
-      allowedFolders: ["10_BG_3D", "30_FLAT"],
+      allowedFolders: ["10_BG3D", "30_FLAT"],
       vendorId: "ext-vendor-01",
       vendorName: "문라이트 배경 외주팀",
       nowIso: FIXED_SIM_NOW_ISO,
@@ -210,7 +219,7 @@ export function StudioDivisionOsHub({ aggregate }: StudioDivisionOsHubProps) {
     () =>
       verifyOutsourceScopedAccess(scopedLink, {
         sliceId: scopedLink.sliceId,
-        folder: "10_BG_3D",
+        folder: "10_BG3D",
         nowIso: FIXED_SIM_NOW_ISO,
       }),
     [scopedLink],
@@ -462,7 +471,7 @@ export function StudioDivisionOsHub({ aggregate }: StudioDivisionOsHubProps) {
       projectId: aggregate.projectId,
       episodeId: primaryEpisodeId,
       sliceId: `${primaryEpisodeId}-slice-02`,
-      allowedFolders: ["10_BG_3D", "30_FLAT"],
+      allowedFolders: ["10_BG3D", "30_FLAT"],
       vendorId: `ext-vendor-0${nextNum}`,
       vendorName: `외주 파트너 #${nextNum}`,
       nowIso: FIXED_SIM_NOW_ISO,
@@ -574,6 +583,34 @@ export function StudioDivisionOsHub({ aggregate }: StudioDivisionOsHubProps) {
           </div>
         ) : null}
       </header>
+
+      <DivisionServerSlicesPanel
+        projectId={aggregate.projectId}
+        episodeId={primaryEpisodeId}
+        assigneeOptions={aggregate.parties
+          .filter((party) => party.accountUserId && party.status === "active")
+          .map((party) => ({ userId: party.accountUserId as string, name: party.publicDisplayName }))}
+        preset={presetId}
+        suggestedTotalCuts={
+          aggregate.cutPlans.filter((plan) => plan.episodeId === primaryEpisodeId).length || undefined
+        }
+      />
+
+      <DivisionServerInsightsPanel
+        projectId={aggregate.projectId}
+        episodeIds={aggregate.episodes.map((episode) => episode.episodeId)}
+        partyNamesByUserId={partyNamesByUserId}
+      />
+
+      <p
+        role="note"
+        className="rounded-xl border border-warn/40 bg-warn/10 px-3 py-2 text-xs leading-relaxed text-fg-2 [word-break:keep-all]"
+      >
+        {bt(
+          "아래 역할 탭은 시뮬레이션이에요. 샘플 데이터로 계산만 하고 서버에 저장되지 않으며, 새로고침하면 사라져요. 실제 슬라이스 상태는 위 서버 목록에서 바꿔 주세요.",
+          "The role tabs below are a simulation. They only calculate with sample data, are not saved to the server, and disappear on refresh. Change real slice status in the server list above.",
+        )}
+      </p>
 
       <div role="tabpanel" id="divos-tabpanel" aria-labelledby={`divos-tab-${activeTab}`}>
         {activeTab === "pd" ? (

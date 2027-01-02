@@ -385,6 +385,18 @@ export class AdminService {
     );
   }
 
+  async getAccountDeletionJobs(userId: string) {
+    return this.adminMetricsService.getAccountDeletionJobs(userId);
+  }
+
+  async requeueAccountDeletionJob(userId: string, targetUserId: string) {
+    return this.adminMetricsService.requeueAccountDeletionJob(userId, targetUserId);
+  }
+
+  async revokeUserSessions(userId: string, targetUserId: string) {
+    return this.adminMetricsService.revokeUserSessions(userId, targetUserId);
+  }
+
   async revokeAllSessions(userId: string) {
     return this.adminMetricsService.revokeAllSessions(userId);
   }

@@ -504,7 +504,7 @@ export function AuthForm({
                 </button>
               </div>
             )}
-            {mode === "signup" && <AuthAgeConfirmField checked={ageConfirmed} onChange={setAgeConfirmed} />}
+            <AuthAgeConfirmField checked={ageConfirmed} onChange={setAgeConfirmed} />
             {notice && (
               <div role="status" aria-live="polite">
                 <StatePicture art="send"><p className="m-0 text-sm leading-6 text-fg-2">{notice}</p></StatePicture>
@@ -555,7 +555,7 @@ export function AuthForm({
                     "가입하고 시작"
                   )}
             </button>
-            {mode === "signup" && (
+            {true && (
                 <details className="group overflow-hidden rounded-2xl border border-line bg-canvas/70 open:border-line-strong">
                   <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-3 py-2 outline-none marker:hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
                     <span
@@ -821,7 +821,7 @@ export function AuthForm({
                 {providers.kakao && (
                   <button
                     type="button"
-                    onClick={() => signIn("kakao")}
+                    onClick={() => signIn("kakao", { ageConfirmed })}
                     className="flex h-12 items-center justify-center gap-1.5 rounded-xl border border-[#FEE500] bg-[#FEE500] text-sm font-bold text-[#191600] shadow-sm outline-none transition-[opacity,transform] hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.99]"
                   >
                     {authFormCopy(
@@ -837,12 +837,13 @@ export function AuthForm({
                   providers.google.clientId ? (
                     // 실연동 Google: GIS 공식 버튼(ID 토큰 흐름) — 리다이렉트 없이 모달에서 로그인.
                     <GoogleIdentityButton
+                      ageConfirmed={ageConfirmed}
                       clientId={providers.google.clientId}
                       onSuccess={() => onSignedIn?.()}
                       onRedirectFallback={
                         providers.google.redirectAvailable
                           ? () => {
-                              void signIn("google");
+                              void signIn("google", { ageConfirmed });
                             }
                           : undefined
                       }
@@ -885,7 +886,7 @@ export function AuthForm({
                 {providers.naver && (
                   <button
                     type="button"
-                    onClick={() => signIn("naver")}
+                    onClick={() => signIn("naver", { ageConfirmed })}
                     className="flex h-12 items-center justify-center gap-1.5 rounded-xl border border-[#03C75A] bg-[#03C75A] text-sm font-bold text-on-scrim shadow-sm outline-none transition-[opacity,transform] hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.99]"
                   >
                     {authFormCopy(
@@ -899,7 +900,7 @@ export function AuthForm({
                 {providers.apple && (
                   <button
                     type="button"
-                    onClick={() => signIn("apple")}
+                    onClick={() => signIn("apple", { ageConfirmed })}
                     className="flex h-12 items-center justify-center gap-2 rounded-xl border border-line-strong bg-scrim text-sm font-bold text-on-scrim shadow-sm outline-none transition-[opacity,transform] hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.99]"
                   >
                     <span className="text-lg leading-none" aria-hidden="true">
@@ -911,7 +912,7 @@ export function AuthForm({
                 {providers.github && (
                   <button
                     type="button"
-                    onClick={() => signIn("github")}
+                    onClick={() => signIn("github", { ageConfirmed })}
                     className="flex h-12 items-center justify-center gap-2 rounded-xl border border-line-strong bg-scrim text-sm font-bold text-on-scrim shadow-sm outline-none transition-[opacity,transform] hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.99]"
                   >
                     <Code2 size={17} aria-hidden="true" />

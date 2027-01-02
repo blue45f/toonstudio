@@ -587,6 +587,11 @@
       "import": "./src/public-https-url.ts",
       "default": "./src/public-https-url.ts"
     },
+    "./production-division": {
+      "types": "./src/production-division.ts",
+      "import": "./src/production-division.ts",
+      "default": "./src/production-division.ts"
+    },
     "./production-stage-gate": {
       "types": "./src/production-stage-gate.ts",
       "import": "./src/production-stage-gate.ts",
@@ -1041,6 +1046,11 @@
       "types": "./src/title-filters.ts",
       "import": "./src/title-filters.ts",
       "default": "./src/title-filters.ts"
+    },
+    "./organization-credit-pool": {
+      "types": "./src/organization-credit-pool.ts",
+      "import": "./src/organization-credit-pool.ts",
+      "default": "./src/organization-credit-pool.ts"
     }
   },
   "dependencies": {

@@ -42,6 +42,7 @@ export const GoogleIdTokenSchema = z
         (value) => value.split(".").length === 3,
         "Google ID 토큰 형식이 올바르지 않아요.",
       ),
+    ageConfirmed: z.boolean().optional(),
   })
   .strict();
 

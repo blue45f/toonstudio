@@ -26,7 +26,7 @@ export class StudioWorldConversationService {
   private async verify(workId:string,participants:StudioAcousticParticipant[]):Promise<boolean>{
     // Every actor/version comes exclusively from the verified server descriptor. No RPC runs under a DB lock.
     const checks=await Promise.all(participants.map(async member=>{
-      const binding=await this.bindings.verify({userId:member.actor,sessionVersion:member.sessionVersion,expiresAt:Date.parse(member.expiresAt)},workId,member.binding);
+      const binding=await this.bindings.verify({userId:member.actor,sessionVersion:member.sessionVersion,expiresAt:Date.parse(member.expiresAt),authenticatedAt:null},workId,member.binding);
       return binding!==null&&canonicalJson(binding)===canonicalJson(member.binding);
     }));return checks.every(Boolean);
   }

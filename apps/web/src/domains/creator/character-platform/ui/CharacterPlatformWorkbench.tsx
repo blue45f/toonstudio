@@ -1,3 +1,4 @@
+import "./character-ink-i18n";
 import {
   AlertTriangle,
   Cpu,

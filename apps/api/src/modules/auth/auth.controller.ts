@@ -48,6 +48,12 @@ import {
 } from "../../platform/adapters/upstash-coordination/upstash-coordination.port";
 import { authResponseUser } from "./auth-response-user";
 import { confirmAuthEmailPassword } from "./auth-email-verification";
+import { getSessionAuthenticationPrincipal } from "../../session-middleware";
+import { requireRecentAuthentication } from "./step-up";
+import {
+  AGE_CONFIRMATION_POLICY_VERSION,
+  ageConfirmationRequiredBody,
+} from "./age-confirmation";
 import {
   AuthEmailConfigurationError,
   AuthEmailDeliveryError,
@@ -91,6 +97,7 @@ import {
   listAuthProviders,
   OAuthAccountBlockedError,
   OAuthAccountLinkRequiredError,
+  OAuthAgeConfirmationRequiredError,
   OAuthIdentityAlreadyLinkedError,
   OAuthProviderAlreadyLinkedError,
   providerMode,
@@ -294,7 +301,11 @@ export class AuthController {
 
   // 실제 OAuth 시작 — 인가 URL로 리다이렉트(설정된 제공자만).
   @Get("oauth/:provider/start")
-  oauthStart(@Param("provider") provider: string, @Res() res: Response) {
+  oauthStart(
+    @Param("provider") provider: string,
+    @Res() res: Response,
+    @Query("ageConfirmed") ageConfirmed?: unknown,
+  ) {
     if (!isOAuthProvider(provider))
       throw new BadRequestException({ error: "지원하지 않는 제공자예요." });
     if (providerMode(provider) === "demo") {
@@ -308,7 +319,7 @@ export class AuthController {
         error: "이 로그인 제공자의 리다이렉트 로그인이 설정되지 않았어요.",
       });
     }
-    const state = issueState(provider);
+    const state = issueState(provider, { ageConfirmed: ageConfirmed === "1" });
     const pkceVerifier = provider === "github" ? issuePkceVerifier() : undefined;
     const url = buildAuthorizeUrl(provider, state, {
       ...(pkceVerifier
@@ -501,13 +512,14 @@ export class AuthController {
               code,
               state,
               browserPkceVerifier ?? undefined,
-              { appleUser },
+              { appleUser, ageConfirmed: stateContext.ageConfirmed },
             )
           : await handleOAuthCallback(
               provider,
               code,
               state,
               browserPkceVerifier ?? undefined,
+              { ageConfirmed: stateContext.ageConfirmed },
             );
       const token = signSession(
         user.id,
@@ -572,7 +584,7 @@ export class AuthController {
     await this.enforceRateLimit("oauth-google-idtoken", req);
     let user;
     try {
-      user = await handleGoogleIdToken(body.idToken);
+      user = await handleGoogleIdToken(body.idToken, { ageConfirmed: body.ageConfirmed === true });
     } catch (err: unknown) {
       if (err instanceof HttpException) throw err;
       if (err instanceof GoogleAuthConfigurationError) {
@@ -584,6 +596,9 @@ export class AuthController {
         throw new UnauthorizedException({
           error: "Google 로그인 정보가 만료되었거나 올바르지 않아요. 다시 시도해 주세요.",
         });
+      }
+      if (err instanceof OAuthAgeConfirmationRequiredError) {
+        throw new BadRequestException(ageConfirmationRequiredBody());
       }
       if (err instanceof OAuthAccountBlockedError) {
         throw new ForbiddenException({ error: err.publicMessage });
@@ -890,6 +905,76 @@ export class AuthController {
     return { ok: true, user: authResponseUser(user) };
   }
 
+  /**
+   * 비밀번호 본인 확인. 최근 인증이 필요한 민감 동작 전에 현재 세션을
+   * 새 인증 시각으로 다시 발급한다. 비밀번호가 없는 계정은 기존 로그인
+   * 제공자로 다시 로그인해야 한다.
+   */
+  @Post("reauthenticate")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  async reauthenticate(
+    @Body() body: AuthPayload,
+    @Headers("x-user-id") userId: string | undefined,
+    @Req() req: Request,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    if (!userId) {
+      throw new UnauthorizedException({ error: "다시 로그인해 주세요." });
+    }
+    const password = String(body.password ?? "");
+    await this.enforceRateLimit("reauthenticate", req, userId);
+    await ensureUserLifecycleSchema();
+    if (!isPasswordVerificationInputBounded(password)) {
+      throw new BadRequestException({ error: "비밀번호를 확인해 주세요." });
+    }
+    const [user] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1);
+    if (!user) {
+      throw new UnauthorizedException({ error: "다시 로그인해 주세요." });
+    }
+    const block = getUserAuthBlock(user);
+    if (block) throw new HttpException({ error: block }, HttpStatus.FORBIDDEN);
+    if (!user.passwordHash) {
+      throw new HttpException(
+        {
+          code: "password_not_set",
+          error: "비밀번호가 없는 계정이에요. 로그인 제공자로 다시 로그인해 주세요.",
+        },
+        HttpStatus.CONFLICT,
+      );
+    }
+    await assertSsoPasswordLoginAllowed(user.id, this.ssoPasswordGuard);
+    const credential = await verifyPassword(password, user.passwordHash);
+    if (!credential.valid) {
+      throw new HttpException(
+        { error: "비밀번호를 확인해 주세요." },
+        HttpStatus.UNAUTHORIZED,
+      );
+    }
+    if (credential.needsRehash) {
+      const upgradedHash = await hashPassword(password);
+      await db
+        .update(users)
+        .set({ passwordHash: upgradedHash })
+        .where(and(
+          eq(users.id, user.id),
+          eq(users.passwordHash, user.passwordHash),
+        ));
+    }
+    const authenticatedAt = Date.now();
+    const token = signSession(
+      user.id,
+      normalizeSessionVersion(user.sessionVersion),
+      authenticatedAt,
+      { authenticatedAt },
+    );
+    applyAuthSessionCookie(response, token);
+    return { ok: true, authenticatedAt: new Date(authenticatedAt).toISOString() };
+  }
+
   @Post("email/verify")
   async verifyEmail(
     @Body() body: AuthPayload,
@@ -1010,7 +1095,7 @@ export class AuthController {
       rawToken || undefined,
       "token",
     );
-    assertAgeConfirmed(body.ageConfirmed);
+    // 비밀번호 재설정은 기존 계정 복구라 연령 확인을 다시 요구하지 않는다.
     const policyError = passwordPolicyError(password);
     if (policyError) throw new BadRequestException({ error: policyError });
     const passwordHash = await hashPassword(password);
@@ -1100,6 +1185,7 @@ export class AuthController {
     if (!isOAuthProvider(provider)) {
       throw new BadRequestException({ error: "지원하지 않는 제공자예요." });
     }
+    requireRecentAuthentication(request);
     await this.enforceRateLimit("account-unlink", request, userId);
     const result = await db.transaction(async (transaction) => {
       const [user] = await transaction
@@ -1235,6 +1321,8 @@ export class AuthController {
       });
     }
     await this.enforceRateLimit("account-merge", request, userId);
+    // 계정 통합 확정도 민감 동작이라 최근 본인 인증을 요구한다.
+    requireRecentAuthentication(request);
     try {
       const merged = await confirmAccountMerge(
         userId,
@@ -1265,7 +1353,10 @@ export class AuthController {
 
       applyAuthSessionCookie(
         response,
-        signSession(merged.targetUserId, merged.targetSessionVersion),
+        signSession(merged.targetUserId, merged.targetSessionVersion, Date.now(), {
+          authenticatedAt:
+            getSessionAuthenticationPrincipal(request)?.authenticatedAt ?? null,
+        }),
       );
       this.logger.log({
         event: "auth.account-merge.completed",

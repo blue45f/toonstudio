@@ -137,6 +137,7 @@ function platformInput(fixture?: Fixture) {
     authTokenUrl: TOKEN_URL,
     keySetUrl: fixture?.keySetUrl ?? KEY_SET_URL,
     deploymentId: DEPLOYMENT_ID,
+    learnerAgeAttested: true,
   };
 }
 
@@ -248,6 +249,24 @@ describe("런치", () => {
     expect(classes[0].name).toBe("웹툰 기초");
     const member = await fixture.educationStore.findClassMember(classes[0].id, result.userId);
     expect(member?.role).toBe("instructor");
+  });
+
+  it("기관 연령 확인이 없으면 런치로 새 계정을 만들지 않는다", async () => {
+    const fixture = await setupFixture();
+    const { platform } = await fixture.service.registerPlatform(OWNER_ID, INSTITUTION_ID, {
+      ...platformInput(fixture),
+      learnerAgeAttested: false,
+    });
+    expect(platform.learnerAgeAttested).toBe(false);
+    const { state, nonce } = issueLtiState(platform.id);
+    const idToken = signedLaunchToken(fixture, nonce, {
+      sub: "lms-learner-no-attestation",
+      email: "learner-no-attestation@example.edu",
+    });
+    await expect(fixture.service.completeLaunch({ idToken, state })).rejects.toMatchObject({
+      response: { code: "age_confirmation_required" },
+    });
+    expect(await fixture.ltiStore.findUserByEmail("learner-no-attestation@example.edu")).toBeNull();
   });
 
   it("같은 state와 id_token을 재전송하면 거절한다", async () => {

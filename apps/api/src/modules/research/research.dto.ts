@@ -16,11 +16,15 @@ const shortQuery = (label: string): z.ZodString =>
     .min(1, `${label}이 비어 있어요.`)
     .max(128, `${label}은 128자 이하여야 해요.`);
 
+/** 지정하면 개인 지갑이 아니라 조직 풀에서만 차감한다. */
+const organizationId = z.string().trim().min(1).max(200).optional();
+
 export const ResearchBriefSchema = z
   .object({
     question: shortQuery("리서치 질문"),
     fetchSources: z.boolean().optional(),
     maxFetchSources: z.int().min(0).max(3).optional(),
+    organizationId,
   })
   .strict();
 
@@ -30,6 +34,7 @@ export const ExistenceCheckSchema = z
   .object({
     title: shortQuery("작품 제목 또는 소재 키워드"),
     maxResults: z.int().min(1).max(10).optional(),
+    organizationId,
   })
   .strict();
 
@@ -42,6 +47,7 @@ export const TrendDigestSchema = z
       .min(1, "트렌드 질의는 1건 이상이어야 해요.")
       .max(10, "트렌드 질의는 10건 이하여야 해요."),
     fetchSources: z.boolean().optional(),
+    organizationId,
   })
   .strict()
   .superRefine((value, context) => {

@@ -1,5 +1,7 @@
 import { createHmac } from "node:crypto";
 
+import { pinnedPublicFetch } from "../../platform/adapters/network/pinned-fetch";
+
 export class ProductionExternalHttpError extends Error {
   constructor(
     readonly code: string,
@@ -73,6 +75,72 @@ export async function externalFetchJson<T>(
       `external_http_${response.status}`,
       response.status,
       response.status >= 500 || response.status === 429,
+      body,
+    );
+  }
+  return body as T;
+}
+
+/**
+ * 공개 HTTPS 외부 URL을 DNS 고정 fetch로 호출한다. 관리자 설정 웹훅과
+ * 고정된 공개 제공자(Google·Toss) 경계가 쓴다. 호스트명을 한 번 해석해
+ * 공개 주소만 허용하고 검증된 주소로 연결하므로 DNS 재바인딩으로
+ * 내부망에 닿을 수 없다. 리다이렉트는 따르지 않는다. 사설망 자체 호스팅이
+ * 의도된 Documenso는 이 경로를 쓰지 않는다.
+ */
+export async function pinnedExternalFetchJson<T>(
+  url: string,
+  init: {
+    readonly method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+    readonly headers?: Readonly<Record<string, string>>;
+    readonly body?: string;
+    readonly signal?: AbortSignal;
+  },
+  timeoutMs: number,
+): Promise<T> {
+  let result;
+  try {
+    result = await pinnedPublicFetch(url, {
+      method: init.method ?? "POST",
+      headers: init.headers,
+      body: init.body,
+      timeoutMs,
+      maxBodyBytes: 1_048_576,
+      signal: init.signal,
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    if (message === "external-redirect-blocked") {
+      throw new ProductionExternalHttpError("external_redirect_blocked", null, true);
+    }
+    if (message === "external-response-too-large") {
+      throw new ProductionExternalHttpError("external_response_too_large", null, true);
+    }
+    if (message === "destination-not-public-https") {
+      throw new ProductionExternalHttpError("external_destination_rejected", null, false);
+    }
+    throw new ProductionExternalHttpError(
+      error instanceof DOMException && error.name === "TimeoutError"
+        ? "external_timeout"
+        : "external_network_error",
+      null,
+      true,
+    );
+  }
+  let body: unknown = null;
+  if (result.body.byteLength > 0) {
+    const text = result.body.toString("utf8");
+    try {
+      body = JSON.parse(text) as unknown;
+    } catch {
+      body = { text: text.slice(0, 4_096) };
+    }
+  }
+  if (!result.ok) {
+    throw new ProductionExternalHttpError(
+      `external_http_${result.status}`,
+      result.status,
+      result.status >= 500 || result.status === 429,
       body,
     );
   }

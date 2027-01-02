@@ -38,6 +38,8 @@ import { STUDIO_AI_PREMIUM_BUDGET_STORE } from "./studio-ai-premium-budget";
 import { PostgresStudioAiPremiumBudgetStore } from "./studio-ai-premium-budget.repository";
 import { MembershipWalletModule } from "../membership-wallet/membership-wallet.module";
 import { MembershipWalletService } from "../membership-wallet/membership-wallet.service";
+import { OrganizationAwareCreditWallet } from "../membership-wallet/organization-aware-credit-wallet";
+import { OrganizationCreditPoolService } from "../membership-wallet/organization-credit-pool.service";
 import { STUDIO_3D_CREDIT_REFUNDER, STUDIO_3D_CREDIT_WALLET } from "./studio-3d-credit-charge";
 import { StudioCreditRefundService } from "../membership-wallet/studio-credit-refund.service";
 import { STUDIO_AI_CREDIT_WALLET } from "./studio-ai-credit-charge";
@@ -101,11 +103,19 @@ import {
     CreatorInferenceGateway,
     {
       provide: STUDIO_AI_CREDIT_WALLET,
-      useExisting: MembershipWalletService,
+      useFactory: (
+        personal: MembershipWalletService,
+        pool: OrganizationCreditPoolService,
+      ) => new OrganizationAwareCreditWallet(personal, pool),
+      inject: [MembershipWalletService, OrganizationCreditPoolService],
     },
     {
       provide: STUDIO_3D_CREDIT_WALLET,
-      useExisting: MembershipWalletService,
+      useFactory: (
+        personal: MembershipWalletService,
+        pool: OrganizationCreditPoolService,
+      ) => new OrganizationAwareCreditWallet(personal, pool),
+      inject: [MembershipWalletService, OrganizationCreditPoolService],
     },
     {
       provide: STUDIO_3D_CREDIT_REFUNDER,

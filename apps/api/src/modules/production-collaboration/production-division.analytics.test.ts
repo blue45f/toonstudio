@@ -17,6 +17,7 @@ import {
   ReleaseBinaryLockParamsDto,
   ReleaseBinaryLockQueryDto,
   RoyaltyLedgerQueryDto,
+  TransitionSliceDto,
 } from "./production-division.dto";
 import { InMemoryProductionDivisionOsRepository } from "./production-division.memory-repository";
 import { ProductionDivisionOsRepository } from "./production-division.repository";
@@ -183,6 +184,8 @@ describe("Production Division OS — 매트릭스·인세 정산·입력 경계�
         slices: [{ cutStart: 1, cutEnd: 50, assigneeUserId: LINE_USER_1 }],
       }),
     );
+    await service.transitionSlice(PD_USER, partitioned.slices[0]!.id, TransitionSliceDto.create({ toStatus: "in_progress" }));
+    await service.transitionSlice(PD_USER, partitioned.slices[0]!.id, TransitionSliceDto.create({ toStatus: "submitted" }));
     await service.inspectSliceQa(
       AD_USER,
       partitioned.slices[0]!.id,

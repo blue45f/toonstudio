@@ -40,7 +40,11 @@ export class MeCharacterChatProfileController {
   @Header("Cache-Control", "private, no-store, max-age=0")
   async list(@Headers("x-user-id") userId?: string) {
     const ownerId = ownerIdFromSession(userId);
-    return { items: await this.repository.list(ownerId) };
+    const [items, deletedItems] = await Promise.all([
+      this.repository.list(ownerId),
+      this.repository.listDeleted(ownerId),
+    ]);
+    return { items, deletedItems };
   }
 
   @Post()

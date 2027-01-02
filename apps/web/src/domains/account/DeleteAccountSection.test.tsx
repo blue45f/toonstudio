@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DeleteAccountSection } from "./DeleteAccountSection";
 
 const deleteMyAccount = vi.fn(async () => ({ ok: true as const, deletedAt: "2026-10-03T00:00:00Z" }));
+const reauthenticateWithPassword = vi.fn(async () => ({ ok: true as const, authenticatedAt: "2026-10-03T00:00:00Z" }));
 const signOut = vi.fn(async () => ({ ok: true as const }));
 const assign = vi.fn();
 
@@ -48,6 +49,12 @@ vi.mock("@/platform/creator-client", () => ({
 }));
 vi.mock("@/platform/me-client", () => ({
   deleteMyAccount: (...args: unknown[]) => deleteMyAccount(...(args as [])),
+  reauthenticateWithPassword: (...args: unknown[]) => reauthenticateWithPassword(...(args as [string])),
+  getAccountDeletionReadiness: vi.fn(async () => ({
+    ready: true,
+    blockers: [],
+    warnings: [],
+  })),
   getMyProfile: vi.fn(),
   updateMyProfile: vi.fn(),
 }));
@@ -68,22 +75,39 @@ describe("DeleteAccountSection", () => {
     expect(container.innerHTML).toBe("");
   });
 
-  it("탈퇴 버튼을 누르면 확인 다이얼로그가 열린다", () => {
+  it("탈퇴 버튼을 누르면 확인 다이얼로그가 열린다", async () => {
     render(<DeleteAccountSection userId="user-1" />);
     expect(screen.queryByRole("dialog")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "account.profile.deleteTitle" }));
+    const deleteButton = screen.getByRole("button", { name: "account.profile.deleteTitle" });
+    await waitFor(() => expect((deleteButton as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(deleteButton);
     expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+
+  it("비밀번호 본인 확인을 서버에 요청한다", async () => {
+    render(<DeleteAccountSection userId="user-1" />);
+    fireEvent.change(screen.getByLabelText("본인 확인 비밀번호"), {
+      target: { value: "current-password" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "본인 확인" }));
+    await waitFor(() => {
+      expect(reauthenticateWithPassword).toHaveBeenCalledWith("current-password");
+      expect(screen.getByText(/본인 확인이 끝났어요/u)).toBeTruthy();
+    });
   });
 
   it("확인하면 계정을 삭제하고 로그아웃한 뒤 홈으로 이동한다", async () => {
     render(<DeleteAccountSection userId="user-1" />);
-    fireEvent.click(screen.getByRole("button", { name: "account.profile.deleteTitle" }));
+    const deleteButton = screen.getByRole("button", { name: "account.profile.deleteTitle" });
+    await waitFor(() => expect((deleteButton as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(deleteButton);
     const dialog = screen.getByRole("dialog");
     const confirm = Array.from(dialog.querySelectorAll("button")).find(
       (button) => button.textContent?.includes("account.profile.deleteTitle"),
     );
     expect(confirm).toBeTruthy();
-    fireEvent.change(screen.getByRole("textbox"), { target: { value: "계정 삭제" } });
+    const textboxes = screen.getAllByRole("textbox");
+    fireEvent.change(textboxes[textboxes.length - 1], { target: { value: "계정 삭제" } });
     fireEvent.click(confirm as HTMLButtonElement);
     await waitFor(() => expect(deleteMyAccount).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(signOut).toHaveBeenCalledTimes(1));
@@ -109,7 +133,7 @@ describe("DeleteAccountSection 탈퇴 전 작품 점검 (G4)", () => {
     }));
   }
 
-  it("받지 못한 작품이 있으면 탈퇴 버튼이 잠기고, '내보내지 않고 탈퇴' 확인 후 열린다", () => {
+  it("받지 못한 작품이 있으면 탈퇴 버튼이 잠기고, '내보내지 않고 탈퇴' 확인 후 열린다", async () => {
     window.localStorage.clear();
     seedWorks();
     render(<MemoryRouter><DeleteAccountSection userId="user-1" /></MemoryRouter>);
@@ -117,13 +141,13 @@ describe("DeleteAccountSection 탈퇴 전 작품 점검 (G4)", () => {
     expect((deleteButton as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText(/받지 못한 작품이 1개/)).toBeTruthy();
     fireEvent.click(screen.getByRole("checkbox"));
-    expect((deleteButton as HTMLButtonElement).disabled).toBe(false);
+    await waitFor(() => expect((deleteButton as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(deleteButton);
     expect(screen.getByRole("dialog")).toBeTruthy();
     window.localStorage.clear();
   });
 
-  it("최신 일괄 다운로드 표식이 있으면 확인 없이 탈퇴할 수 있다", () => {
+  it("최신 일괄 다운로드 표식이 있으면 확인 없이 탈퇴할 수 있다", async () => {
     window.localStorage.clear();
     seedWorks();
     window.localStorage.setItem(MARKER_KEY, JSON.stringify({
@@ -131,7 +155,7 @@ describe("DeleteAccountSection 탈퇴 전 작품 점검 (G4)", () => {
     }));
     render(<MemoryRouter><DeleteAccountSection userId="user-1" /></MemoryRouter>);
     const deleteButton = screen.getByRole("button", { name: "account.profile.deleteTitle" });
-    expect((deleteButton as HTMLButtonElement).disabled).toBe(false);
+    await waitFor(() => expect((deleteButton as HTMLButtonElement).disabled).toBe(false));
     expect(screen.queryByRole("checkbox")).toBeNull();
     window.localStorage.clear();
   });

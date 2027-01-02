@@ -5,6 +5,7 @@ import {
 import { ZodValidationPipe } from "../../platform/http/zod-validation.pipe";
 import { LocalAuthRateLimiter } from "../auth/auth-rate-limit";
 import { resolveRequestClientIp } from "../auth/auth-client-ip";
+import { requireRecentAuthentication } from "../auth/step-up";
 import { signSession } from "../../server/session";
 import { normalizeSessionVersion } from "../../server/user-lifecycle";
 import { webAppBaseUrl } from "../../server/oauth";
@@ -82,8 +83,10 @@ export class OrganizationSsoController {
   createProvider(
     @Param(new ZodValidationPipe(OrganizationSsoOrganizationParamsDto)) params: OrganizationSsoOrganizationParamsDto,
     @Body(new ZodValidationPipe(CreateOrganizationSsoProviderDto)) body: CreateOrganizationSsoProviderDto,
-    @Headers("x-user-id") userId?: string,
+    @Headers("x-user-id") userId: string | undefined,
+    @Req() request: Request,
   ) {
+    requireRecentAuthentication(request);
     return this.repository.createProvider(actor(userId), params.organizationId, body);
   }
 
@@ -101,8 +104,10 @@ export class OrganizationSsoController {
   updateProvider(
     @Param(new ZodValidationPipe(OrganizationSsoParamsDto)) params: OrganizationSsoParamsDto,
     @Body(new ZodValidationPipe(UpdateOrganizationSsoProviderDto)) body: UpdateOrganizationSsoProviderDto,
-    @Headers("x-user-id") userId?: string,
+    @Headers("x-user-id") userId: string | undefined,
+    @Req() request: Request,
   ) {
+    requireRecentAuthentication(request);
     return this.repository.updateProvider(actor(userId), params.organizationId, params.providerId, body);
   }
 
@@ -110,8 +115,10 @@ export class OrganizationSsoController {
   @Header("Cache-Control", "private, no-store")
   deleteProvider(
     @Param(new ZodValidationPipe(OrganizationSsoParamsDto)) params: OrganizationSsoParamsDto,
-    @Headers("x-user-id") userId?: string,
+    @Headers("x-user-id") userId: string | undefined,
+    @Req() request: Request,
   ) {
+    requireRecentAuthentication(request);
     return this.repository.deleteProvider(actor(userId), params.organizationId, params.providerId);
   }
 
@@ -145,8 +152,10 @@ export class OrganizationSsoController {
   revokeMember(
     @Param(new ZodValidationPipe(OrganizationSsoOrganizationParamsDto)) params: OrganizationSsoOrganizationParamsDto,
     @Body(new ZodValidationPipe(RevokeOrganizationSsoMemberDto)) body: RevokeOrganizationSsoMemberDto,
-    @Headers("x-user-id") userId?: string,
+    @Headers("x-user-id") userId: string | undefined,
+    @Req() request: Request,
   ) {
+    requireRecentAuthentication(request);
     return this.repository.revokeMemberSsoLinks(actor(userId), params.organizationId, body.userId);
   }
 
@@ -160,7 +169,7 @@ export class OrganizationSsoController {
   }
 
   @Get("/auth/sso/:providerId/start")
-  async startLogin(@Param("providerId") providerId: string, @Req() request: Request, @Res() response: Response) {
+  async startLogin(@Param("providerId") providerId: string, @Req() request: Request, @Res() response: Response, @Query("ageConfirmed") ageConfirmed?: unknown) {
     if (!/^[A-Za-z0-9][A-Za-z0-9._:-]*$/u.test(providerId) || providerId.length > 160) {
       return response.redirect(`${webAppBaseUrl()}/auth/callback#error=sso_unavailable`);
     }
@@ -169,7 +178,7 @@ export class OrganizationSsoController {
     }
     let started;
     try {
-      started = await this.repository.buildLoginStart(providerId, ssoCallbackUrl(providerId));
+      started = await this.repository.buildLoginStart(providerId, ssoCallbackUrl(providerId), { ageConfirmed: ageConfirmed === "1" });
     } catch (error: unknown) {
       this.logger.warn({ event: "auth.sso.start_failed", reason: error instanceof OrganizationSsoLoginError ? error.code : "unexpected" });
       return response.redirect(`${webAppBaseUrl()}/auth/callback#error=sso_unavailable`);

@@ -15,6 +15,10 @@ import {
   users,
 } from "../../platform/database";
 import { getAppConfig, setAppConfig } from "../../server/app-config";
+import {
+  listAccountDeletionJobs,
+  requeueAccountDeletionJob,
+} from "../auth/account-deletion-purge";
 
 import { 
   DashboardResponse, 
@@ -243,6 +247,45 @@ async setMaintenanceMode(userId: string, enabled: boolean, message?: string) {
     });
     void logAuditAction(userId, "MAINTENANCE_TOGGLE", "system", null, { enabled, message });
     return updated;
+  }
+
+async getAccountDeletionJobs(userId: string) {
+    await requireAdminUser(userId);
+    return { items: await listAccountDeletionJobs() };
+  }
+
+async requeueAccountDeletionJob(userId: string, targetUserId: string) {
+    await requireAdminUser(userId);
+    const target = String(targetUserId ?? "").trim();
+    if (!target || target.length > 160) {
+      throw new BadRequestException("대상 사용자를 확인해 주세요.");
+    }
+    const requeued = await requeueAccountDeletionJob(target);
+    void logAuditAction(userId, "ACCOUNT_DELETION_REQUEUE", "user", target, { requeued });
+    return { ok: true, requeued };
+  }
+
+async revokeUserSessions(userId: string, targetUserId: string) {
+    await requireAdminUser(userId);
+    const target = String(targetUserId ?? "").trim();
+    if (!target || target.length > 160) {
+      throw new BadRequestException("대상 사용자를 확인해 주세요.");
+    }
+    await ensureAdminSchema();
+    const result = await dbClient.execute({
+      sql: `UPDATE "user" SET "sessionVersion" = "sessionVersion" + 1 WHERE id = ? RETURNING id`,
+      args: [target],
+    });
+    const rows = (result as { rows?: unknown[] }).rows ?? [];
+    if (rows.length === 0) {
+      throw new BadRequestException("대상 사용자를 찾지 못했어요.");
+    }
+    await dbClient.execute({
+      sql: `DELETE FROM "session" WHERE "userId" = ?`,
+      args: [target],
+    }).catch(() => undefined);
+    void logAuditAction(userId, "USER_REVOKE_SESSIONS", "user", target, {});
+    return { ok: true, message: "해당 사용자의 기존 로그인 세션이 무효화됐어요." };
   }
 
 async revokeAllSessions(userId: string) {

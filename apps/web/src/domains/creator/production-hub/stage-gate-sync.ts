@@ -14,7 +14,10 @@ import type {
   StageConsensusGateRecord, StageGateBundle,
 } from "@toonstudio/contracts/production-stage-gate";
 
-import type { StageConsensusGate } from "./stage-consensus-gate-model";
+import {
+  summarizeStageGates,
+  type StageConsensusGate,
+} from "./stage-consensus-gate-model";
 
 export interface StageGateLocalSnapshot {
   readonly gate: StageConsensusGate;
@@ -101,4 +104,23 @@ export function mergeStageGateBundle(
 /** 병합 결과를 1차 모델 입력(게이트 목록)으로 되돌린다. */
 export function mergedStageGates(result: StageGateMergeResult): readonly StageConsensusGate[] {
   return result.snapshots.map((snapshot) => snapshot.gate);
+}
+
+/**
+ * 서버 번들에서 게시 판정용 요약을 만든다.
+ * 리드가 미지정인 게이트도 게시를 막는다 — 게이트가 존재하는데 합의
+ * 책임자가 없으면 합의가 끝난 것으로 볼 수 없기 때문이다. 게이트가
+ * 아예 없는 단계는 막지 않는다(기존 판정 유지).
+ */
+export function stageGatePublishSummary(bundle: StageGateBundle): {
+  readonly publishBlockedBy: readonly StageConsensusGate["stageId"][];
+} {
+  const merged = mergeStageGateBundle([], bundle);
+  const blocked = new Set<StageConsensusGate["stageId"]>(
+    summarizeStageGates(mergedStageGates(merged)).publishBlockedBy,
+  );
+  for (const record of bundle.gates) {
+    if (record.leadReviewerId === null) blocked.add(record.stageId);
+  }
+  return { publishBlockedBy: [...blocked] };
 }

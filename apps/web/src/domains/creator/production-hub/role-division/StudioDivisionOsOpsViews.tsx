@@ -38,9 +38,9 @@ function sliceStatusTone(status: CutSlicePacket["status"]): "good" | "warn" | "b
 const SAMPLE_BINARY_ASSETS: readonly string[] = [
   "ep12/20_LINE/ep12_slice01_line.clip",
   "ep12/40_SHADE/ep12_slice02_color.psd",
-  "ep12/10_BG_3D/post_office_night.blend",
-  "ep12/10_BG_3D/rooftop_chase.skp",
-  "ep12/10_BG_3D/haewon_rig.vrm",
+  "ep12/10_BG3D/post_office_night.blend",
+  "ep12/10_BG3D/rooftop_chase.skp",
+  "ep12/10_BG3D/haewon_rig.vrm",
 ];
 
 export interface WorkerInboxViewProps {

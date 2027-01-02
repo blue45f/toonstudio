@@ -1,14 +1,24 @@
 import {
   Body,
   Controller,
+  Delete,
+  Get,
   Header,
   Headers,
   HttpException,
   HttpStatus,
+  Param,
   Post,
   UnauthorizedException,
 } from "@nestjs/common";
 import { z } from "zod";
+
+import {
+  listMyNewsletterSubscriptions,
+  NewsletterSubscriptionUnavailableError,
+  subscribeToNewsletter,
+  unsubscribeFromNewsletter,
+} from "./newsletter-subscription.service";
 
 /**
  * 뉴스레터 발송 릴레이 기반.
@@ -21,6 +31,14 @@ import { z } from "zod";
  *
  * apiKey는 전송 전용이다. 저장하거나 로그에 남기지 않는다.
  */
+
+const SubscribeSchema = z
+  .object({ authorId: z.string().trim().min(1).max(160) })
+  .strict();
+
+const UnsubscribeSchema = z
+  .object({ token: z.string().trim().min(16).max(200) })
+  .strict();
 
 const DeliverSchema = z
   .object({
@@ -74,5 +92,101 @@ export class NewsletterRelayController {
       },
       HttpStatus.SERVICE_UNAVAILABLE,
     );
+  }
+}
+
+function requireUserId(userId: string | undefined): string {
+  if (!userId) {
+    throw new UnauthorizedException({
+      code: "auth_required",
+      message: "로그인이 필요해요.",
+    });
+  }
+  return userId;
+}
+
+function subscriptionUnavailable(): HttpException {
+  return new HttpException(
+    {
+      code: "newsletter_subscription_unavailable",
+      message: "구독 기록을 아직 저장할 수 없어요. 잠시 뒤 다시 시도해 주세요.",
+    },
+    HttpStatus.SERVICE_UNAVAILABLE,
+  );
+}
+
+/**
+ * 서버 구독 기록 경계. 구독·해지는 메일을 보내지 않으며, 발송 릴레이
+ * 게이트와 독립적으로 동작한다.
+ */
+@Controller("newsletter")
+export class NewsletterSubscriptionController {
+  @Post("subscriptions")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  async subscribe(@Body() body: unknown, @Headers("x-user-id") userId?: string) {
+    const subscriberId = requireUserId(userId);
+    const parsed = SubscribeSchema.safeParse(body);
+    if (!parsed.success || parsed.data.authorId === subscriberId) {
+      throw new HttpException(
+        {
+          code: "invalid_newsletter_subscription",
+          message: "구독할 작가를 확인해 주세요.",
+        },
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+    try {
+      const result = await subscribeToNewsletter({
+        authorId: parsed.data.authorId,
+        subscriberId,
+      });
+      return {
+        subscription: result.subscription,
+        unsubscribeToken: result.unsubscribeToken,
+        delivery: "not_sent" as const,
+      };
+    } catch (error) {
+      if (error instanceof NewsletterSubscriptionUnavailableError) {
+        throw subscriptionUnavailable();
+      }
+      throw error;
+    }
+  }
+
+  @Get("subscriptions/mine")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  async mine(@Headers("x-user-id") userId?: string) {
+    const subscriberId = requireUserId(userId);
+    return { items: await listMyNewsletterSubscriptions(subscriberId) };
+  }
+
+  @Delete("subscriptions/:authorId")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  async unsubscribeMine(
+    @Param("authorId") authorId: string,
+    @Headers("x-user-id") userId?: string,
+  ) {
+    const subscriberId = requireUserId(userId);
+    const changed = await unsubscribeFromNewsletter({ authorId, subscriberId });
+    return { unsubscribed: changed };
+  }
+
+  @Post("unsubscribe")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  async unsubscribeByToken(@Body() body: unknown) {
+    const parsed = UnsubscribeSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new HttpException(
+        {
+          code: "invalid_unsubscribe_token",
+          message: "구독 해지 링크를 확인해 주세요.",
+        },
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+    const changed = await unsubscribeFromNewsletter({
+      unsubscribeToken: parsed.data.token,
+    });
+    return { unsubscribed: changed };
   }
 }

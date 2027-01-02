@@ -10,7 +10,7 @@ import {
   type StageConsensusGate,
 } from "./stage-consensus-gate-model";
 import {
-  mergeStageGateBundle, mergedStageGates, stageGateRecordToClientGate,
+  mergeStageGateBundle, mergedStageGates, stageGatePublishSummary, stageGateRecordToClientGate,
   type StageGateLocalSnapshot,
 } from "./stage-gate-sync";
 
@@ -136,5 +136,19 @@ describe("multi-device merge", () => {
     const result = mergeStageGateBundle([], bundle([record({ leadReviewerId: null, leadReviewerName: "" })]));
     expect(result.snapshots).toEqual([]);
     expect(result.unassignedGateIds).toEqual(["stage-gate:ep-1:plan"]);
+  });
+});
+
+describe("stageGatePublishSummary", () => {
+  it("리드 미지정 게이트도 게시를 막는다", () => {
+    const summary = stageGatePublishSummary(bundle([
+      record({ leadReviewerId: null, leadReviewerName: "" }),
+    ]));
+    expect(summary.publishBlockedBy).toEqual(["plan"]);
+  });
+
+  it("합의가 끝난 게이트와 게이트 없는 단계는 막지 않는다", () => {
+    expect(stageGatePublishSummary(bundle([record()])).publishBlockedBy).toEqual([]);
+    expect(stageGatePublishSummary(bundle([])).publishBlockedBy).toEqual([]);
   });
 });

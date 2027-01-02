@@ -3,6 +3,7 @@ import { HttpException, HttpStatus } from "@nestjs/common";
 import {
   OAuthAccountBlockedError,
   OAuthAccountLinkRequiredError,
+  OAuthAgeConfirmationRequiredError,
   OAuthIdentityAlreadyLinkedError,
   OAuthProviderAlreadyLinkedError,
 } from "../../server/oauth";
@@ -26,6 +27,7 @@ export function resolveOAuthErrorCode(error: unknown): string {
 }
 
 export function mapOAuthCallbackErrorToFragment(caught: unknown): string | null {
+  if (caught instanceof OAuthAgeConfirmationRequiredError) return "age_confirmation_required";
   if (caught instanceof OAuthAccountLinkRequiredError) return "account_link_required";
   if (caught instanceof OAuthAccountBlockedError) return "account_blocked";
   if (caught instanceof OAuthIdentityAlreadyLinkedError) return "identity_already_linked";
