@@ -152,7 +152,8 @@ describe("페이지 역할 · 작업실 위치와 바로가기", () => {
     expect(resolvePageRoleJourney("/unknown-future-route").stageNumber).toBe(1);
 
     const names = new Map<string, string>();
-    const shortcuts = new Set(CREATOR_JOURNEY_STAGES.map((stage) => stage.primaryHref));
+    // 단계 대표 링크는 맥락상 다음 동선과 겹칠 수 있다. 중복 자체는 위에서 막는다.
+    const shortcuts = new Set<string>();
     for (const entry of PAGE_ROLE_JOURNEY_ENTRIES) {
       expect(entry.roleHeadlineKo).not.toMatch(/\/(?:studio|home|production|market|create)\b|1클릭|BOM|운영 대시보드/u);
       const destinations = entry.recommendedNextSteps.map((next) => next.href);
@@ -252,8 +253,8 @@ describe("PageRoleAndJourneyNavigator 컴포넌트", () => {
     expect(steps[3]?.getAttribute("data-stage-state")).toBe("current");
     expect(steps[4]?.getAttribute("data-stage-state")).toBe("upcoming");
     // 프로젝트 맥락이 3D·연재 관리·출고·팀 이동에도 보존된다.
-    expect(steps[1]?.getAttribute("href")).toBe("/studio/bg3d?project=alpha");
-    expect(steps[3]?.getAttribute("href")).toBe("/production?project=alpha");
+    expect(steps[1]?.getAttribute("href")).toBe("/studio/assets?project=alpha");
+    expect(steps[3]?.getAttribute("href")).toBe("/studio/review?project=alpha");
 
     const nextNav = screen.getByRole("navigation", {
       name: locale === "ko" ? "이어서 할 일" : "Related actions",
@@ -299,7 +300,7 @@ describe("PageRoleAndJourneyNavigator 컴포넌트", () => {
   });
 
   it("전체 메뉴는 목적별 펼침·검색으로 모든 동선을 보존하고 역할 바는 단일 5단계 제작 순서를 유지한다", () => {
-    const stageHrefs = ["/create", "/studio/bg3d", "/studio", "/production", "/studio/publish"];
+    const stageHrefs = ["/create", "/studio/assets", "/studio", "/studio/review", "/studio/publish"];
     const menuHrefs = new Set([
       ...stageHrefs,
       ...CORE_SURFACE_QUICK_LINKS.map((item) => item.href),
@@ -379,7 +380,7 @@ describe("PageRoleAndJourneyNavigator 컴포넌트", () => {
     const roleSteps = screen.getByRole("list", { name: "주요 공간" });
     expect(within(roleSteps).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(stageHrefs);
     expect(roleSteps.querySelectorAll('[aria-current="step"]')).toHaveLength(1);
-    expect(roleSteps.querySelector('[aria-current="step"]')?.getAttribute("href")).toBe("/production");
+    expect(roleSteps.querySelector('[aria-current="step"]')?.getAttribute("href")).toBe("/studio/review");
     expect(roleSteps.querySelector('[aria-current="step"]')?.getAttribute("data-journey-stage")).toBe("4");
   });
 

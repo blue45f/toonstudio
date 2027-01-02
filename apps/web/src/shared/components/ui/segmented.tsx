@@ -24,10 +24,10 @@ function handleTabKeys<T extends string>(
 ) {
   if (!["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp", "Home", "End"].includes(e.key)) return;
   e.preventDefault();
-  const list = e.currentTarget.closest('[role="tablist"]');
-  const available = Array.from(list?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? []).flatMap((node, index) => {
+  const list = e.currentTarget.closest('[role="radiogroup"], [role="tablist"]');
+  const available = Array.from(list?.querySelectorAll<HTMLButtonElement>('[role="radio"], [role="tab"]') ?? []).flatMap((node, index) => {
     const item = items[index];
-    return item && node.closest('[role="tablist"]') === list && !node.disabled && node.getAttribute("aria-disabled") !== "true"
+    return item && node.closest('[role="radiogroup"], [role="tablist"]') === list && !node.disabled && node.getAttribute("aria-disabled") !== "true"
       ? [{ node, value: item.value }] : [];
   });
   if (!available.length) return;
@@ -50,12 +50,14 @@ export function Segmented<T extends string>({
   onChange,
   size = "md",
   className,
+  ariaLabel,
 }: {
   items: SegItem<T>[];
   value: T;
   onChange: (v: T) => void;
   size?: "sm" | "md";
   className?: string;
+  ariaLabel?: string;
 }) {
   const groupId = useId();
   const reduceMotion = useReducedMotion();
@@ -69,7 +71,8 @@ export function Segmented<T extends string>({
         "relative inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full border border-line bg-panel p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
         className
       )}
-      role="tablist"
+      role="radiogroup"
+      aria-label={ariaLabel}
     >
       {items.map((it) => {
         const active = it.value === value;
@@ -78,8 +81,8 @@ export function Segmented<T extends string>({
             data-slot="tabs-trigger"
             type="button"
             key={it.value}
-            role="tab"
-            aria-selected={active}
+            role="radio"
+            aria-checked={active}
             tabIndex={active ? 0 : -1}
             aria-label={typeof it.label === "string" ? undefined : it.hint}
             onClick={() => onChange(it.value)}

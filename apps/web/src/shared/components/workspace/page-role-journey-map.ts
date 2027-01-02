@@ -173,7 +173,7 @@ export const PAGE_ROLE_JOURNEY_ENTRIES: readonly PageRoleJourneyEntry[] = Object
   pageRole("/studio/new", 1, "support", ["새 프로젝트", "New project"],
     ["무엇을 그릴지 고르고 원고 크기를 정하세요.", "Choose what to draw and set the page size."],
     ["세로로 읽을 웹툰이라면 연재처에서 정한 너비를 먼저 확인하세요.", "For a scrolling webtoon, check the platform’s page width first."],
-    [go.templates, go.assets, go.materials]),
+    [go.templates, go.lab, go.materials]),
   pageRole("/studio/templates", 1, "support", ["시작 템플릿", "Templates"],
     ["첫 장면에 어울리는 컷 배치를 골라 보세요.", "Choose a panel layout for your opening scene."],
     ["직접 여백과 크기를 정하려면 새 원고로 시작하세요.", "Start with a blank page to set the size and margins yourself."],
