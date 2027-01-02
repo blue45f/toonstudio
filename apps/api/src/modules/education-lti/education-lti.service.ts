@@ -55,7 +55,7 @@ import {
   validateDeepLinkContentItems,
   validateLtiPlatformInput,
 } from "./education-lti.policy";
-import { issueLtiState, readLtiState } from "./education-lti.state";
+import { consumeLtiNonce, issueLtiState, readLtiState } from "./education-lti.state";
 import {
   createLtiId,
   dbEducationLtiStore,
@@ -442,6 +442,9 @@ export class EducationLtiService extends EducationServiceBase {
       keySetUrl: platform.keySetUrl,
       fetchImpl: this.fetchImpl,
     });
+    if (!(await consumeLtiNonce(parsed.nonce))) {
+      throw new BadRequestException("이미 사용된 LTI 인증이에요. LMS에서 다시 열어 주세요.");
+    }
     const role = ltiRolesToClassRole(claims.roles);
     if (!role) throw new BadRequestException("LMS 역할이 강사·학습자가 아니에요.");
     const user = await this.findOrCreateLtiUser(platform, claims);

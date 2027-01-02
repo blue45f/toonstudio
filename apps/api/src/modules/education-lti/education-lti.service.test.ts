@@ -250,6 +250,23 @@ describe("런치", () => {
     expect(member?.role).toBe("instructor");
   });
 
+  it("같은 state와 id_token을 재전송하면 거절한다", async () => {
+    const fixture = await setupFixture();
+    const platform = await registerPlatform(fixture);
+    const { state, nonce } = issueLtiState(platform.id);
+    const idToken = signedLaunchToken(fixture, nonce, {
+      sub: "lms-teacher-replay",
+      email: "teacher-replay@example.edu",
+      "https://purl.imsglobal.org/spec/lti/claim/roles": [
+        "http://purl.imsglobal.org/vocab/lis/v2/membership#Instructor",
+      ],
+    });
+    await fixture.service.completeLaunch({ idToken, state });
+    await expect(fixture.service.completeLaunch({ idToken, state })).rejects.toThrow(
+      "이미 사용된 LTI 인증이에요.",
+    );
+  });
+
   it("반이 없을 때 학생 런치는 거절한다", async () => {
     const fixture = await setupFixture();
     const platform = await registerPlatform(fixture);

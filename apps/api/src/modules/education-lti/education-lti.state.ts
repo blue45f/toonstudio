@@ -1,5 +1,7 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
+import { isUpstashRestConfigured, upstashSetNxPx } from "../../server/upstash-rest-cache";
+
 /**
  * 교육 LTI 1.3 로그인 흐름의 state.
  * 조직 SSO와 달리 state·nonce를 쿠키에 두지 않는다. LTI 런치는 LMS에서
@@ -82,4 +84,37 @@ export function readLtiState(
   const ageMs = now - issued;
   if (!Number.isFinite(issued) || ageMs < -60_000 || ageMs >= STATE_TTL_MS) return null;
   return { platformId: parsed.p, nonce: String(parsed.n) };
+}
+
+const consumedNonces = new Map<string, number>();
+
+/**
+ * 런치 nonce를 1회용으로 소비한다. 같은 state+id_token 쌍의 재전송을 막는다.
+ * 공유 저장소(Upstash)가 설정된 운영에서는 원격 NX 클레임이 기준이고,
+ * 원격 오류 시 로컬로 폴백하지 않고 거부한다(fail-closed).
+ */
+export async function consumeLtiNonce(nonce: string, now = Date.now()): Promise<boolean> {
+  if (!/^[a-f0-9]{32}$/u.test(nonce)) return false;
+  for (const [key, expiresAt] of consumedNonces) {
+    if (expiresAt <= now) consumedNonces.delete(key);
+  }
+  if (isUpstashRestConfigured()) {
+    const claimed = await upstashSetNxPx(`toonstudio:lti:nonce:${nonce}`, "1", STATE_TTL_MS);
+    if (claimed !== true) return false;
+    consumedNonces.set(nonce, now + STATE_TTL_MS);
+    return true;
+  }
+  if (consumedNonces.has(nonce)) return false;
+  while (consumedNonces.size >= 10_000) {
+    const oldest = consumedNonces.keys().next().value;
+    if (oldest === undefined) break;
+    consumedNonces.delete(oldest);
+  }
+  consumedNonces.set(nonce, now + STATE_TTL_MS);
+  return true;
+}
+
+/** 테스트에서 소비 기록을 비울 때만 쓴다. */
+export function clearConsumedLtiNoncesForTest(): void {
+  consumedNonces.clear();
 }
