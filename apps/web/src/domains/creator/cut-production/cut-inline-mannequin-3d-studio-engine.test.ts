@@ -195,4 +195,42 @@ describe("cut-inline-mannequin-3d-studio-engine", () => {
     expect(behindPrev.projectedBounds.width).toBe(0);
     expect(behindPrev.projectedBounds.height).toBe(0);
   });
+
+  it("근평면 앞(0 < z <= 0.08)과 반지름이 근평면을 넘는 캡슐은 컬링하지 않고 유한 좌표로 렌더링한다", () => {
+    const rig = createMannequinRig();
+    const light = createMannequinLight();
+    const head = computeMannequinWorldJoints(rig).head;
+
+    const closeFrontCam = createMannequinCamera({
+      yawDeg: 0,
+      pitchDeg: 0,
+      rollDeg: 0,
+      dolly: 0.45,
+      targetPoint: { x: head.x, y: head.y, z: head.z - 0.41 },
+    });
+    const closePrev = renderMannequinCutCameraPreview(rig, closeFrontCam, light, 64, 64);
+    expect(countOpaque(closePrev.rgba)).toBeGreaterThan(0);
+    expect(closePrev.projectedBounds.width).toBeGreaterThan(0);
+    for (const id of MANNEQUIN_JOINT_IDS) {
+      expect(Number.isFinite(closePrev.jointScreenPoints[id].x)).toBe(true);
+      expect(Number.isFinite(closePrev.jointScreenPoints[id].y)).toBe(true);
+    }
+    for (const v of closePrev.shadingMap) expect(Number.isFinite(v)).toBe(true);
+
+    const straddleCam = createMannequinCamera({
+      yawDeg: 0,
+      pitchDeg: 0,
+      rollDeg: 0,
+      dolly: 0.45,
+      targetPoint: { x: head.x, y: head.y, z: head.z - 0.47 },
+    });
+    const straddlePrev = renderMannequinCutCameraPreview(rig, straddleCam, light, 64, 64);
+    expect(countOpaque(straddlePrev.rgba)).toBeGreaterThan(0);
+    expect(straddlePrev.projectedBounds.width).toBeGreaterThan(0);
+    for (const id of MANNEQUIN_JOINT_IDS) {
+      expect(Number.isFinite(straddlePrev.jointScreenPoints[id].x)).toBe(true);
+      expect(Number.isFinite(straddlePrev.jointScreenPoints[id].y)).toBe(true);
+    }
+    for (const v of straddlePrev.shadingMap) expect(Number.isFinite(v)).toBe(true);
+  });
 });

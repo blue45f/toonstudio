@@ -54,7 +54,7 @@ const ERA_PATTERNS: readonly { readonly era: string; readonly note: string; read
 const LOCATION_KEYWORDS = ["학교", "교실", "옥상", "복도", "카페", "편의점", "지하철", "골목", "아파트", "사무실", "회사", "병원", "경찰서", "항구", "부두", "주막", "궁궐", "왕궁", "던전", "마탑", "연구실", "창고", "기차역", "공원", "도서관", "거실", "식당", "시장", "극장", "성곽", "성당", "신전", "길드홀"] as const;
 const PROP_KEYWORDS = ["목걸이", "반지", "안경", "우산", "흉터", "단검", "열쇠", "시계", "편지", "서찰", "일기장", "사진", "휴대폰", "스마트폰", "노트북", "카드", "부적", "거울", "유리병", "약병", "포션", "봉투", "지갑", "모자", "장갑", "라이터", "카메라"] as const;
 const FORESHADOW_KEYWORDS = ["떡밥", "비밀", "약속", "단서", "증거", "실종", "거짓말", "정체", "봉인", "저주", "예언", "유언", "그날 밤", "숨긴", "수상", "흔적", "사라진"] as const;
-const SINGLE_CHAR_PROP_RE = /(?<![가-힣])(검|총)(?=(?:을|를|이|가|은|는|의|에|도|으로|로|과|와|만|이나|부터|까지|\s|[.,!?]|$))/gu;
+const SINGLE_CHAR_PROP_KEYWORDS = ["검", "총"] as const;
 
 const TONE_MATCHERS: readonly { readonly tone: string; readonly tag: string; readonly re: RegExp }[] = [
   { tone: "격양·분노", tag: "추진력", re: /(분노|화나|꺼져|죽여|젠장|당장|닥쳐|용서|복수|부숴)/u },
@@ -98,17 +98,51 @@ function computeBgLuma(frame: FrameEl): number | null {
   const [r, g, b] = [0, 2, 4].map((idx) => Number.parseInt(full.slice(idx, idx + 2), 16));
   return r === undefined || g === undefined || b === undefined ? null : (0.299 * r + 0.587 * g + 0.114 * b) / 255;
 }
-const KOREAN_WORD_RIGHT_BOUNDARY = "(?:에서는|에게서|으로서|으로써|까지|부터|에서|에게|한테|으로|이나|처럼|마다|보다|조차|마저|밖에|이랑|이야|이다|이었|이던|에는|에도|에만|이란|이라|이고|이며|되는|되어|된|될|의|은|는|이|가|을|를|에|도|로|와|과|랑|나|만|께|엔|에선|에겐|론|으론|인|였|뿐|\\s|[.,!?;:'\"”’()\\[\\]<>「」『』~…·—-]|$)";
+const BATCHIM_ONLY_SUFFIXES = [
+  "으로서", "으로써", "으로는", "으로도", "이었는데", "이었다", "이었어", "이었어요", "이었습니다", "이었습", "이었지",
+  "이라면", "이라고", "이라서", "이라도", "이라며", "이라니", "이면서", "이에요", "이든지", "이나마", "입니다", "입니까", "이거나",
+  "으로", "으론", "이랑", "이야", "이다", "이었", "이던", "이란", "이라", "이고", "이며", "인지", "인가", "이냐", "이든", "이나",
+  "이", "은", "을", "과", "인",
+] as const;
+const RIEUL_RO_SUFFIXES = ["로서", "로써", "로는", "로도", "로", "론"] as const;
+const VOWEL_ONLY_SUFFIXES = [
+  ...RIEUL_RO_SUFFIXES,
+  "였는데", "였다", "였어", "였어요", "였습니다", "였지", "라면", "라고", "라서", "라도", "라며", "라니", "면서", "예요", "거나",
+  "랑", "야", "여", "다", "요", "죠", "네", "지", "고", "며", "였", "나", "가", "는", "를", "와",
+] as const;
+const NEUTRAL_SUFFIXES = [
+  "에서는", "에서도", "에게서", "에게는", "에게도", "한테서", "한테는", "한테도", "까지도", "까지는", "부터는", "부터도",
+  "에서", "에는", "에도", "에만", "에선", "에게", "에겐", "한테", "까지", "부터", "처럼", "마다", "보다", "조차", "마저", "밖에",
+  "하고", "같이", "되는", "되어", "의", "에", "엔", "께", "도", "만", "뿐", "된", "될",
+] as const;
+const BATCHIM_NON_RIEUL_NO_EURO = BATCHIM_ONLY_SUFFIXES.filter((s) => !s.startsWith("으"));
+const sortByDescLength = (values: readonly string[]): string[] => [...new Set(values)].sort((a, b) => b.length - a.length);
+const PLURAL_SUFFIX_ALT = sortByDescLength([...BATCHIM_NON_RIEUL_NO_EURO, ...RIEUL_RO_SUFFIXES, ...NEUTRAL_SUFFIXES]).join("|");
+const BATCHIM_DIRECT_ALT = sortByDescLength([...BATCHIM_ONLY_SUFFIXES, ...NEUTRAL_SUFFIXES]).join("|");
+const RIEUL_DIRECT_ALT = sortByDescLength([...BATCHIM_NON_RIEUL_NO_EURO, ...RIEUL_RO_SUFFIXES, ...NEUTRAL_SUFFIXES]).join("|");
+const VOWEL_DIRECT_ALT = sortByDescLength([...VOWEL_ONLY_SUFFIXES, ...NEUTRAL_SUFFIXES]).join("|");
+const ANY_DIRECT_ALT = sortByDescLength([...BATCHIM_ONLY_SUFFIXES, ...VOWEL_ONLY_SUFFIXES, ...NEUTRAL_SUFFIXES]).join("|");
 const TOKEN_REGEX_CACHE = new Map<string, RegExp>();
 
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
 }
 
+function getHangulBatchimIndex(token: string): number | null {
+  const lastChar = token.at(-1);
+  if (!lastChar) return null;
+  const code = lastChar.charCodeAt(0);
+  if (code < 0xac00 || code > 0xd7a3) return null;
+  return (code - 0xac00) % 28;
+}
+
 function getTokenBoundaryRegex(token: string): RegExp {
   const cached = TOKEN_REGEX_CACHE.get(token);
   if (cached) return cached;
-  const compiled = new RegExp(`(?<![가-힣A-Za-z0-9])${escapeRegExp(token)}(?=${KOREAN_WORD_RIGHT_BOUNDARY})`, "gu");
+  const jong = getHangulBatchimIndex(token);
+  const directAlt = jong === null ? ANY_DIRECT_ALT : jong === 0 ? VOWEL_DIRECT_ALT : jong === 8 ? RIEUL_DIRECT_ALT : BATCHIM_DIRECT_ALT;
+  const suffixGroup = `(?:들(?:${PLURAL_SUFFIX_ALT})?|(?:${directAlt}))?`;
+  const compiled = new RegExp(`(?<![가-힣A-Za-z0-9])${escapeRegExp(token)}(?=${suffixGroup}(?![가-힣A-Za-z0-9]))`, "gu");
   TOKEN_REGEX_CACHE.set(token, compiled);
   return compiled;
 }
@@ -217,7 +251,7 @@ function buildWorldRules(corpus: string): { inferredEraKo: string; worldRules: W
   };
   collectTop("장소", countKeywords(LOCATION_KEYWORDS), (l) => `"${l}" 공간 배치·시간대 조명 기준을 회차마다 유지합니다.`);
   const propHits = countKeywords(PROP_KEYWORDS);
-  for (const match of corpus.matchAll(SINGLE_CHAR_PROP_RE)) if (match[1]) propHits.set(match[1], (propHits.get(match[1]) ?? 0) + 1);
+  for (const label of SINGLE_CHAR_PROP_KEYWORDS) { const count = countOccurrences(corpus, label); if (count > 0) propHits.set(label, count); }
   collectTop("소품", propHits, (l) => `"${l}" 외형·소지 위치를 연속 컷에서 대조합니다.`);
   collectTop("복선", countKeywords(FORESHADOW_KEYWORDS), (l) => `"${l}" 언급을 회수 예정 체크리스트에 등록합니다.`);
   return { inferredEraKo, worldRules: rules };
