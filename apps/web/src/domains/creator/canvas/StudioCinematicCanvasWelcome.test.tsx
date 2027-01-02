@@ -97,6 +97,12 @@ describe("StudioCinematicCanvasWelcome", () => {
     expect(screen.getAllByRole("button").filter((button) => (
       button.hasAttribute("data-canvas-start-mode")
     ))).toHaveLength(6);
+    const actions = screen.getAllByRole("button").filter((button) => button.hasAttribute("data-canvas-start-mode"));
+    expect(actions.map((button) => button.querySelector("small")?.textContent)).toEqual([
+      "펜·브러시로 선화 그리기", "컷 나누기·말풍선 넣기", "3D 인물·표정·포즈",
+      "원근·3D 공간 구성", "이미지·소재 가져오기", "AI로 구도·연출 제안",
+    ]);
+    expect(actions.every((button) => button.querySelector(".studio-canvas-start__mode-arrow")?.getAttribute("aria-hidden") === "true")).toBe(true);
     expect(container.querySelectorAll("[data-canvas-scene-example]")).toHaveLength(0);
 
     await openExampleScenes();

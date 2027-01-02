@@ -2,6 +2,7 @@ import {
   BookOpenText,
   Brush,
   ChevronDown,
+  ChevronRight,
   Image as ImageIcon,
   Mountain,
   Compass,
@@ -41,12 +42,12 @@ interface CanvasScenePreset {
 
 /** 왼쪽 도구 막대의 "만들기(작업 모드)"와 같은 여섯 갈래. 아이콘은 편집기 도구와 같은 선형 아이콘을 쓴다. */
 const CANVAS_START_ACTIONS: readonly CanvasStartAction[] = [
-  { mode: "draw", labelKo: "직접 그리기", labelEn: "Draw", descriptionKo: "브러시와 선화부터", descriptionEn: "Brushes & line art", icon: Brush, accent: "violet" },
-  { mode: "story", labelKo: "컷과 대사", labelEn: "Panels & dialogue", descriptionKo: "말풍선·텍스트 구성", descriptionEn: "Balloons & text", icon: BookOpenText, accent: "blue" },
-  { mode: "character", labelKo: "캐릭터 배치", labelEn: "Place characters", descriptionKo: "3D 캐릭터, 표정, 포즈", descriptionEn: "3D characters, expression & pose", icon: UserRound, accent: "pink" },
-  { mode: "background", labelKo: "배경 만들기", labelEn: "Backgrounds", descriptionKo: "장면, 원근, 3D 배경", descriptionEn: "Scene, perspective, 3D", icon: Mountain, accent: "cyan" },
-  { mode: "assets", labelKo: "소재 불러오기", labelEn: "Add assets", descriptionKo: "소재와 참고 이미지", descriptionEn: "Materials & references", icon: ImageIcon, accent: "amber" },
-  { mode: "ai", labelKo: "AI 첫 장면", labelEn: "AI first scene", descriptionKo: "구도와 연출 제안", descriptionEn: "Composition ideas", icon: ImagePlus, accent: "aurora" },
+  { mode: "draw", labelKo: "직접 그리기", labelEn: "Draw", descriptionKo: "펜·브러시로 선화 그리기", descriptionEn: "Pen & brush line art", icon: Brush, accent: "violet" },
+  { mode: "story", labelKo: "컷과 대사", labelEn: "Panels & dialogue", descriptionKo: "컷 나누기·말풍선 넣기", descriptionEn: "Panels & speech bubbles", icon: BookOpenText, accent: "blue" },
+  { mode: "character", labelKo: "캐릭터 배치", labelEn: "Place characters", descriptionKo: "3D 인물·표정·포즈", descriptionEn: "3D poses & expressions", icon: UserRound, accent: "pink" },
+  { mode: "background", labelKo: "배경 만들기", labelEn: "Backgrounds", descriptionKo: "원근·3D 공간 구성", descriptionEn: "Perspective & 3D scenes", icon: Mountain, accent: "cyan" },
+  { mode: "assets", labelKo: "소재 불러오기", labelEn: "Add assets", descriptionKo: "이미지·소재 가져오기", descriptionEn: "Import images & assets", icon: ImageIcon, accent: "amber" },
+  { mode: "ai", labelKo: "AI 첫 장면", labelEn: "AI first scene", descriptionKo: "AI로 구도·연출 제안", descriptionEn: "AI composition ideas", icon: ImagePlus, accent: "aurora" },
 ] as const;
 
 const CANVAS_SCENE_PRESETS: readonly CanvasScenePreset[] = [
@@ -81,7 +82,7 @@ export function StudioCanvasStartMethods({
       <header className="studio-canvas-start__header">
         <div className="studio-canvas-start__title">
           <span className="studio-canvas-start__eyebrow">
-            <Compass size={12} aria-hidden="true" /> START YOUR SCENE
+            <Compass size={12} aria-hidden="true" /> {bt("작업 선택", "CHOOSE YOUR WORKFLOW")}
           </span>
           <h2 id={headingId}>{bt("첫 장면을 어떻게 시작할까요?", "How do you want to start?")}</h2>
           <p>
@@ -124,6 +125,7 @@ export function StudioCanvasStartMethods({
                   <strong>{bt(action.labelKo, action.labelEn)}</strong>
                   <small>{bt(action.descriptionKo, action.descriptionEn)}</small>
                 </span>
+                <ChevronRight className="studio-canvas-start__mode-arrow" size={14} aria-hidden="true" />
               </button>
             </li>
           );

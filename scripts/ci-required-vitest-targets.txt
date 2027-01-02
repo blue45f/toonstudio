@@ -1030,6 +1030,7 @@ apps/web/src/domains/creator/canvas/StudioCanvasSelectionDecorations.test.tsx
 apps/web/src/domains/creator/canvas/StudioCanvasStatusRail.test.tsx
 apps/web/src/domains/creator/canvas/StudioCanvasStickyBanners.view-workspace.test.tsx
 apps/web/src/domains/creator/canvas/StudioCanvasViewportToolLayers.print-frames.test.tsx
+apps/web/src/domains/creator/canvas/StudioCinematicCanvasWelcome.test.tsx
 apps/web/src/domains/creator/canvas/StudioCompanionRecovery.test.tsx
 apps/web/src/domains/creator/canvas/StudioDrawingPracticeGuide.test.tsx
 apps/web/src/domains/creator/canvas/StudioDrawingShortcutNoticeLayer.test.tsx
