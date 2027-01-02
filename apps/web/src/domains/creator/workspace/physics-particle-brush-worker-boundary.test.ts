@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 
 import { describe, expect, it } from "vitest";
 
@@ -8,16 +8,28 @@ async function source(name: string): Promise<string> {
   return readFile(new URL(name, BASE), "utf8");
 }
 
+async function protocolSources(): Promise<string> {
+  const dirUrl = new URL("particle-worker-protocol/", BASE);
+  const files = (await readdir(dirUrl))
+    .filter((name) => name.endsWith(".ts"))
+    .sort();
+  const contents = await Promise.all([
+    source("studio-physics-particle-brush-worker-protocol.ts"),
+    ...files.map((name) => source(`particle-worker-protocol/${name}`)),
+  ]);
+  return contents.join("\n");
+}
+
 describe("Studio physics particle Worker architecture boundary", () => {
   it("keeps the CPU oracle outside protocol and client modules", async () => {
     const [protocol, client, host, entry] = await Promise.all([
-      source("studio-physics-particle-brush-worker-protocol.ts"),
+      protocolSources(),
       source("studio-physics-particle-brush-worker-client.ts"),
       source("studio-physics-particle-brush-worker-host.ts"),
       source("studio-physics-particle-brush-provider.worker.ts"),
     ]);
     expect(protocol).toMatch(
-      /import\s+type\s+\{[\s\S]*?\}\s+from\s+["']\.\/studio-physics-particle-brush-provider["'];/u,
+      /import\s+type\s+\{[\s\S]*?\}\s+from\s+["'](?:\.|\.\.)\/studio-physics-particle-brush-provider["'];/u,
     );
     expect(protocol).not.toContain(
       "createStudioPhysicsParticleBrushProvider",
@@ -38,7 +50,7 @@ describe("Studio physics particle Worker architecture boundary", () => {
 
   it("declares a dedicated Worker-only, hard-restart boundary", async () => {
     const [protocol, client] = await Promise.all([
-      source("studio-physics-particle-brush-worker-protocol.ts"),
+      protocolSources(),
       source("studio-physics-particle-brush-worker-client.ts"),
     ]);
     expect(protocol).toContain("mainThreadComputationFallback: false");
@@ -66,7 +78,7 @@ describe("Studio physics particle Worker architecture boundary", () => {
 
   it("does not pull canvas, DOM, React, or renderer engines into the boundary", async () => {
     const files = await Promise.all([
-      source("studio-physics-particle-brush-worker-protocol.ts"),
+      protocolSources(),
       source("studio-physics-particle-brush-worker-client.ts"),
       source("studio-physics-particle-brush-worker-host.ts"),
       source("studio-physics-particle-brush-provider.worker.ts"),
@@ -81,9 +93,7 @@ describe("Studio physics particle Worker architecture boundary", () => {
   });
 
   it("transfers every typed-array family in both directions", async () => {
-    const protocol = await source(
-      "studio-physics-particle-brush-worker-protocol.ts",
-    );
+    const protocol = await protocolSources();
     for (const field of [
       "message.request.samples",
       "message.request.flowField.heights",
