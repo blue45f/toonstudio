@@ -21,6 +21,8 @@ import { MembershipWalletService } from "./membership-wallet.service";
 import { PaidOperationsAdminService } from "./paid-operations-admin.service";
 import { MEMBERSHIP_REWARD_SERVICE } from "./membership-wallet.tokens";
 import { StudioCreditRefundService } from "./studio-credit-refund.service";
+import { OrganizationCreditPoolController } from "./organization-credit-pool.controller";
+import { OrganizationCreditPoolService } from "./organization-credit-pool.service";
 
 @Module({
   controllers: [
@@ -29,6 +31,7 @@ import { StudioCreditRefundService } from "./studio-credit-refund.service";
     CreditSpendController,
     MarketplaceCreditPaymentController,
     StudioDecorationCreditPurchaseController,
+    OrganizationCreditPoolController,
   ],
   providers: [
     MembershipWalletService,
@@ -40,6 +43,7 @@ import { StudioCreditRefundService } from "./studio-credit-refund.service";
     StudioDecorationCreditPurchaseService,
     PaidOperationsAdminService,
     StudioCreditRefundService,
+    OrganizationCreditPoolService,
     {
       provide: MEMBERSHIP_REWARD_SERVICE,
       useExisting: MembershipRewardDispatcherService,
@@ -57,6 +61,7 @@ import { StudioCreditRefundService } from "./studio-credit-refund.service";
     StudioDecorationCreditPurchaseService,
     PaidOperationsAdminService,
     StudioCreditRefundService,
+    OrganizationCreditPoolService,
     MEMBERSHIP_REWARD_SERVICE,
     PAID_OPERATIONS_SETTING_STORE,
   ],

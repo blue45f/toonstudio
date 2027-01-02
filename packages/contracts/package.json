@@ -1046,6 +1046,11 @@
       "types": "./src/title-filters.ts",
       "import": "./src/title-filters.ts",
       "default": "./src/title-filters.ts"
+    },
+    "./organization-credit-pool": {
+      "types": "./src/organization-credit-pool.ts",
+      "import": "./src/organization-credit-pool.ts",
+      "default": "./src/organization-credit-pool.ts"
     }
   },
   "dependencies": {

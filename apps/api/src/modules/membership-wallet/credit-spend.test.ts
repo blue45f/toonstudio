@@ -263,3 +263,79 @@ describe("spend 유료 운영 게이트", () => {
       .toMatchObject({ code: "PAID_OPERATIONS_DISABLED" });
   });
 });
+
+describe("조직 풀 지출", () => {
+  it("조직을 지정하면 개인 지갑 예약 없이 풀에서만 차감한다", async () => {
+    const { wallet, calls } = stubWallet();
+    const pool = {
+      reserve: vi.fn(async () => ({
+        id: "pool-reservation-1",
+        organizationId: "org-1",
+        amount: 1,
+        capturedAmount: 0,
+        status: "reserved" as const,
+      })),
+      capture: vi.fn(async () => ({
+        id: "pool-reservation-1",
+        amount: 1,
+        capturedAmount: 1,
+        status: "captured" as const,
+      })),
+      getOverview: vi.fn(async () => ({ balance: BALANCE })),
+    };
+    const result = await spendStudioCredits(
+      wallet,
+      "user-1",
+      {
+        resourceId: "ai.text.generate",
+        pointPrice: 1,
+        requestId: "req-pool-1",
+        organizationId: "org-1",
+      },
+      new InMemoryPaidOperationsSettingStore(false),
+      { organizationPool: pool },
+    );
+    expect(result).toMatchObject({
+      spendEventId: "pool-reservation-1",
+      organizationId: "org-1",
+    });
+    expect(calls.reserve).toBe(0);
+    expect(calls.capture).toBe(0);
+    expect(pool.reserve).toHaveBeenCalledWith({
+      organizationId: "org-1",
+      userId: "user-1",
+      amount: 1,
+      featureKey: "ai.text.generate",
+      idempotencyKey: "req-pool-1",
+    });
+  });
+
+  it("풀 잔액 부족이 개인 지갑 차감으로 넘어가지 않는다", async () => {
+    const { wallet, calls } = stubWallet();
+    const failure = Object.assign(new Error("조직 풀 잔액이 부족해요."), {
+      code: "organization_pool_balance_insufficient",
+    });
+    const pool = {
+      reserve: vi.fn(async () => {
+        throw failure;
+      }),
+      capture: vi.fn(),
+      getOverview: vi.fn(),
+    };
+    await expect(
+      spendStudioCredits(
+        wallet,
+        "user-1",
+        {
+          resourceId: "ai.text.generate",
+          pointPrice: 1,
+          requestId: "req-pool-2",
+          organizationId: "org-1",
+        },
+        GATE_ON,
+        { organizationPool: pool },
+      ),
+    ).rejects.toBe(failure);
+    expect(calls.reserve).toBe(0);
+  });
+});

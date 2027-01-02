@@ -138,15 +138,9 @@ export function OrganizationServerRoadmapCard({ hidden }: { readonly hidden: boo
       <ProductionHubDisclosure
         className="mt-0"
         label={bt("준비 중인 조직 기능 상세 보기", "View planned server features")}
-        count={3}
+        count={2}
       >
         <ul className="list-disc space-y-2 pl-5 text-sm leading-6 text-fg-2">
-          <li>
-            {bt(
-              "조직 포인트 풀: 포인트 원장이 개인 단위라서, 조직 지갑과 배분을 하려면 서버 원장이 있어야 해요. 현금 결제와 충전은 만들지 않아요.",
-              "Organization point pool — the point ledger is per-person today, so an organization wallet and distribution need a server ledger. No cash payments or top-ups will be added.",
-            )}
-          </li>
           <li>
             {bt(
               "조직 공용 라이브러리: 스튜디오가 함께 쓰는 소재, 폰트, 템플릿을 두려면 서버에서 라이브러리 공유 범위를 먼저 정해야 해요.",

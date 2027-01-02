@@ -20,6 +20,7 @@ import {
   type CreditSpendResult,
 } from "./credit-spend";
 import { MembershipWalletService } from "./membership-wallet.service";
+import { OrganizationCreditPoolService } from "./organization-credit-pool.service";
 import {
   PAID_OPERATIONS_SETTING_STORE,
   type PaidOperationsSettingStore,
@@ -33,6 +34,9 @@ export class CreditSpendService {
     @Optional()
     @Inject(PAID_OPERATIONS_SETTING_STORE)
     private readonly paidOperations?: PaidOperationsSettingStore,
+    @Optional()
+    @Inject(OrganizationCreditPoolService)
+    private readonly organizationPool?: OrganizationCreditPoolService,
   ) {}
 
   async spend(
@@ -47,6 +51,7 @@ export class CreditSpendService {
         userId,
         body,
         this.paidOperations,
+        { organizationPool: this.organizationPool },
       );
     } catch (error) {
       if (error instanceof CreditSpendError) {
