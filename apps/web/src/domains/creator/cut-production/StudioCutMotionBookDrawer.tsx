@@ -90,13 +90,18 @@ export function StudioCutMotionBookDrawer({
               </span>
             </div>
 
-            <div className="flex min-h-36 flex-col items-center justify-center rounded-lg border border-line bg-card p-3 text-center">
+            <div className="flex min-h-36 flex-col items-center justify-center gap-2 rounded-lg border border-line bg-card p-3 text-center">
               {safeImg ? (
-                <img
-                  src={safeImg}
-                  alt={page.titleKo}
-                  className="mx-auto max-h-40 max-w-full rounded bg-[#FAF8F3] object-contain outline-1 -outline-offset-1 outline-black/10"
-                />
+                <>
+                  <img
+                    src={safeImg}
+                    alt={page.titleKo}
+                    className="mx-auto max-h-40 max-w-full rounded bg-[#FAF8F3] object-contain outline-1 -outline-offset-1 outline-black/10"
+                  />
+                  {page.narrationKo ? (
+                    <p className="max-w-md text-sm text-fg [word-break:keep-all]">{page.narrationKo}</p>
+                  ) : null}
+                </>
               ) : (
                 <div className="max-w-md space-y-1.5">
                   <span className="inline-block rounded-md border border-line bg-panel px-2 py-0.5 text-xs font-semibold text-fg-2">

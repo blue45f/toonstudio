@@ -62,7 +62,13 @@ export interface MultiBranchScenarioOption {
 }
 
 const CUT_HEADER_LINE_RE = /^\[컷\s*(\d+)\]/gmu;
-const CHAPTER_HEADING_RE = /^(?:제\s*\d+\s*화|프롤로그|에필로그|\d+\s*화\b|#+)/u;
+const CHAPTER_HEADING_RE = /^(?:(?:#+\s*.*)|(?:(?:제\s*\d+\s*화|\d+\s*화|프롤로그|에필로그)(?:\s*(?:[:.\-·][^\n]{0,40}|$|\s+[^\n]{0,40}))?))$/u;
+
+function isChapterHeadingLine(line: string): boolean {
+  const trimmed = line.trim();
+  if (!trimmed || trimmed.length > 50 || /["“「]/u.test(trimmed)) return false;
+  return CHAPTER_HEADING_RE.test(trimmed);
+}
 const NON_SPEAKER_LABELS = new Set([
   "지문", "장소", "배경", "소품", "샷", "감정", "내레이션", "해설", "연출", "화자",
   "그녀", "자신", "모두", "사람", "누구", "아이", "남자", "여자",
@@ -94,13 +100,27 @@ function clampCutsPerEpisode(value: number | undefined): number {
 }
 
 function splitNovelBeats(novelText: string): string[] {
-  const cleaned = novelText.replace(/\r\n/gu, "\n").trim();
+  const cleaned = novelText.replace(/\r\n?/gu, "\n").trim();
   if (!cleaned) return [];
 
-  const paragraphs = cleaned
-    .split(/\n\s*\n+/u)
-    .map((part) => part.replace(/\s+/gu, " ").trim())
-    .filter((part) => part.length > 0 && !CHAPTER_HEADING_RE.test(part));
+  const rawChunks = cleaned.split(/\n\s*\n+/u);
+  const paragraphs =
+    rawChunks.length === 1 && cleaned.includes("\n")
+      ? cleaned
+          .split("\n")
+          .map((line) => line.trim())
+          .filter((line) => line.length > 0 && !isChapterHeadingLine(line))
+      : rawChunks
+          .map((chunk) =>
+            chunk
+              .split("\n")
+              .map((line) => line.trim())
+              .filter((line) => line.length > 0 && !isChapterHeadingLine(line))
+              .join(" ")
+              .replace(/\s+/gu, " ")
+              .trim(),
+          )
+          .filter((part) => part.length > 0);
 
   const beats: string[] = [];
   for (const para of paragraphs) {
@@ -397,12 +417,19 @@ export function appendBranchToScript(scriptText: string, branch: MultiBranchScen
   const addition = branch.appendedScriptText.trim();
   if (!addition) return base;
   if (!base) return addition;
+  const normalizedBase = /\[컷\s*\d+\]/u.test(base)
+    ? base
+    : (() => {
+        const paras = base.split(/\r?\n\s*\r?\n/u).map((s) => s.trim()).filter(Boolean);
+        const baseBlocks = paras.length > 1 ? paras : base.split(/\r?\n/u).map((s) => s.trim()).filter(Boolean);
+        return baseBlocks.map((block, idx) => `[컷 ${idx + 1}]\n${block}`).join("\n\n");
+      })();
   const existingHeaders = new Set<number>();
-  for (const match of base.matchAll(CUT_HEADER_LINE_RE)) {
+  for (const match of normalizedBase.matchAll(CUT_HEADER_LINE_RE)) {
     existingHeaders.add(Number(match[1]));
   }
   for (const match of addition.matchAll(CUT_HEADER_LINE_RE)) {
     if (existingHeaders.has(Number(match[1]))) return base;
   }
-  return `${base}\n\n${addition}`;
+  return `${normalizedBase}\n\n${addition}`;
 }
