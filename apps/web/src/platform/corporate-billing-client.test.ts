@@ -41,15 +41,14 @@ describe("corporate-billing-client 경로 계약", () => {
     await issueCorporateTaxInvoice("org-1", {
       sourceType: "corporate_payment",
       sourceId: "pay-1",
-      supplyAmountKrw: 1000,
-      businessRegistrationNumber: "123-45-67890",
+      businessNumber: "123-45-67890",
       companyName: "테스트",
       representativeName: "대표",
       address: "서울",
     });
     expect(post).toHaveBeenCalledWith(
       "/organizations/org-1/tax-invoices",
-      expect.objectContaining({ sourceId: "pay-1" }),
+      { sourceType: "corporate_payment", sourceId: "pay-1", businessNumber: "123-45-67890", companyName: "테스트", representativeName: "대표", address: "서울" },
     );
   });
 

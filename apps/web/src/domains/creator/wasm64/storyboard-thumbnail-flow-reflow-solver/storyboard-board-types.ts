@@ -5,6 +5,9 @@
  * 5종 원자 리플로우 연산, 가역 명령 히스토리, 4막 텐션·페이싱 감사 결과를 정의한다.
  */
 
+export const MAX_STORYBOARD_CUT_HEIGHT_PX = 12000;
+export const MAX_STORYBOARD_CUT_DIALOGUE_CHARS = 20000;
+
 export type StoryboardAct = "intro" | "development" | "twist" | "climax" | "epilogue";
 
 export const STORYBOARD_ACT_ORDER: Readonly<Record<StoryboardAct, number>> = {

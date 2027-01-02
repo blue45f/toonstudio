@@ -39,6 +39,7 @@ export const BOOTSTRAP_CONTRACT_PATHS = Object.freeze([
   "scripts/customer-support-database-contract.mjs",
   "scripts/character-canon-database-contract.mjs",
   "scripts/character-chat-profile-database-contract.mjs",
+  "scripts/cuts-reaction-database-contract.mjs",
   "scripts/comic-world-database-contract.mjs",
   "scripts/studio-project-persistence-database-contract.mjs",
   "scripts/ip-governance-database-contract.mjs",

@@ -36,6 +36,12 @@ describe("서버 프로필 병합", () => {
     expect(result.toUpload).toHaveLength(0);
   });
 
+  it("서버의 유효한 음성 선호를 그대로 보존한다", () => {
+    const voice = { voiceURI: "browser-voice", gender: "neutral", rate: 1.2, pitch: 0.9 } as const;
+    const result = mergeServerCharacterChatProfiles([], [profile({ voice })], "user-a");
+    expect(result.profiles[0]?.voice).toEqual(voice);
+  });
+
   it("같은 ID는 최근 수정본이 이기고 로컬이 최신이면 업로드 대상이 된다", () => {
     const local = profile({ personality: "로컬 최신", updatedAt: "2027-01-02T00:00:00.000Z" });
     const server = profile({ personality: "서버 옛것" });

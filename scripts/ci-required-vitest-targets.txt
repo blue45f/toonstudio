@@ -2367,6 +2367,7 @@ apps/web/src/domains/creator/wasm64/scroll-sync-bgm-cue-crossfade-compiler/scrol
 apps/web/src/domains/creator/wasm64/shallow-water-fluid-paint/shallow-water-fluid-paint.test.ts
 apps/web/src/domains/creator/wasm64/sketch-to-parametric-scene-lift/sketch-to-parametric-scene-lift.test.ts
 apps/web/src/domains/creator/wasm64/slang-neural-seethrough-manganinja/slang-neural-seethrough-manganinja.test.ts
+apps/web/src/domains/creator/wasm64/storyboard-thumbnail-flow-reflow-solver/storyboard-thumbnail-flow-reflow-solver.test.ts
 apps/web/src/domains/creator/wasm64/stroke-vectorizer-selfheal-lan-mesh/stroke-vectorizer-selfheal-lan-mesh.test.ts
 apps/web/src/domains/creator/wasm64/tactile-impasto-granulation/tactile-impasto-granulation-engine.test.ts
 apps/web/src/domains/creator/wasm64/vector-ink-reeditable-width-4k-rerender-kernel/vector-ink-reeditable-width-and-4k-rerender-kernel.test.ts
@@ -2890,6 +2891,7 @@ scripts/creator-bundle-serving-parity.test.mjs
 scripts/creator-career-confirmation-database-contract.test.mjs
 scripts/creator-hiring-automation-database-contract.test.mjs
 scripts/customer-support-database-contract.test.mjs
+scripts/cuts-reaction-database-contract.test.mjs
 scripts/deploy-canonical-guide.test.mjs
 scripts/deploy-cloudflare-analytics.test.mjs
 scripts/deploy-cloudflare-static.test.mjs

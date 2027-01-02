@@ -9,7 +9,7 @@
  * - 서버 응답은 신뢰 경계 밖이라 형태를 검증해 통과한 것만 받는다.
  */
 
-import type { CharacterChatProfile } from "./character-chat-types";
+import type { CharacterChatProfile, CharacterChatVoicePreference } from "./character-chat-types";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -62,13 +62,13 @@ export function parseServerCharacterChatProfile(
   ) {
     return null;
   }
-  const voice = isRecord(value.voice)
+  const voice: CharacterChatVoicePreference | undefined = isRecord(value.voice)
     && (value.voice.voiceURI === null || typeof value.voice.voiceURI === "string")
     && (value.voice.gender === "female" || value.voice.gender === "male" || value.voice.gender === "neutral")
     && typeof value.voice.rate === "number" && value.voice.rate >= 0.5 && value.voice.rate <= 2
     && typeof value.voice.pitch === "number" && value.voice.pitch >= 0.5 && value.voice.pitch <= 2
     ? {
-        voiceURI: value.voice.voiceURI as string | null,
+        voiceURI: value.voice.voiceURI,
         gender: value.voice.gender,
         rate: value.voice.rate,
         pitch: value.voice.pitch,

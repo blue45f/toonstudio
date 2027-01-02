@@ -22,6 +22,8 @@ import { buildCustomerSupportRuntimeAclSql } from "./customer-support-database-c
 import { buildIpGovernanceRuntimeAclSql } from "./ip-governance-database-contract.mjs";
 import { buildCharacterCanonRuntimeAclSql } from "./character-canon-database-contract.mjs";
 import { buildCharacterChatProfileRuntimeAclSql } from "./character-chat-profile-database-contract.mjs";
+import { buildCutsReactionRuntimeAclSql } from "./cuts-reaction-database-contract.mjs";
+import { buildStudioProjectPersistenceRuntimeAclSql } from "./studio-project-persistence-database-contract.mjs";
 import { buildComicWorldRuntimeAclSql } from "./comic-world-database-contract.mjs";
 import { buildProductionOperationsRuntimeAclSql } from "./production-operations-database-contract.mjs";
 
@@ -215,6 +217,8 @@ export function buildManagedRuntimeAclSql(role) {
     buildIpGovernanceRuntimeAclSql,
     buildCharacterCanonRuntimeAclSql,
     buildCharacterChatProfileRuntimeAclSql,
+    buildCutsReactionRuntimeAclSql,
+    buildStudioProjectPersistenceRuntimeAclSql,
     buildComicWorldRuntimeAclSql,
     migrations.buildRuntimeCutoverLedgerAclSql, migrations.buildMembershipRuntimeAclSql,
     buildHiringRuntimeAclSql, buildHiringAutomationRuntimeAclSql, buildFortuneSnapshotRuntimeAclSql,
