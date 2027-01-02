@@ -5,7 +5,8 @@
  * Hybrid DCC entry -> primitive -> object/face selection -> numeric TRS -> Undo/Redo -> OPFS
  * autosave -> real reload/recovery -> verified GLB Worker handoff -> BG3D -> Hybrid DCC reopen.
  * Browser-side observation is limited to diagnostics, the public OPFS browser API, and a passive
- * Worker proxy which records the request/response caused by the shipped handoff button. It never
+ * Worker proxy which records the request/response caused by the shipped handoff button. Framing
+ * diagnostics sample the same native WebGL2 color/depth frame without product hooks. It never
  * imports or calls a Studio implementation module from `page.evaluate`.
  *
  * This file never builds the application. Run it after a known-good `dist` exists:
@@ -35,6 +36,8 @@ import {
 
 import { STUDIO_HYBRID_DCC_GLB_EXPORT_WORKER_MAX_RESPONSE_BYTES as GLB_RESPONSE_BUDGET_BYTES } from "../apps/web/src/domains/creator/hybrid-dcc/studio-hybrid-dcc-glb-export-worker-protocol";
 
+import { readNeutralBg3dSubjectFraming, type StudioHybridDccRenderedFramingEvidence } from "./lib/studio-bg3d-framing-evidence";
+import { buildStudioFramingObserverInitScript } from "./lib/studio-bg3d-framing-frame-observer";
 import { openStudioBg3dEnginePanel, selectStudioBg3dTaskTab } from "./lib/studio-bg3d-ui-interactions";
 import { openStudioLayerNavigator } from "./lib/studio-shell-interactions";
 import { openStudioProjectCenter } from "./lib/studio-verifier-entry-points";
@@ -44,7 +47,7 @@ import {
   waitForServer,
 } from "./lib/studio-verify-preview-harness.mjs";
 
-export const STUDIO_HYBRID_DCC_INTEGRATION_REPORT_SCHEMA_VERSION = 3 as const;
+export const STUDIO_HYBRID_DCC_INTEGRATION_REPORT_SCHEMA_VERSION = 4 as const;
 const SCRATCH =
   process.env.TOONSPECTRUM_HYBRID_DCC_VERIFY_DIR
   ?? process.env.TOONSPECTRUM_VERIFY_DIR
@@ -226,21 +229,6 @@ export interface StudioHybridDccBg3dEvidence {
   readonly renderedFraming: StudioHybridDccRenderedFramingEvidence;
   readonly screenshotHandoff: string;
   readonly screenshotReopened: string;
-}
-
-export interface StudioHybridDccRenderedFramingEvidence {
-  readonly width: number;
-  readonly height: number;
-  readonly subjectPixelCount: number;
-  readonly subjectPixelRatio: number;
-  readonly bounds: {
-    readonly left: number;
-    readonly top: number;
-    readonly right: number;
-    readonly bottom: number;
-  };
-  readonly minimumEdgeMarginRatio: number;
-  readonly fullyInsideViewport: boolean;
 }
 
 export interface StudioHybridDccBlockedEvidence {
@@ -567,6 +555,7 @@ export function validateStudioHybridDccIntegrationResult(candidate: unknown): st
     const framing = bg3d.renderedFraming;
     const bounds = record(framing) ? framing.bounds : null;
     const framingValid = record(framing)
+      && framing.method === "same-frame-webgl2-color-depth"
       && integer(framing.width, 64)
       && integer(framing.height, 64)
       && integer(framing.subjectPixelCount, 100)
@@ -1132,110 +1121,6 @@ async function visibleOrBlock(locator: Locator, boundary: string, message: strin
     .catch(() => false)) block(boundary, message);
 }
 
-async function readNeutralBg3dSubjectFraming(
-  page: Page,
-  canvas: Locator,
-): Promise<StudioHybridDccRenderedFramingEvidence> {
-  const screenshot = await canvas.screenshot({ animations: "disabled" });
-  const base64 = screenshot.toString("base64");
-  return page.evaluate(async ({ encoded }) => {
-    const response = await fetch(`data:image/png;base64,${encoded}`);
-    const bitmap = await createImageBitmap(await response.blob());
-    const surface = new OffscreenCanvas(bitmap.width, bitmap.height);
-    const context = surface.getContext("2d", { willReadFrequently: true });
-    if (!context) throw new Error("Could not inspect the BG3D viewport screenshot");
-    context.drawImage(bitmap, 0, 0);
-    bitmap.close();
-    const pixels = context.getImageData(0, 0, surface.width, surface.height).data;
-    const totalPixels = surface.width * surface.height;
-    const candidateMask = new Uint8Array(totalPixels);
-    // The verifier inserts the bundled neutral unit cube into a bright blank scene. Sampling the
-    // canvas itself makes a clipped/inside-camera regression observable. The canvas screenshot can
-    // also contain a one-pixel neutral focus/border ring, so retain only the largest connected
-    // neutral component instead of allowing disconnected chrome to expand the subject bounds.
-    for (let y = 0; y < surface.height; y += 1) {
-      for (let x = 0; x < surface.width; x += 1) {
-        const pixelIndex = y * surface.width + x;
-        const offset = pixelIndex * 4;
-        const red = pixels[offset]! / 255;
-        const green = pixels[offset + 1]! / 255;
-        const blue = pixels[offset + 2]! / 255;
-        const alpha = pixels[offset + 3]! / 255;
-        const luminance = red * 0.2126 + green * 0.7152 + blue * 0.0722;
-        const channelSpread = Math.max(red, green, blue) - Math.min(red, green, blue);
-        if (alpha < 0.98 || luminance < 0.18 || luminance > 0.62 || channelSpread > 0.08) continue;
-        candidateMask[pixelIndex] = 1;
-      }
-    }
-
-    const visited = new Uint8Array(totalPixels);
-    const componentQueue = new Int32Array(totalPixels);
-    let subjectPixelCount = 0;
-    let left = surface.width;
-    let top = surface.height;
-    let right = -1;
-    let bottom = -1;
-    for (let seed = 0; seed < totalPixels; seed += 1) {
-      if (candidateMask[seed] === 0 || visited[seed] !== 0) continue;
-      let head = 0;
-      let tail = 1;
-      let componentCount = 0;
-      let componentLeft = surface.width;
-      let componentTop = surface.height;
-      let componentRight = -1;
-      let componentBottom = -1;
-      componentQueue[0] = seed;
-      visited[seed] = 1;
-      while (head < tail) {
-        const current = componentQueue[head]!;
-        head += 1;
-        const x = current % surface.width;
-        const y = Math.floor(current / surface.width);
-        componentCount += 1;
-        componentLeft = Math.min(componentLeft, x);
-        componentTop = Math.min(componentTop, y);
-        componentRight = Math.max(componentRight, x);
-        componentBottom = Math.max(componentBottom, y);
-        const neighbors = [
-          x > 0 ? current - 1 : -1,
-          x + 1 < surface.width ? current + 1 : -1,
-          y > 0 ? current - surface.width : -1,
-          y + 1 < surface.height ? current + surface.width : -1,
-        ];
-        for (const neighbor of neighbors) {
-          if (neighbor < 0 || candidateMask[neighbor] === 0 || visited[neighbor] !== 0) continue;
-          visited[neighbor] = 1;
-          componentQueue[tail] = neighbor;
-          tail += 1;
-        }
-      }
-      if (componentCount <= subjectPixelCount) continue;
-      subjectPixelCount = componentCount;
-      left = componentLeft;
-      top = componentTop;
-      right = componentRight;
-      bottom = componentBottom;
-    }
-    const hasSubject = subjectPixelCount > 0 && right >= left && bottom >= top;
-    const horizontalMargin = hasSubject
-      ? Math.min(left, surface.width - 1 - right) / surface.width
-      : 0;
-    const verticalMargin = hasSubject
-      ? Math.min(top, surface.height - 1 - bottom) / surface.height
-      : 0;
-    const minimumEdgeMarginRatio = Math.min(horizontalMargin, verticalMargin);
-    return {
-      width: surface.width,
-      height: surface.height,
-      subjectPixelCount,
-      subjectPixelRatio: totalPixels > 0 ? subjectPixelCount / totalPixels : 0,
-      bounds: { left, top, right, bottom },
-      minimumEdgeMarginRatio,
-      fullyInsideViewport: hasSubject && minimumEdgeMarginRatio >= 0.02,
-    };
-  }, { encoded: base64 });
-}
-
 async function openHybridDcc(page: Page): Promise<Locator> {
   const dialog = page.locator('[data-studio-hybrid-dcc-dialog="true"]');
   const panel = dialog.locator('[data-studio-hybrid-dcc-panel="true"]');
@@ -1717,6 +1602,7 @@ async function runVerticalSlice(
     "bg3d-engine-selection",
     "The explicit WebGL2 engine choice is not visible",
   );
+  await page.evaluate(() => window.__studioVerifierFramingObserver!.arm(null));
   await webgl2.click();
   const explicitWebgl2Active = await page.waitForFunction(() => {
     const choice = document.querySelector(
@@ -1753,7 +1639,7 @@ async function runVerticalSlice(
     );
   }
   await page.waitForTimeout(500);
-  const renderedFraming = await readNeutralBg3dSubjectFraming(page, bg3dCanvas);
+  const renderedFraming = await readNeutralBg3dSubjectFraming(page, bg3dDialog, bg3dCanvas, bg3dIdentity, assetId);
   await page.screenshot({ path: screenshotBg3d, animations: "disabled" });
   const closeBg3d = bg3dDialog.getByRole("button", { name: "닫기", exact: true });
   await closeBg3d.click();
@@ -1867,6 +1753,7 @@ async function main(): Promise<void> {
     Object.assign(diagnostics, collectBrowserDiagnostics(page, studioUrl));
     await installStudioGuestSessionBoundary(page);
     await installStudioStateAndWorkerMonitor(page);
+    await page.addInitScript({ content: buildStudioFramingObserverInitScript() });
     try {
       await runVerticalSlice(page, studioUrl, evidence);
       const verifiedDiagnostics = normalizeStudioHybridDccHeadlessGpuDiagnostics(
