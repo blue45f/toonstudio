@@ -517,21 +517,21 @@ function normalizeCulturalTranscreationParsed(
   const cleanInput = sanitizeValueStringsDeep(fallbackInput, { polishKorean: true }).sanitized;
   const localRef = buildLocalCulturalTranscreation(cleanInput);
   const rawItems = Array.isArray(raw.items) ? raw.items : [];
+  const sourceItems = cleanInput.items.slice(0, 32);
+  const sourceIds = new Set(sourceItems.map(item => item.id));
+  const rawById = new Map<string, Record<string, unknown>>();
+  if (sourceItems.length === 0 || sourceIds.size !== sourceItems.length || rawItems.length !== sourceItems.length) return null;
+  for (const candidate of rawItems) {
+    if (!candidate || typeof candidate !== "object") return null;
+    const item = candidate as Record<string, unknown>;
+    if (typeof item.id !== "string" || !sourceIds.has(item.id) || rawById.has(item.id)) return null;
+    rawById.set(item.id, item);
+  }
 
   const items: TranscreatedBalloonItem[] =
     rawItems.length > 0
       ? cleanInput.items.slice(0, 32).map((srcItem, idx) => {
-          const matchedRaw =
-            rawItems.find(
-              (candidate) =>
-                candidate &&
-                typeof candidate === "object" &&
-                (candidate as Record<string, unknown>).id === srcItem.id,
-            ) ?? rawItems[idx];
-
-          const obj = (
-            matchedRaw && typeof matchedRaw === "object" ? matchedRaw : {}
-          ) as Record<string, unknown>;
+          const obj = rawById.get(srcItem.id)!;
           const refItem = localRef.items[idx] ?? localRef.items[0]!;
           const maxLines = srcItem.maxLines ?? (srcItem.kind === "sfx" ? 2 : 3);
 
