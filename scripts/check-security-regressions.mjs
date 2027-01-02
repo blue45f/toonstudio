@@ -339,19 +339,20 @@ const RULE_DEFS = [
     id: "rust-server-unsafe-forbid",
     hardZero: true,
     matchesFile: (f) => SERVER_RS_RE.test(f) || SERVER_CARGO_RE.test(f),
-    scan(file, content, root) {
+    scan(file, content, root, readSource) {
+      const readCompanion = readSource ?? ((rel) => fs.existsSync(path.join(root, rel)) ? fs.readFileSync(path.join(root, rel), "utf8") : null);
       const hits = [];
       if (SERVER_LIB_RE.test(file) || SERVER_CARGO_RE.test(file)) {
         const crateDir = file.slice(0, file.includes("/src/") ? file.indexOf("/src/") : file.lastIndexOf("/"));
         const libPath = `${crateDir}/src/lib.rs`;
         const cargoPath = `${crateDir}/Cargo.toml`;
-        if (fs.existsSync(path.join(root, libPath))) {
-          const libText = file === libPath ? content : fs.readFileSync(path.join(root, libPath), "utf8");
+        const libText = file === libPath ? content : readCompanion(libPath);
+        if (libText !== null) {
           const hasAttr = /#!\[forbid\(\s*unsafe_code\s*\)\]/u.test(maskRust(libText, { blankStrings: true, stripCfgTest: false }));
           let hasCargoForbid = false;
-          if (!hasAttr && fs.existsSync(path.join(root, cargoPath))) {
-            const cargoText = file === cargoPath ? content : fs.readFileSync(path.join(root, cargoPath), "utf8");
-            hasCargoForbid = hasCargoForbidUnsafe(cargoText);
+          if (!hasAttr) {
+            const cargoText = file === cargoPath ? content : readCompanion(cargoPath);
+            hasCargoForbid = cargoText !== null && hasCargoForbidUnsafe(cargoText);
           }
           if (!hasAttr && !hasCargoForbid) hits.push({ line: 1, detail: `${libPath} unsafe_code forbid 누락` });
         }
@@ -414,24 +415,71 @@ function runGit(root, args, { allowFailure = false } = {}) {
 
 const gitPaths = (root, args) => [...new Set(runGit(root, args).stdout.split("\0").filter(Boolean).map(normalizePath))].sort(compareText);
 
+/** 스테이징 검사에 동일한 Git 인덱스 블롭 스냅샷을 사용한다. 작업트리 파일을 열지 않는다. */
+function readStagedSnapshot(root) {
+  const index = new Map();
+  const rawEntries = runGit(root, ["ls-files", "--stage", "-z"]).stdout;
+  for (const raw of rawEntries.split("\0").filter(Boolean)) {
+    const match = /^(\d+) ([0-9a-f]+) ([0-3])\t([\s\S]+)$/u.exec(raw);
+    if (!match) throw new BaselineError("Git 인덱스 엔트리를 읽을 수 없습니다.");
+    const [, mode, oid, stage, filename] = match;
+    const file = normalizePath(filename);
+    if (stage !== "0" || index.has(file)) throw new BaselineError(`해결되지 않은 Git 인덱스: ${file}`);
+    index.set(file, { mode, oid });
+  }
+  const cache = new Map();
+  const readSource = (file) => {
+    if (cache.has(file)) return cache.get(file);
+    const entry = index.get(file);
+    if (!entry) return null;
+    if (!/^100(?:644|755)$/u.test(entry.mode)) throw new BaselineError(`일반 파일이 아닌 Git 인덱스 엔트리: ${file}`);
+    const content = runGit(root, ["cat-file", "blob", entry.oid]).stdout;
+    cache.set(file, content);
+    return content;
+  };
+  const rawChanges = runGit(root, ["diff", "--cached", "--no-renames", "--name-status", "--diff-filter=ACDMRTU", "-z", "--"]).stdout.split("\0");
+  if (rawEntries !== runGit(root, ["ls-files", "--stage", "-z"]).stdout) throw new BaselineError("검사 도중 Git 인덱스가 변경됐습니다.");
+  if (rawChanges.pop() !== "" || rawChanges.length % 2 !== 0) throw new BaselineError("스테이징 변경 목록을 읽을 수 없습니다.");
+  const files = new Set();
+  for (let i = 0; i < rawChanges.length; i += 2) {
+    const status = rawChanges[i];
+    const file = normalizePath(rawChanges[i + 1]);
+    if (status === "D") {
+      if (index.has(file)) throw new BaselineError(`삭제된 파일의 Git 인덱스가 일치하지 않습니다: ${file}`);
+      // Cargo.toml 삭제로 남은 lib의 forbid 선언까지 사라졌는지 검사한다.
+      if (SERVER_CARGO_RE.test(file)) {
+        const lib = `${file.slice(0, file.lastIndexOf("/"))}/src/lib.rs`;
+        if (index.has(lib)) files.add(lib);
+      }
+      continue;
+    }
+    if (!index.has(file)) throw new BaselineError(`스테이징 파일의 Git 인덱스가 없습니다: ${file}`);
+    files.add(file);
+  }
+  return { files: [...files].sort(compareText), readSource };
+}
+
 function listTargetFiles(root, mode) {
-  if (mode === "staged") return gitPaths(root, ["diff", "--cached", "--no-renames", "--name-only", "--diff-filter=ACMR", "-z", "--"]);
+  if (mode === "staged") return readStagedSnapshot(root).files;
   const deleted = new Set(gitPaths(root, ["ls-files", "-z", "--deleted"]));
   return gitPaths(root, ["ls-files", "-z", "--cached", "--others", "--exclude-standard"]).filter((f) => !deleted.has(f));
 }
 
-export function scanFiles(root, files, fileCache = null) {
+export function scanFiles(root, files, fileCache = null, readSource = null) {
+  const getSource = (rel) => {
+    if (fileCache?.has(rel)) return fileCache.get(rel);
+    if (readSource) return readSource(rel);
+    try { return fs.readFileSync(path.join(root, rel), "utf8"); } catch { return null; }
+  };
   const rules = Object.fromEntries(RULE_DEFS.map((r) => [r.id, { total: 0, files: {}, details: [] }]));
   for (const rel of files) {
     const matching = RULE_DEFS.filter((r) => r.matchesFile(rel));
     if (matching.length === 0) continue;
-    let content;
-    if (fileCache?.has(rel)) content = fileCache.get(rel);
-    else { try { content = fs.readFileSync(path.join(root, rel), "utf8"); } catch { continue; } }
+    const content = getSource(rel);
     if (content === null) continue;
     for (const rule of matching) {
       if (rule.quickTest && !rule.quickTest(content)) continue;
-      const hits = rule.scan(rel, content, root);
+      const hits = rule.scan(rel, content, root, readSource ? getSource : null);
       if (hits.length === 0) continue;
       const bucket = rules[rule.id];
       bucket.files[rel] = (bucket.files[rel] ?? 0) + hits.length;
@@ -560,7 +608,11 @@ export function main(argv = process.argv.slice(2), { log = console.log, error = 
     if (opts.help) { log(USAGE); return 0; }
     const baselinePath = path.resolve(opts.root, opts.baseline);
     const relBaseline = normalizePath(path.relative(opts.root, baselinePath) || opts.baseline);
-    const existing = fs.existsSync(baselinePath) ? validateBaseline(JSON.parse(fs.readFileSync(baselinePath, "utf8"))) : null;
+    const staged = opts.mode === "staged" ? readStagedSnapshot(opts.root) : null;
+    const baselineText = staged
+      ? staged.readSource(relBaseline)
+      : fs.existsSync(baselinePath) ? fs.readFileSync(baselinePath, "utf8") : null;
+    const existing = baselineText !== null ? validateBaseline(JSON.parse(baselineText)) : null;
 
     if (opts.mode === "write-baseline") {
       const hist = runGit(opts.root, ["rev-list", "--all", "--max-count=1", "--", relBaseline], { allowFailure: true });
@@ -580,8 +632,8 @@ export function main(argv = process.argv.slice(2), { log = console.log, error = 
 
     if (!existing) throw new BaselineError(`기준선이 없습니다: ${relBaseline}`);
     assertNotInflatedAgainstHistory(opts.root, relBaseline, existing);
-    const files = opts.mode === "staged" ? listTargetFiles(opts.root, "staged") : (preloadedFiles ?? listTargetFiles(opts.root, "all"));
-    const scan = scanFiles(opts.root, files, fileCache);
+    const files = staged ? staged.files : (preloadedFiles ?? listTargetFiles(opts.root, "all"));
+    const scan = scanFiles(opts.root, files, staged ? null : fileCache, staged?.readSource);
 
     if (opts.mode === "tighten") {
       const { violations } = evaluateScanAgainstBaseline(scan, existing);

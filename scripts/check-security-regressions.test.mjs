@@ -138,3 +138,113 @@ test("rust-server-unsafe-forbid는 하드 상한 0으로 기준선 예외가 불
   forged.rules["rust-server-unsafe-forbid"].files[rel] = 2;
   assert.throws(() => validateBaseline(forged), /하드 상한 0/u);
 });
+
+test("스테이징 검사는 작업트리 대신 인덱스 스냅샷을 검사한다", (t) => {
+  const root = makeTempRepo(t);
+  const rel = writeRel(root, "apps/web/src/synthetic.ts", "const safe = 1;\n");
+  const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8" });
+  git("add", "--", rel); git("commit", "-qm", "init");
+  assert.equal(runMain(["--write-baseline", "--root", root]).code, 0);
+  const baselineRel = "config/security-regression-ratchet.json";
+  git("add", "--", baselineRel);
+  assert.equal(runMain(["--staged", "--root", root]).code, 0, "최초 기준선 스테이징은 허용한다");
+  git("commit", "-qm", "baseline");
+
+  writeRel(root, rel, "el.innerHTML = syntheticInput;\n");
+  git("add", "--", rel);
+  writeRel(root, rel, "const safe = 1;\n");
+  const state = git("status", "--porcelain");
+  assert.equal(runMain(["--staged", "--root", root]).code, 1, "스테이징 위반을 차단해야 한다");
+  assert.equal(git("status", "--porcelain"), state, "작업트리와 인덱스가 바뀌지 않아야 한다");
+  rmSync(join(root, rel));
+  assert.equal(runMain(["--staged", "--root", root]).code, 1, "작업트리 파일 삭제로 인덱스 위반을 숨길 수 없다");
+
+  writeRel(root, rel, "const safe = 2;\n"); git("add", "--", rel);
+  writeRel(root, rel, "el.innerHTML = syntheticInput;\n");
+  assert.equal(runMain(["--staged", "--root", root]).code, 0, "스테이징 정상 변경을 오탐하면 안 된다");
+  assert.equal(runMain(["--all", "--root", root]).code, 1, "전체 검사는 기존 작업트리 동작을 유지한다");
+});
+
+test("스테이징 기준선 증가와 삭제를 작업트리 상태와 무관하게 거부한다", (t) => {
+  const root = makeTempRepo(t);
+  const rel = writeRel(root, "apps/web/src/sink.ts", "const safe = 1;\n");
+  const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8" });
+  git("add", "--", rel); git("commit", "-qm", "init");
+  assert.equal(runMain(["--write-baseline", "--root", root]).code, 0);
+  const baselineRel = "config/security-regression-ratchet.json";
+  git("add", "--", baselineRel); git("commit", "-qm", "baseline");
+  const original = readFileSync(join(root, baselineRel), "utf8");
+  const inflated = JSON.parse(original);
+  inflated.rules["js-dom-xss-sink"].files[rel] = 1;
+  inflated.rules["js-dom-xss-sink"].total = 1;
+  writeRel(root, baselineRel, JSON.stringify(inflated)); git("add", "--", baselineRel);
+  writeRel(root, baselineRel, original);
+  writeRel(root, rel, "el.innerHTML = syntheticInput;\n"); git("add", "--", rel);
+  writeRel(root, rel, "const safe = 1;\n");
+  const result = runMain(["--staged", "--root", root]);
+  assert.equal(result.code, 1);
+  assert.match(result.stderr, /변조 감지/u);
+  git("restore", "--staged", "--", baselineRel, rel);
+  git("rm", "--cached", "--", baselineRel);
+  assert.equal(runMain(["--staged", "--root", root]).code, 2, "인덱스 기준선 삭제는 실패해야 한다");
+});
+
+test("Rust 인덱스 동반 lib/Cargo 정책과 변경·삭제·이름 이동을 검사한다", (t) => {
+  const root = makeTempRepo(t);
+  const cargo = writeRel(root, "crates/toonstudio-synthetic/Cargo.toml", '[package]\nname = "toonstudio-synthetic"\n[lints.rust]\nunsafe_code = "forbid"\n');
+  const lib = writeRel(root, "crates/toonstudio-synthetic/src/lib.rs", "pub fn safe() {}\n");
+  const old = writeRel(root, "apps/web/src/old.ts", "const safe = 1;\n");
+  const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8" });
+  git("add", "--", cargo, lib, old); git("commit", "-qm", "init");
+  assert.equal(runMain(["--write-baseline", "--root", root]).code, 0);
+  const baselineRel = "config/security-regression-ratchet.json";
+  git("add", "--", baselineRel); git("commit", "-qm", "baseline");
+
+  // 정상 lib 변경과 작업트리의만 Cargo 손상은 스테이징 오탐이 되면 안 된다.
+  writeRel(root, lib, "pub fn safe2() {}\n"); git("add", "--", lib);
+  const cargoText = readFileSync(join(root, cargo), "utf8");
+  writeRel(root, cargo, '[package]\nname = "toonstudio-synthetic"\n');
+  assert.equal(runMain(["--staged", "--root", root]).code, 0);
+  // Cargo 정책의 스테이징 삭제는 작업트리 복원으로 숨길 수 없다.
+  git("rm", "-f", "--", cargo); writeRel(root, cargo, cargoText);
+  assert.equal(runMain(["--staged", "--root", root]).code, 1);
+  git("restore", "--staged", "--worktree", "--", cargo, lib);
+
+  git("mv", "--", old, "apps/web/src/renamed.ts");
+  writeRel(root, "apps/web/src/renamed.ts", "el.innerHTML = syntheticInput;\n");
+  git("add", "--", "apps/web/src/renamed.ts");
+  writeRel(root, "apps/web/src/renamed.ts", "const safe = 1;\n");
+  assert.equal(runMain(["--staged", "--root", root]).code, 1);
+  git("restore", "--staged", "--worktree", "--", old, "apps/web/src/renamed.ts");
+  git("rm", "--", old);
+  assert.equal(runMain(["--staged", "--root", root]).code, 0, "일반 파일 삭제는 허용한다");
+});
+
+test("충돌 상태 인덱스는 정상 스테이징으로 처리하지 않는다", (t) => {
+  const root = makeTempRepo(t);
+  const rel = writeRel(root, "apps/web/src/synthetic.ts", "const safe = 1;\n");
+  const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8" });
+  git("add", "--", rel); git("commit", "-qm", "init");
+  assert.equal(runMain(["--write-baseline", "--root", root]).code, 0);
+  git("add", "--", "config/security-regression-ratchet.json"); git("commit", "-qm", "baseline");
+  const branch = git("branch", "--show-current").trim();
+  git("switch", "-qc", "synthetic-side");
+  writeRel(root, rel, "const safe = 2;\n"); git("add", "--", rel); git("commit", "-qm", "side");
+  git("switch", "-q", branch);
+  writeRel(root, rel, "const safe = 3;\n"); git("add", "--", rel); git("commit", "-qm", "main");
+  assert.throws(() => git("merge", "--no-edit", "synthetic-side"));
+  assert.equal(runMain(["--staged", "--root", root]).code, 2);
+});
+
+
+test("스테이징 블롭을 읽을 수 없는 경우 작업트리로 폴백하지 않는다", (t) => {
+  const root = makeTempRepo(t);
+  const rel = writeRel(root, "apps/web/src/synthetic.ts", "const safe = 1;\n");
+  const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8" });
+  git("add", "--", rel); git("commit", "-qm", "init");
+  assert.equal(runMain(["--write-baseline", "--root", root]).code, 0);
+  git("add", "--", "config/security-regression-ratchet.json"); git("commit", "-qm", "baseline");
+  const absentOid = "1".repeat(40);
+  git("update-index", "--add", "--cacheinfo", `100644,${absentOid},${rel}`);
+  assert.equal(runMain(["--staged", "--root", root]).code, 2);
+});
