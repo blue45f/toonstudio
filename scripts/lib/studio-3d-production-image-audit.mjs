@@ -19,15 +19,16 @@ export function sampleStudio3dAuditImages({ deviceScaleFactor, scopeSelector = n
       // Only the first direct summary remains painted when this disclosure is closed.
       if (!summary?.contains(image)) { closedDisclosure = true; break; }
     }
-    // Painted layout alone is not "visible": below-the-fold lazy art legitimately stays
-    // incomplete until scrolled near, so only viewport-intersecting images can block.
+    // Report the current viewport as diagnostic context, not as audit admission:
+    // a tall opened toolbox is scrolled through before one final sample, and earlier
+    // painted images remain evidence even after they leave the viewport.
     const viewportWidth = window.innerWidth || document.documentElement?.clientWidth || 0;
     const viewportHeight = window.innerHeight || document.documentElement?.clientHeight || 0;
     const inViewport = rect.bottom > 0 && rect.right > 0
       && rect.top < viewportHeight && rect.left < viewportWidth;
     return [{
       index,
-      visible: !closedDisclosure && inViewport && rect.width > 0 && rect.height > 0
+      visible: !closedDisclosure && rect.width > 0 && rect.height > 0
         && style.visibility !== "hidden" && style.display !== "none" && Number(style.opacity || "1") > 0,
       inViewport,
       closedDisclosure,
