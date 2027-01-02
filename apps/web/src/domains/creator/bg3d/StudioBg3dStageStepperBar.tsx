@@ -10,10 +10,11 @@ import {
   SlidersHorizontal,
   UserRound,
 } from "lucide-react";
-import { Suspense, lazy, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 
 import { STUDIO_3D_ACTION_LABELS, STUDIO_3D_STAGE_LABELS } from "../scene-3d/viewport-ui/studio-3d-terminology";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import type { BakedManuscriptCutLayer, Stage3DMode } from "./studio-bg3d-live-ink-bake-bridge";
 import type { StudioBg3dSectionCapSummary } from "./studio-bg3d-section-cap-coordination";
@@ -23,11 +24,7 @@ import {
   type Bg3dWallCutawayConfig,
 } from "./studio-bg3d-wall-cutaway-runtime";
 
-const LazyStudioBg3dWallCutawayToggle = lazy(() =>
-  import("./StudioBg3dWallCutawayToggle").then((module) => ({
-    default: module.StudioBg3dWallCutawayToggle,
-  })),
-);
+const LazyStudioBg3dWallCutawayToggle = lazyRetry(() => import("./StudioBg3dWallCutawayToggle").then((module) => ({ default: module.StudioBg3dWallCutawayToggle })), "StudioBg3dStageWallCutawayToggle");
 
 interface StageStepSpec {
   readonly id: Stage3DMode;

@@ -1,6 +1,7 @@
 /** 모델 삭제와 개인 보관함 저장은 같은 라이브러리 write lock 안에서 서로의 정본을 다시 확인한다. */
 import { translateCurrentBilingualValue } from "@/shared/lib/i18n-bilingual-copy";
 import { parseStudioBg3dMaterialLibraryManifest } from "./studio-bg3d-material-library-schema";
+import { readStagePropTemplates } from "./studio-stage-prop-template-records";
 import type { Bg3dModelDeletionReceipt } from "./bg3d-model-library";
 import type { StudioBg3dLibrariesAuthority } from "./studio-bg3d-libraries-sqlite-opfs-authority";
 
@@ -26,6 +27,5 @@ export async function studioBg3dPersonalModelUse(authority: StudioBg3dLibrariesA
   if (library.entries.some(entry => ids.has(entry.source.modelId) || hashes.has(entry.source.attachment.hash))) return "materials";
   const raw = await authority.readManifest("propTemplates");
   if (raw === null) return null;
-  const { readStagePropTemplates } = await import("./studio-stage-prop-template-records");
   return readStagePropTemplates(raw).refs.some(hash => hashes.has(hash)) ? "propTemplates" : null;
 }

@@ -5,7 +5,7 @@ import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import type { StudioStagePreviewSurface } from "./StudioStageScenePreview";
 import { useStagePreviewClosed } from "./use-stage-preview-closed";
 import { ArrowLeft, ArrowRight, ImagePlus, Loader2, LockKeyhole, LockKeyholeOpen, Redo2, Undo2 } from "lucide-react";
-import { lazy, Suspense, useContext, useEffect, useLayoutEffect, useReducer, useRef, useState, type ReactNode } from "react";
+import { Suspense, useContext, useEffect, useLayoutEffect, useReducer, useRef, useState, type ReactNode } from "react";
 import { StudioGeneratedModelContext } from "../ai/studio-generated-3d-product-bridge";
 
 import { StudioScene3dBg3dCutPanel } from "../scene-3d/core-runtime/StudioScene3dBg3dCutPanel";
@@ -68,10 +68,10 @@ import "./studio-bg3d-scene-assistant.css";
 import "../scene-3d/viewport-ui/studio-3d-illustrated-chrome.css";
 import { useStageCameraChoice, useStudioStageFraming } from "./useStudioStageFraming";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 export type { StudioBg3dDetailTab, StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
-
-const LazyStudio3dWebtoonProPanel = lazy(() => import("../scene-3d/dcc-rig-interop/Studio3dWebtoonPanel"));
+const LazyStudio3dWebtoonProPanel = lazyRetry(() => import("../scene-3d/dcc-rig-interop/Studio3dWebtoonPanel"), "Studio3dWebtoonPanel");
 
 interface StudioBg3dSceneAssistantWorkspaceProps {
   readonly pendingPose?: boolean;

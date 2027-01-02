@@ -1,11 +1,11 @@
 import { ChevronDown } from "lucide-react";
-import { lazy, Suspense, useCallback, useLayoutEffect, useRef, useState } from "react";
-
+import { Suspense, useCallback, useLayoutEffect, useRef, useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import type { StageRoomTarget } from "./StudioStageRoomLayout";
 
-const LazyRoomLayout = lazy(() => import("./StudioStageRoomLayout"));
+const LazyRoomLayout = lazyRetry(() => import("./StudioStageRoomLayout"), "StudioStageRoomLayout");
 
 interface Props {
   readonly roomPlacement?: StageRoomTarget;

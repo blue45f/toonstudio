@@ -30,6 +30,7 @@ import {
 import { createStudioBg3dAssetPlacementPlanner } from "./studio-bg3d-asset-placement-recipes";
 import { readStudioBg3dObjectWorldBounds, type BgViewportApi } from "./studio-bg3d-camera-application";
 import { canSelectStudioBg3dBundledAsset, getStudioBg3dEnvironmentAsset, getStudioBg3dBundledAssetKind } from "./studio-bg3d-environment-catalog";
+import { getStudioBg3dHdriLightingPreset } from "./studio-bg3d-hdri-lighting-presets";
 import { probeStudioBg3dNearestWall } from "./studio-bg3d-wall-probe";
 import { readStudioBg3dModelCacheEntry, type StudioBg3dMaterialBackend } from "./studio-bg3d-model-material-variant";
 import type { StudioBg3dModelRootCacheEntry } from "./studio-bg3d-model-runtime-admission";
@@ -197,7 +198,6 @@ function failureMessage(failure: unknown, deps: StudioBg3dRecipeRunDeps): string
 
 async function loadIndoorLightingPreset() {
   try {
-    const { getStudioBg3dHdriLightingPreset } = await import("./studio-bg3d-hdri-lighting-presets");
     return getStudioBg3dHdriLightingPreset("studio");
   } catch {
     throw new RecipePlacementUnavailableError("indoor-lighting-unavailable");

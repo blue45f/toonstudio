@@ -10,6 +10,7 @@ import {
 } from "./studio-bg3d-selection-array";
 import { createStudioBg3dSkpSourceReaderFromHost, inspectStudioBg3dSkpSourceSelection, type StudioBg3dReadSkpSceneSource, type StudioBg3dSkpSourceSelection } from "./studio-bg3d-skp-source-read-command";
 import { createStudioBg3dWorkbenchInsertionFromHost, isStudioBg3dWorkbenchInsertionAvailable, type StudioBg3dInsertScenePrimitives } from "./studio-bg3d-workbench-insertion";
+import { applyStudioBg3dSkpSourceCamera } from "./studio-bg3d-skp-camera-restore-command";
 import type { StudioBg3dApplySkpSourceCamera, StudioBg3dImportSkpSourceShots, StudioBg3dSkpCameraRestoreHost } from "./studio-bg3d-skp-camera-restore-types";
 import type { StudioBg3dPrimitiveEditPorts } from "./studio-bg3d-primitive-edit-ports";
 import { readStudioBg3dViewportMutationRevision } from "./studio-bg3d-viewport-mutation";
@@ -165,7 +166,6 @@ export function createStudioBg3dWorkbenchHostPorts(host: StudioBg3dSurfaceMateri
     try {
       const backend = resolveStudioBg3dMaterialBackend({ renderer, materialBackend: host.materialBackend });
       if (isMaterialBackendCurrent?.() === false) return { ok: false, code: "unavailable", messageKo: "현재 재질 backend를 준비 중이에요." };
-      const { applyStudioBg3dSkpSourceCamera } = await import("./studio-bg3d-skp-camera-restore-command");
       if (isMaterialBackendCurrent?.() === false || host.modelRenderer !== renderer || resolveStudioBg3dMaterialBackend({ renderer: host.modelRenderer, materialBackend: host.materialBackend }) !== backend) {
         return { ok: false, code: "selection-changed", messageKo: "카메라 도구를 준비하는 동안 재질 backend가 바뀌었어요." };
       }

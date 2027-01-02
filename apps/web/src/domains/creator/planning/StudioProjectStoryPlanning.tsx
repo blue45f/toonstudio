@@ -9,10 +9,11 @@
  * - foreshadow: StudioForeshadowLedgerPanel (복선 장부, lazy)
  * - concordance: StudioFactConcordancePanel (사실 색인, lazy)
  */
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useApiResource } from "@/platform/use-api-resource";
 import { useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import type { CreatorAnalyticsResponse } from "../analytics/types";
 import { STUDIO_PROJECT_DIAGNOSTIC_SOURCE_UPDATED_EVENT, parseStudioProjectDiagnosticSource } from "../project/project-diagnostic-source-store";
 import type { StudioProjectDiagnosticSource } from "../project/project-diagnostics";
@@ -67,23 +68,22 @@ import { deriveEpisodeTelemetryFromPlanningSurfaces, type FreshIdeasLivingSpecPr
 
 export { STUDIO_STORY_PLANNING_VIEWS };
 export type { StudioProjectStoryPlanningView };
-
 const FACT_CONCORDANCE_UPDATED_EVENT = "toonstudio:fact-concordance-updated";
 
-const LazyWorldLoreSurface = lazy(() => import("./StudioWorldLoreSurface").then((m) => ({ default: m.StudioWorldLoreSurface })));
-const LazyEpisodeContinuitySurface = lazy(() => import("./StudioEpisodeContinuitySurface").then((m) => ({ default: m.StudioEpisodeContinuitySurface })));
-const LazyPlotlineTimeline = lazy(() => import("./StudioPlotlineTimeline").then((m) => ({ default: m.StudioPlotlineTimeline })));
-const LazyPlotlineMatrixPanel = lazy(() => import("./StudioPlotlineMatrixPanel").then((m) => ({ default: m.StudioPlotlineMatrixPanel })));
-const LazyLoreTimeline = lazy(() => import("./StudioLoreTimeline").then((m) => ({ default: m.StudioLoreTimeline })));
-const LazyLoreGraph = lazy(() => import("./StudioLoreGraph").then((m) => ({ default: m.StudioLoreGraph })));
-const LazyForeshadowLedgerPanel = lazy(() => import("./StudioForeshadowLedgerPanel").then((m) => ({ default: m.StudioForeshadowLedgerPanel })));
-const LazyFactConcordancePanel = lazy(() => import("./StudioFactConcordancePanel").then((m) => ({ default: m.StudioFactConcordancePanel })));
-const LazyStoryStructureMap = lazy(() => import("./StudioStoryStructureMap").then((m) => ({ default: m.StudioStoryStructureMap })));
-const LazyStructureMapServerSync = lazy(() => import("./StudioStructureMapServerSync").then((m) => ({ default: m.StudioStructureMapServerSync })));
-const LazyPlanningDetailPanel = lazy(() => import("./StudioPlanningDetailPanel").then((m) => ({ default: m.StudioPlanningDetailPanel })));
-const LazyProjectMembersPanel = lazy(() => import("../project/StudioProjectMembersPanel").then((m) => ({ default: m.StudioProjectMembersPanel })));
-const LazyStudioFreshIdeasWorkbenchCard = lazy(() => import("../public/editorial-remix-workbench").then((m) => ({ default: m.StudioFreshIdeasV2WorkbenchCard })));
-const LazyStudioStoryLivingSpecWorkbench = lazy(() => import("./StudioStoryLivingSpecWorkbench").then((m) => ({ default: m.StudioStoryLivingSpecWorkbench })));
+const LazyWorldLoreSurface = lazyRetry(() => import("./StudioWorldLoreSurface").then((m) => ({ default: m.StudioWorldLoreSurface })), "StudioWorldLoreSurface");
+const LazyEpisodeContinuitySurface = lazyRetry(() => import("./StudioEpisodeContinuitySurface").then((m) => ({ default: m.StudioEpisodeContinuitySurface })), "StudioEpisodeContinuitySurface");
+const LazyPlotlineTimeline = lazyRetry(() => import("./StudioPlotlineTimeline").then((m) => ({ default: m.StudioPlotlineTimeline })), "StudioPlotlineTimeline");
+const LazyPlotlineMatrixPanel = lazyRetry(() => import("./StudioPlotlineMatrixPanel").then((m) => ({ default: m.StudioPlotlineMatrixPanel })), "StudioPlotlineMatrixPanel");
+const LazyLoreTimeline = lazyRetry(() => import("./StudioLoreTimeline").then((m) => ({ default: m.StudioLoreTimeline })), "StudioLoreTimeline");
+const LazyLoreGraph = lazyRetry(() => import("./StudioLoreGraph").then((m) => ({ default: m.StudioLoreGraph })), "StudioLoreGraph");
+const LazyForeshadowLedgerPanel = lazyRetry(() => import("./StudioForeshadowLedgerPanel").then((m) => ({ default: m.StudioForeshadowLedgerPanel })), "StudioForeshadowLedgerPanel");
+const LazyFactConcordancePanel = lazyRetry(() => import("./StudioFactConcordancePanel").then((m) => ({ default: m.StudioFactConcordancePanel })), "StudioFactConcordancePanel");
+const LazyStoryStructureMap = lazyRetry(() => import("./StudioStoryStructureMap").then((m) => ({ default: m.StudioStoryStructureMap })), "StudioStoryStructureMap");
+const LazyStructureMapServerSync = lazyRetry(() => import("./StudioStructureMapServerSync").then((m) => ({ default: m.StudioStructureMapServerSync })), "StudioStructureMapServerSync");
+const LazyPlanningDetailPanel = lazyRetry(() => import("./StudioPlanningDetailPanel").then((m) => ({ default: m.StudioPlanningDetailPanel })), "StudioPlanningDetailPanel");
+const LazyProjectMembersPanel = lazyRetry(() => import("../project/StudioProjectMembersPanel").then((m) => ({ default: m.StudioProjectMembersPanel })), "StudioProjectMembersPanel");
+const LazyStudioFreshIdeasWorkbenchCard = lazyRetry(() => import("../public/editorial-remix-workbench").then((m) => ({ default: m.StudioFreshIdeasV2WorkbenchCard })), "StudioFreshIdeasV2WorkbenchCard");
+const LazyStudioStoryLivingSpecWorkbench = lazyRetry(() => import("./StudioStoryLivingSpecWorkbench").then((m) => ({ default: m.StudioStoryLivingSpecWorkbench })), "StudioStoryLivingSpecWorkbench");
 
 export interface StudioProjectStoryPlanningProps {
   readonly projectId: string;

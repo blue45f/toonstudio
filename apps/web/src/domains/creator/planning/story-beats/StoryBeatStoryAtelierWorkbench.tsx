@@ -13,9 +13,10 @@ import {
   Map,
   SlidersHorizontal,
 } from "lucide-react";
-import { Suspense, lazy, useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useAuthActorId } from "@/domains/auth/public/session/use-auth-actor-id";
 import { getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { resolveJosa } from "@/shared/lib/resolve-josa";
 import type { EpisodePlanWithSynopsis } from "../studio-episode-synopsis";
 import {
@@ -89,20 +90,26 @@ import {
 } from "./story-atelier-guide";
 import "./story-beat-story-atelier.css";
 
-const LazyScriveningsCodexView = lazy(() =>
-  import("./StoryBeatScriveningsCodexView").then((m) => ({
-    default: m.PlotrScriveningsCodexView,
-  })),
+const LazyScriveningsCodexView = lazyRetry(
+  () =>
+    import("./StoryBeatScriveningsCodexView").then((m) => ({
+      default: m.PlotrScriveningsCodexView,
+    })),
+  "PlotrScriveningsCodexView",
 );
-const LazyDualSubwayTimelineView = lazy(() =>
-  import("./StoryBeatDualSubwayTimelineView").then((m) => ({
-    default: m.PlotrDualSubwayTimelineView,
-  })),
+const LazyDualSubwayTimelineView = lazyRetry(
+  () =>
+    import("./StoryBeatDualSubwayTimelineView").then((m) => ({
+      default: m.PlotrDualSubwayTimelineView,
+    })),
+  "PlotrDualSubwayTimelineView",
 );
-const LazySpatialBoardView = lazy(() =>
-  import("./StoryBeatSpatialBoardView").then((m) => ({
-    default: m.PlotrSpatialBoardView,
-  })),
+const LazySpatialBoardView = lazyRetry(
+  () =>
+    import("./StoryBeatSpatialBoardView").then((m) => ({
+      default: m.PlotrSpatialBoardView,
+    })),
+  "PlotrSpatialBoardView",
 );
 
 type ExpertSubTab = "cuts" | "scrivenings" | "subway" | "spatial";

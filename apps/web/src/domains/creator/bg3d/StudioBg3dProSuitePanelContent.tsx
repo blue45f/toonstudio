@@ -1,17 +1,17 @@
 import { ArrowUpRight, Boxes, Camera, Clapperboard, Download } from "lucide-react";
-import { lazy, Suspense, useId, useState } from "react";
+import { Suspense, useId, useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { STUDIO_BG3D_CONTROL_BUTTON, studioBg3dClassNames as cx } from "./studio-bg3d-editor-ui";
 import { StudioBg3dProSuiteRuntimeContext, useStudioBg3dProSuiteRuntime } from "./studio-bg3d-suite-runtime-context";
 import { StudioPanelLoading } from "../StudioLazySurfaceFallback";
 import { StudioBg3dCompositionLensPanel } from "./StudioBg3dCompositionLensPanel";
 import { StudioBg3dProfessionalReadinessPanel } from "./StudioBg3dProfessionalReadinessPanel";
 
-const SplatReference = lazy(() => import("../scene-3d/core-runtime/specialists/StudioScene3dSplatReferencePanel").then((module) => ({ default: module.StudioScene3dSplatReferencePanel })));
-const AssetTools = lazy(() => import("../scene-3d/core-runtime/specialists/StudioScene3dAssetToolsPanel").then((module) => ({ default: module.StudioScene3dAssetToolsPanel })));
-const Director = lazy(() => import("./StudioBg3dCinematicDirectorPanel").then((module) => ({ default: module.StudioBg3dCinematicDirectorPanel })));
-const MultiPass = lazy(() => import("./StudioBg3dMultiPassExporterPanel").then((module) => ({ default: module.StudioBg3dMultiPassExporterPanel })));
+const SplatReference = lazyRetry(() => import("../scene-3d/core-runtime/specialists/StudioScene3dSplatReferencePanel").then((module) => ({ default: module.StudioScene3dSplatReferencePanel })), "StudioScene3dSplatReferencePanel");
+const AssetTools = lazyRetry(() => import("../scene-3d/core-runtime/specialists/StudioScene3dAssetToolsPanel").then((module) => ({ default: module.StudioScene3dAssetToolsPanel })), "StudioScene3dAssetToolsPanel");
+const Director = lazyRetry(() => import("./StudioBg3dCinematicDirectorPanel").then((module) => ({ default: module.StudioBg3dCinematicDirectorPanel })), "StudioBg3dCinematicDirectorPanel");
+const MultiPass = lazyRetry(() => import("./StudioBg3dMultiPassExporterPanel").then((module) => ({ default: module.StudioBg3dMultiPassExporterPanel })), "StudioBg3dMultiPassExporterPanel");
 
 export type ProSuiteActiveTab = "lens" | "director" | "multipass";
 export type ProSuiteCategory = "director";

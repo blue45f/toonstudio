@@ -1,15 +1,15 @@
 "use no memo";
 import { Check, ChevronDown, ChevronLeft, ChevronRight, ListChecks, LockKeyhole, Map as MapIcon, UserRound, UsersRound, X } from "lucide-react";
-import { lazy, Suspense, useId, useRef, useState, type ReactNode } from "react";
-
+import { Suspense, useId, useRef, useState, type ReactNode } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import type { StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
 import { readStageObjectChoices } from "./studio-stage-object-choices";
 import { resolveStageCast, stageDialoguePlacementIssue } from "./studio-stage-dialogue-pair";
 import { stageCharacterIssue } from "./studio-stage-character-readiness";
 
-const StudioStageOverheadPlan = lazy(() => import("./StudioStageOverheadPlan"));
+const StudioStageOverheadPlan = lazyRetry(() => import("./StudioStageOverheadPlan"), "StudioStageOverheadPlan");
 
 interface Props {
   readonly h: StudioBg3dSceneAssistantHost;

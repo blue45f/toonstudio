@@ -12,7 +12,8 @@
  *   mergeTemplateCards가 중복을 막아 재적용해도 카드가 늘지 않는다.
  * - 캐릭터·장소 필터는 모델의 필터 규칙으로 트랙 자체를 좁힌다.
  */
-import { Suspense, lazy, useMemo, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { r3c04StatusText } from "../studio-creator-workflow-status-i18n";
 import type { SeasonPlan } from "@toonstudio/contracts/production";
 import type { StudioStoryCharacter, StudioStoryLocation } from "./story-bible";
@@ -29,11 +30,7 @@ import {
   type PlotlineTrack,
 } from "./studio-plotline-timeline";
 
-const LazyPlotrDualSubwayTimelineView = lazy(() =>
-  import("./story-beats/StoryBeatDualSubwayTimelineView").then((m) => ({
-    default: m.PlotrDualSubwayTimelineView,
-  })),
-);
+const LazyPlotrDualSubwayTimelineView = lazyRetry(() => import("./story-beats/StoryBeatDualSubwayTimelineView").then((m) => ({ default: m.PlotrDualSubwayTimelineView })), "PlotrDualSubwayTimelineView");
 
 const SUBWAY_TONES = [
   "oklch(0.65 0.19 340)",

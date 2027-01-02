@@ -1,10 +1,11 @@
 import { ChevronDown, Eye, Layers, Smartphone } from "lucide-react";
-import { Suspense, lazy, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 
 import {
   translateBilingualValueForActiveLocale,
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 
 import {
@@ -28,11 +29,7 @@ import {
   type Bg3dWallCutawayEvaluation,
 } from "./studio-bg3d-wall-cutaway-runtime";
 
-const LazyStudioBg3dWallCutawayToggle = lazy(() =>
-  import("./StudioBg3dWallCutawayToggle").then((module) => ({
-    default: module.StudioBg3dWallCutawayToggle,
-  })),
-);
+const LazyStudioBg3dWallCutawayToggle = lazyRetry(() => import("./StudioBg3dWallCutawayToggle").then((module) => ({ default: module.StudioBg3dWallCutawayToggle })), "StudioBg3dHeroWallCutawayToggle");
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("StudioBg3dHeroCutawaySection", ko, en);

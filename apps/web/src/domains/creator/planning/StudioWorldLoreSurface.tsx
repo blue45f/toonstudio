@@ -1,8 +1,9 @@
 /**
  * 세계관 설정 허브 장착 표면 — StudioWorldLoreHub 에 고유명사 일관성 검사 패널을 연결한다.
  */
-import { Suspense, lazy, useMemo, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import type { StudioProjectDiagnosticSource } from "../project/project-diagnostics";
 import type { StudioProjectPlanningState } from "./studio-planning-store";
 import {
@@ -22,9 +23,7 @@ import {
   type StudioWorldLoreState,
 } from "./studio-world-lore-store";
 
-const LazyWorldLoreHub = lazy(() =>
-  import("./StudioWorldLoreHub").then((m) => ({ default: m.StudioWorldLoreHub })),
-);
+const LazyWorldLoreHub = lazyRetry(() => import("./StudioWorldLoreHub").then((m) => ({ default: m.StudioWorldLoreHub })), "StudioWorldLoreHub");
 
 export interface StudioWorldLoreSurfaceProps {
   readonly projectId: string;

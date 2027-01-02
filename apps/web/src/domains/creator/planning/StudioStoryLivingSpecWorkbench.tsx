@@ -10,13 +10,11 @@
  */
 import { LIVING_SPEC_UPDATED_EVENT } from "./studio-story-living-spec-types";
 import { AlertTriangle, CheckCircle2, ClipboardCheck, FileText, Layers, Link2, RefreshCw, ShieldCheck, Compass, Table2 } from "lucide-react";
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from "react";
-
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from "react";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 import { StudioAiProposalDiffGate } from "./StudioAiProposalDiffGate";
 import { StudioLivingSpecMeetingBriefPanel } from "./StudioLivingSpecMeetingBriefPanel";
-import { StudioSixPerspectiveReviewDrawer } from "./StudioSixPerspectiveReviewDrawer";
-import { StudioStoryThreeViewWorkspace } from "./StudioStoryThreeViewWorkspace";
 import type { StudioProjectPlanningState } from "./studio-planning-store";
 import { canReplaceScopedStudioProjectRecord, isScopedStudioProjectRecord, markStudioProjectRecordMemoryOnly } from "./studio-local-project-record-guard";
 import {
@@ -54,11 +52,9 @@ import {
   type FreshIdeasLivingSpecProposalBatch,
 } from "./studio-story-seed-living-spec-bridge";
 
-const LazyPlotrStoryAtelierWorkbench = lazy(() =>
-  import("./story-beats/StoryBeatStoryAtelierWorkbench").then((m) => ({
-    default: m.PlotrStoryAtelierWorkbench,
-  })),
-);
+const LazyPlotrStoryAtelierWorkbench = lazyRetry(() => import("./story-beats/StoryBeatStoryAtelierWorkbench").then((m) => ({ default: m.PlotrStoryAtelierWorkbench })), "PlotrStoryAtelierWorkbench");
+const LazyStudioStoryThreeViewWorkspace = lazyRetry(() => import("./StudioStoryThreeViewWorkspace").then((m) => ({ default: m.StudioStoryThreeViewWorkspace })), "StudioStoryThreeViewWorkspace");
+const LazyStudioSixPerspectiveReviewDrawer = lazyRetry(() => import("./StudioSixPerspectiveReviewDrawer").then((m) => ({ default: m.StudioSixPerspectiveReviewDrawer })), "StudioSixPerspectiveReviewDrawer");
 
 export type CutApprovalStatus = "draft" | "review-requested" | "approved";
 
@@ -585,17 +581,19 @@ export function StudioStoryLivingSpecWorkbench({
       ) : null}
 
       {activeTab === "living-spec" ? (
-        <StudioStoryThreeViewWorkspace
-          state={state}
-          onChangeView={(nextView) => persistRecord((prev) => ({ ...prev, state: setStoryActiveView(prev.state, nextView) }))}
-          onSelectNode={(nodeKey) => persistRecord((prev) => ({ ...prev, state: selectStoryNode(prev.state, nodeKey) }))}
-          onUpdateCutSlot={(nodeKey: string, slotKey: CutReadinessSlotKey, value: string) => persistRecord((prev, now) => ({ ...prev, state: updateCutReadinessSlot(prev.state, nodeKey, slotKey, value, now) }))}
-          onToggleSlotVisibility={(nodeKey, slotKey) => persistRecord((prev) => ({ ...prev, state: toggleCutReadinessSlotVisibility(prev.state, nodeKey, slotKey) }))}
-          onAnswerOpenQuestion={(nodeKey, questionId, optionIndex) => persistRecord((prev, now) => ({ ...prev, state: answerCutReadinessQuestion(prev.state, nodeKey, questionId, optionIndex, now) }))}
-          onSyncDrift={handleSyncDrift}
-          onOpenProposalGate={() => setActiveTab("proposal-gate")}
-          onOpenReviewDrawer={() => setActiveTab("review-drawer")}
-        />
+        <Suspense fallback={<p role="status" className="rounded-xl border border-line bg-panel p-4 text-xs text-fg-2">리빙 스펙 뷰를 여는 중…</p>}>
+          <LazyStudioStoryThreeViewWorkspace
+            state={state}
+            onChangeView={(nextView) => persistRecord((prev) => ({ ...prev, state: setStoryActiveView(prev.state, nextView) }))}
+            onSelectNode={(nodeKey) => persistRecord((prev) => ({ ...prev, state: selectStoryNode(prev.state, nodeKey) }))}
+            onUpdateCutSlot={(nodeKey: string, slotKey: CutReadinessSlotKey, value: string) => persistRecord((prev, now) => ({ ...prev, state: updateCutReadinessSlot(prev.state, nodeKey, slotKey, value, now) }))}
+            onToggleSlotVisibility={(nodeKey, slotKey) => persistRecord((prev) => ({ ...prev, state: toggleCutReadinessSlotVisibility(prev.state, nodeKey, slotKey) }))}
+            onAnswerOpenQuestion={(nodeKey, questionId, optionIndex) => persistRecord((prev, now) => ({ ...prev, state: answerCutReadinessQuestion(prev.state, nodeKey, questionId, optionIndex, now) }))}
+            onSyncDrift={handleSyncDrift}
+            onOpenProposalGate={() => setActiveTab("proposal-gate")}
+            onOpenReviewDrawer={() => setActiveTab("review-drawer")}
+          />
+        </Suspense>
       ) : null}
 
       {activeTab === "proposal-gate" ? (
@@ -625,13 +623,15 @@ export function StudioStoryLivingSpecWorkbench({
               변경된 컷만 증분 재검수하며 보완 제안 클릭 시 AI 변경점 승인함으로 자동 전송돼요.
             </span>
           </div>
-          <StudioSixPerspectiveReviewDrawer
-            state={state}
-            onRunIncrementalReview={() => { persistRecord((prev, now) => ({ ...prev, state: runIncrementalSixPerspectiveReview(prev.state, now) })); setNoticeKo("6관점 증분 원고 검수를 완료하고 결과를 저장했어요."); }}
-            onTriageFinding={(findingId, status) => { persistRecord((prev, now) => ({ ...prev, state: triageReviewFinding(prev.state, findingId, status, now) })); setNoticeKo(`검수 항목 상태를 변경했어요 (${status}).`); }}
-            onProposeQuickFix={(findingId, optionIndex) => { persistRecord((prev, now) => ({ ...prev, state: proposeReviewQuickFix(prev.state, findingId, optionIndex, now) })); setNoticeKo("선택한 검수 보완안을 AI 변경점 승인함에 등록했어요."); }}
-            onJumpToNode={(nodeKey) => { persistRecord((prev) => ({ ...prev, state: selectStoryNode(prev.state, nodeKey) })); setActiveTab("synced-3view"); }}
-          />
+          <Suspense fallback={<p role="status" className="rounded-xl border border-line bg-panel p-4 text-xs text-fg-2">6관점 증분 검수를 여는 중…</p>}>
+            <LazyStudioSixPerspectiveReviewDrawer
+              state={state}
+              onRunIncrementalReview={() => { persistRecord((prev, now) => ({ ...prev, state: runIncrementalSixPerspectiveReview(prev.state, now) })); setNoticeKo("6관점 증분 원고 검수를 완료하고 결과를 저장했어요."); }}
+              onTriageFinding={(findingId, status) => { persistRecord((prev, now) => ({ ...prev, state: triageReviewFinding(prev.state, findingId, status, now) })); setNoticeKo(`검수 항목 상태를 변경했어요 (${status}).`); }}
+              onProposeQuickFix={(findingId, optionIndex) => { persistRecord((prev, now) => ({ ...prev, state: proposeReviewQuickFix(prev.state, findingId, optionIndex, now) })); setNoticeKo("선택한 검수 보완안을 AI 변경점 승인함에 등록했어요."); }}
+              onJumpToNode={(nodeKey) => { persistRecord((prev) => ({ ...prev, state: selectStoryNode(prev.state, nodeKey) })); setActiveTab("synced-3view"); }}
+            />
+          </Suspense>
         </div>
       ) : null}
 

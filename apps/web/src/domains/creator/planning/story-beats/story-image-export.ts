@@ -1,7 +1,7 @@
 import type { StoryImageDisclosure } from "./story-image-disclosure";
 import type { Layer } from "ag-psd";
 import type { PlotrDocumentState } from "./story-beat-types";
-import { renderStoryCut, type StoryCutRenderer } from "./story-image-export-renderer";
+import type { StoryCutRenderer } from "./story-image-export-renderer";
 import { exportStorySourceArchive } from "./story-source-archive";
 import {
   STORY_EXPORT_LIMITS,
@@ -118,7 +118,7 @@ async function encodeLayeredPsd(cuts: readonly StoryRenderedCut[], gap: number, 
 async function renderStoryImages(
   document: PlotrDocumentState,
   options: StoryImageExportOptions,
-  renderer: StoryCutRenderer = renderStoryCut,
+  renderer?: StoryCutRenderer,
 ): Promise<StoryImageExportResult> {
   const { signal, onProgress, format } = options;
   assertStoryExportActive(signal);
@@ -129,6 +129,8 @@ async function renderStoryImages(
   }
   if (!document.cuts.length) throw new Error("먼저 내보낼 컷을 만들어 주세요.");
   if (document.cuts.length > STORY_EXPORT_LIMITS.maxCuts) throw new RangeError("한 번에 200컷까지 내보낼 수 있어요.");
+  const activeRenderer = renderer ?? (await import("./story-image-export-renderer")).renderStoryCut;
+  assertStoryExportActive(signal);
   const width = resolveStoryExportWidth(options.widthPx);
   const gap = Math.max(8, Math.round(width / 40));
   const base = storyExportFilename(document.title);
@@ -140,7 +142,7 @@ async function renderStoryImages(
     assertStoryExportActive(signal);
     const cut = document.cuts[index];
     if (!cut) throw new Error("내보낼 컷을 찾지 못했어요.");
-    const raster = await renderer(document, cut, { widthPx: width, signal, includeLayers: isPsd, reservedBytes });
+    const raster = await activeRenderer(document, cut, { widthPx: width, signal, includeLayers: isPsd, reservedBytes });
     assertStoryExportActive(signal);
     assertStoryRaster(raster);
     if (raster.cutId !== cut.id || raster.width !== width) throw new Error("합성된 컷과 요청한 컷이 일치하지 않아요.");
@@ -257,7 +259,7 @@ async function renderStoryImages(
   return result(bytes, "application/zip", `${format}.zip`);
 }
 
-export async function exportStoryImages(document: PlotrDocumentState, options: StoryImageExportOptions, renderer: StoryCutRenderer = renderStoryCut): Promise<StoryImageExportResult> {
+export async function exportStoryImages(document: PlotrDocumentState, options: StoryImageExportOptions, renderer?: StoryCutRenderer): Promise<StoryImageExportResult> {
   const result = await renderStoryImages(document, options, renderer);
   if (options.format === "source-zip") return result;
   const { createStoryImageDisclosure } = await import("./story-image-disclosure");
@@ -265,10 +267,7 @@ export async function exportStoryImages(document: PlotrDocumentState, options: S
   assertStoryExportActive(options.signal); return { ...result, disclosure };
 }
 
-export async function downloadStoryImages(
-  document: PlotrDocumentState,
-  options: StoryImageExportOptions,
-): Promise<StoryImageExportResult> {
+export async function downloadStoryImages(document: PlotrDocumentState, options: StoryImageExportOptions): Promise<StoryImageExportResult> {
   const result = await exportStoryImages(document, options);
   assertStoryExportActive(options.signal);
   downloadStoryExportBytes(result.bytes, result.mimeType, result.filename, options.signal);

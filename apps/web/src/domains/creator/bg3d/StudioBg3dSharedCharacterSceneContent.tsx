@@ -1,5 +1,6 @@
-import { lazy, Suspense, type RefObject } from "react";
+import { Suspense, type RefObject } from "react";
 import type { Group } from "three";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import { registerStudioBg3dPreviewCharacterGroup } from "./studio-bg3d-capture-exclusion";
 
@@ -10,12 +11,8 @@ import type {
   StudioShared3dCharacterSource,
 } from "../workspace/shared-3d-scene-bridge";
 
-const LazyStudioBg3dSharedVrmCharacter = lazy(
-  () => import("./StudioBg3dSharedVrmCharacter"),
-);
-const LazyStudioBg3dSharedCharacterContactShadow = lazy(
-  () => import("./StudioBg3dSharedCharacterContactShadow"),
-);
+const LazyStudioBg3dSharedVrmCharacter = lazyRetry(() => import("./StudioBg3dSharedVrmCharacter"), "StudioBg3dSharedVrmCharacter");
+const LazyStudioBg3dSharedCharacterContactShadow = lazyRetry(() => import("./StudioBg3dSharedCharacterContactShadow"), "StudioBg3dSharedCharacterContactShadow");
 
 export function StudioBg3dSharedCharacterSceneContent({
   characters,

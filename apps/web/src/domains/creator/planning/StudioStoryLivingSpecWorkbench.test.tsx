@@ -242,7 +242,7 @@ describe("StudioStoryLivingSpecWorkbench (Manyfast 3-뷰 라이브 연동)", () 
     expect(localStorage.getItem(`toonstudio:story-living-spec:v1:${encodeURIComponent(projectId)}`)).toBeTruthy();
   });
 
-  it("④ AI 변경 제안 Diff 게이트 승인/수정/거절과 ⑤ 6관점 증분 원고 검수가 프로젝트 스토어에 직결된다", () => {
+  it("④ AI 변경 제안 Diff 게이트 승인/수정/거절과 ⑤ 6관점 증분 원고 검수가 프로젝트 스토어에 직결된다", async () => {
     const projectId = "proj-diff-review";
     const planning = seedPlanning(projectId);
 
@@ -263,7 +263,7 @@ describe("StudioStoryLivingSpecWorkbench (Manyfast 3-뷰 라이브 연동)", () 
 
     // ⑤ 6관점 증분 원고 검수 드로어 열기 및 재검수
     fireEvent.click(screen.getByTestId("living-spec-tab-review-drawer"));
-    const drawer = screen.getByTestId("studio-six-perspective-review-drawer");
+    const drawer = await screen.findByTestId("studio-six-perspective-review-drawer");
     fireEvent.click(within(drawer).getByRole("button", { name: "증분 재검수" }));
     expect(screen.getByTestId("living-spec-status-notice").textContent).toContain("6관점 증분");
   });

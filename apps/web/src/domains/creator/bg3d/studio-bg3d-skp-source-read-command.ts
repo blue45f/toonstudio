@@ -1,4 +1,5 @@
 import type { StudioBg3dSkpSceneSource, StudioBg3dSkpSceneSourceParseResult } from "./studio-bg3d-skp-scene-source";
+import { readStudioBg3dSkpSceneSource } from "./studio-bg3d-skp-scene-provenance";
 import { readStudioBg3dModelCacheEntry, resolveStudioBg3dMaterialBackend, type StudioBg3dMaterialBackend } from "./studio-bg3d-model-material-variant";
 
 export interface StudioBg3dSkpSourceSelection {
@@ -6,7 +7,6 @@ export interface StudioBg3dSkpSourceSelection {
   readonly modelName: string;
   readonly blockedReason: string | null;
 }
-
 export type StudioBg3dSkpSourceReadResult =
   | { readonly ok: true; readonly value: StudioBg3dSkpSceneSource }
   | { readonly ok: false; readonly code: "selection-unavailable" | "selection-changed" | "model-loading" | "invalid-source" | "budget-exceeded" | "read-failed"; readonly messageKo: string };
@@ -39,7 +39,7 @@ interface ReaderModule {
 }
 
 interface ReadOptions {
-  /** 시험에서도 실제 reader를 사용하되 모듈 준비 시점을 제어할 수 있다. 제품의 기본 경로는 클릭 시 import다. */
+  /** 시험에서도 실제 reader를 사용하되 모듈 준비 시점을 제어할 수 있다. */
   readonly loadReader?: () => Promise<ReaderModule>;
 }
 
@@ -91,7 +91,7 @@ export function createStudioBg3dSkpSourceReaderFromHost(host: StudioBg3dSkpSourc
       if (!initial) return failure("selection-unavailable", "원본 정보를 볼 3D 모델을 하나만 선택하세요.");
       const initialEntry = host.modelRootCacheRef ? readStudioBg3dModelCacheEntry(host.modelRootCacheRef.current, initial.storageId, backend) : undefined;
       if (isMaterialBackendCurrent?.() === false || !initialEntry?.root) return failure("model-loading", "모델을 불러오는 중이에요. 준비된 뒤 다시 확인하세요.");
-      const reader = await (options.loadReader?.() ?? import("./studio-bg3d-skp-scene-provenance"));
+      const reader = options.loadReader ? await options.loadReader() : { readStudioBg3dSkpSceneSource };
       if (!sameSelection()) return failure("selection-changed", "모델 선택이 바뀌었어요. 현재 모델의 원본 정보를 다시 확인하세요.");
       const currentEntry = host.modelRootCacheRef ? readStudioBg3dModelCacheEntry(host.modelRootCacheRef.current, initial.storageId, backend) : undefined;
       const root = currentEntry?.root;

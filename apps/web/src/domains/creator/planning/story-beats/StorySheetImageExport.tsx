@@ -5,6 +5,7 @@ import { useAuthActorId } from "@/domains/auth/public/session/use-auth-actor-id"
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useGeneratedVideoWorkAuthority } from "../../generative/use-generated-video-work-authority";
 import type { PlotrDocumentState } from "./story-beat-types";
+import { downloadStoryExportBytes } from "./story-export-raster";
 
 interface ExportStatus {
   readonly document: PlotrDocumentState;
@@ -63,7 +64,6 @@ export function StorySheetImageExport({ document }: { readonly document: PlotrDo
           if (valid()) setStatus({ document, owner, busy: true, message: `${completed}/${total}` });
         },
       });
-      const { downloadStoryExportBytes } = await import("./story-export-raster");
       if (!valid()) return;
       downloadStoryExportBytes(result.bytes, result.mimeType, result.filename, pending.signal);
       setStatus({ document, owner, busy: false,

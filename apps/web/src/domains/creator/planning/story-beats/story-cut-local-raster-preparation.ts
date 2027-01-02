@@ -1,5 +1,6 @@
 import { getAuthSessionRevision, getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
 import type { PlotrDocumentState } from "./story-beat-types";
+import { decodeVerifiedStoryColorBitmap, inspectStoryColorBytes, storyColorBlobFromDataUrl } from "./story-color-source";
 import { storyCutLocalEditSource, type RawRgbaBuffer } from "./story-cut-canvas-edit-engine";
 import { STORY_LOCAL_PNG_MAX_DIMENSION } from "./story-local-conti-png-limits";
 
@@ -17,8 +18,6 @@ const LOCAL_BROWSER_RASTER = /^data:image\/(?:jpeg|webp);base64,/u;
 export async function decodeStoryCutLocalBrowserRaster(source: string, signal?: AbortSignal): Promise<RawRgbaBuffer> {
   signal?.throwIfAborted();
   if (!LOCAL_BROWSER_RASTER.test(source)) throw new Error("컷에 저장된 JPEG·정적 WebP 원본만 확인해 주세요.");
-  const { decodeVerifiedStoryColorBitmap, inspectStoryColorBytes, storyColorBlobFromDataUrl } = await import("./story-color-source");
-  signal?.throwIfAborted();
   const blob = storyColorBlobFromDataUrl(source);
   const bytes = new Uint8Array(await blob.arrayBuffer());
   signal?.throwIfAborted();

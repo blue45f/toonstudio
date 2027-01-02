@@ -4,7 +4,7 @@ import { Scene3dInplaceError } from "../scene-3d/core-runtime/integration/scene3
 import type { Scene3dInplaceSelection } from "../scene-3d/core-runtime/integration/scene3d-inplace-controller";
 import type { Scene3dInplaceToolsBridge, Scene3dSelectedAssetInput } from "../scene-3d/core-runtime/integration/scene3d-inplace-contract";
 import type { StudioBg3dInplaceToolsContext } from "./studio-bg3d-inplace-tools-context";
-import type { StudioBg3dModelExportProvenanceReceipt } from "./studio-bg3d-model-export-provenance";
+import { assertStudioBg3dModelExportReceiptCurrent, assertStudioBg3dModelFileExportAllowed, resolveStudioBg3dModelExportProvenance, type StudioBg3dModelExportProvenanceReceipt } from "./studio-bg3d-model-export-provenance";
 import { getStoredBg3dModelV12 } from "./studio-bg3d-model-library-loader";
 import { readStudioBg3dModelCacheEntry, resolveStudioBg3dMaterialBackend } from "./studio-bg3d-model-material-variant";
 import { usesStudioBg3dSurfaceMaterialEditing } from "../contracts/studio-bg3d-material-dependencies";
@@ -148,7 +148,6 @@ export function createStudioBg3dInplaceToolsBridge(
           JSON.stringify(readStudioBg3dModelCacheEntry(ctx.cache, model.modelId, backend)?.record.rights)
       )
         throw new Scene3dInplaceError("stale", "저장된 원본이 변경됐어요.");
-      const { resolveStudioBg3dModelExportProvenance } = await import("./studio-bg3d-model-export-provenance");
       assertRuntimeCurrent();
       const receipt = await resolveStudioBg3dModelExportProvenance(record, { signal, assertCurrent: assertRuntimeCurrent });
       const bytes = await record.blob.arrayBuffer();
@@ -187,9 +186,6 @@ export function createStudioBg3dInplaceToolsBridge(
       const aborted = () => {
         if (signal?.aborted) throw new Scene3dInplaceError("cancelled", "모델 파일 저장을 취소했어요.");
       };
-      aborted();
-      const { assertStudioBg3dModelExportReceiptCurrent, assertStudioBg3dModelFileExportAllowed } =
-        await import("./studio-bg3d-model-export-provenance");
       aborted();
       await assertStudioBg3dModelExportReceiptCurrent(receipt);
       aborted();

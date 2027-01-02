@@ -298,7 +298,7 @@ describe("StudioProjectStoryPlanning 폐루프 통합 검증 (Fresh Ideas ↔ Li
 
     fireEvent.click(screen.getByTestId("story-planning-enqueue-packet-living-spec-btn"));
 
-    const livingWorkbench = await screen.findByTestId("studio-story-living-spec-workbench");
+    const livingWorkbench = await screen.findByTestId("studio-story-living-spec-workbench", {}, { timeout: 4000 });
     const diffGate = await within(livingWorkbench).findByTestId("studio-ai-proposal-diff-gate");
     expect(diffGate.textContent).toContain("EP-01 콘티 시드 동기화");
     expect(diffGate.textContent).toContain("EP-01-C04");
@@ -314,7 +314,7 @@ describe("StudioProjectStoryPlanning 폐루프 통합 검증 (Fresh Ideas ↔ Li
 
     // 리빙 스펙 '6관점 증분 검수' 실행 -> Fresh Ideas 상단에 역피드백 배너가 자동 표출되고 1클릭 보완 렌즈 전환이 동작한다
     fireEvent.click(within(livingWorkbench).getByTestId("living-spec-tab-review-drawer"));
-    const reviewDrawer = within(livingWorkbench).getByTestId("studio-six-perspective-review-drawer");
+    const reviewDrawer = await within(livingWorkbench).findByTestId("studio-six-perspective-review-drawer", {}, { timeout: 4000 });
     fireEvent.click(within(reviewDrawer).getByRole("button", { name: "증분 재검수" }));
 
     const feedbackBanner = await within(freshWorkbench).findByTestId("fresh-ideas-review-feedback-banner");

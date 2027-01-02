@@ -12,8 +12,9 @@
  *   컬렉션(production-hub/model-sheet-storage.ts 저장 계약)이고, 동결·영향
  *   확인 결과는 콜백으로 올려 호스트가 withModelSheet 로 다시 저장한다.
  */
-import { Suspense, lazy, useState } from "react";
+import { Suspense, useState } from "react";
 import { useT } from "@/shared/lib/i18n";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { r3c04StatusText } from "../studio-creator-workflow-status-i18n";
 import type { StudioStoryBible } from "./story-bible";
 import { ModelSheetFreezePanel } from "../production-hub/ModelSheetFreezePanel";
@@ -55,29 +56,10 @@ export interface StudioCharacterSheetPanelProps {
   readonly onOpenEpisode?: (episodeId: string) => void;
 }
 
-const LazyStudioContinuityBiblePanel = lazy(() =>
-  import("../continuity-bible/StudioContinuityBiblePanel").then((m) => ({
-    default: m.StudioContinuityBiblePanel,
-  })),
-);
-
-const LazyStudioCharacterIdentityAnchorSection = lazy(() =>
-  import("../character-identity-anchor/StudioCharacterIdentityAnchorSection").then((m) => ({
-    default: m.StudioCharacterIdentityAnchorSection,
-  })),
-);
-
-const LazyStudioCharacterAppearanceList = lazy(() =>
-  import("./StudioCharacterAppearanceList").then((m) => ({
-    default: m.StudioCharacterAppearanceList,
-  })),
-);
-
-const LazyConnectedCharacterInterviewPanel = lazy(() =>
-  import("@/domains/character-interview/public/character-interview-panel").then((m) => ({
-    default: m.ConnectedCharacterInterviewPanel,
-  })),
-);
+const LazyStudioContinuityBiblePanel = lazyRetry(() => import("../continuity-bible/StudioContinuityBiblePanel").then((m) => ({ default: m.StudioContinuityBiblePanel })), "StudioContinuityBiblePanel");
+const LazyStudioCharacterIdentityAnchorSection = lazyRetry(() => import("../character-identity-anchor/StudioCharacterIdentityAnchorSection").then((m) => ({ default: m.StudioCharacterIdentityAnchorSection })), "StudioCharacterIdentityAnchorSection");
+const LazyStudioCharacterAppearanceList = lazyRetry(() => import("./StudioCharacterAppearanceList").then((m) => ({ default: m.StudioCharacterAppearanceList })), "StudioCharacterAppearanceList");
+const LazyConnectedCharacterInterviewPanel = lazyRetry(() => import("@/domains/character-interview/public/character-interview-panel").then((m) => ({ default: m.ConnectedCharacterInterviewPanel })), "ConnectedCharacterInterviewPanel");
 
 const FIELD_INPUT_CLASS =
   "mt-1.5 min-h-11 w-full rounded-lg border border-line bg-card px-3 py-2 text-sm text-fg outline-none placeholder:text-fg-3 focus:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
