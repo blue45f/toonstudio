@@ -171,7 +171,7 @@ function clamp(value: number, min: number, max: number): number {
 function innerDimensionsOf(g: BalloonGeometrySpec): { readonly innerWidthPx: number; readonly innerHeightPx: number } {
   const padX = g.paddingX ?? Math.max(10, g.radiusX * 0.14);
   const padY = g.paddingY ?? Math.max(8, g.radiusY * 0.14);
-  return { innerWidthPx: Math.max(16, g.radiusX * 2 - padX * 2), innerHeightPx: Math.max(16, g.radiusY * 2 - padY * 2) };
+  return { innerWidthPx: Math.max(0, g.radiusX * 2 - padX * 2), innerHeightPx: Math.max(0, g.radiusY * 2 - padY * 2) };
 }
 
 /** 타원·사각 말풍선과 팽창된 Keepout AABB 사이의 해석적 교차 면적(px^2)을 계산한다. */

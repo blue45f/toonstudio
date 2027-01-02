@@ -2264,6 +2264,7 @@ apps/web/src/domains/creator/wasm64/kinematic-pen-dynamics-twin-cleanup/kinemati
 apps/web/src/domains/creator/wasm64/kinematic-tension-lighting-director/kinematic-tension-lighting-director.test.ts
 apps/web/src/domains/creator/wasm64/localization-expansion-budget-typeset-bridge/localization-expansion-budget-and-typeset-bridge.test.ts
 apps/web/src/domains/creator/wasm64/motion-toon-animatic-director/motion-toon-animatic-director.test.ts
+apps/web/src/domains/creator/wasm64/multilingual-balloon-reflow-l10n/multilingual-balloon-reflow-l10n.test.ts
 apps/web/src/domains/creator/wasm64/multiverse-branching-canon-compiler/multiverse-branching-canon-compiler.test.ts
 apps/web/src/domains/creator/wasm64/native-gpu-npu-bridge/browser-accelerator.test.ts
 apps/web/src/domains/creator/wasm64/native-gpu-npu-bridge/native-gpu-npu-bridge.test.ts

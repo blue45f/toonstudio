@@ -150,6 +150,50 @@ describe("wasm64-wave59-multilingual-balloon-reflow-l10n", () => {
       expect(predictedFr.isWithinNominalBand).toBe(true);
     });
 
+    it.each([
+      { writingMode: "horizontal-tb" as const, contour: "rectangle" as const },
+      { writingMode: "horizontal-tb" as const, contour: "ellipse" as const },
+      { writingMode: "vertical-rl" as const, contour: "rectangle" as const },
+      { writingMode: "vertical-rl" as const, contour: "ellipse" as const },
+    ])("reports real overflow for sub-font and empty geometry: $writingMode $contour", ({ writingMode, contour }) => {
+      for (const size of [0, 20]) {
+        const layout = layoutMultilingualBalloonLines({ text: "가", locale: "ko", writingMode, contour, innerWidthPx: size, innerHeightPx: size, fontSizePx: 24 });
+        expect(layout.fitsInsideBalloon).toBe(false);
+        expect(layout.overflowsWidth).toBe(true);
+        expect(layout.overflowsHeight).toBe(true);
+        expect(layout.lines[0].availableChordPx).toBeLessThanOrEqual(size);
+        expect(layout.lines.map(line => line.text).join("")).toBe("가");
+      }
+      const ordinary = layoutMultilingualBalloonLines({ text: "가", locale: "ko", writingMode, contour, innerWidthPx: 120, innerHeightPx: 80, fontSizePx: 24 });
+      expect(ordinary.fitsInsideBalloon).toBe(true);
+      expect(ordinary.fontSizePx).toBe(24);
+    });
+
+    it("small interior uses the existing font fitting and non-destructive expansion policies", () => {
+      const geometry = { balloonId: "tiny", contour: "rectangle" as const, centerX: 100, centerY: 100, radiusX: 10, radiusY: 10,
+        paddingX: 0, paddingY: 0, maxRadiusExpansionRatio: 1.7 };
+      const options = { targetLocale: "ko" as const, targetText: "가", baseFontSizePx: 24,
+        cutBounds: { x: 0, y: 0, width: 200, height: 200 } };
+      const shrunk = reflowLocalizedSpeechBalloon({ ...geometry, allowNonDestructiveExpansion: false }, { ...options, minFontSizePxOverride: 12 });
+      expect(shrunk.layout.fitsInsideBalloon).toBe(true);
+      expect(shrunk.layout.fontSizePx).toBeLessThan(21);
+      const expanded = reflowLocalizedSpeechBalloon({ ...geometry, allowNonDestructiveExpansion: true }, { ...options, minFontSizePxOverride: 24 });
+      expect(expanded.status).toBe("fitted-expanded");
+      expect(expanded.layout.fontSizePx).toBe(24);
+      expect(expanded.layout.fitsInsideBalloon).toBe(true);
+      expect(expanded.warnings.map(w => w.code)).toContain("BALLOON_EXPANDED_NON_DESTRUCTIVELY");
+    });
+
+    it.each([[10, 0], [10, 9], [2, 3]])("locked font cannot fit falsely enlarged balloon interior radius %s padding %s", (radius, padding) => {
+      const geometry = { balloonId: "tiny", contour: "rectangle" as const, centerX: 100, centerY: 100, radiusX: radius, radiusY: radius,
+        paddingX: padding, paddingY: padding, allowNonDestructiveExpansion: false };
+      const result = reflowLocalizedSpeechBalloon(geometry, { targetLocale: "ko", targetText: "가", baseFontSizePx: 24,
+        minFontSizePxOverride: 24, cutBounds: { x: 0, y: 0, width: 200, height: 200 } });
+      expect(result.status).toBe("overflow");
+      expect(result.layout.fitsInsideBalloon).toBe(false);
+      expect(result.warnings.map(w => w.code)).toContain("TEXT_OVERFLOW_UNRESOLVED");
+    });
+
     it("일본어 세로쓰기(vertical-rl)는 우→좌 열 오프셋과 縦中横(tate-chu-yoko)을 정확히 적용한다", () => {
       const layout = layoutMultilingualBalloonLines({
         text: "待って99秒以内に脱出しないと大変なことになる！？", locale: "ja", writingMode: "vertical-rl",
