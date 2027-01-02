@@ -337,7 +337,7 @@ pub(crate) fn evaluate_confirm_prep(
         status: order.provider_status.clone(),
         payment_key: order.payment_key.clone(),
         confirm_idempotency_key: order.confirm_idempotency_key.clone(),
-        already_done: order.provider_status == "DONE",
+        already_done: matches!(order.provider_status.as_str(), "DONE" | "PARTIAL_CANCELED"),
     })
 }
 
@@ -485,6 +485,10 @@ pub(crate) fn resolve_next_cancel_reason(
     prev_reason.to_string()
 }
 
+pub(crate) fn entitled_payment_status(status: &str, balance: i32) -> bool {
+    status == "DONE" || (status == "PARTIAL_CANCELED" && balance > 0)
+}
+
 struct ApplyPaymentMeta {
     audit: Option<(String, String, String)>,
     is_webhook: bool,
@@ -545,15 +549,16 @@ fn apply_verified_payment_with_meta(
                 .ok_or_else(|| PgRwError::Unavailable("commerce_order_update_failed".into()))?;
             let updated = CommerceOrderRow::from_row(&updated_row)?;
             let (mut entitlement_granted, mut entitlement_revoked) = (false, false);
-            if next_status == "DONE" || (next_status == "PARTIAL_CANCELED" && next_balance > 0) {
+            if entitled_payment_status(&next_status, next_balance) {
                 let ent_id = random_uuid_v4();
-                tx.execute(
+                let new_grant = !entitled_payment_status(&locked.provider_status, locked.balance_amount);
+                let affected = tx.execute(
                     sql::UPSERT_COMMERCE_ENTITLEMENT_ORDER_SQL,
-                    &[&ent_id, &updated.user_id, &updated.product_type, &updated.product_id, &updated.id, &updated.approved_at],
+                    &[&ent_id, &updated.user_id, &updated.product_type, &updated.product_id, &updated.id, &updated.approved_at, &new_grant],
                 )
                 .await
                 .map_err(map_commerce_pg_error)?;
-                entitlement_granted = true;
+                entitlement_granted = affected > 0;
             } else if next_status == "CANCELED" || (next_status == "PARTIAL_CANCELED" && next_balance == 0) {
                 let revoked = tx
                     .execute(

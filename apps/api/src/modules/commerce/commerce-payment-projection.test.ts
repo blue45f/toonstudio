@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SQL } from "drizzle-orm";
+import { confirmSupporterTossPayment, querySupporterTossPayment, cancelSupporterTossPayment } from "../supporter-payment/supporter-toss.provider";
 import type { SupporterTossPayment } from "../supporter-payment/supporter-toss.provider";
 import type { commerceOrders } from "../../platform/database/schema/commerce.schema";
 
@@ -8,7 +9,7 @@ import { CommerceService } from "./commerce.service";
 type Row = typeof commerceOrders.$inferSelect;
 interface Entitlement { sourceOrderId: string | null; revokedAt: Date | null }
 const fake = vi.hoisted(() => ({
-  row: null as Row | null, entitlement: null as Entitlement | null,
+  row: null as Row | null, unlockedSnapshot: null as Row | null, entitlement: null as Entitlement | null,
   failGrant: false, lockReads: 0, transactions: 0,
   grantPredicates: [] as { sql: string; params: unknown[] }[],
   wait: Promise.resolve(),
@@ -18,13 +19,20 @@ vi.mock("../../platform/database", async () => {
   const { PgDialect } = await import("drizzle-orm/pg-core");
   const dialect = new PgDialect();
   const tx = {
-    select: () => ({ from: () => ({ where: () => ({ limit: () => ({
-      for: async (mode: string) => {
-        if (mode !== "update") throw Error("missing row lock");
-        fake.lockReads += 1;
-        return fake.row ? [{ ...fake.row }] : [];
-      },
-    }) }) }) }),
+    select: () => ({ from: () => ({ where: (predicate: SQL) => ({ limit: () => {
+      const query = dialect.sqlToQuery(predicate);
+      const candidate = fake.unlockedSnapshot ?? fake.row;
+      // Match the actual owned-order SQL predicate without replacing the
+      // service's authentication/ownership method.
+      const owned = candidate && query.params[0] === candidate.userId && query.params[1] === candidate.orderId;
+      return Object.assign(Promise.resolve(owned ? [{ ...candidate }] : []), {
+        for: async (mode: string) => {
+          if (mode !== "update") throw Error("missing row lock");
+          fake.lockReads += 1;
+          return fake.row && query.params[0] === fake.row.id ? [{ ...fake.row }] : [];
+        },
+      });
+    } }) }) }),
     update: (table: unknown) => ({ set: (values: Partial<Row>) => ({ where: (predicate: SQL) => {
       if (table === schema.commerceOrders) {
         fake.row = { ...fake.row!, ...values };
@@ -91,8 +99,9 @@ function apply(service: CommerceService, snapshot: Row, payment: SupporterTossPa
   return call.call(service, snapshot, payment, true);
 }
 beforeEach(() => {
-  fake.row = { ...row }; fake.entitlement = null; fake.failGrant = false;
+  fake.row = { ...row }; fake.unlockedSnapshot = null; fake.entitlement = null; fake.failGrant = false;
   fake.lockReads = 0; fake.transactions = 0; fake.grantPredicates = []; fake.wait = Promise.resolve();
+  vi.clearAllMocks();
 });
 describe("verified payment local atomic projection (synthetic database adapter)", () => {
   it("serializes stale DONE and cancellation without reopening canceled orders", async () => {
@@ -169,4 +178,70 @@ describe("verified payment local atomic projection (synthetic database adapter)"
     expect(result.status).toBe("CANCELED");
     expect(fake.entitlement?.revokedAt).toBeInstanceOf(Date);
   });
+  it.each(["wrong-key", null])("owned DONE replay rejects wrong or unbound stored payment key (%s) before entitlement repair", async (storedKey) => {
+    fake.row = { ...row, providerStatus: "DONE", paymentKey: storedKey };
+    const service = new CommerceService();
+    await expect(service.confirm(row.userId, { orderId: row.orderId, paymentKey: done.paymentKey, amount: row.amount }))
+      .rejects.toMatchObject({ response: { code: "commerce_payment_key_mismatch" } });
+    expect(fake.entitlement).toBeNull();
+    expect(confirmSupporterTossPayment).not.toHaveBeenCalled();
+    expect(querySupporterTossPayment).not.toHaveBeenCalled();
+    expect(cancelSupporterTossPayment).not.toHaveBeenCalled();
+  });
+
+  it("correct historical paid key returns same owner order and repairs own missing entitlement without provider", async () => {
+    fake.row = { ...row, providerStatus: "DONE", paymentKey: done.paymentKey };
+    const service = new CommerceService();
+    const first = await service.confirm(row.userId, { orderId: row.orderId, paymentKey: done.paymentKey, amount: row.amount });
+    const second = await service.confirm(row.userId, { orderId: row.orderId, paymentKey: done.paymentKey, amount: row.amount });
+    expect(first).toEqual(second);
+    expect(first).toMatchObject({ orderId: row.orderId, status: "DONE" });
+    expect(fake.entitlement).toEqual({ sourceOrderId: row.id, revokedAt: null });
+    expect(fake.lockReads).toBe(2);
+    expect(confirmSupporterTossPayment).not.toHaveBeenCalled();
+    expect(querySupporterTossPayment).not.toHaveBeenCalled();
+  });
+
+  it("real owned-order lookup rejects different buyer, order and amount before repair", async () => {
+    fake.row = { ...row, providerStatus: "DONE", paymentKey: done.paymentKey };
+    const service = new CommerceService();
+    await expect(service.confirm("other-buyer", { orderId: row.orderId, paymentKey: done.paymentKey, amount: row.amount }))
+      .rejects.toMatchObject({ response: { code: "commerce_order_not_found" } });
+    await expect(service.confirm(row.userId, { orderId: "other-order", paymentKey: done.paymentKey, amount: row.amount }))
+      .rejects.toMatchObject({ response: { code: "commerce_order_not_found" } });
+    await expect(service.confirm(row.userId, { orderId: row.orderId, paymentKey: done.paymentKey, amount: row.amount + 1 }))
+      .rejects.toMatchObject({ response: { code: "commerce_amount_mismatch" } });
+    expect(fake.lockReads).toBe(0);
+    expect(fake.entitlement).toBeNull();
+    expect(confirmSupporterTossPayment).not.toHaveBeenCalled();
+  });
+
+  it.each(["CANCELED", "PARTIAL_CANCELED"] as const)("correct-key stale DONE returns fresh %s without entitlement repair", async (status) => {
+    fake.unlockedSnapshot = { ...row, providerStatus: "DONE", paymentKey: done.paymentKey };
+    fake.row = { ...fake.unlockedSnapshot, providerStatus: status, balanceAmount: status === "CANCELED" ? 0 : 30 };
+    const service = new CommerceService();
+    const replay = await service.confirm(row.userId, { orderId: row.orderId, paymentKey: done.paymentKey, amount: row.amount });
+    expect(replay.status).toBe(status);
+    expect(fake.entitlement).toBeNull();
+    expect(fake.lockReads).toBe(1);
+    expect(confirmSupporterTossPayment).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [{ paymentKey: "changed-key" }, "commerce_payment_key_mismatch"],
+    [{ paymentKey: null }, "commerce_payment_key_mismatch"],
+    [{ userId: "other-buyer" }, "commerce_order_not_found"],
+    [{ orderId: "other-order" }, "commerce_order_not_found"],
+    [{ amount: 999 }, "commerce_amount_mismatch"],
+  ] as const)("rejects changed locked identity after authenticated DONE read: %j", async (changed, code) => {
+    fake.unlockedSnapshot = { ...row, providerStatus: "DONE", paymentKey: done.paymentKey };
+    fake.row = { ...fake.unlockedSnapshot, ...changed };
+    const service = new CommerceService();
+    await expect(service.confirm(row.userId, { orderId: row.orderId, paymentKey: done.paymentKey, amount: row.amount }))
+      .rejects.toMatchObject({ response: { code } });
+    expect(fake.lockReads).toBe(1);
+    expect(fake.entitlement).toBeNull();
+    expect(confirmSupporterTossPayment).not.toHaveBeenCalled();
+  });
+
 });

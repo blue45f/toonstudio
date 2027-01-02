@@ -83,8 +83,8 @@ import { StudioPublishAccountReviewCard } from "./publishing/StudioPublishAccoun
 import { StudioPublishResultReceipt } from "./StudioPublishResultReceipt";
 import { projectStudioPublishReceiptCommunity } from "./publishing/publish-receipt-data";
 import {
-  resolveStudioPublishEnvironment,
-  resolveStudioPublisherIdentity,
+  publicationActionLabel, resolveStudioPublishEnvironment, resolveStudioPublisherIdentity,
+  scheduleLabel, visibilityLabel,
 } from "./publishing/publish-review-safety";
 import {
   buildStudioPublishResultHref,
@@ -185,36 +185,6 @@ function initialDirective(): CreatorPublicationDirective {
 
 function initialCommunityMetadata(): CreatorCommunityMetadata {
   return createDefaultCreatorCommunityMetadata("upload");
-}
-
-function publicationActionLabel(
-  directive: CreatorPublicationDirective,
-  editing: boolean,
-): string {
-  if (directive.visibility === "private") return "비공개로 저장";
-  if (directive.mode === "scheduled") return editing ? "게시 예약 변경" : "게시 예약";
-  return editing ? "수정사항 게시" : "작품 게시";
-}
-
-function visibilityLabel(directive: CreatorPublicationDirective): string {
-  if (directive.visibility === "unlisted") return "링크 공개";
-  if (directive.visibility === "private") return "비공개";
-  return "전체 공개";
-}
-
-function scheduleLabel(directive: CreatorPublicationDirective): string {
-  if (directive.visibility === "private") return "게시하지 않고 초안 유지";
-  if (directive.mode === "immediate") return "확인 즉시 공개";
-  if (!directive.scheduledAt) return "예약 시각 미입력";
-  try {
-    return new Intl.DateTimeFormat("ko-KR", {
-      dateStyle: "medium",
-      timeStyle: "short",
-      timeZone: directive.timeZone,
-    }).format(new Date(directive.scheduledAt));
-  } catch {
-    return directive.scheduledAt;
-  }
 }
 
 export interface StudioPublishingCommandCenterProps {

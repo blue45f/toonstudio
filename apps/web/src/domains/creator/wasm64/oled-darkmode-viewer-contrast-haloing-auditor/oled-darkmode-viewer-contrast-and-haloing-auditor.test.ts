@@ -13,6 +13,7 @@ import {
   computeWcagRelativeLuminance,
   escapeDualThemeXml,
   evaluateColorPairContrast,
+  evaluateElementOnViewerTheme,
   formatOklchCss,
   getViewerThemeProfile,
   linearToSrgbChannel,
@@ -29,6 +30,8 @@ import {
   type EpisodeDualThemeInput,
   type SrgbColor,
 } from "./index";
+
+import { resolveDualThemeAuditConfig } from "./dual-theme-types";
 
 const PURE_BLACK = { r: 0, g: 0, b: 0 };
 const PURE_WHITE = { r: 255, g: 255, b: 255 };
@@ -599,5 +602,29 @@ describe("Wave 142 — FIPS 180-4 SHA-256 · WebGPU WGSL · 순수 OKLCH SVG · 
 
     const cleanQa = summarizeDualThemeAuditKo(synthesizeThemeSafeRemediation(createCleanEpisode()));
     expect(cleanQa.releaseStatus).toBe("ready-for-export");
+  });
+});
+
+describe("글레이즈와 전경의 straight alpha 합성", () => {
+  it.each([0, 0.5, 1])("전경 알파 %s와 투명·반투명·불투명 글레이즈의 실제 대비", (fa) => {
+    const foreground = { r: 24, g: 64, b: 100, a: fa };
+    const backdrop = { r: 13, g: 25, b: 40 };
+    for (const ga of [0, 0.5, 1]) {
+      const glaze = { r: 255, g: 220, b: 180, a: ga };
+      const element: AuditedVisualElement = {
+        id: "fixture", labelKo: "합성 대사", kind: "balloon-text", backdropMode: "opaque-panel",
+        foreground, localBackdrop: backdrop, fontSizePx: 18,
+        existingGlaze: { color: glaze, mode: "lighten-ink", oklchCss: "oklch(1 0 0)" },
+      };
+      const cut = singleCutEpisode("glaze", [element]).cuts[0]!;
+      const expected = evaluateColorPairContrast({
+        r: glaze.r * ga + foreground.r * fa * (1-ga) + backdrop.r * (1-fa) * (1-ga),
+        g: glaze.g * ga + foreground.g * fa * (1-ga) + backdrop.g * (1-fa) * (1-ga),
+        b: glaze.b * ga + foreground.b * fa * (1-ga) + backdrop.b * (1-fa) * (1-ga),
+      }, backdrop);
+      const actual = evaluateElementOnViewerTheme(element, cut, VIEWER_THEME_PROFILES["light-paper"], resolveDualThemeAuditConfig({}));
+      expect(actual.wcagRatio).toBeCloseTo(expected.wcagRatio, 9);
+      expect(actual.effectiveForegroundLuminance).toBeCloseTo(expected.foregroundLuminance, 9);
+    }
   });
 });

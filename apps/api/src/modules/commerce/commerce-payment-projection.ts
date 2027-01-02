@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { BadGatewayException, NotFoundException } from "@nestjs/common";
+import { BadGatewayException, ConflictException, NotFoundException } from "@nestjs/common";
 import { and, eq, isNull, isNotNull, or } from "drizzle-orm";
 import { isCommerceOrderStatus, type CommerceOrderStatus } from "@toonstudio/contracts/commerce";
 import { commerceEntitlements, commerceOrders, db } from "../../platform/database";
@@ -112,9 +112,27 @@ async function revokeEntitlement(transaction: Transaction, row: CommerceOrderRow
   ));
 }
 
-/** Recheck a previously-observed DONE before repairing its own entitlement. */
-export async function repairCommerceDoneOrder(id: string): Promise<CommerceOrderRow> {
+/** Recheck the authenticated replay identity and status before any repair. */
+export async function repairCommerceDoneOrder(
+  id: string,
+  expected: { readonly userId: string; readonly orderId: string; readonly paymentKey: string; readonly amount: number },
+): Promise<CommerceOrderRow> {
   return withLockedOrder(id, async (transaction, row) => {
+    if (row.userId !== expected.userId || row.orderId !== expected.orderId) {
+      throw new NotFoundException({
+        code: "commerce_order_not_found", message: "결제 주문을 찾을 수 없어요.",
+      });
+    }
+    if (row.amount !== expected.amount) {
+      throw new ConflictException({
+        code: "commerce_amount_mismatch", message: "서버 주문 금액과 결제 승인 금액이 일치하지 않아요.",
+      });
+    }
+    if (!row.paymentKey || row.paymentKey !== expected.paymentKey) {
+      throw new ConflictException({
+        code: "commerce_payment_key_mismatch", message: "주문에 연결된 결제 식별자가 일치하지 않아요.",
+      });
+    }
     if (row.providerStatus === "DONE") await ensureEntitlement(transaction, row, false);
     return row;
   });

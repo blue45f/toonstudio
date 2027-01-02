@@ -1,9 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
-import { CreatorAssetArtifactSetDescriptorSchema } from "@toonstudio/contracts/creator-asset-platform-contract";
+import { CreatorAssetArtifactSetDescriptorSchema, CreatorAssetLicenseCapabilitiesSchema } from "@toonstudio/contracts/creator-asset-platform-contract";
 import { Pool, type PoolClient } from "pg";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+
+import { PostgresMeCharacterChatProfileRepository } from "../../../../../../apps/api/src/modules/me/me-character-chat-profile.repository";
+import { buildCharacterChatProfileCapabilitySql, buildCharacterChatProfileRuntimeAclSql } from "../../../../../../scripts/character-chat-profile-database-contract.mjs";
+
+vi.mock("../../../../../../apps/api/src/platform/database", () => ({ dbPool: {} }));
 
 
 const integrationUrl = process.env.STUDIO_LIVE_POSTGRES_INTEGRATION_URL?.trim();
@@ -13,17 +18,24 @@ if (process.env.CI && !integrationUrl) {
 const postgres = integrationUrl ? describe : describe.skip;
 const digest = () => `sha256:${randomUUID().replaceAll("-", "").repeat(2)}`;
 
+const validLicenseCapabilities = CreatorAssetLicenseCapabilitiesSchema.parse({
+  commercialWebtoonUse: true, commercialPrintUse: true, videoUse: true, advertisingUse: true,
+  derivativesAllowed: true, renderedOutputAllowed: true, sourceRedistributionAllowed: true,
+  teamUseAllowed: true, organizationUseAllowed: true, attributionRequired: false,
+  shareAlikeRequired: false, aiTrainingAllowed: false, existingWorkSurvives: true,
+});
+
 postgres("Creator Asset platform PostgreSQL integrity", () => {
   const schema = `asset_integrity_${randomUUID().replaceAll("-", "")}`;
   let pool: Pool;
   let owner: string;
 
-  async function migrate(connection: Pool | PoolClient, targetSchema: string, lastMigration = 175) {
+  async function migrate(connection: Pool | PoolClient, targetSchema: string, lastMigration = 178) {
     const manifest = await readFile(new URL("../../../../../../scripts/production-database-migrations.manifest", import.meta.url), "utf8");
     for (const path of manifest.trim().split("\n")) {
       // 0043 provisions unrelated administrator tables, absent from this asset-only fixture.
       const number = Number(/\/(\d{4})_/u.exec(path)?.[1]);
-      if (![39, 40, 41, 42, 44, 175].includes(number) || number > lastMigration) continue;
+      if (![39, 40, 41, 42, 44, 175, 176, 177, 178].includes(number) || number > lastMigration) continue;
       const migration = await readFile(new URL(`../../../../../../${path}`, import.meta.url), "utf8");
       await connection.query(migration.replaceAll("public.", `"${targetSchema}".`));
     }
@@ -128,6 +140,340 @@ postgres("Creator Asset platform PostgreSQL integrity", () => {
     }
   }
 
+  it("applies the account-scoped character chat profile migration before the revision guard", async () => {
+    await transaction(async (connection) => {
+      const actor = randomUUID();
+      await connection.query(`INSERT INTO "user" (id,name) VALUES ($1,'Chat profile owner')`, [actor]);
+      await connection.query(`INSERT INTO character_chat_profile ("ownerId","profileId",document)
+        VALUES ($1,'synthetic-profile','{"name":"Fixture"}'),($2,'synthetic-profile','{"name":"Other"}')`, [actor, owner]);
+      expect((await connection.query('SELECT document FROM character_chat_profile WHERE "ownerId"=$1 AND "profileId"=$2',
+        [actor, "synthetic-profile"])).rows).toEqual([{ document: { name: "Fixture" } }]);
+      const publicPrivileges = (await connection.query(`SELECT count(*)::int AS count
+        FROM pg_class c, aclexplode(coalesce(c.relacl, acldefault('r',c.relowner))) a
+        WHERE c.oid='character_chat_profile'::regclass AND a.grantee=0`)).rows[0].count;
+      expect(publicPrivileges).toBe(0);
+      await connection.query('DELETE FROM "user" WHERE id=$1', [actor]);
+      expect((await connection.query('SELECT "ownerId" FROM character_chat_profile WHERE "profileId"=$1', ["synthetic-profile"])).rows)
+        .toEqual([{ ownerId: owner }]);
+    });
+  });
+
+  it("uses the exact dedicated role profile ACL with owner-scoped repository queries", async () => {
+    await transaction(async (connection) => {
+      const actor = randomUUID();
+      const runtime = `chat_runtime_${randomUUID().replaceAll("-", "")}`;
+      const inherited = `chat_inherited_${randomUUID().replaceAll("-", "")}`;
+      await connection.query(`INSERT INTO "user" (id,name) VALUES ($1,'Chat owner')`, [actor]);
+      await connection.query(`CREATE ROLE "${runtime}" NOLOGIN; CREATE ROLE "${inherited}" NOLOGIN`);
+      await connection.query(`GRANT USAGE ON SCHEMA "${schema}" TO "${runtime}", "${inherited}"`);
+      const localSql = (sql: string) => sql.replaceAll("public.", `"${schema}".`);
+      const verify = localSql(buildCharacterChatProfileCapabilitySql(runtime));
+      await connection.query(localSql(buildCharacterChatProfileRuntimeAclSql(runtime)));
+      await connection.query(verify);
+      // An inherited table-wide grant is not removed by revoking a direct ACL.
+      await connection.query(`GRANT UPDATE ON character_chat_profile TO "${inherited}"; GRANT "${inherited}" TO "${runtime}"`);
+      await connection.query("SAVEPOINT acl_violation");
+      await expect(connection.query(verify)).rejects.toThrow("character chat profile runtime privileges are invalid");
+      await connection.query("ROLLBACK TO SAVEPOINT acl_violation");
+      await connection.query(`REVOKE "${inherited}" FROM "${runtime}"`);
+      await connection.query(verify);
+      await connection.query(`GRANT SELECT ON character_chat_profile TO "${runtime}" WITH GRANT OPTION`);
+      await connection.query("SAVEPOINT grant_option");
+      await expect(connection.query(verify)).rejects.toThrow("character chat profile runtime privileges are invalid");
+      await connection.query("ROLLBACK TO SAVEPOINT grant_option");
+      await connection.query(localSql(buildCharacterChatProfileRuntimeAclSql(runtime)));
+      await connection.query(verify);
+      await connection.query(`GRANT UPDATE ("ownerId") ON character_chat_profile TO PUBLIC`);
+      await connection.query("SAVEPOINT public_grant");
+      await expect(connection.query(verify)).rejects.toThrow("character chat profile runtime privileges are invalid");
+      await connection.query("ROLLBACK TO SAVEPOINT public_grant");
+      await connection.query(localSql(buildCharacterChatProfileRuntimeAclSql(runtime)));
+      await connection.query(verify);
+
+      // The app role is intentionally shared across tenants; the actual repository scopes every
+      // operation by the verified owner argument. This test does not claim row-level RLS isolation.
+      await connection.query(`SET LOCAL ROLE "${runtime}"`);
+      const repository = new PostgresMeCharacterChatProfileRepository({
+        query: ((text: string, values?: unknown[]) => connection.query(localSql(text), values)) as Pool["query"],
+      });
+      const profile = {
+        id: "synthetic-profile", characterName: "First", workTitle: "", workSlug: null, authorName: "",
+        description: "", personality: "", speechStyle: "", worldview: "", greeting: "", forbiddenTopics: [],
+        appearanceHint: "", avatarUrl: null, canonSheetId: null, chatEnabled: false, isDemo: false,
+        createdAt: "2027-01-02T00:00:00Z", updatedAt: "2027-01-02T00:00:00Z",
+      };
+      expect(await repository.save(actor, profile)).toBe(true);
+      expect(await repository.save(owner, { ...profile, characterName: "Second" })).toBe(true);
+      expect(await repository.save(actor, { ...profile, characterName: "Changed" })).toBe(true);
+      expect(await repository.list(actor)).toMatchObject([{ characterName: "Changed" }]);
+      expect(await repository.list(owner)).toMatchObject([{ characterName: "Second" }]);
+      await connection.query("SAVEPOINT immutable_owner");
+      await expect(connection.query('UPDATE character_chat_profile SET "ownerId"=$1 WHERE "ownerId"=$2',
+        [owner, actor])).rejects.toMatchObject({ code: "42501" });
+      await connection.query("ROLLBACK TO SAVEPOINT immutable_owner");
+      await connection.query("SAVEPOINT immutable_profile");
+      await expect(connection.query('UPDATE character_chat_profile SET "profileId"=$1 WHERE "ownerId"=$2',
+        ["other", actor])).rejects.toMatchObject({ code: "42501" });
+      await connection.query("ROLLBACK TO SAVEPOINT immutable_profile");
+      await repository.remove(actor, profile.id);
+      expect(await repository.list(actor)).toEqual([]);
+      expect(await repository.list(owner)).toMatchObject([{ characterName: "Second" }]);
+      await connection.query("RESET ROLE");
+    });
+  });
+
+  async function addExtraOriginal(connection: PoolClient, source: Awaited<ReturnType<typeof fixture>>, sameDigest: boolean) {
+    const originalDigest = sameDigest ? source.source : digest();
+    if (!sameDigest) await connection.query(`INSERT INTO creator_asset_storage_object
+      (purpose,digest,"contractVersion","providerId","objectPath","byteLength","contentType")
+      VALUES ('source',$1,'toonspectrum.private-object-storage.v2','supabase',$2,1,'image/png')`,
+    [originalDigest, `sha256/${originalDigest.slice(7, 9)}/${originalDigest.slice(7)}`]);
+    const extra = {
+      id: "extra-original", role: "source-original" as const, purpose: "source" as const,
+      digest: originalDigest, contentType: "image/png", byteLength: 1, required: true,
+      qualityProfile: "default" as const, deviceProfile: "universal" as const, width: null, height: null,
+    };
+    await connection.query(`INSERT INTO creator_asset_artifact
+      ("artifactSetId","artifactId",role,purpose,"objectDigest","contentType","byteLength","qualityProfile","deviceProfile")
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`, [source.set, extra.id, extra.role, extra.purpose,
+      extra.digest, extra.contentType, extra.byteLength, extra.qualityProfile, extra.deviceProfile]);
+    const invalidDescriptor = { ...source.descriptor, artifacts: [...source.descriptor.artifacts, extra] };
+    expect(CreatorAssetArtifactSetDescriptorSchema.safeParse(invalidDescriptor).success).toBe(false);
+    await connection.query('UPDATE creator_asset_artifact_set SET descriptor=$2 WHERE id=$1', [source.set, invalidDescriptor]);
+  }
+
+  it.each([false, true])("rejects a second original at seal even if its digest matches=%s", async (sameDigest) => {
+    await transaction(async (connection) => {
+      const source = await fixture(connection);
+      await addExtraOriginal(connection, source, sameDigest);
+      await rejects(connection, `UPDATE creator_asset_artifact_set SET state='sealed',"sealedAt"=statement_timestamp() WHERE id=$1`,
+        [source.set], "creator_asset_artifact_set_single_source");
+      expect((await connection.query('SELECT state FROM creator_asset_artifact_set WHERE id=$1', [source.set])).rows[0].state).toBe("building");
+      expect((await connection.query(`SELECT count(*)::int AS count FROM creator_asset_artifact
+        WHERE "artifactSetId"=$1 AND role='source-original'`, [source.set])).rows[0].count).toBe(2);
+    });
+  });
+
+  it("serializes extra-original admission before the seal transition", async () => {
+    const first = await client();
+    const second = await client();
+    try {
+      const source = await fixture(first);
+      const backend = (await second.query<{ pid: number }>("SELECT pg_backend_pid() AS pid")).rows[0]!;
+      await first.query("BEGIN");
+      await addExtraOriginal(first, source, false);
+      const pending = seal(second, source.set).then(
+        () => ({ accepted: true }),
+        (error: { constraint?: string }) => ({ accepted: false, constraint: error.constraint }),
+      );
+      await expect.poll(async () =>
+        (await pool.query("SELECT wait_event_type FROM pg_stat_activity WHERE pid=$1", [backend.pid])).rows[0]?.wait_event_type,
+      ).toBe("Lock");
+      await first.query("COMMIT");
+      expect(await pending).toEqual({ accepted: false, constraint: "creator_asset_artifact_set_single_source" });
+      expect((await second.query('SELECT state FROM creator_asset_artifact_set WHERE id=$1', [source.set])).rows[0].state).toBe("building");
+    } finally {
+      await first.query("ROLLBACK");
+      first.release();
+      second.release();
+    }
+  });
+
+  it.each([
+    ["empty", {}],
+    ["missing", Object.fromEntries(Object.entries(validLicenseCapabilities).filter(([key]) => key !== "aiTrainingAllowed"))],
+    ["non-boolean", { ...validLicenseCapabilities, aiTrainingAllowed: "false" }],
+    ["null", { ...validLicenseCapabilities, aiTrainingAllowed: null }],
+    ["extra", { ...validLicenseCapabilities, unknownCapability: true }],
+  ])("rejects %s license capabilities at approval without modifying pending evidence", async (_kind, capabilities) => {
+    await transaction(async (connection) => {
+      expect(CreatorAssetLicenseCapabilitiesSchema.safeParse(capabilities).success).toBe(false);
+      const license = randomUUID();
+      await connection.query(`INSERT INTO creator_asset_license_snapshot
+        (id,"licenseCode","policyVersion",capabilities,"legalTextDigest","capturedAt","reviewState")
+        VALUES ($1,'cc0-1.0',1,$2,$3,statement_timestamp(),'pending')`, [license, capabilities, digest()]);
+      await rejects(connection, `UPDATE creator_asset_license_snapshot SET "reviewState"='approved',"reviewedBy"=$2 WHERE id=$1`,
+        [license, owner], "creator_asset_license_approval_capabilities");
+      expect((await connection.query('SELECT "reviewState",capabilities FROM creator_asset_license_snapshot WHERE id=$1', [license])).rows[0])
+        .toEqual({ reviewState: "pending", capabilities });
+    });
+  });
+
+  it("allows valid source and strict boolean license capabilities to reach their reviewed states", async () => {
+    await transaction(async (connection) => {
+      const source = await fixture(connection, "sealed");
+      const license = randomUUID();
+      await connection.query(`INSERT INTO creator_asset_license_snapshot
+        (id,"licenseCode","policyVersion",capabilities,"legalTextDigest","capturedAt","reviewState")
+        VALUES ($1,'cc0-1.0',1,$2,$3,statement_timestamp(),'pending')`, [license, validLicenseCapabilities, digest()]);
+      await connection.query(`UPDATE creator_asset_license_snapshot SET "reviewState"='approved',"reviewedBy"=$2 WHERE id=$1`, [license, owner]);
+      expect((await connection.query('SELECT state FROM creator_asset_artifact_set WHERE id=$1', [source.set])).rows[0].state).toBe("sealed");
+      expect((await connection.query('SELECT "reviewState",capabilities FROM creator_asset_license_snapshot WHERE id=$1', [license])).rows[0])
+        .toEqual({ reviewState: "approved", capabilities: validLicenseCapabilities });
+    });
+  });
+
+  it("installs transition guards without rewriting historical sealed or approved evidence", async () => {
+    const legacy = `asset_contract_legacy_${randomUUID().replaceAll("-", "")}`;
+    const connection = await client();
+    try {
+      await connection.query(`CREATE SCHEMA "${legacy}"`);
+      for (const table of ["user", "creator_work", "creator_marketplace_resource", "creator_asset_storage_object"]) {
+        await connection.query(`CREATE TABLE "${legacy}"."${table}" (LIKE public."${table}" INCLUDING ALL)`);
+      }
+      await migrate(connection, legacy, 177);
+      await connection.query(`SET search_path TO "${legacy}", public`);
+      await connection.query(`INSERT INTO "user" (id,name) VALUES ($1,'Historical owner')`, [owner]);
+      const source = await fixture(connection);
+      await addExtraOriginal(connection, source, false);
+      await seal(connection, source.set);
+      const license = randomUUID();
+      await connection.query(`INSERT INTO creator_asset_license_snapshot
+        (id,"licenseCode","policyVersion",capabilities,"legalTextDigest","capturedAt","reviewState")
+        VALUES ($1,'cc0-1.0',1,'{}',$2,statement_timestamp(),'pending')`, [license, digest()]);
+      await connection.query(`UPDATE creator_asset_license_snapshot SET "reviewState"='approved',"reviewedBy"=$2 WHERE id=$1`, [license, owner]);
+      const beforeSet = (await connection.query('SELECT * FROM creator_asset_artifact_set WHERE id=$1', [source.set])).rows;
+      const beforeArtifacts = (await connection.query('SELECT * FROM creator_asset_artifact WHERE "artifactSetId"=$1 ORDER BY "artifactId"', [source.set])).rows;
+      const beforeLicense = (await connection.query('SELECT * FROM creator_asset_license_snapshot WHERE id=$1', [license])).rows;
+      const migration = await readFile(new URL("../../../../../../apps/api/src/platform/database/migrations/0178_creator_asset_contract_transition_integrity.sql", import.meta.url), "utf8");
+      await connection.query(migration.replaceAll("public.", `"${legacy}".`));
+      expect((await connection.query('SELECT * FROM creator_asset_artifact_set WHERE id=$1', [source.set])).rows).toEqual(beforeSet);
+      expect((await connection.query('SELECT * FROM creator_asset_artifact WHERE "artifactSetId"=$1 ORDER BY "artifactId"', [source.set])).rows).toEqual(beforeArtifacts);
+      expect((await connection.query('SELECT * FROM creator_asset_license_snapshot WHERE id=$1', [license])).rows).toEqual(beforeLicense);
+    } finally {
+      await connection.query("ROLLBACK");
+      await connection.query(`DROP SCHEMA IF EXISTS "${legacy}" CASCADE`);
+      connection.release();
+    }
+  });
+
+  async function draftRevisionFixture(connection: PoolClient) {
+    const draft = randomUUID();
+    const otherDraft = randomUUID();
+    const actor = randomUUID();
+    const hash = digest();
+    await connection.query(`INSERT INTO "user" (id,name) VALUES ($1,'Revision author')`, [actor]);
+    for (const id of [draft, otherDraft]) {
+      await connection.query(`INSERT INTO creator_marketplace_draft
+        (id,"publisherId","packageId",kind,name) VALUES ($1,$2,$1,'asset','Revision fixture')`, [id, owner]);
+    }
+    await connection.query(`INSERT INTO creator_marketplace_draft_revision
+        ("draftId",revision,"canonicalPayload","payloadHash","changedBy","changeReason")
+        VALUES ($1,1,'{"name":"original"}',$2,$3,'initial')`, [draft, hash, actor]);
+    return { draft, otherDraft, actor, hash };
+  }
+
+  it("preserves existing draft revision facts and permits appending the next snapshot", async () => {
+    await transaction(async (connection) => {
+      const { draft, otherDraft, actor, hash } = await draftRevisionFixture(connection);
+      for (const [assignment, value] of [
+        ['"canonicalPayload"=$2', { name: "rewritten" }],
+        ['"payloadHash"=$2', digest()],
+        ['"draftId"=$2', otherDraft],
+        ['revision=$2', 2],
+        ['"changedBy"=$2', owner],
+        ['"changedBy"=$2', null],
+        ['"changeReason"=$2', "rewritten"],
+        ['"createdAt"=$2', new Date("2025-01-01")],
+      ] as const) {
+        await rejects(connection, `UPDATE creator_marketplace_draft_revision SET ${assignment}
+          WHERE "draftId"=$1 AND revision=1`, [draft, value], "creator_marketplace_draft_revision_immutable");
+      }
+      await rejects(connection, 'DELETE FROM creator_marketplace_draft_revision WHERE "draftId"=$1 AND revision=1',
+        [draft], "creator_marketplace_draft_revision_immutable");
+      await connection.query(`INSERT INTO creator_marketplace_draft_revision
+        ("draftId",revision,"canonicalPayload","payloadHash","changedBy","changeReason")
+        VALUES ($1,2,'{"name":"next"}',$2,$3,'edit')`, [draft, digest(), actor]);
+      expect((await connection.query(`SELECT revision,"canonicalPayload","payloadHash","changedBy","changeReason"
+        FROM creator_marketplace_draft_revision WHERE "draftId"=$1 ORDER BY revision`, [draft])).rows)
+        .toMatchObject([{ revision: 1, canonicalPayload: { name: "original" }, payloadHash: hash, changedBy: actor, changeReason: "initial" },
+          { revision: 2, canonicalPayload: { name: "next" }, changedBy: actor, changeReason: "edit" }]);
+    });
+  });
+
+  it("permits actual actor FK cleanup and parent lifecycle cascade without changing evidence", async () => {
+    await transaction(async (connection) => {
+      const { draft, actor, hash } = await draftRevisionFixture(connection);
+      const before = (await connection.query('SELECT * FROM creator_marketplace_draft_revision WHERE "draftId"=$1', [draft])).rows[0];
+      await connection.query('DELETE FROM "user" WHERE id=$1', [actor]);
+      expect((await connection.query('SELECT * FROM creator_marketplace_draft_revision WHERE "draftId"=$1', [draft])).rows[0])
+        .toEqual({ ...before, changedBy: null });
+      await rejects(connection, 'UPDATE creator_marketplace_draft_revision SET "payloadHash"=$2 WHERE "draftId"=$1',
+        [draft, digest()], "creator_marketplace_draft_revision_immutable");
+      expect(before.payloadHash).toBe(hash);
+      await connection.query('DELETE FROM creator_marketplace_draft WHERE id=$1', [draft]);
+      expect((await connection.query('SELECT revision FROM creator_marketplace_draft_revision WHERE "draftId"=$1', [draft])).rowCount).toBe(0);
+    });
+  });
+
+  it("preserves chained user-to-draft-to-revision deletion when publisher is also the author", async () => {
+    await transaction(async (connection) => {
+      const actor = randomUUID();
+      const draft = randomUUID();
+      await connection.query(`INSERT INTO "user" (id,name) VALUES ($1,'Publisher author')`, [actor]);
+      await connection.query(`INSERT INTO creator_marketplace_draft
+        (id,"publisherId","packageId",kind,name) VALUES ($1,$2,$1,'asset','Revision fixture')`, [draft, actor]);
+      await connection.query(`INSERT INTO creator_marketplace_draft_revision
+        ("draftId",revision,"canonicalPayload","payloadHash","changedBy","changeReason")
+        VALUES ($1,1,'{}',$2,$3,'initial')`, [draft, digest(), actor]);
+      await connection.query('DELETE FROM "user" WHERE id=$1', [actor]);
+      expect((await connection.query('SELECT id FROM creator_marketplace_draft WHERE id=$1', [draft])).rowCount).toBe(0);
+      expect((await connection.query('SELECT revision FROM creator_marketplace_draft_revision WHERE "draftId"=$1', [draft])).rowCount).toBe(0);
+    });
+  });
+
+  it("rejects direct mutations even for a role limited to the revision table", async () => {
+    await transaction(async (connection) => {
+      const { draft } = await draftRevisionFixture(connection);
+      const writer = `revision_writer_${randomUUID().replaceAll("-", "")}`;
+      await connection.query(`CREATE ROLE "${writer}" NOLOGIN`);
+      await connection.query(`GRANT USAGE ON SCHEMA "${schema}" TO "${writer}"`);
+      await connection.query(`GRANT SELECT,UPDATE,DELETE ON creator_marketplace_draft_revision TO "${writer}"`);
+      await connection.query(`SET LOCAL ROLE "${writer}"`);
+      expect((await connection.query(`SELECT has_table_privilege(current_user, 'creator_marketplace_draft', 'SELECT') AS allowed`)).rows[0].allowed).toBe(false);
+      expect((await connection.query(`SELECT has_function_privilege(current_user,$1,'EXECUTE') AS allowed`,
+        [`"${schema}".enforce_creator_marketplace_draft_revision_immutable()`])).rows[0].allowed).toBe(false);
+      await rejects(connection, 'UPDATE creator_marketplace_draft_revision SET "changedBy"=NULL WHERE "draftId"=$1',
+        [draft], "creator_marketplace_draft_revision_immutable");
+      await rejects(connection, 'DELETE FROM creator_marketplace_draft_revision WHERE "draftId"=$1',
+        [draft], "creator_marketplace_draft_revision_immutable");
+      await connection.query("RESET ROLE");
+    });
+  });
+
+  it("installs the revision guard without rewriting pre-existing snapshots", async () => {
+    const legacy = `asset_revision_legacy_${randomUUID().replaceAll("-", "")}`;
+    const connection = await client();
+    try {
+      await connection.query(`CREATE SCHEMA "${legacy}"`);
+      for (const table of ["user", "creator_work", "creator_marketplace_resource", "creator_asset_storage_object"]) {
+        await connection.query(`CREATE TABLE "${legacy}"."${table}" (LIKE public."${table}" INCLUDING ALL)`);
+      }
+      await migrate(connection, legacy, 175);
+      await connection.query(`SET search_path TO "${legacy}", public`);
+      const actor = randomUUID();
+      const draft = randomUUID();
+      await connection.query(`INSERT INTO "user" (id,name) VALUES ($1,'Historical author')`, [actor]);
+      await connection.query(`INSERT INTO creator_marketplace_draft
+        (id,"publisherId","packageId",kind,name) VALUES ($1,$2,$1,'asset','Historical draft')`, [draft, actor]);
+      await connection.query(`INSERT INTO creator_marketplace_draft_revision
+        ("draftId",revision,"canonicalPayload","payloadHash","changedBy","changeReason")
+        VALUES ($1,1,'{"name":"historical"}',$2,$3,'initial')`, [draft, digest(), actor]);
+      const before = (await connection.query('SELECT * FROM creator_marketplace_draft_revision WHERE "draftId"=$1', [draft])).rows[0];
+      const migration = await readFile(new URL("../../../../../../apps/api/src/platform/database/migrations/0177_creator_marketplace_draft_revision_integrity.sql", import.meta.url), "utf8");
+      await connection.query(migration.replaceAll("public.", `"${legacy}".`));
+      expect((await connection.query('SELECT * FROM creator_marketplace_draft_revision WHERE "draftId"=$1', [draft])).rows[0]).toEqual(before);
+      await connection.query("BEGIN");
+      await rejects(connection, 'DELETE FROM creator_marketplace_draft_revision WHERE "draftId"=$1', [draft],
+        "creator_marketplace_draft_revision_immutable");
+      await connection.query("ROLLBACK");
+    } finally {
+      await connection.query("ROLLBACK");
+      await connection.query(`DROP SCHEMA IF EXISTS "${legacy}" CASCADE`);
+      connection.release();
+    }
+  });
+
   it.each(["sealed", "rejected"] as const)("preserves all artifacts when a %s set is reparented", async (state) => {
     await transaction(async (connection) => {
       const source = await fixture(connection, state);
@@ -218,7 +564,7 @@ postgres("Creator Asset platform PostgreSQL integrity", () => {
       minimumStudioVersion: "0.1.0", license: "cc0-1.0", provenance: { origin: "original" }, entries: entryIds.map((entryId) => ({ id: entryId })) }, digest().slice(7), ordinal, source.draft]);
     await connection.query(`INSERT INTO creator_asset_license_snapshot
       (id, "licenseCode", "policyVersion", capabilities, "legalTextDigest", "capturedAt", "reviewState", "reviewedBy")
-      VALUES ($1, 'cc0-1.0', 1, '{}', $2, statement_timestamp(), 'pending', NULL)`, [license, digest()]);
+      VALUES ($1, 'cc0-1.0', 1, $3, $2, statement_timestamp(), 'pending', NULL)`, [license, digest(), validLicenseCapabilities]);
     await connection.query(`UPDATE creator_asset_license_snapshot SET "reviewState"='approved', "reviewedBy"=$2 WHERE id=$1`, [license, owner]);
     if (bind) await connection.query(`INSERT INTO creator_marketplace_release_artifact_binding
       ("releaseId", "entryId", "artifactSetId", "licenseSnapshotId", "publicPreviewArtifactId", "bindingHash")
@@ -349,7 +695,7 @@ postgres("Creator Asset platform PostgreSQL integrity", () => {
       const license = randomUUID();
       await connection.query(`INSERT INTO creator_asset_license_snapshot
         (id, "licenseCode", "policyVersion", capabilities, "legalTextDigest", "capturedAt", "reviewState")
-        VALUES ($1, 'cc0-1.0', 1, '{}', $2, statement_timestamp(), 'pending')`, [license, digest()]);
+        VALUES ($1, 'cc0-1.0', 1, $3, $2, statement_timestamp(), 'pending')`, [license, digest(), validLicenseCapabilities]);
       await connection.query('UPDATE creator_asset_license_snapshot SET "reviewState"=\'approved\', "reviewedBy"=$2 WHERE id=$1', [license, owner]);
       await connection.query(`INSERT INTO creator_marketplace_release_artifact_binding
         ("releaseId", "entryId", "artifactSetId", "licenseSnapshotId", "publicPreviewArtifactId", "bindingHash")
@@ -593,7 +939,7 @@ postgres("Creator Asset platform PostgreSQL integrity", () => {
       const license = randomUUID();
       await connection.query(`INSERT INTO creator_asset_license_snapshot
         (id, "licenseCode", "policyVersion", capabilities, "legalTextDigest", "capturedAt", "reviewState")
-        VALUES ($1, 'cc0-1.0', 1, '{}', $2, statement_timestamp(), 'pending')`, [license, digest()]);
+        VALUES ($1, 'cc0-1.0', 1, $3, $2, statement_timestamp(), 'pending')`, [license, digest(), validLicenseCapabilities]);
       await changeDraft(connection, source.draft, "editing", source.set, license);
       await connection.query('DELETE FROM creator_asset_qa_report WHERE "artifactSetId"=$1', [source.set]);
       await connection.query('DELETE FROM creator_asset_artifact WHERE "artifactSetId"=$1', [source.set]);
@@ -612,7 +958,7 @@ postgres("Creator Asset platform PostgreSQL integrity", () => {
       const license = randomUUID();
       await connection.query(`INSERT INTO creator_asset_license_snapshot
         (id, "licenseCode", "policyVersion", capabilities, "legalTextDigest", "capturedAt", "reviewState")
-        VALUES ($1, 'cc0-1.0', 1, '{}', $2, statement_timestamp(), 'pending')`, [license, digest()]);
+        VALUES ($1, 'cc0-1.0', 1, $3, $2, statement_timestamp(), 'pending')`, [license, digest(), validLicenseCapabilities]);
       await connection.query(`UPDATE creator_asset_license_snapshot SET "reviewState"='rejected', "reviewedBy"=$2 WHERE id=$1`, [license, owner]);
       await changeDraft(connection, source.draft, "processing", null, null);
       await connection.query("SAVEPOINT review");
@@ -629,7 +975,7 @@ postgres("Creator Asset platform PostgreSQL integrity", () => {
       const pending = randomUUID();
       await connection.query(`INSERT INTO creator_asset_license_snapshot
         (id, "licenseCode", "policyVersion", capabilities, "legalTextDigest", "capturedAt", "reviewState")
-        VALUES ($1, 'cc0-1.0', 1, '{}', $2, statement_timestamp(), 'pending')`, [pending, digest()]);
+        VALUES ($1, 'cc0-1.0', 1, $3, $2, statement_timestamp(), 'pending')`, [pending, digest(), validLicenseCapabilities]);
       await changeDraft(connection, selected.draft, "processing", null, null);
       await changeDraft(connection, selected.draft, "ready-to-submit", selected.set, pending);
       await changeDraft(connection, selected.draft, "in-review", selected.set, pending);
@@ -828,7 +1174,7 @@ postgres("Creator Asset platform PostgreSQL integrity", () => {
     await transaction(async (connection) => {
       await rejects(connection, `INSERT INTO creator_asset_license_snapshot
         (id,"licenseCode","policyVersion",capabilities,"legalTextDigest","capturedAt","reviewState","reviewedBy")
-        VALUES ($1,'cc0-1.0',1,'{}',$2,statement_timestamp(),$3,$4)`, [randomUUID(), digest(), state, owner],
+        VALUES ($1,'cc0-1.0',1,$5,$2,statement_timestamp(),$3,$4)`, [randomUUID(), digest(), state, owner, validLicenseCapabilities],
       "creator_asset_license_snapshot_initial_state");
     });
   });
@@ -849,7 +1195,7 @@ postgres("Creator Asset platform PostgreSQL integrity", () => {
     const evidence = randomUUID();
     await connection.query(`INSERT INTO creator_asset_license_snapshot
       (id,"licenseCode","policyVersion",capabilities,"legalTextDigest","capturedAt")
-      VALUES ($1,'cc0-1.0',1,'{}',$2,statement_timestamp())`, [license, digest()]);
+      VALUES ($1,'cc0-1.0',1,$3,$2,statement_timestamp())`, [license, digest(), validLicenseCapabilities]);
     await connection.query(`INSERT INTO creator_asset_rights_evidence
       (id,"licenseSnapshotId","evidenceType","objectDigest","submittedBy") VALUES ($1,$2,'creator-attestation',$3,$4)`,
     [evidence, license, source, owner]);

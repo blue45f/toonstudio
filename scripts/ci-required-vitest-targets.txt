@@ -10,6 +10,7 @@ apps/admin-web/src/domains/workspace
 apps/admin-web/src/platform/auth/admin-session.test.ts
 apps/admin-web/src/platform/http/admin-api.test.ts
 apps/admin-web/src/platform/http/admin-gate-state.test.tsx
+apps/admin-web/src/platform/http/cloud-workboard-api.test.ts
 apps/admin-web/src/platform/http/workspace-api.test.ts
 apps/api/src/config/api-body-parser-boundary.test.ts
 apps/api/src/config/cors.test.ts
@@ -41,6 +42,7 @@ apps/api/src/modules/business-plan/business-plan.test.ts
 apps/api/src/modules/catalog/catalog-pagination.test.ts
 apps/api/src/modules/catalog/catalog-public-cache.interceptor.test.ts
 apps/api/src/modules/catalog/catalog-search-cache.test.ts
+apps/api/src/modules/catalog/catalog-url-policy.test.ts
 apps/api/src/modules/catalog/catalog.controller.security.test.ts
 apps/api/src/modules/catalog/catalog.controller.test.ts
 apps/api/src/modules/catalog/cover-jpeg-guard.test.ts
@@ -109,11 +111,15 @@ apps/api/src/modules/education/education-membership-lifecycle.test.ts
 apps/api/src/modules/education/education.service.test.ts
 apps/api/src/modules/fortune/fortune.controller.test.ts
 apps/api/src/modules/health/health-analytics-readiness.test.ts
+apps/api/src/modules/health/health-readiness.repository.test.ts
 apps/api/src/modules/integration-platform/integration-runtime.access.test.ts
 apps/api/src/modules/learning/learning.rate-limit.test.ts
+apps/api/src/modules/marketplace-settlement/marketplace-settlement.service.test.ts
 apps/api/src/modules/me/me-character-chat-profile.controller.test.ts
+apps/api/src/modules/membership-wallet/credit-pricing.test.ts
 apps/api/src/modules/membership-wallet/marketplace-credit-checkout.test.ts
 apps/api/src/modules/membership-wallet/marketplace-credit-payment.test.ts
+apps/api/src/modules/membership-wallet/membership-wallet-daily-limit.test.ts
 apps/api/src/modules/membership-wallet/membership-wallet-service-helpers.test.ts
 apps/api/src/modules/membership-wallet/membership-wallet.controller.claim.test.ts
 apps/api/src/modules/membership-wallet/membership-wallet.service.test.ts
@@ -1021,6 +1027,7 @@ apps/web/src/domains/creator/brush/studio-dynamic-brush-coverage-relief-cache.te
 apps/web/src/domains/creator/brush/studio-fx-glow-bloom-runtime.test.ts
 apps/web/src/domains/creator/brush/studio-fx-luminous-flat-slab.test.ts
 apps/web/src/domains/creator/brush/studio-inkwash-fluid-fast-step.test.ts
+apps/web/src/domains/creator/brush/studio-inkwash-wash-reconcile.test.ts
 apps/web/src/domains/creator/brush/studio-inkwash-water-pickup.test.ts
 apps/web/src/domains/creator/brush/studio-legacy-pigment-stroke-migration.test.ts
 apps/web/src/domains/creator/brush/studio-material-brush-runtime.test.ts
@@ -1616,6 +1623,7 @@ apps/web/src/domains/creator/live/studio-retained-stroke-undo-durability.test.ts
 apps/web/src/domains/creator/live/studio-saved-clip-sqlite-repository.test.ts
 apps/web/src/domains/creator/live/studio-scoped-write-wire.test.ts
 apps/web/src/domains/creator/live/studio-ui-preferences-sqlite.test.ts
+apps/web/src/domains/creator/live/studio-workspace-recommendation.test.ts
 apps/web/src/domains/creator/localization-model-sync/__tests__/localization-sync.test.tsx
 apps/web/src/domains/creator/localization-model-sync/__tests__/offline-sync-storage-boundary.test.tsx
 apps/web/src/domains/creator/localization/studio-i18n-priority-loader.test.ts
@@ -1766,6 +1774,7 @@ apps/web/src/domains/creator/promo/promo-zip.test.ts
 apps/web/src/domains/creator/publishing/StudioPublishingCommandCenter.persistence.test.tsx
 apps/web/src/domains/creator/publishing/StudioPublishingHandoffPersistence.test.tsx
 apps/web/src/domains/creator/publishing/delivery-archive/StudioEpisodeDeliveryPackPanel.test.tsx
+apps/web/src/domains/creator/publishing/publishing-command-center-account-safety.test.ts
 apps/web/src/domains/creator/publishing/quick-publish/CreatorCommunityPublicationReleases.test.tsx
 apps/web/src/domains/creator/publishing/submission-archive/StudioSubmissionPackagePanel.test.tsx
 apps/web/src/domains/creator/publishing/submission-archive/submission-image-probe.test.ts
@@ -1866,6 +1875,7 @@ apps/web/src/domains/creator/scene-3d/core-runtime/bg3d-six-pass
 apps/web/src/domains/creator/scene-3d/core-runtime/integration/scene3d-inplace-controller.test.ts
 apps/web/src/domains/creator/scene-3d/core-runtime/specialists/specialist-orchestration.test.ts
 apps/web/src/domains/creator/scene-3d/core-runtime/studio-adjustment-layer-plan.test.ts
+apps/web/src/domains/creator/scene-3d/core-runtime/studio-anim-timesheet.test.ts
 apps/web/src/domains/creator/scene-3d/core-runtime/studio-layers.test.ts
 apps/web/src/domains/creator/scene-3d/core-runtime/studio-linked-3d-pass-product-authority-stat.test.ts
 apps/web/src/domains/creator/scene-3d/core-runtime/studio-scene3d-cut-bg3d-host.test.ts
@@ -2080,6 +2090,7 @@ apps/web/src/domains/creator/studio-shell/StudioAssetGovernancePanel.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioCanvasFocusHeldTool.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioCanvasFocusMode.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioCanvasGestureGuidePopover.test.tsx
+apps/web/src/domains/creator/studio-shell/StudioCompetitorCapabilityPanel.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioIntuitiveWorkflowBar.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioLocalizationPanel.triage.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioMarketplaceSellerPanel.async-ownership.test.tsx
@@ -2099,6 +2110,7 @@ apps/web/src/domains/creator/studio-shell/StudioStageHandoffBar.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioStoryDevelopmentPanel.continuation.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioStoryDevelopmentPanel.sequence.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioStoryDevelopmentPanel.test.tsx
+apps/web/src/domains/creator/studio-shell/StudioStoryToWebtoonStartupWorkbench.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioThumbRibbonDrop.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioVisualGuidance.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioVisualIdentity.contract.test.ts
@@ -2283,6 +2295,7 @@ apps/web/src/domains/creator/wasm64/cvd-mobile-readability-oracle/cvd-mobile-rea
 apps/web/src/domains/creator/wasm64/dependency-auditor/dependency-wasm64-audit.test.tsx
 apps/web/src/domains/creator/wasm64/drawing-runtime/wasm64-drawing-engine.test.tsx
 apps/web/src/domains/creator/wasm64/episode-deadline-cpm-assistant-load-balancer/episode-deadline-cpm-and-assistant-load-balancer.test.ts
+apps/web/src/domains/creator/wasm64/episode-end-to-end-preflight-dag-orchestrator/episode-end-to-end-preflight-dag-orchestrator.test.ts
 apps/web/src/domains/creator/wasm64/federated-style-delta/federated-studio-style-delta.test.ts
 apps/web/src/domains/creator/wasm64/hdr-ribbon-spline-opfs-merkle/wasm64-capability.test.ts
 apps/web/src/domains/creator/wasm64/ip-merch-diecut-emoticon/ip-merch-diecut-emoticon-pack.test.ts
@@ -2297,9 +2310,12 @@ apps/web/src/domains/creator/wasm64/native-gpu-npu-bridge/native-gpu-npu-bridge.
 apps/web/src/domains/creator/wasm64/native-gpu-npu-bridge/onnx-provider-session-options.test.ts
 apps/web/src/domains/creator/wasm64/neural-brush-3dgs-provenance/neural-brush-3dgs-provenance.test.ts
 apps/web/src/domains/creator/wasm64/neural-distill-adaptive-merkle-sync/neural-distill-adaptive-merkle-sync.test.ts
+apps/web/src/domains/creator/wasm64/oled-darkmode-viewer-contrast-haloing-auditor/oled-darkmode-viewer-contrast-and-haloing-auditor.test.ts
 apps/web/src/domains/creator/wasm64/ondevice-ai-svt/wasm64-ondevice-ai-svt.test.ts
 apps/web/src/domains/creator/wasm64/onnx-generative-off.test.ts
+apps/web/src/domains/creator/wasm64/panel-gaze-flow-cut-handoff-solver/panel-gaze-flow-and-cut-handoff-solver.test.ts
 apps/web/src/domains/creator/wasm64/parallax-sfx-storyboard-sync/wasm64-parallax-sfx-storyboard-sync.test.ts
+apps/web/src/domains/creator/wasm64/procedural-cityscape-night-window-neon-harmony/procedural-cityscape-night-window-and-neon-harmony.test.ts
 apps/web/src/domains/creator/wasm64/radial-hud-chord-intent-prefetch/wasm64-master-orchestrator.test.ts
 apps/web/src/domains/creator/wasm64/runtime-bridge/studio-inkwash-fluid-wasm-bridge.test.ts
 apps/web/src/domains/creator/wasm64/runtime-bridge/studio-wasm64-drawing-hotpath-accelerators.test.ts
@@ -2659,6 +2675,7 @@ apps/web/src/domains/marketing/home-editorial-redesign.test.tsx
 apps/web/src/domains/marketing/home-nav-create-vivid.contract.test.tsx
 apps/web/src/domains/marketing/home-scene-reel/HomeSceneReelHero.test.tsx
 apps/web/src/platform/api.test.ts
+apps/web/src/platform/corporate-billing-client.test.ts
 apps/web/src/platform/creator-client.test.ts
 apps/web/src/platform/creator-role-workspace-client.test.ts
 apps/web/src/platform/creator-work-read-options.test.ts

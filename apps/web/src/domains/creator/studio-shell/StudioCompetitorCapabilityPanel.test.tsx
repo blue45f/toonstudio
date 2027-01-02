@@ -199,6 +199,10 @@ describe("StudioCompetitorCapabilityPanel", () => {
     expect(screen.getByTestId("competitor-active-service-deep-profile")).toBeTruthy();
     fireEvent.click(screen.getByTestId("competitor-service-chip-CLO 3D Fashion"));
     expect(screen.getByTestId("competitor-active-service-deep-profile").textContent).toContain("Service Deep REA Profile · CLO 3D Fashion");
+    expect(screen.getByTestId("competitor-active-service-deep-profile").textContent).toContain("MarketResourceFamilyExplorer.tsx");
+    expect(screen.getByTestId("competitor-active-service-deep-profile").textContent).not.toContain("MarketFitLabPage.tsx");
+    fireEvent.click(screen.getByTestId("competitor-service-chip-DonDraw"));
+    expect(screen.getByTestId("competitor-active-service-deep-profile").textContent).toContain("No direct service reference");
     expect(screen.getByTestId("story-to-webtoon-mode-clo3d-acon-worldlabs-3dgs-stage")).toBeTruthy();
     expect(screen.getByTestId("story-to-webtoon-mode-rask-heygen-audio2face-130lang-dub")).toBeTruthy();
     expect(screen.getByTestId("story-to-webtoon-mode-comicstudio-vellum-comiket-print-preflight")).toBeTruthy();

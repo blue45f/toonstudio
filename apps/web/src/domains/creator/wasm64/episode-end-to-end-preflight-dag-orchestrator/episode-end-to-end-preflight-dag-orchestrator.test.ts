@@ -216,8 +216,9 @@ describe("Wave 150 — 증분 입력 해시 캐시 무효화 (Dirty Subgraph Inv
   });
 
   it("동일 입력 재실행 시 9/9 전체 캐시 히트(100%) 및 평가기 0회 호출을 보장한다", () => {
-    const r1 = runEpisodePreflightDag(snap());
     const { counts, evaluators } = makeCountingEvaluators();
+    const r1 = runEpisodePreflightDag(snap(), { gateEvaluators: evaluators });
+    for (const gateId of Object.keys(counts)) counts[gateId] = 0;
     const r2 = runEpisodePreflightDag(snap(), { previousRunCache: r1.nextCache, gateEvaluators: evaluators });
     expect(r2.cacheMetrics).toMatchObject({
       cacheHitCount: 9,
@@ -230,8 +231,9 @@ describe("Wave 150 — 증분 입력 해시 캐시 무효화 (Dirty Subgraph Inv
   });
 
   it("rightsBomHash만 변경되면 정확히 3개 노드만 재실행하고 6개 노드는 캐시 히트한다", () => {
-    const r1 = runEpisodePreflightDag(snap());
     const { counts, evaluators } = makeCountingEvaluators();
+    const r1 = runEpisodePreflightDag(snap(), { gateEvaluators: evaluators });
+    for (const gateId of Object.keys(counts)) counts[gateId] = 0;
     const r2 = runEpisodePreflightDag(snap({ rightsBomHash: "rights-bom-hash-v2" }), {
       previousRunCache: r1.nextCache,
       gateEvaluators: evaluators,
@@ -256,8 +258,9 @@ describe("Wave 150 — 증분 입력 해시 캐시 무효화 (Dirty Subgraph Inv
   });
 
   it("dialogueHash만 변경되면 정확히 영향 하위 체인 5개만 무효화하고 4개는 캐시 히트한다", () => {
-    const r1 = runEpisodePreflightDag(snap());
     const { counts, evaluators } = makeCountingEvaluators();
+    const r1 = runEpisodePreflightDag(snap(), { gateEvaluators: evaluators });
+    for (const gateId of Object.keys(counts)) counts[gateId] = 0;
     const r2 = runEpisodePreflightDag(snap({ dialogueHash: "dialogue-hash-v2" }), {
       previousRunCache: r1.nextCache,
       gateEvaluators: evaluators,
@@ -635,5 +638,46 @@ describe("Wave 150 — 순수 OKLCH DAG 보드 SVG & 한국어 총괄 PD 브리�
       previousRunCache: r1.nextCache,
     });
     expect(r2.cacheMetrics).toMatchObject({ cacheHitCount: 0, cacheMissCount: 10 });
+  });
+});
+
+describe("커스텀 평가기 정책 캐시 경계", () => {
+  it("기본 평가기 캐시를 다른 사용자 평가기에 적용하지 않는다", () => {
+    const first = runEpisodePreflightDag(snap());
+    const evaluator: PreflightGateEvaluator = () => ({ status: "blocked", findings: [], metrics: {}, durationMs: 1 });
+    const next = runEpisodePreflightDag(snap(), { previousRunCache: first.nextCache, gateEvaluators: { "layer-hygiene-vram": evaluator } });
+    expect(next.gateById["layer-hygiene-vram"]?.cacheDisposition).toBe("cache-miss");
+    expect(next.releaseDecision).toBe("blocked");
+  });
+  it.each([false, true])("정책 키가 없는 이전 사용자 캐시 (%s)는 재사용하지 않는다", (strictZeroWarnings) => {
+    const customGate = mkGate("custom-legacy", "합성 정책", [], "customHash");
+    const snapshot = snap({ customArtifactHashes: { customHash: "same" } });
+    const options = { replaceStandardGates: true, customGates: [customGate] };
+    // 이전 사용자 캐시 키는 정책 태그가 없는 기본 입력 해시와 동일했다.
+    const legacy = runEpisodePreflightDag(snapshot, options).nextCache;
+    const entry = legacy.entries["custom-legacy"]!;
+    const previousRunCache = { ...legacy, entries: { ...legacy.entries, "custom-legacy": { ...entry, status: strictZeroWarnings ? "passed" as const : "blocked" as const } } };
+    const evaluator: PreflightGateEvaluator = (ctx) => ({ status: ctx.strictZeroWarnings ? "blocked" : "passed", findings: [], metrics: {}, durationMs: 1 });
+    const next = runEpisodePreflightDag(snapshot, { ...options, strictZeroWarnings, previousRunCache, gateEvaluators: { "custom-legacy": evaluator } });
+    expect(next.gateById["custom-legacy"]?.cacheDisposition).toBe("cache-miss");
+    expect(next.releaseDecision).toBe(strictZeroWarnings ? "blocked" : "approved");
+  });
+  it.each([false, true])("strict 전환 (%s→반대)에서 같은 원고도 재평가한다", (initialStrict) => {
+    let calls = 0;
+    const gate = mkGate("custom-policy", "합성 정책", [], "customHash");
+    const evaluator: PreflightGateEvaluator = (ctx) => {
+      calls += 1;
+      return { status: ctx.strictZeroWarnings ? "blocked" : "passed", findings: [], metrics: {}, durationMs: 1 };
+    };
+    const options = { replaceStandardGates: true, customGates: [gate], gateEvaluators: { "custom-policy": evaluator } };
+    const snapshot = snap({ customArtifactHashes: { customHash: "same" } });
+    const first = runEpisodePreflightDag(snapshot, { ...options, strictZeroWarnings: initialStrict });
+    const cached = runEpisodePreflightDag(snapshot, { ...options, strictZeroWarnings: initialStrict, previousRunCache: first.nextCache });
+    expect(cached.gateById["custom-policy"]?.cacheDisposition).toBe("cache-hit");
+    expect(calls).toBe(1);
+    const next = runEpisodePreflightDag(snapshot, { ...options, strictZeroWarnings: !initialStrict, previousRunCache: cached.nextCache });
+    expect(next.releaseDecision).toBe(initialStrict ? "approved" : "blocked");
+    expect(next.gateById["custom-policy"]?.cacheDisposition).toBe("cache-miss");
+    expect(calls).toBe(2);
   });
 });

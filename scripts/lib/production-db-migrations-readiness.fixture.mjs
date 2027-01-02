@@ -32,6 +32,7 @@ export const EXPECTED_POST_BASELINE_RELATIONS = [
   "admin_workspace_receipt",
   "business_inquiry",
   "character_canon_library",
+  "character_chat_profile",
   "comic_world_library",
   "commerce_entitlement",
   "commerce_order",

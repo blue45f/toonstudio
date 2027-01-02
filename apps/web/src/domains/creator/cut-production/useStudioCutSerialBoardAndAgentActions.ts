@@ -177,6 +177,7 @@ export function useStudioCutSerialBoardAndAgentActions(
         cutCount: liveCuts.length,
         linkedAssetCount: director.drawerEntries.length,
         qaScore: qaReport.score,
+        qaStatus: qaReport.readyForDelivery ? "ready" : "blocked",
         notesKo: qaReport.summaryKo,
       }),
       `'${episodeTitle.trim() || `${episodeNumber}화`}' 회차를 연재 보드에 저장했어요.`,

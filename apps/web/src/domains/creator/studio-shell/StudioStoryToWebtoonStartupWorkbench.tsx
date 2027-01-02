@@ -518,7 +518,7 @@ export function StudioStoryToWebtoonStartupWorkbench({
         </button>
         <button type="button" data-testid="story-to-webtoon-mode-comicstudio-vellum-comiket-print-preflight" aria-pressed={engineMode === "comicstudio-vellum-comiket-print-preflight"} onClick={() => { setEngineMode("comicstudio-vellum-comiket-print-preflight"); setLayoutFormat("manga-page-spread"); }} className={cn("inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors", engineMode === "comicstudio-vellum-comiket-print-preflight" ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:border-accent/40")}>
           <Code2 size={12} aria-hidden="true" />
-          {ko ? "⑨ 상업지/단행본 인쇄 조판(잠자리표·모아레 0%) & 98대 포털 투고 (ComicStudio · Vellum · Comiket)" : "9. Print Trim-Bleed Layout & 98-Portal Submission Preflight (ComicStudio · Vellum · Comiket)"}
+          {ko ? "⑨ 상업지/단행본 인쇄 조판(잠자리표·모아레 미측정) & 98대 포털 투고 (ComicStudio · Vellum · Comiket)" : "9. Print Trim-Bleed Layout & 98-Portal Submission Preflight (ComicStudio · Vellum · Comiket)"}
         </button>
         <button type="button" data-testid="story-to-webtoon-mode-smartling-crowdin-glossary-720locale-qa" aria-pressed={engineMode === "smartling-crowdin-glossary-720locale-qa"} onClick={() => setEngineMode("smartling-crowdin-glossary-720locale-qa")} className={cn("inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors", engineMode === "smartling-crowdin-glossary-720locale-qa" ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:border-accent/40")}>
           <Wand2 size={12} aria-hidden="true" />
@@ -638,7 +638,7 @@ export function StudioStoryToWebtoonStartupWorkbench({
           </button>
         </div>
         <span data-testid="story-to-webtoon-pipeline-summary" className="font-mono text-xs text-fg-3">
-          {ko ? `활성 엔진: ${engineMode} · ${pipelineSummary} · 모아레 0%` : `Active Engine: ${engineMode} · ${pipelineSummary} · Moire 0%`}
+          {ko ? `활성 엔진: ${engineMode} · ${pipelineSummary} · 모아레 미측정` : `Active Engine: ${engineMode} · ${pipelineSummary} · Moire not measured`}
         </span>
       </div>
       {/* Live Story / Fountain Script Editor + Real-time Generated Webtoon Cuts */}

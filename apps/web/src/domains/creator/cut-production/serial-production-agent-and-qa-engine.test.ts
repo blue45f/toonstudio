@@ -195,6 +195,59 @@ describe("serial-production-agent-and-qa-engine", () => {
     expect(updated[0]!.stage).toBe("coloring");
   });
 
+  it("컷 없는 비소설 공정은 자동 검수 차단, 소설 원고 단독은 유효한 검수로 보존한다", () => {
+    const base = {
+      episodeNumber: 1, titleKo: "회차", scriptText: "", novelText: "서연은 창밖을 보았다.",
+      cuts: [], worldRules: ["장소 규칙"], hasLockedDna: true, assetDrawerCount: 0, rightsStatus: "owned" as const,
+    };
+    for (const trackId of ["webtoon-serial", "enterprise-shortform", "drama-storyboard", "animation-animatic"] as const) {
+      const result = runAutonomousProductionAgent({ ...base, trackId });
+      expect(result.qaReport).toMatchObject({ readyForDelivery: false, score: 0, blockerCount: 1 });
+      expect(result.suggestedEpisode).toMatchObject({ stage: "script", qaStatus: "blocked" });
+      expect(result.deliverable.json).toMatchObject({ readyForDelivery: false, rows: [], verificationScope: "automated-manuscript-plan", productionCompletionVerified: false });
+    }
+    const novel = runAutonomousProductionAgent({ ...base, trackId: "webnovel-qa" });
+    expect(novel.qaReport.readyForDelivery).toBe(true);
+    expect(novel.suggestedEpisode).toMatchObject({ stage: "script", qaStatus: "ready" });
+    const actualCuts = runAutonomousProductionAgent({ ...base, trackId: "enterprise-shortform", cuts: makeCuts(), scriptText: "[컷 1] 시작" });
+    expect(actualCuts.qaReport.readyForDelivery).toBe(true);
+    expect(actualCuts.suggestedEpisode).toMatchObject({ stage: "storyboard", qaStatus: "ready" });
+    expect(actualCuts.deliverable.json).toMatchObject({ readyForDelivery: true, productionCompletionVerified: false });
+  });
+
+  it("기존 최종 단계는 이력으로 남고 최신 차단 상태는 별개로 기록한다; 수동 최종 단계는 현재 검수를 요구한다", async () => {
+    const { db, getRaw } = makeMemoryDb(JSON.stringify({ schemaMarker: 1, episodes: [{
+      id: "legacy", episodeNumber: 1, titleKo: "기존 회차", trackId: "enterprise-shortform",
+      stage: "qa-ready", cutCount: 4, qaScore: 90, updatedAtIso: "2027-01-02T00:00:00Z",
+    }] }));
+    expect((await loadSerialProductionBoard(db))[0]).toMatchObject({ stage: "qa-ready", qaStatus: "unverified" });
+    const before = getRaw();
+    expect(before).not.toContain("qaStatus");
+    const blocked = await upsertSerialProductionEpisode({
+      episodeNumber: 1, titleKo: "변경", trackId: "enterprise-shortform", cutCount: 0, qaScore: 0,
+      qaStatus: "blocked", stage: "script", preserveExistingStage: true,
+    }, db);
+    expect(blocked[0]).toMatchObject({ stage: "qa-ready", qaStatus: "blocked", qaScore: 0 });
+    expect((await loadSerialProductionBoard(db))[0]).toMatchObject({ qaStatus: "blocked" });
+    const manual = await upsertSerialProductionEpisode({
+      episodeNumber: 2, titleKo: "수동 회차", trackId: "enterprise-shortform", stage: "lettering", cutCount: 0, qaScore: 0, qaStatus: "blocked",
+    }, db);
+    const id = manual.find((episode) => episode.episodeNumber === 2)!.id;
+    const beforeRejected = getRaw();
+    await expect(advanceSerialEpisodeStage(id, db)).rejects.toThrow("자동 검수");
+    expect(getRaw()).toBe(beforeRejected);
+    await upsertSerialProductionEpisode({
+      id, episodeNumber: 2, titleKo: "수동 회차", trackId: "enterprise-shortform", cutCount: 4, qaScore: 90,
+      qaStatus: "ready", preserveExistingStage: true,
+    }, db);
+    expect((await advanceSerialEpisodeStage(id, db)).find((episode) => episode.id === id)).toMatchObject({
+      stage: "qa-ready", qaStatus: "ready",
+    });
+    await expect(upsertSerialProductionEpisode({
+      episodeNumber: 3, titleKo: "잘못된 완료", trackId: "enterprise-shortform", stage: "qa-ready", cutCount: 0, qaScore: 90, qaStatus: "ready",
+    }, db)).rejects.toThrow("자동 검수");
+  });
+
   it("손상/상위 스키마 데이터를 무음 덮어쓰기하지 않고 48화 한도 및 CAS 재시도를 지킨다", async () => {
     const corrupt = makeMemoryDb("{invalid json");
     await expect(loadSerialProductionBoard(corrupt.db)).rejects.toThrow("손상");

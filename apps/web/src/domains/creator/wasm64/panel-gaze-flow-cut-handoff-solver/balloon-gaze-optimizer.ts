@@ -237,6 +237,7 @@ function pruneBeamWithSpatialDiversity(states: BeamState[], limit: number): Beam
 
 function buildPanelWithPlacements(
   panelInput: GazePanelInput,
+  normalizedElements: readonly NormalizedGazeElement[],
   movableIds: readonly string[],
   placements: readonly CandidatePlacement[],
 ): GazePanelInput {
@@ -246,11 +247,17 @@ function buildPanelWithPlacements(
     const box = placements[i];
     if (id && box) byId.set(id, box);
   }
+  let normalizedIndex = 0;
   const elements: GazePanelElementInput[] = panelInput.elements.map((el) => {
-    const updated = byId.get(el.elementId.trim());
-    if (!updated) return el;
+    if (!el) return el;
+    // 정규화가 보존한 원본 순서로 ID를 연결한다. 중복/빈 ID가 다른 배치를 공유하지 않는다.
+    const normalized = normalizedElements[normalizedIndex++];
+    if (!normalized) return el;
+    const element = el.elementId === normalized.elementId ? el : { ...el, elementId: normalized.elementId };
+    const updated = byId.get(normalized.elementId);
+    if (!updated) return element;
     return {
-      ...el,
+      ...element,
       x: updated.x,
       y: updated.y,
       width: updated.width,
@@ -399,7 +406,7 @@ function optimizeSinglePanelBalloons(
   for (let i = 0; i < finalStates.length; i += 1) {
     const state = finalStates[i];
     if (!state) continue;
-    const candidatePanel = buildPanelWithPlacements(panelInput, movableIds, state.placements);
+    const candidatePanel = buildPanelWithPlacements(panelInput, panelAudit.panel.elements, movableIds, state.placements);
     const audited = auditSinglePanelGazeFlow(
       candidatePanel,
       panelAudit.panelIndex,

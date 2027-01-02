@@ -80,6 +80,15 @@ describe("StudioStoryToWebtoonStartupWorkbench deep pipeline presets", () => {
     });
   });
 
+  it.each([["ko", "모아레 미측정"], ["en", "Moire not measured"]] as const)("실제 측정 없이 모아레 성공값을 표시하지 않는다 (%s)", (locale, label) => {
+    const { container } = render(<StudioStoryToWebtoonStartupWorkbench locale={locale} />);
+    const summary = screen.getByTestId("story-to-webtoon-pipeline-summary");
+    expect(summary.textContent).toContain(label);
+    fireEvent.click(screen.getByTestId("story-to-webtoon-print-toggle"));
+    expect(summary.textContent).toContain(label);
+    expect(container.textContent).not.toMatch(/(?:모아레|Moire)\s*0%/iu);
+  });
+
   it("keeps English pipeline summary free of Korean characters", () => {
     const { container } = render(<StudioStoryToWebtoonStartupWorkbench locale="en" />);
     expect(screen.getByTestId("story-to-webtoon-pipeline-summary").textContent).toContain("Webtoon 800px");

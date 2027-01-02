@@ -576,10 +576,15 @@ describe("bootstrap SQL and repository contract", () => {
       "0172_traffic_web_vital",
       "0173_studio_branching_graph",
       "0174_studio_byok_and_lora_guard",
+      "0175_marketplace_review_integrity",
+      "0176_character_chat_profile",
+      "0177_creator_marketplace_draft_revision_integrity",
+      "0178_creator_asset_contract_transition_integrity",
     ]);
     expect(contract.fingerprint).toMatch(/^[0-9a-f]{64}$/u);
     expect(contract.fingerprintPaths).toEqual(expect.arrayContaining([
       "scripts/database-runtime-role.mjs",
+      "scripts/character-chat-profile-database-contract.mjs",
       "scripts/studio-ai-persistence-runtime-acl.mjs",
       "scripts/bootstrap-forward-migration-boundary.mjs",
       "scripts/admin-workspace-database-contract.mjs",
