@@ -24,3 +24,46 @@ describe("addUtcMonths", () => {
     expect(date.toISOString()).toBe("2026-12-15T01:02:03.004Z");
   });
 });
+
+import {
+  assertWalletReservationMatches,
+  canonicalWalletMetadata,
+  type ReservationRow,
+} from "./membership-wallet-service-helpers";
+
+describe("지갑 예약 멱등키 결합", () => {
+  const existing: ReservationRow = {
+    id: "reservation-1",
+    accountId: "account-1",
+    userId: "user-1",
+    featureKey: "market.purchase",
+    requestedAmount: 100,
+    capturedAmount: 0,
+    idempotencyKey: "request-1",
+    status: "reserved",
+    expiresAt: new Date("2027-01-02T00:10:00.000Z"),
+    metadata: { releaseId: "release-1", sellerId: "seller-1" },
+  };
+  const expected = {
+    accountId: "account-1",
+    featureKey: "market.purchase",
+    amount: 100,
+    metadata: { sellerId: "seller-1", releaseId: "release-1" },
+  };
+
+  it("같은 요청의 재시도는 metadata 키 순서와 무관하게 통과한다", () => {
+    expect(() => assertWalletReservationMatches(existing, expected)).not.toThrow();
+    expect(canonicalWalletMetadata({ b: 1, a: { d: 2, c: 3 } }))
+      .toBe(canonicalWalletMetadata({ a: { c: 3, d: 2 }, b: 1 }));
+  });
+
+  it("같은 키로 다른 금액·상품·기능을 예약하면 거부한다", () => {
+    expect(() => assertWalletReservationMatches(existing, { ...expected, amount: 100_000 })).toThrow();
+    expect(() => assertWalletReservationMatches(existing, {
+      ...expected,
+      metadata: { releaseId: "release-2", sellerId: "seller-1" },
+    })).toThrow();
+    expect(() => assertWalletReservationMatches(existing, { ...expected, featureKey: "ai.image.generate" })).toThrow();
+    expect(() => assertWalletReservationMatches(existing, { ...expected, accountId: "account-2" })).toThrow();
+  });
+});
