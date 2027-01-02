@@ -247,7 +247,7 @@ export class MembershipWalletService {
     const policy = await this.effectiveCreditCost(featureValue, overrides);
     // 가변 가격 기능(market.purchase)은 단위 1 = 1크레딧이라 정책 상한까지 허용한다.
     // 고정 단가 기능은 기존 1,000단위 상한을 유지한다.
-    const maxUnits = policy.baseCredits > 0
+    const maxUnits = featureValue === "market.purchase" && policy.baseCredits > 0
       ? Math.max(1_000, Math.ceil(policy.maximumCredits / policy.baseCredits))
       : 1_000;
     if (!Number.isFinite(units) || units < 0 || units > maxUnits) {

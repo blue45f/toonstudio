@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { CREDIT_FEATURE_KEYS } from "@toonstudio/contracts/membership-wallet";
 
 import { MembershipWalletService } from "./membership-wallet.service";
 
@@ -15,6 +16,7 @@ const fakeDb = vi.hoisted(() => {
     lots: [] as FakeLot[],
     ledger: [] as FakeLedgerEntry[],
     connectCalls: 0,
+    overrides: [] as { key: string; value: unknown }[],
   };
 
   function accountRow() {
@@ -73,6 +75,7 @@ const fakeDb = vi.hoisted(() => {
 
   const pool = {
     async query(sql: string) {
+      if (sql.includes("membership_policy_override")) return { rows: state.overrides };
       if (sql.includes("member_level")) {
         return {
           rows: [{ trustLevel: state.restricted ? "restricted" : "new" }],
@@ -163,5 +166,31 @@ describe("grantRewardMilestone welcome", () => {
     expect(fake.balance).toBe(0);
     expect(fake.lots).toHaveLength(0);
     expect(fake.connectCalls).toBe(0);
+  });
+});
+
+describe("estimateCredits policy units", () => {
+  beforeEach(() => { fake.overrides = []; });
+  it.each(CREDIT_FEATURE_KEYS.filter(feature => feature !== "market.purchase"))(
+    "keeps the 1000 fixed-price unit limit for %s with a valid extended policy",
+    async feature => {
+      fake.overrides = [{ key: `credit:${feature}`, value: { baseCredits: 1, minimumCredits: 1, maximumCredits: 100_000 } }];
+      await expect(service.estimateCredits(feature, 1000)).resolves.toMatchObject({ credits: 1000 });
+      await expect(service.estimateCredits(feature, 1001)).rejects.toMatchObject({ status: 400 });
+    },
+  );
+  it.each([NaN, -1, Infinity])("rejects invalid units %s for fixed and market pricing", async units => {
+    await expect(service.estimateCredits("ai.text.generate", units)).rejects.toMatchObject({ status: 400 });
+    await expect(service.estimateCredits("market.purchase", units)).rejects.toMatchObject({ status: 400 });
+  });
+  it("retains existing fixed-price rounding, minimum and maximum behaviour", async () => {
+    await expect(service.estimateCredits("ai.image.generate", 0)).resolves.toMatchObject({ credits: 5 });
+    await expect(service.estimateCredits("ai.image.generate", 1.5)).resolves.toMatchObject({ credits: 12 });
+    await expect(service.estimateCredits("ai.image.generate", 1000)).resolves.toMatchObject({ credits: 80 });
+  });
+  it("allows valid marketplace prices above 1000 without changing exact price", async () => {
+    await expect(service.estimateCredits("market.purchase", 1250)).resolves.toMatchObject({ credits: 1250 });
+    await expect(service.estimateCredits("market.purchase", 1_000_000)).resolves.toMatchObject({ credits: 1_000_000 });
+    await expect(service.estimateCredits("market.purchase", 1_000_001)).rejects.toMatchObject({ status: 400 });
   });
 });
