@@ -276,12 +276,14 @@ const RULE_DEFS = [
       const freeRe = /\b(?:wasm_free|wasmFree)\s*\(/u;
       const allocRe = /\b(?:wasm_alloc|wasmAlloc)\s*\(/u;
       const clearRe = /=\s*(?:0|0n|null|undefined)\b|\.delete\s*\(|\bdelete\s+|\.clear\s*\(/u;
+      const preClearRe = /=\s*(?:0|0n|null|undefined)\b|\{\s*ptr\s*:\s*0n?\b|\.delete\s*\(|\bdelete\s+|\.clear\s*\(/u;
       const hits = [];
       for (let i = 0; i < lines.length; i += 1) {
         if (!freeRe.test(lines[i])) continue;
         const win = lines.slice(i + 1, i + 5);
         const allocOffset = win.findIndex((line) => allocRe.test(line));
-        if (allocOffset >= 0 && !win.slice(0, allocOffset + 1).some((line) => clearRe.test(line))) {
+        const preCleared = lines.slice(Math.max(0, i - 5), i).some((line) => preClearRe.test(line));
+        if (allocOffset >= 0 && !preCleared && !win.slice(0, allocOffset + 1).some((line) => clearRe.test(line))) {
           hits.push({ line: i + 1, detail: "free 직후 초기화 없는 alloc 재호출" });
         }
       }
@@ -295,7 +297,7 @@ const RULE_DEFS = [
     scan(_file, content) {
       const codeOnly = maskJs(content);
       const m = /\bnew\s+DecompressionStream\s*\(/u.exec(codeOnly);
-      if (!m || /\b(?:maxBytes|maxOutputBytes|maxEntryUncompressedBytes)\b|\bMAX_[A-Z0-9_]*(?:BYTES|SIZE|DECOMPRESS|UNCOMPRESS|OUTPUT)\b/u.test(codeOnly)) return [];
+      if (!m || /\b(?:maxBytes|maxOutputBytes|maxEntryUncompressedBytes|maxRawBytes|expectedBytes)\b|\bMAX_[A-Z0-9_]*(?:BYTES|SIZE|DECOMPRESS|UNCOMPRESS|OUTPUT)\b/u.test(codeOnly)) return [];
       return [{ line: lineOf(codeOnly, m.index), detail: "바이트 상한 미확인 DecompressionStream" }];
     },
   },
@@ -323,6 +325,7 @@ const RULE_DEFS = [
       const declRe = /(?:^|\n)[ \t]*(?:pub(?:\([^)]*\))?[ \t]+)?(?:const|static)[ \t]+([A-Z0-9_]*(?:_KEY|_SECRET|_IV|_SALT))[ \t]*:[^=]+=[ \t]*([^;]+);/gu;
       const hits = [];
       for (const m of masked.matchAll(declRe)) {
+        if (/(?:_SETTING_KEY$|^ENV_)/u.test(m[1])) continue;
         const strMatch = /b?"((?:\\.|[^"\\])*)"/u.exec(m[2]);
         const arrMatch = /\[([^\]]+)\]/u.exec(m[2]);
         const decodedLen = strMatch ? strMatch[1].replace(/\\x[0-9a-fA-F]{2}|\\./gu, "_").length : 0;

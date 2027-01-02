@@ -24,33 +24,23 @@
       }
     },
     "js-wasm-free-before-zero": {
-      "total": 3,
-      "files": {
-        "apps/web/src/domains/creator/wasm64/runtime-bridge/studio-wasm64-drawing-hotpath-accelerators.ts": 1,
-        "apps/web/src/domains/creator/wasm64/runtime-bridge/wasm64-fast-kernels-ext-loader.ts": 1,
-        "apps/web/src/domains/creator/wasm64/runtime-bridge/wasm64-tile-scratch-pool.ts": 1
-      }
+      "total": 0,
+      "files": {}
     },
     "js-decompression-stream-unbounded": {
-      "total": 3,
-      "files": {
-        "apps/web/src/domains/creator/planning/story-beats/story-color-png-decode.ts": 1,
-        "apps/web/tools/browser-harnesses/studio-scene3d-tiled-output.ts": 1,
-        "packages/studio-format-gateway/src/aseprite-sprite-pixels.ts": 1
-      }
+      "total": 0,
+      "files": {}
     },
     "rust-cleartext-logging": {
       "total": 0,
       "files": {}
     },
     "rust-hardcoded-crypto-literal": {
-      "total": 8,
+      "total": 3,
       "files": {
         "crates/toonstudio-core-api/src/config.rs": 1,
-        "crates/toonstudio-core-api/src/pg_rw/membership_wallet/mod.rs": 4,
         "crates/toonstudio-core-api/src/routes/creator_intelligence/mesh_tokens_and_glb.rs": 1,
-        "crates/toonstudio-core-api/src/routes/traffic_og.rs": 1,
-        "crates/toonstudio-core-api/src/rust_db_adapter/r2_durability.rs": 1
+        "crates/toonstudio-core-api/src/routes/traffic_og.rs": 1
       }
     },
     "rust-server-unsafe-forbid": {
