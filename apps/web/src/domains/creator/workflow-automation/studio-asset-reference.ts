@@ -52,6 +52,7 @@ export type StudioAssetIssueCode =
   | "invalid-timestamp"
   | "license-asset-mismatch"
   | "license-revision-missing"
+  | "invalid-license-decision"
   | "commercial-use-prohibited"
   | "commercial-use-unknown"
   | "modification-prohibited"
@@ -203,6 +204,19 @@ export function validateStudioAssetLicenseRevisionV2(
       blocking: true,
     });
   }
+  // 저장·가져오기 경계에서는 TypeScript 유니언만으로 권리 값을 신뢰할 수 없다.
+  for (const field of ["commercialUse", "modification", "aiInput", "redistribution"] as const) {
+    const decision: unknown = license[field];
+    if (decision !== "allowed" && decision !== "prohibited" && decision !== "unknown") {
+      issues.push({
+        code: "invalid-license-decision",
+        assetId: reference.assetId,
+        revisionId: reference.revisionId,
+        message: `The pinned license contains an invalid ${field} decision.`,
+        blocking: true,
+      });
+    }
+  }
   if (!validTimestamp(license.effectiveFrom) || !validTimestamp(license.capturedAt)) {
     issues.push({
       code: "invalid-timestamp",
@@ -242,7 +256,7 @@ export function decideStudioAssetAiReferenceUse(
       message: "The pinned license prohibits AI input use.",
       blocking: true,
     });
-  } else if (license.aiInput === "unknown") {
+  } else if (license.aiInput !== "allowed") {
     issues.push({
       code: "ai-input-unknown",
       assetId: reference.assetId,
@@ -300,7 +314,7 @@ export function decideStudioAssetPublishUse(
       message: "The pinned license prohibits commercial publication.",
       blocking: true,
     });
-  } else if (input.commercial && license.commercialUse === "unknown") {
+  } else if (input.commercial && license.commercialUse !== "allowed") {
     issues.push({
       code: "commercial-use-unknown",
       assetId: reference.assetId,

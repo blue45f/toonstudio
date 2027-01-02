@@ -259,6 +259,36 @@ describe("Studio workflow integrity", () => {
     expect(report.blockingIssueIds.publish).toEqual([]);
   });
 
+  it.each(["commercialUse", "modification", "aiInput", "redistribution"] as const)(
+    "blocks an otherwise approved workflow with malformed %s license evidence", (field) => {
+      const untrusted = { ...license(), [field]: "allowed-ish" } as unknown as StudioAssetLicenseRevisionV2;
+      const report = evaluateStudioWorkflowIntegrity({
+        versionCoordinates: approvedCoordinates(),
+        identityIndex: identity(),
+        characterBible: characterBible(),
+        assets: [{
+          reference: asset(),
+          license: untrusted,
+          usedAsAiReference: true,
+          usedInPublish: true,
+          modified: true,
+          attributionIncluded: true,
+        }],
+        review: reviewBundle(),
+        publishSource: { serverRevision: 42, contentDigest: "digest-r42" },
+      });
+      expect(report.canRequestReview).toBe(false);
+      expect(report.canApprove).toBe(false);
+      expect(report.canPublish).toBe(false);
+      expect(report.issues).toContainEqual(expect.objectContaining({
+        id: expect.stringContaining("invalid-license-decision"),
+        category: "asset",
+        severity: "blocker",
+        blocks: expect.arrayContaining(["publish"]),
+      }));
+    },
+  );
+
   it.each(["foreign-cycle", "foreign-work", "unlisted-snapshot"])(
     "blocks publishing a source never registered to its claimed approval cycle: %s",
     (kind) => {
