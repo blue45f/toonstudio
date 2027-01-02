@@ -58,6 +58,7 @@
   "productionHub.operations.releaseCheckFailed": "Release check failed",
   "productionHub.operations.releaseFailedRecorded": "Recorded a publishing failure.",
   "productionHub.pageManifest.loadAllFailed": "Failed to load the full page list. Please try again in a moment.",
+  "productionHub.pageManifest.loadStale": "The source review copy changed while loading, so the result was discarded. Please load it again.",
   "productionHub.pageManifest.pagesUnavailable": "Your account cannot use pages from this pinned review copy.",
   "productionHub.pageManifest.sourceNotFound": "The requested original page review copy could not be found.",
   "productionHub.pageManifestArchive.cursorRepeated": "The page list cursor repeated, so output was stopped. Please try again in a moment.",
