@@ -171,7 +171,9 @@ fn full_62_module_inventory_and_standalone_capabilities_authority() {
         routes.iter().filter(|r| r["module"] == "production-collaboration").collect();
     assert_eq!(lti_rows.len(), 9);
     // Work-scoped worldview read (#4630) is the 66th and episode slices GET is the 67th route.
-    assert_eq!(prod_rows.len(), 67);
+    // PR #5010 added POST /api/production/slices/:sliceId/transition and
+    // GET /api/production/projects/:projectId/locks as the 68th and 69th Nest routes.
+    assert_eq!(prod_rows.len(), 69);
     assert_eq!(
         prod_rows.iter().filter(|row| {
             row["method"] == "GET" && row["route"] == "/api/production/works/:workId/worldviews"

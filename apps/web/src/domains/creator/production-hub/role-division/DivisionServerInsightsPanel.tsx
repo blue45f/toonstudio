@@ -11,6 +11,7 @@ import {
   type DivisionRoyaltyLedger,
 } from "./division-server-api";
 
+import { ResponsiveTable } from "@/shared/components/ResponsiveTable";
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 const STAGE_LABELS: Readonly<Record<DivisionStageCode, readonly [string, string]>> = {
@@ -169,9 +170,13 @@ export function DivisionServerInsightsPanel({
               {bt("아직 분할된 슬라이스가 없어요.", "No slices have been partitioned yet.")}
             </p>
           ) : (
-            <div className="overflow-x-auto" role="region" aria-label={bt("회차별 공정 진행 표", "Episode stage progress table")}>
-              <table className="w-full min-w-[560px] text-left text-xs text-fg">
-                <thead>
+            <ResponsiveTable
+              label={bt("회차별 공정 진행 표", "Episode stage progress table")}
+              minWidth="compact"
+              wrapperClassName="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              tableClassName="text-xs text-fg"
+            >
+              <thead>
                   <tr className="text-fg-2">
                     <th scope="col" className="px-2 py-1 font-medium">{bt("회차", "Episode")}</th>
                     {matrix.stages.map((stage) => (
@@ -226,8 +231,7 @@ export function DivisionServerInsightsPanel({
                     </tr>
                   ))}
                 </tbody>
-              </table>
-            </div>
+            </ResponsiveTable>
           )}
         </div>
       ) : null}

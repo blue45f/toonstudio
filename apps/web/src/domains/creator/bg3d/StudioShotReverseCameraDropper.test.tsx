@@ -422,12 +422,12 @@ describe("StudioShotReverseCameraDropper", () => {
     expect(screen.getByTestId("shot-reverse-summary-badge").textContent).toContain("mm");
   });
 
-  it("mounts inside Stage 3 (shot) of StudioUnifiedStageInspector without breaking existing controls", () => {
+  it("mounts inside Stage 3 (shot) of StudioUnifiedStageInspector without breaking existing controls", async () => {
     const updateCameraLens = vi.fn();
     const h = createMockHost({ updateCameraLens });
     render(<StudioUnifiedStageInspector h={h} activeStage="shot" onSelectStage={vi.fn()} />);
 
-    expect(screen.getByTestId("shot-reverse-dropper-disclosure")).toBeTruthy();
+    expect(await screen.findByTestId("shot-reverse-dropper-disclosure")).toBeTruthy();
     fireEvent.click(screen.getByTestId("shot-reverse-preset-high-angle-isolation"));
     expect(updateCameraLens).toHaveBeenCalled();
   });

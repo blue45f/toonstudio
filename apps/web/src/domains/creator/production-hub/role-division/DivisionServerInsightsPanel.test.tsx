@@ -131,6 +131,11 @@ describe("DivisionServerInsightsPanel", () => {
     await waitFor(() => {
       expect(screen.getByText("승인됨")).not.toBeNull();
     });
+    const matrixRegion = screen.getByRole("region", { name: "회차별 공정 진행 표" });
+    expect(matrixRegion.tabIndex).toBe(0);
+    matrixRegion.focus();
+    expect(document.activeElement).toBe(matrixRegion);
+    expect(matrixRegion.querySelector("table")).not.toBeNull();
     expect(fetchDivisionPipelineMatrix).toHaveBeenCalledWith("project-1", ["episode-1"]);
     expect(screen.getAllByText("박서윤").length).toBeGreaterThan(0);
     expect(screen.getByText(/본인 원장만 보고 있어요/u)).not.toBeNull();

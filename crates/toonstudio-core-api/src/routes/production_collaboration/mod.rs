@@ -63,9 +63,13 @@ pub fn matches_path(lower_path: &str) -> bool {
         return false;
     }
     let collapsed = format!("/{}", segs.join("/")).to_ascii_lowercase();
+    let is_org_credit_pool = segs.len() >= 5
+        && segs[2].eq_ignore_ascii_case("organizations")
+        && segs[4].eq_ignore_ascii_case("credit-pool");
     if collapsed == "/api/production/operation-policy"
         || collapsed.starts_with("/api/production/operation-policy/")
         || is_org_sso(&collapsed)
+        || is_org_credit_pool
     {
         return false;
     }

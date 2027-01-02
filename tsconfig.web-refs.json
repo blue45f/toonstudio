@@ -465,6 +465,9 @@
       "@toonstudio/contracts/production-workflow": [
         "./packages/contracts/src/production-workflow.ts"
       ],
+      "@toonstudio/contracts/production-division": [
+        "./packages/contracts/src/production-division.ts"
+      ],
       "@toonstudio/contracts/production-organization": [
         "./packages/contracts/src/production-organization.ts"
       ],
@@ -473,6 +476,9 @@
       ],
       "@toonstudio/contracts/org-worldview": [
         "./packages/contracts/src/org-worldview.ts"
+      ],
+      "@toonstudio/contracts/organization-credit-pool": [
+        "./packages/contracts/src/organization-credit-pool.ts"
       ],
       "@toonstudio/contracts/organization-sso": [
         "./packages/contracts/src/organization-sso.ts"

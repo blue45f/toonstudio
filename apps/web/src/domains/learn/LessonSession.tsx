@@ -1,7 +1,8 @@
 import { Award, BookOpen, CheckCircle2, RotateCcw } from "lucide-react";
-import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";
+import { Suspense, useEffect, useId, useRef, useState } from "react";
 import { Link, useNavigate, useNavigationType, useSearchParams } from "react-router-dom";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import { getLessonMeta, getLessonRequirementProgress, SKILLS } from "./learning-paths";
 import { canComplete, EMPTY_LESSON, type Lesson } from "./learning-model";
@@ -22,7 +23,7 @@ import { directionMode } from "./direction/direction-lab-registry";
 import { directionStorage, rememberDirectionLesson } from "./direction/direction-resume";
 import { DirectionReadingTools } from "./direction/DirectionReadingTools";
 
-const LazyDirectionLab = lazy(() => import("./direction/DirectionLab"));
+const LazyDirectionLab = lazyRetry(() => import("./direction/DirectionLab"), "DirectionLab");
 
 const LEVEL_LABELS = { starter: "처음 시작", growing: "기초를 익힌 뒤", advanced: "완성·게시 단계" } as const;
 const MISSION_STATUS_LABELS: Readonly<Record<MissionStatus, string>> = {

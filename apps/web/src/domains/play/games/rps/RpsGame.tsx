@@ -1,5 +1,5 @@
 import { Box, Camera, CameraOff, Hand as HandIcon, RotateCcw, Volume2, VolumeX } from "lucide-react";
-import { lazy, Suspense, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { Suspense, useEffect, useRef, useState, type KeyboardEvent } from "react";
 
 import { GameHelp } from "../../GameHelp";
 import { recordResult } from "../../lab/play-storage";
@@ -26,10 +26,11 @@ import type { PlayGameProps } from "../../play-types";
 
 import { SharePageButton } from "@/shared/components/share-page-button";
 import { Button } from "@/shared/components/ui/button";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 
 
-const RpsVrmStage = lazy(() => import("./RpsVrmStage"));
+const RpsVrmStage = lazyRetry(() => import("./RpsVrmStage"), "RpsVrmStage");
 
 function seededRng(seed: number): () => number {
   let a = seed >>> 0;

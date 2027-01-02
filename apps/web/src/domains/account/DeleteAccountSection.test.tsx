@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DeleteAccountSection } from "./DeleteAccountSection";
 
 const deleteMyAccount = vi.fn(async () => ({ ok: true as const, deletedAt: "2026-10-03T00:00:00Z" }));
-const reauthenticateWithPassword = vi.fn(async () => ({ ok: true as const, authenticatedAt: "2026-10-03T00:00:00Z" }));
+const reauthenticateWithPassword = vi.fn(async (_password: string) => ({ ok: true as const, authenticatedAt: "2026-10-03T00:00:00Z" }));
 const signOut = vi.fn(async () => ({ ok: true as const }));
 const assign = vi.fn();
 

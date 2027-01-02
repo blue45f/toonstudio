@@ -152,7 +152,7 @@ describe("StudioBetaNoticeGate (첫 방문 베타 안내)", () => {
     expect(screen.queryByText("저장 데이터 초기화 가능")).toBeNull();
 
     act(() => requestSiteBetaNotice(screen.getByRole("button", { name: "작업 화면 도구" })));
-    expect(screen.getByText(/저장 정책과 기능이 바뀔 수 있어요/u)).toBeTruthy();
+    expect(screen.getByText(/정식 서비스 전 베타라 결제는 이뤄지지 않아요\. 저장 정책과 기능이 바뀔 수 있으니/u)).toBeTruthy();
     expect(screen.getByText("저장 데이터 초기화 가능")).toBeTruthy();
     expect(screen.getByText("기능·정책 수시 변경")).toBeTruthy();
     expect(screen.getByText("중요한 작업은 별도 백업")).toBeTruthy();

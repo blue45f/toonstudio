@@ -1,5 +1,5 @@
 import { ChevronDown, Download, FileDown, ListPlus, Search, Telescope, Upload } from "lucide-react";
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
@@ -10,6 +10,7 @@ import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero
 import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { MotionTimeline, MotionReveal } from "@/shared/motion-assets";
 import { ClassroomProgressVisualHud } from "./ClassroomProgressVisualHud";
 import { LearnSceneHead } from "./LearnSceneHead";
@@ -36,22 +37,25 @@ import { getLessonState } from "./learning-paths";
 import { learnStatusText } from "./learn-status-i18n";
 import { useLearningProgress } from "./use-learning-progress";
 
-const LazyClassroomCritiqueRubricPanel = lazy(() =>
+const LazyClassroomCritiqueRubricPanel = lazyRetry(() =>
   import("./ClassroomCritiqueRubricPanel").then((m) => ({
     default: m.ClassroomCritiqueRubricPanel,
   })),
+  "ClassroomCritiqueRubricPanel",
 );
 
-const LazyEducationInstitutionPanel = lazy(() =>
+const LazyEducationInstitutionPanel = lazyRetry(() =>
   import("./EducationInstitutionPanel").then((m) => ({
     default: m.EducationInstitutionPanel,
   })),
+  "EducationInstitutionPanel",
 );
 
-const LazyKaistoryLearningPlatformSection = lazy(() =>
+const LazyKaistoryLearningPlatformSection = lazyRetry(() =>
   import("./ContiLearningPlatformSection").then((m) => ({
     default: m.KaistoryLearningPlatformSection,
   })),
+  "KaistoryLearningPlatformSection",
 );
 
 type ClassroomTab = "curriculum" | "assignments" | "roadmap";

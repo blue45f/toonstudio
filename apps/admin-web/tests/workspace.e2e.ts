@@ -289,6 +289,20 @@ test("모바일·데스크톱에서 여덟 보드가 넘치지 않고 키보드 
   const tableWidth = await page.locator(".workspace-table-wrap").evaluate(element => ({ content: element.scrollWidth, visible: element.clientWidth }));
   expect(tableWidth.content).toBeGreaterThan(tableWidth.visible);
   const open = page.getByRole("button", { name: reviewTitle + " 상세 보기", exact: true });
+  const expectReadableOpenTarget = async () => {
+    const openSize = await open.evaluate(element => {
+      const { width, height } = element.getBoundingClientRect();
+      return { width, height, whiteSpace: getComputedStyle(element).whiteSpace };
+    });
+    expect(openSize.width).toBeGreaterThanOrEqual(44);
+    expect(openSize.height).toBeGreaterThanOrEqual(44);
+    expect(openSize.whiteSpace).toBe("nowrap");
+  };
+  await expectReadableOpenTarget();
+  await page.setViewportSize({ width: 320, height: 844 });
+  await expectReadableOpenTarget();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+  await page.setViewportSize({ width: 390, height: 844 });
   await open.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("dialog")).toBeVisible();
@@ -304,6 +318,7 @@ test("모바일·데스크톱에서 여덟 보드가 넘치지 않고 키보드 
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.emulateMedia({ colorScheme: "dark" });
   await expectSpecialistBoardLinks(page);
+  await expectReadableOpenTarget();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
   await page.screenshot({ path: testInfo.outputPath("workspace-desktop.png"), fullPage: true });
 });

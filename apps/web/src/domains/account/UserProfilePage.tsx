@@ -15,7 +15,7 @@ import {
 
 // account·settings·userProfile 사전은 셸 번들에서 분리돼 이 모듈 평가 시점에 동기 등록된다.
 import "./account-i18n";
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 
 import type { SeedReview, Title } from "@/shared/lib/types";
@@ -63,11 +63,12 @@ import {
   useBilingual,
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
-const SharePageButton = lazy(async () => {
+const SharePageButton = lazyRetry(async () => {
   const module = await import("@/shared/components/share-page-button");
   return { default: module.SharePageButton };
-});
+}, "UserProfileSharePageButton");
 
 interface ReviewsResponse {
   feed: Array<SeedReview & { title: Title }>;

@@ -1,5 +1,5 @@
 import { Copy, Download, Eye, EyeOff, Film, Keyboard, LayoutGrid, MonitorUp, Play, Presentation, Printer, RotateCcw, Route, Undo2, X } from "lucide-react";
-import { Suspense, lazy, useCallback, useEffect, useEffectEvent, useId, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useEffectEvent, useId, useMemo, useRef, useState } from "react";
 
 import { SlideNavigator, ToolbarButton } from "./EngineeringDeckControls";
 import { EngineeringDeckSlide } from "./EngineeringDeckSlide";
@@ -60,9 +60,10 @@ import "./engineering-deck.css";
 import { ServiceStoryJourney } from "@/shared/components/service-story-journey";
 import { cx } from "@/shared/lib/cx";
 import { formatI18nTemplate, translateBilingualValueForLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
-const TechSeminarShowcaseStudio = lazy(() => import("./seminar-showcase/TechSeminarShowcaseStudio"));
+const TechSeminarShowcaseStudio = lazyRetry(() => import("./seminar-showcase/TechSeminarShowcaseStudio"), "TechSeminarShowcaseStudio");
 
 /* ── 페이지 ────────────────────────────────────────────────── */
 

@@ -10,13 +10,15 @@ describe("Studio CRDT recovery SQLite product boundary", () => {
   it("constructs product recovery through the shared local database and structured v6 surface", () => {
     const vault = source("./studio-crdt-recovery-vault.ts");
     const localDatabase = source("../workspace/local-database.ts");
+    const localDatabaseMigrations = source("../workspace/local-database/migrations.ts");
+    const localDatabaseCrdt = source("../workspace/local-database/crdt-repositories.ts");
 
     expect(vault).toContain("acquireStudioLocalDatabase");
     expect(vault).toContain("requireStudioCrdtRecoveryDatabase");
     expect(vault).toContain("createStudioCrdtRecoverySqlitePersistence");
     expect(vault).toContain("return new PersistentStudioCrdtRecoveryVault()");
-    expect(localDatabase).toContain("CREATE TABLE IF NOT EXISTS crdt_recovery_v12_rows");
-    expect(localDatabase).toContain("putCrdtRecoveryRecord");
+    expect(localDatabaseMigrations).toContain("CREATE TABLE IF NOT EXISTS crdt_recovery_v12_rows");
+    expect(localDatabaseCrdt).toContain("putCrdtRecoveryRecord");
     expect(localDatabase).toContain("BEGIN IMMEDIATE");
   });
 

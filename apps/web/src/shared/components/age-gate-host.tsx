@@ -1,8 +1,9 @@
-import { lazy, Suspense } from "react";
+import { Suspense } from "react";
 
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { useApp, useHydrated } from "@/shared/lib/store";
 
-const AgeGateModal = lazy(() => import("@/shared/components/age-gate-modal").then((mod) => ({ default: mod.AgeGateModal })));
+const AgeGateModal = lazyRetry(() => import("@/shared/components/age-gate-modal").then((mod) => ({ default: mod.AgeGateModal })), "AgeGateModal");
 
 export function AgeGateHost() {
   const hydrated = useHydrated();

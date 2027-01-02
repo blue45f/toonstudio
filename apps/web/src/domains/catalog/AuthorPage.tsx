@@ -2,7 +2,7 @@ import { catalogStatusText } from "./catalog-status-i18n";
 import { snapshotDateLabel } from "./discover-home";
 import { filterTitlesByLocalQuery, normalizePlatformId, useLocalCatalogFallback } from "./local-catalog-fallback";
 import { translateCurrentStaticSourceText } from "@/shared/lib/i18n-bilingual-copy";
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { SITE_URL } from "@toonstudio/contracts/business";
 import { ArrowLeftRight, Link2, PenLine, Search, SlidersHorizontal, UsersRound, X } from "lucide-react";
 import { useParams, useSearchParams } from "react-router-dom";
@@ -39,12 +39,13 @@ import {
 import { useApiResource } from "@/platform/use-api-resource";
 import { NOINDEX_PRIVATE_ROBOTS } from "@/shared/lib/seo-route-policy";
 import { copyText } from "@/shared/lib/copy-text";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { toast } from "@/shared/lib/toast-store";
 
-const SharePageButton = lazy(async () => {
+const SharePageButton = lazyRetry(async () => {
   const module = await import("@/shared/components/share-page-button");
   return { default: module.SharePageButton };
-});
+}, "AuthorSharePageButton");
 
 interface AuthorResponse {
   author: string;
