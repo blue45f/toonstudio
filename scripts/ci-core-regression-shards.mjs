@@ -102,21 +102,29 @@ export function buildShardCommands(
   });
 }
 
-export function runShard(name) {
+export function buildShardRunPlan(name, part = process.env.CORE_FOUNDATION_PART || undefined) {
   if (!SHARD_NAMES.includes(name)) {
     throw new Error(`Unknown CI regression shard: ${name || "<empty>"}`);
   }
+  if (part !== undefined && (name !== "studio-foundation" || !["1", "2"].includes(part))) {
+    throw new Error(`Invalid CI regression shard part: ${name}/${part}`);
+  }
   assertShardManifest();
 
-  for (const command of SHARD_COMMANDS[name]) runCommand(command);
-
+  // foundation의 의존성 없는 계약은 첫 실행에만 두고, 나머지 shard는 변경하지 않는다.
+  const contracts = part === "2" ? [] : SHARD_COMMANDS[name];
   const targets = expandGlobTargets(executionTargetsByShard()[name]);
   const commands = name === "studio-foundation"
-    ? buildStudioFoundationCommands(targets, { excludeTargets: CORE_DATABASE_VITEST_TARGETS })
+    ? buildStudioFoundationCommands(targets, {
+        excludeTargets: CORE_DATABASE_VITEST_TARGETS,
+        foundationPart: part === undefined ? undefined : Number(part),
+      })
     : buildShardCommands(name, targets);
-  for (const command of commands) {
-    runCommand(command);
-  }
+  return [...contracts, ...commands];
+}
+
+export function runShard(name, part) {
+  for (const command of buildShardRunPlan(name, part)) runCommand(command);
 }
 
 function listManifest() {

@@ -7,6 +7,7 @@ import {
   REQUIRED_VITEST_TARGETS,
   CORE_DATABASE_VITEST_TARGETS,
   buildShardCommands,
+  buildShardRunPlan,
   buildShardVitestArgs,
   SHARD_COMMANDS,
   SHARD_NAMES,
@@ -899,6 +900,39 @@ test("studio-foundation 분할 실행기는 jsdom과 순수 Node 테스트를 �
     assert.ok(owner);
     assert.equal(owner.argv.includes("--pool=forks"), isJsdom, `${file} 풀 라우팅이 환경 선언과 일치해야 합니다.`);
   }
+});
+
+test("foundation CI 두 실행은 환경별로 균등하며 기존 실행 대상을 정확히 한 번씩 보존한다", () => {
+  const expanded = expandGlobTargets(executionTargetsByShard()["studio-foundation"]);
+  const options = { excludeTargets: CORE_DATABASE_VITEST_TARGETS };
+  const all = buildStudioFoundationCommands(expanded, options);
+  const parts = [1, 2].map(foundationPart => buildStudioFoundationCommands(expanded, { ...options, foundationPart }));
+  const files = commands => commands.flatMap(command => command.argv.filter(arg => /\.(?:test|spec)\./u.test(arg)));
+  const sorted = items => [...items].sort((a, b) => a.localeCompare(b, "en"));
+  assert.deepEqual(sorted(parts.flatMap(files)), sorted(files(all)));
+  assert.equal(new Set(parts.flatMap(files)).size, files(all).length);
+  for (const lane of ["[node threads]", "[node forks]", "[jsdom batch"]) {
+    const laneFiles = commands => files(commands.filter(command => command.label.includes(lane)));
+    const [left, right] = parts.map(laneFiles);
+    assert.ok(Math.abs(left.length - right.length) <= 1, lane);
+    assert.deepEqual(sorted([...left, ...right]), sorted(laneFiles(all)));
+  }
+  for (const commands of parts) {
+    assert.ok(files(commands).length > 0);
+    for (const command of commands) {
+      assert.ok(command.argv.includes("--maxWorkers=4"));
+      if (command.label.includes("[jsdom batch")) {
+        assert.ok(files([command]).length <= MAX_JSDOM_FILES_PER_BATCH);
+        assert.ok(command.argv.includes("--pool=forks"));
+      }
+    }
+  }
+  const [first, second] = ["1", "2"].map(part => buildShardRunPlan("studio-foundation", part));
+  assert.deepEqual(first, [...SHARD_COMMANDS["studio-foundation"], ...parts[0]]);
+  assert.deepEqual(second, parts[1]);
+  assert.throws(() => buildShardRunPlan("product", "2"), /Invalid CI regression shard part/u);
+  assert.throws(() => buildShardRunPlan("studio-foundation", "3"), /Invalid CI regression shard part/u);
+  assert.throws(() => buildStudioFoundationCommands(expanded, { ...options, foundationPart: 3 }), /Invalid studio-foundation parallel part/u);
 });
 
 test("studio-foundation 분류기는 worker 비호환 Node 테스트와 균등 배치를 안전하게 분리한다", () => {

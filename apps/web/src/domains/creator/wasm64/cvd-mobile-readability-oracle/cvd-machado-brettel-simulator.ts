@@ -577,15 +577,20 @@ function downsampleAndSimulateMobileBuffer(
         for (let sx = x0; sx < x1; sx += 1) {
           const idx = rowOff + sx * 4;
           if (idx + 3 >= source.rgba.length) continue;
-          sumR += SRGB_BYTE_TO_LINEAR_LUT[source.rgba[idx]];
-          sumG += SRGB_BYTE_TO_LINEAR_LUT[source.rgba[idx + 1]];
-          sumB += SRGB_BYTE_TO_LINEAR_LUT[source.rgba[idx + 2]];
-          sumA += source.rgba[idx + 3];
+          const alpha = source.rgba[idx + 3];
+          // 투명 픽셀의 숨은 RGB가 축소한 픽셀의 색을 바꾸지 않도록 선형 색을 알파로 가중한다.
+          sumR += SRGB_BYTE_TO_LINEAR_LUT[source.rgba[idx]] * alpha;
+          sumG += SRGB_BYTE_TO_LINEAR_LUT[source.rgba[idx + 1]] * alpha;
+          sumB += SRGB_BYTE_TO_LINEAR_LUT[source.rgba[idx + 2]] * alpha;
+          sumA += alpha;
           count += 1;
         }
       }
-      const inv = count > 0 ? 1 / count : 1;
-      let lin: LinearRgbColor = { r: sumR * inv, g: sumG * inv, b: sumB * inv };
+      if (sumA === 0) continue;
+      const inv = 1 / count;
+      // 광학·색각 시뮬레이션 전에 straight RGB로 복원하며 알파는 별도 면적 평균을 유지한다.
+      const invAlpha = 1 / sumA;
+      let lin: LinearRgbColor = { r: sumR * invAlpha, g: sumG * invAlpha, b: sumB * invAlpha };
       if (useCvd) lin = multiplyMatrixLinearRgb(cvdMat, lin);
       const viewed = applyMobileOpticalEnvironmentLinear(lin, ambientGlareVeil, oledDimFactor);
       const dstIdx = (y * dstW + x) * 4;

@@ -7,6 +7,7 @@ import { isExpectedLocalPreviewRuntimeNoise } from "./lib/studio-five-hour-soak-
 
 const source = readFileSync(new URL("./verify-studio-five-hour-soak.mts", import.meta.url), "utf8");
 const desktopPen = readFileSync(new URL("./lib/studio-soak-desktop-pen.ts", import.meta.url), "utf8");
+const mobilePen = readFileSync(new URL("./lib/studio-soak-mobile-pen.ts", import.meta.url), "utf8");
 const pointerRoute = readFileSync(new URL("./lib/studio-soak-pointer-route.ts", import.meta.url), "utf8");
 const layerCountUi = readFileSync(new URL("./lib/studio-soak-layer-count.ts", import.meta.url), "utf8");
 const brushSelectionUi = readFileSync(new URL("./lib/studio-soak-brush-selection.ts", import.meta.url), "utf8");
@@ -63,11 +64,13 @@ describe("Studio five-hour soak browser state isolation", () => {
 
   it("uses direct pen controls before the desktop shortcut fallback", () => {
     const pen = sliceFunction("ensurePenReady", "drawEvidenceStroke");
-    expect(pen).toContain('[data-studio-mobile-editing-dock="true"]');
-    expect(pen).toContain('getByRole("button", { name: /^(?:펜|Pen)$/u })');
+    expect(pen).toContain("return ensureStudioSoakMobilePen(page, timeoutMs)");
+    expect(mobilePen).toContain('[data-studio-mobile-editing-dock="true"]');
+    expect(mobilePen).toContain('getByRole("button", { name: /^(?:펜|Pen)$/u })');
     expect(desktopPen).toContain('[data-studio-rail-tool-id="pen"]');
     expect(desktopPen).toContain('[data-studio-current-tool-id="pen"]');
-    expect(pen).toContain('getAttribute("aria-pressed", { timeout: remaining() })');
+    expect(mobilePen).toContain('getAttribute("aria-pressed", { timeout: remaining() })');
+    expect(mobilePen).toContain("await ensureStudioFullTools(page, remaining())");
     expect(desktopPen).toContain("active.blur()");
     expect(desktopPen).toContain('page.keyboard.press("b")');
   });
