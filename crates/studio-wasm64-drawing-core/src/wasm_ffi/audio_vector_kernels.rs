@@ -111,7 +111,21 @@ pub unsafe extern "C" fn wasm_audio_biquad_eq_stereo(
     {
         return FFI_ERR_NULL_OR_ALIAS;
     }
-    if ranges_overlap(left_ptr as usize, buf_bytes, right_ptr as usize, buf_bytes) {
+    let params_bytes = WAVE3_BIQUAD_PARAM_LEN * mem::size_of::<f32>();
+    let state_bytes = if state_ptr.is_null() {
+        0
+    } else {
+        WAVE3_BIQUAD_STATE_LEN * mem::size_of::<f32>()
+    };
+    if has_mut_alias(
+        &[
+            (left_ptr as usize, buf_bytes),
+            (right_ptr as usize, buf_bytes),
+            (state_ptr as usize, state_bytes),
+            (params_ptr as usize, params_bytes),
+        ],
+        3,
+    ) {
         return FFI_ERR_NULL_OR_ALIAS;
     }
 
@@ -182,8 +196,9 @@ pub unsafe extern "C" fn wasm_audio_mix_master_stereo(
     else {
         return FFI_ERR_OVERFLOW;
     };
-    let (Ok(tr_bytes), Ok(out_bytes)) = (
+    let (Ok(tr_bytes), Ok(tp_bytes), Ok(out_bytes)) = (
         checked_bytes(total_samples, mem::size_of::<f32>()),
+        checked_bytes(param_len, mem::size_of::<f32>()),
         checked_bytes(n, mem::size_of::<f32>()),
     ) else {
         return FFI_ERR_OVERFLOW;
@@ -198,21 +213,26 @@ pub unsafe extern "C" fn wasm_audio_mix_master_stereo(
     {
         return FFI_ERR_NULL_OR_ALIAS;
     }
-    if ranges_overlap(
-        out_left_ptr as usize,
-        out_bytes,
-        out_right_ptr as usize,
-        out_bytes,
-    ) || ranges_overlap(
-        tracks_ptr as usize,
-        tr_bytes,
-        out_left_ptr as usize,
-        out_bytes,
-    ) || ranges_overlap(
-        tracks_ptr as usize,
-        tr_bytes,
-        out_right_ptr as usize,
-        out_bytes,
+    let dyn_bytes = if dynamics_params_ptr.is_null() {
+        0
+    } else {
+        WAVE3_DYNAMICS_PARAM_LEN * mem::size_of::<f32>()
+    };
+    let metrics_bytes = if out_metrics_ptr.is_null() {
+        0
+    } else {
+        WAVE3_MIX_METRICS_LEN * mem::size_of::<f32>()
+    };
+    if has_mut_alias(
+        &[
+            (out_left_ptr as usize, out_bytes),
+            (out_right_ptr as usize, out_bytes),
+            (out_metrics_ptr as usize, metrics_bytes),
+            (tracks_ptr as usize, tr_bytes),
+            (track_params_ptr as usize, tp_bytes),
+            (dynamics_params_ptr as usize, dyn_bytes),
+        ],
+        3,
     ) {
         return FFI_ERR_NULL_OR_ALIAS;
     }
@@ -315,12 +335,21 @@ pub unsafe extern "C" fn wasm_audio_schroeder_reverb_stereo(
     {
         return FFI_ERR_NULL_OR_ALIAS;
     }
-    if ranges_overlap(out_left_ptr as usize, bytes, out_right_ptr as usize, bytes)
-        || ranges_overlap(out_left_ptr as usize, bytes, in_left_ptr as usize, bytes)
-        || ranges_overlap(out_left_ptr as usize, bytes, in_right_ptr as usize, bytes)
-        || ranges_overlap(out_right_ptr as usize, bytes, in_left_ptr as usize, bytes)
-        || ranges_overlap(out_right_ptr as usize, bytes, in_right_ptr as usize, bytes)
-    {
+    let params_bytes = if params_ptr.is_null() {
+        0
+    } else {
+        WAVE3_REVERB_PARAM_LEN * mem::size_of::<f32>()
+    };
+    if has_mut_alias(
+        &[
+            (out_left_ptr as usize, bytes),
+            (out_right_ptr as usize, bytes),
+            (in_left_ptr as usize, bytes),
+            (in_right_ptr as usize, bytes),
+            (params_ptr as usize, params_bytes),
+        ],
+        2,
+    ) {
         return FFI_ERR_NULL_OR_ALIAS;
     }
 
@@ -683,3 +712,7 @@ pub unsafe extern "C" fn wasm_vector_hit_test_batch(
         Err(ref e) => error_to_ffi_code(e),
     }
 }
+
+#[cfg(test)]
+#[path = "audio_vector_kernels_tests.rs"]
+mod tests;
