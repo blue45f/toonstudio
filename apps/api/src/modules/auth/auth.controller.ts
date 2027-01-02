@@ -123,6 +123,7 @@ import {
   type MembershipRewardService,
 } from "../membership-wallet/membership-wallet.tokens";
 
+import { AGE_POLICY_VERSION, assertAgeConfirmed, type AuthPayload } from "./auth-age-confirmation";
 import { AuthClientIpPolicy, resolveAuthClientIp } from "./auth-client-ip";
 import { assertSsoPasswordLoginAllowed } from "./auth-sso-password-guard";
 import { ORGANIZATION_SSO_PASSWORD_GUARD } from "../organization-sso/organization-sso.module";
@@ -144,16 +145,6 @@ import { GoogleIdTokenDto, type AuthSessionResponse } from "./auth.dto";
 import { AUTH_CLIENT_IP_POLICY, AUTH_RATE_LIMIT_CONFIG } from "./auth.tokens";
 
 import type { Request, Response } from "express";
-
-interface AuthPayload {
-  email?: unknown;
-  password?: unknown;
-  name?: unknown;
-  avatar?: unknown;
-  image?: unknown;
-  token?: unknown;
-  ageConfirmed?: unknown;
-}
 
 export { authResponseUser };
 
@@ -789,12 +780,7 @@ export class AuthController {
         error: "이메일 형식이 올바르지 않아요.",
       });
     }
-    if (body.ageConfirmed !== true) {
-      throw new BadRequestException({
-        code: "age_confirmation_required",
-        error: "만 14세 이상인지 확인해 주세요. 베타 기간에는 만 14세 미만 가입을 받지 않아요.",
-      });
-    }
+    assertAgeConfirmed(body.ageConfirmed);
     const policyError = passwordPolicyError(password);
     if (policyError) {
       throw new BadRequestException({ error: policyError });
@@ -813,7 +799,7 @@ export class AuthController {
         avatar: resolveSignupAvatar(body.avatar),
         passwordHash,
         ageConfirmedAt: new Date(),
-        agePolicyVersion: "age-14-beta-draft-1",
+        agePolicyVersion: AGE_POLICY_VERSION,
       })
       .onConflictDoNothing({ target: users.email })
       .returning({ id: users.id, email: users.email });
@@ -929,12 +915,7 @@ export class AuthController {
     // 가입 신청 때 적힌 비밀번호는 메일 주인이 정한 것인지 알 수 없다.
     // 인증 링크를 연 사람이 비밀번호를 확정해야, 남의 메일로 미리 가입해 둔
     // 비밀번호가 인증 뒤에도 살아남지 않는다.
-    if (body.ageConfirmed !== true) {
-      throw new BadRequestException({
-        code: "age_confirmation_required",
-        error: "만 14세 이상인지 확인해 주세요. 베타 기간에는 만 14세 미만 가입을 받지 않아요.",
-      });
-    }
+    assertAgeConfirmed(body.ageConfirmed);
     const policyError = passwordPolicyError(password);
     if (policyError) throw new BadRequestException({ error: policyError });
     const passwordHash = await hashPassword(password);
@@ -1038,12 +1019,7 @@ export class AuthController {
       rawToken || undefined,
       "token",
     );
-    if (body.ageConfirmed !== true) {
-      throw new BadRequestException({
-        code: "age_confirmation_required",
-        error: "만 14세 이상인지 확인해 주세요. 베타 기간에는 만 14세 미만 가입을 받지 않아요.",
-      });
-    }
+    assertAgeConfirmed(body.ageConfirmed);
     const policyError = passwordPolicyError(password);
     if (policyError) throw new BadRequestException({ error: policyError });
     const passwordHash = await hashPassword(password);

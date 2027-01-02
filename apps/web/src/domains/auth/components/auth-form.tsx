@@ -29,6 +29,8 @@ import { shouldAutoFocusAuthPage } from "./auth-autofocus";
 import { GoogleIdentityButton } from "./google-identity-button";
 import { SsoLoginCard } from "./sso-login-card";
 import { DemoTag } from "./auth-demo-tag";
+import { AuthAgeConfirmField } from "./auth-age-confirm-field";
+import { validateSignupPrerequisites } from "./auth-signup-validation";
 import { AuthModeTabs } from "./auth-mode-tabs";
 import { StatePicture } from "../public/StatePicture";
 import { AuthInAppBrowserNotice } from "./in-app-browser-notice";
@@ -226,17 +228,8 @@ export function AuthForm({
       try {
         if (mode === "signup") {
           if (emailAvailable === false) return;
-          if (!ageConfirmed) {
-            setErr("만 14세 이상인지 확인해 주세요. 베타 기간에는 만 14세 미만 가입을 받지 않아요.");
-            return;
-          }
-          if (Array.from(password).length < 15) {
-            setErr("비밀번호는 15자 이상이어야 해요.");
-            return;
-          }
-          const response = await apiFetch(
-            apiPath("/auth/signup"),
-            withCsrfProtection({
+          const signupErr = validateSignupPrerequisites(ageConfirmed, password); if (signupErr) { setErr(signupErr); return; }
+          const response = await apiFetch(apiPath("/auth/signup"), withCsrfProtection({
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ email, password, name, avatar, image, ageConfirmed }),
@@ -582,23 +575,7 @@ export function AuthForm({
                 </button>
               </div>
             )}
-            {mode === "signup" && (
-              <label className="flex min-h-11 items-start gap-2.5 text-sm leading-6 text-fg-2">
-                <input
-                  type="checkbox"
-                  className="mt-1 size-5 shrink-0"
-                  checked={ageConfirmed}
-                  onChange={(event) => setAgeConfirmed(event.target.checked)}
-                />
-                <span>
-                  {authFormCopy(
-                    "domains.auth.components.auth.modal",
-                    "ko",
-                    "만 14세 이상이에요. 베타 기간에는 만 14세 미만 가입을 받지 않아요.",
-                  )}
-                </span>
-              </label>
-            )}
+            {mode === "signup" && <AuthAgeConfirmField checked={ageConfirmed} onChange={setAgeConfirmed} />}
             {notice && (
               <div role="status" aria-live="polite">
                 <StatePicture art="send"><p className="m-0 text-sm leading-6 text-fg-2">{notice}</p></StatePicture>
