@@ -432,6 +432,47 @@ describe("Wave 91: 작가 손목·필압 운동학 디지털 트윈 오프라인
     expect(res.metrics.meanHausdorffPx).toBeLessThanOrEqual(3.0);
   });
 
+  it.each([false, true])("부분 중첩 획의 양 끝 연장 구간을 보존한다 (역방향 %s)", (reverse) => {
+    const first = makeStraightStroke("left", 100, 41, 240, () => 0.5);
+    const right = makeStraightStroke("right", 100, 41, 240, () => 0.5, { reverse });
+    const second = { ...right, points: right.points.map((p) => ({ ...p, x: p.x + 50 })) };
+    for (const input of [[first, second], [second, first]]) {
+      const result = consolidateRoughSketchStrokes(input);
+      const output = result.spines.flatMap((spine) => spine.points);
+      expect(Math.min(...output.map((p) => p.x))).toBeCloseTo(0, 5);
+      expect(Math.max(...output.map((p) => p.x))).toBeCloseTo(150, 5);
+      for (const stroke of input) {
+        const represented = result.spines.filter((spine) => spine.sourceStrokeIds.includes(stroke.id)).flatMap((spine) => spine.points);
+        expect(Math.min(...represented.map((p) => p.x))).toBeLessThanOrEqual(Math.min(...stroke.points.map((p) => p.x)) + 2.5);
+        expect(Math.max(...represented.map((p) => p.x))).toBeGreaterThanOrEqual(Math.max(...stroke.points.map((p) => p.x)) - 2.5);
+      }
+    }
+  });
+
+  it("연쇄적으로 부분 중첩된 획도 모든 원본 연장 구간을 보존한다", () => {
+    const input = [0, 50, 100].map((offset, i) => {
+      const stroke = makeStraightStroke(`segment-${i}`, 100, 41, 240, () => 0.5);
+      return { ...stroke, points: stroke.points.map((p) => ({ ...p, x: p.x + offset })) };
+    });
+    const result = consolidateRoughSketchStrokes(input);
+    for (const stroke of input) {
+      const represented = result.spines.filter((spine) => spine.sourceStrokeIds.includes(stroke.id)).flatMap((spine) => spine.points);
+      expect(Math.min(...represented.map((p) => p.x))).toBeLessThanOrEqual(Math.min(...stroke.points.map((p) => p.x)) + 2.5);
+      expect(Math.max(...represented.map((p) => p.x))).toBeGreaterThanOrEqual(Math.max(...stroke.points.map((p) => p.x)) - 2.5);
+    }
+  });
+
+  it("시드 내부의 짧은 덧그림은 기존처럼 한 획으로 통합한다", () => {
+    const full = makeStraightStroke("full", 150, 61, 240, () => 0.5);
+    const short = makeStraightStroke("contained", 70, 29, 240, () => 0.5, { reverse: true, yOffset: 2 });
+    const contained = { ...short, points: short.points.map((p) => ({ ...p, x: p.x + 30 })) };
+    const result = consolidateRoughSketchStrokes([contained, full]);
+    expect(result.metrics.consolidatedStrokeCount).toBe(1);
+    expect(result.spines[0]?.sourceStrokeIds).toEqual(["contained", "full"]);
+    expect(Math.min(...result.spines[0]!.points.map((p) => p.x))).toBeCloseTo(0, 5);
+    expect(Math.max(...result.spines[0]!.points.map((p) => p.x))).toBeCloseTo(150, 5);
+  });
+
   it("14. 멀리 떨어진 두 평행 획(40px 간격)은 과병합되지 않고 2획으로 유지된다", () => {
     const s1 = makeStraightStroke("p1", 180, 36, 240, () => 0.5, { yOffset: 20 });
     const s2 = makeStraightStroke("p2", 180, 36, 240, () => 0.5, { yOffset: 60 });
