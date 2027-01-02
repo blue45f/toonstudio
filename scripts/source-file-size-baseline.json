@@ -261,7 +261,6 @@
     "apps/web/src/domains/creator/vrm/StudioVrmJointHandles.tsx": 1517,
     "apps/web/src/domains/creator/vrm/StudioVrmPropPanel.tsx": 1111,
     "apps/web/src/domains/creator/vrm/StudioVrmWardrobePropsProjection.tsx": 868,
-    "apps/web/src/domains/creator/vrm/studio-vrm-asset-sqlite-opfs-repository.ts": 2485,
     "apps/web/src/domains/creator/vrm/studio-vrm-avatar-forge.ts": 1077,
     "apps/web/src/domains/creator/vrm/studio-vrm-humanoid-mesh.ts": 1303,
     "apps/web/src/domains/creator/vrm/studio-vrm-procedural-scene-props.tsx": 1057,
