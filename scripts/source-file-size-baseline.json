@@ -214,7 +214,6 @@
     "apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorInspectorColumn.tsx": 946,
     "apps/web/src/domains/creator/studio-cuttoon-editor/studio-deferred-stroke-commit.ts": 1060,
     "apps/web/src/domains/creator/studio-document-envelope.ts": 1656,
-    "apps/web/src/domains/creator/studio-dynamic-brush-coverage-renderer.ts": 2550,
     "apps/web/src/domains/creator/studio-editable-half-edge-mesh.ts": 2037,
     "apps/web/src/domains/creator/studio-editing-brush-kernels.ts": 994,
     "apps/web/src/domains/creator/studio-fiber-bristle-brush-worker-protocol.ts": 1218,
