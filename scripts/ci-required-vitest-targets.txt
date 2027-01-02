@@ -1624,6 +1624,7 @@ apps/web/src/domains/creator/live/studio-crdt-page-bridge-structural-sharing.tes
 apps/web/src/domains/creator/live/studio-crdt-pending-frontier-history.test.ts
 apps/web/src/domains/creator/live/studio-crdt-protocol.test.ts
 apps/web/src/domains/creator/live/studio-crdt-reader-fence.test.ts
+apps/web/src/domains/creator/live/studio-crdt-recovery-vault-sqlite-product-boundary.test.ts
 apps/web/src/domains/creator/live/studio-crdt-room-binding.immutable-outbox.test.ts
 apps/web/src/domains/creator/live/studio-crdt-room-binding.remote-admission.test.ts
 apps/web/src/domains/creator/live/studio-crdt-write-context.test.ts

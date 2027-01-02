@@ -129,10 +129,10 @@ describe("inventory stays in sync with the owning modules (drift contract)", () 
     expect(
       read("../../../../../packages/studio-project-model/src/browser/opfs-journal-store.ts"),
     ).toContain('"toonstudio-studio-projects"');
-    expect(read("./workspace/local-database.ts")).toContain(
+    expect(read("./workspace/local-database/opfs-connection.ts")).toContain(
       'STUDIO_SQLITE_OPFS_DIRECTORY = "toonstudio-studio-sqlite"',
     );
-    expect(read("./workspace/local-database.ts")).toContain(
+    expect(read("./workspace/local-database/opfs-connection.ts")).toContain(
       'STUDIO_SQLITE_OPFS_RECOVERY_DIRECTORY = "toonstudio-studio-sqlite-r1"',
     );
     expect(STUDIO_OPFS_ROOTS).toContain("toonstudio-studio-sqlite");

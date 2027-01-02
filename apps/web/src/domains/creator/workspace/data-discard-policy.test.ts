@@ -10,7 +10,7 @@ function source(relative: string): string {
 
 describe("V12 in-place cutover data-discard policy", () => {
   it("opens a V12-only SQLite file instead of the pre-V12 database", () => {
-    const database = source("./local-database.ts");
+    const database = source("./local-database/opfs-connection.ts");
     expect(database).toContain(
       'STUDIO_SQLITE_DATABASE_FILENAME = "studio-local-v12.db"',
     );

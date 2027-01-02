@@ -303,7 +303,6 @@
     "apps/web/src/domains/creator/workspace/highlighter-wash-ribbon.ts": 1313,
     "apps/web/src/domains/creator/workspace/image-filter-worker-client.ts": 1216,
     "apps/web/src/domains/creator/workspace/inkml-conformance.ts": 1014,
-    "apps/web/src/domains/creator/workspace/local-database.ts": 2403,
     "apps/web/src/domains/creator/workspace/multi-light-surface-provider.ts": 1839,
     "apps/web/src/domains/creator/workspace/opencv-image-provider.ts": 1636,
     "apps/web/src/domains/creator/workspace/outline-stroke-contract.ts": 1539,
