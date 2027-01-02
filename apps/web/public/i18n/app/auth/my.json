@@ -19,5 +19,6 @@
   "auth.callback.message.doneDemo": "သရုပ်ပြ အကောင့်ဝင်ခြင်း ပြီးစီးပါပြီ။ မကြာမီ ပြန်ညွှန်းပေးမည်။",
   "auth.callback.demo.message": "သင်သည် သရုပ်ပြ အကောင့်ဖြင့် ဝင်ရောက်ထားသည်။ အချို့ အင်္ဂါရပ်များ ကန့်သတ်ထားနိုင်သည်။",
   "auth.callback.backToLogin": "အကောင့်ဝင် စာမျက်နှာသို့ ပြန်သွားရန်",
-  "auth.callback.slowHelp": "ပုံမှန်ထက် ပိုကြာနေပါသည်။ ဒီမျက်နှာပြင် ဆက်ရှိနေပါက အကောင့်ဝင် စာမျက်နှာသို့ ပြန်သွားပြီး ထပ်စမ်းကြည့်ပါ။"
+  "auth.callback.slowHelp": "ပုံမှန်ထက် ပိုကြာနေပါသည်။ ဒီမျက်နှာပြင် ဆက်ရှိနေပါက အကောင့်ဝင် စာမျက်နှာသို့ ပြန်သွားပြီး ထပ်စမ်းကြည့်ပါ။",
+  "auth.callback.error.ageConfirmationRequired": "Age confirmation is required. Check the confirmation box on the sign-in screen and try again."
 }

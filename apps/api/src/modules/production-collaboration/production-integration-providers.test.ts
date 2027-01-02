@@ -1,10 +1,4 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-
-const pinned = vi.hoisted(() => ({ fetch: vi.fn() }));
-vi.mock("../../platform/adapters/network/pinned-fetch", () => ({
-  pinnedPublicFetch: pinned.fetch,
-}));
-
 import { resolveProductionIntegrationConfig } from "./production-integration-config";
 import {
   createDocumensoEnvelope,
@@ -18,6 +12,11 @@ import {
 import { ProductionExternalHttpError, webhookSignature } from "./production-integration-http";
 import { sendProductionNotification } from "./production-notification-provider";
 import { confirmTossPayment } from "./production-toss-provider";
+
+const pinned = vi.hoisted(() => ({ fetch: vi.fn() }));
+vi.mock("../../platform/adapters/network/pinned-fetch", () => ({
+  pinnedPublicFetch: pinned.fetch,
+}));
 
 afterEach(() => {
   vi.unstubAllGlobals();

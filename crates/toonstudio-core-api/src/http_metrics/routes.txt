@@ -1,3 +1,5 @@
+/api/admin/account-deletion-jobs
+/api/admin/account-deletion-jobs/:id/requeue
 /api/admin/ai-operations
 /api/admin/announcements
 /api/admin/announcements/:id
@@ -71,6 +73,7 @@
 /api/admin/moderation/banned-words/test
 /api/admin/moderation/comments
 /api/admin/moderation/reviews
+/api/admin/organizations/:organizationId/credit-pool/grants
 /api/admin/plans
 /api/admin/production-changes
 /api/admin/production-changes/:id/save
@@ -114,6 +117,7 @@
 /api/admin/users
 /api/admin/users/:id
 /api/admin/users/:id/details
+/api/admin/users/:id/revoke-sessions
 /api/admin/users/:id/role
 /api/admin/users/:id/status
 /api/admin/users/:id/test-account
@@ -147,6 +151,7 @@
 /api/auth/password/reset/confirm
 /api/auth/password/reset/request
 /api/auth/providers
+/api/auth/reauthenticate
 /api/auth/session
 /api/auth/signup
 /api/auth/sso/:providerId/callback
@@ -463,7 +468,10 @@
 /api/cuts/:clipId/view
 /api/cuts/reactions
 /api/developer/keys
+/api/developer/keys/:keyId
+/api/developer/profile
 /api/developer/status
+/api/developer/usage
 /api/education/assignments/:assignmentId/submissions
 /api/education/classes/:classId/assignments
 /api/education/classes/:classId/conversations
@@ -552,6 +560,7 @@
 /api/marketplace/settlements/me/summary
 /api/me
 /api/me/account
+/api/me/account/deletion-readiness
 /api/me/canon-characters
 /api/me/character-chat-profiles
 /api/me/character-chat-profiles/:profileId
@@ -598,6 +607,10 @@
 /api/messages/threads/:threadId/read
 /api/messages/unread-count
 /api/newsletter/deliver
+/api/newsletter/subscriptions
+/api/newsletter/subscriptions/:authorId
+/api/newsletter/subscriptions/mine
+/api/newsletter/unsubscribe
 /api/og
 /api/organizations/:organizationId/corporate-billing/report
 /api/organizations/:organizationId/corporate-payments
@@ -625,6 +638,9 @@
 /api/production/organizations
 /api/production/organizations/:organizationId
 /api/production/organizations/:organizationId/commands
+/api/production/organizations/:organizationId/credit-pool
+/api/production/organizations/:organizationId/credit-pool/allocations/:userId
+/api/production/organizations/:organizationId/credit-pool/ledger
 /api/production/organizations/:organizationId/sso/providers
 /api/production/organizations/:organizationId/sso/providers/:providerId
 /api/production/organizations/:organizationId/sso/providers/:providerId/saml-metadata
@@ -664,6 +680,7 @@
 /api/production/projects/:projectId/integrations/signing-package
 /api/production/projects/:projectId/integrations/tax-invoices.csv
 /api/production/projects/:projectId/integrations/toss/confirm
+/api/production/projects/:projectId/locks
 /api/production/projects/:projectId/pipeline-matrix
 /api/production/projects/:projectId/presence
 /api/production/projects/:projectId/presence/sync
@@ -674,6 +691,7 @@
 /api/production/shared-library/commands
 /api/production/slices/:sliceId/qa-inspect
 /api/production/slices/:sliceId/stitch
+/api/production/slices/:sliceId/transition
 /api/production/works/:workId/project
 /api/production/works/:workId/worldviews
 /api/production/workspaces

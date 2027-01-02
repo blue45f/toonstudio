@@ -19,5 +19,6 @@
   "auth.callback.message.doneDemo": "Demo-Anmeldung abgeschlossen. Sie werden in Kürze weitergeleitet.",
   "auth.callback.demo.message": "Sie sind mit einem Demo-Konto angemeldet. Einige Funktionen sind möglicherweise eingeschränkt.",
   "auth.callback.backToLogin": "Zurück zur Anmeldung",
-  "auth.callback.slowHelp": "Dies dauert länger als üblich. Wenn dieser Bildschirm bleibt, kehren Sie zur Anmeldung zurück und versuchen Sie es erneut."
+  "auth.callback.slowHelp": "Dies dauert länger als üblich. Wenn dieser Bildschirm bleibt, kehren Sie zur Anmeldung zurück und versuchen Sie es erneut.",
+  "auth.callback.error.ageConfirmationRequired": "Age confirmation is required. Check the confirmation box on the sign-in screen and try again."
 }

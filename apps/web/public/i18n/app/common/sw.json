@@ -12,5 +12,6 @@
   "common.notFoundWithQuery": "Hakuna matokeo ya '{query}'.",
   "common.openSearch": "Ipate katika Utafutaji →",
   "common.loading.empty": "Hakuna data zilizorejeshwa.",
-  "common.retry.all": "Jaribu tena au urudi nyumbani."
+  "common.retry.all": "Jaribu tena au urudi nyumbani.",
+  "common.undo": "Undo"
 }

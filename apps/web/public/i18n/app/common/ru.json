@@ -12,5 +12,6 @@
   "common.notFoundWithQuery": "По запросу «{query}» ничего не найдено.",
   "common.openSearch": "Найти в поиске →",
   "common.loading.empty": "Нет данных.",
-  "common.retry.all": "Повторите попытку или вернитесь на главную."
+  "common.retry.all": "Повторите попытку или вернитесь на главную.",
+  "common.undo": "Undo"
 }

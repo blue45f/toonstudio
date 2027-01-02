@@ -12,5 +12,6 @@
   "common.notFoundWithQuery": "Nuk ka rezultate për '{query}'.",
   "common.openSearch": "Gjeni te Kërkimi →",
   "common.loading.empty": "Nuk u kthyen të dhëna.",
-  "common.retry.all": "Provo sërish ose kthehu në faqen kryesore."
+  "common.retry.all": "Provo sërish ose kthehu në faqen kryesore.",
+  "common.undo": "Undo"
 }

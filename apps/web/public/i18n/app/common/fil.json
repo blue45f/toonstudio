@@ -12,5 +12,6 @@
   "common.notFoundWithQuery": "Walang resulta para sa '{query}'.",
   "common.openSearch": "Hanapin ito sa Paghahanap →",
   "common.loading.empty": "Walang data ang bumalik.",
-  "common.retry.all": "Subukan muli o bumalik sa Tahanan."
+  "common.retry.all": "Subukan muli o bumalik sa Tahanan.",
+  "common.undo": "Undo"
 }

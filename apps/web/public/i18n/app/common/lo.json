@@ -12,5 +12,6 @@
   "common.notFoundWithQuery": "ບໍ່ມີຜົນການຄົ້ນຫາສຳລັບ '{query}'.",
   "common.openSearch": "ຄົ້ນຫາຕໍ່ໃນໜ້າຄົ້ນຫາ →",
   "common.loading.empty": "ບໍ່ມີຂໍ້ມູນທີ່ສົ່ງຄືນ.",
-  "common.retry.all": "ພະຍາຍາມອີກຄັ້ງ ຫຼື ກັບໄປໜ້າຫຼັກ."
+  "common.retry.all": "ພະຍາຍາມອີກຄັ້ງ ຫຼື ກັບໄປໜ້າຫຼັກ.",
+  "common.undo": "Undo"
 }

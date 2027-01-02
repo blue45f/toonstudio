@@ -19,5 +19,6 @@
   "auth.callback.message.doneDemo": "ଡେମୋ ଲଗ୍ ଇନ୍ ସମାପ୍ତ ହୋଇଛି, ଶୀଘ୍ର ପୁନଃନିର୍ଦ୍ଦେଶିତ ହେବ।",
   "auth.callback.demo.message": "ଆପଣ ଏକ ଡେମୋ ଆକାଉଣ୍ଟ ସହିତ ଲଗ୍ ଇନ୍ ହୋଇଛନ୍ତି। କିଛି ବୈଶିଷ୍ଟ୍ୟ ସୀମିତ ହୋଇପାରେ।",
   "auth.callback.backToLogin": "ଲଗ୍ ଇନ୍ ପୃଷ୍ଠାକୁ ଫେରନ୍ତୁ",
-  "auth.callback.slowHelp": "ଏହା ସାଧାରଣ ଅପେକ୍ଷା ଅଧିକ ସମୟ ନେଉଛି। ଯଦି ଏହି ସ୍କ୍ରିନ୍ ରହେ, ଲଗ୍ ଇନ୍ ପୃଷ୍ଠାକୁ ଫେରନ୍ତୁ ଏବଂ ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।"
+  "auth.callback.slowHelp": "ଏହା ସାଧାରଣ ଅପେକ୍ଷା ଅଧିକ ସମୟ ନେଉଛି। ଯଦି ଏହି ସ୍କ୍ରିନ୍ ରହେ, ଲଗ୍ ଇନ୍ ପୃଷ୍ଠାକୁ ଫେରନ୍ତୁ ଏବଂ ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।",
+  "auth.callback.error.ageConfirmationRequired": "Age confirmation is required. Check the confirmation box on the sign-in screen and try again."
 }

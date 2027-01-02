@@ -1,12 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
+import { InMemoryPaidOperationsSettingStore } from "./paid-operations-gate";
+import { OrganizationCreditPoolService } from "./organization-credit-pool.service";
 
 vi.mock("../admin/admin-types", () => ({
   logAuditAction: vi.fn(async () => true),
   requireAdminUser: vi.fn(async () => ({ id: "admin-1" })),
 }));
-
-import { InMemoryPaidOperationsSettingStore } from "./paid-operations-gate";
-import { OrganizationCreditPoolService } from "./organization-credit-pool.service";
 
 type Row = Record<string, unknown>;
 
