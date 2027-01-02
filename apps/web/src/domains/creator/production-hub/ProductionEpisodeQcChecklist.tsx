@@ -170,7 +170,7 @@ export function ProductionEpisodeQcChecklist({
             </Link>
             <Link
               className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-11" })}
-              to={buildStudioPublishHrefFromChecklist(aggregate.projectId, checklist)}
+              to={buildStudioPublishHrefFromChecklist(aggregate.projectId, checklist, aggregate.workId)}
             >
               {bt("회차 게시 설정", "Episode publishing settings")}
             </Link>

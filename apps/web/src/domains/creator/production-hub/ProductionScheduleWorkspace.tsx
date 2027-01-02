@@ -758,13 +758,15 @@ export function ProductionScheduleWorkspace({
 
       {view === "flow" ? <ScheduleFlowView tasks={tasks} isSample={aggregate.projectId === "sample-project"} empty={renderEmptyFilteredTasks} /> : null}
 
-      <ProductionFold icon={CalendarRange} label={bt("한꺼번에 잡기·계획 도구", "Bulk scheduling & planning tools")} testId="schedule-batch-tools">
-        <div className="space-y-5">
-          <ProductionBatchScheduleSuite />
-          <ProductionPmsBlueprintSuite />
-          <ProductionNotionKnowledgeCalendarSuite />
-        </div>
-      </ProductionFold>
+      {aggregate.projectId === "sample-project" ? (
+        <ProductionFold icon={CalendarRange} label={bt("한꺼번에 잡기·계획 도구 (샘플)", "Bulk scheduling & planning tools (sample)")} testId="schedule-batch-tools">
+          <div className="space-y-5">
+            <ProductionBatchScheduleSuite />
+            <ProductionPmsBlueprintSuite />
+            <ProductionNotionKnowledgeCalendarSuite />
+          </div>
+        </ProductionFold>
+      ) : null}
     </section>
   );
 }

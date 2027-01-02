@@ -65,6 +65,10 @@ import {
   validateStudioPublicationPreflight,
 } from "./workspace/publication-preflight";
 import {
+  episodeQcBlockedForPreflight,
+  parseEpisodePublishQcSnapshot,
+} from "./production-hub/production-publish-qc-link";
+import {
   createStudioPublicationCoverDataUrl, normalizeStudioPublicationCover, readStudioPublicationCover,
   resolveStudioPublicationCoverPageIndex, writeStudioPublicationCover,
 } from "./workspace/publication-cover";
@@ -347,6 +351,12 @@ export function StudioPublishingCommandCenter({
         seriesLinked: Boolean(linkedSeriesId),
         rightsBomItems: rightsBomData.rightsBomItems,
         rightsBomReceipts: rightsBomData.rightsBomReceipts,
+        // 검수에서 인계된 막힌 항목은 게시 사전검사에서도 오류다.
+        // 쿼리 스냅샷은 UX 차단이며 서버 권위 게이트를 대신하지 않는다.
+        episodeQc: (() => {
+          const snapshot = parseEpisodePublishQcSnapshot(params);
+          return snapshot ? { blocked: episodeQcBlockedForPreflight(snapshot) } : null;
+        })(),
       }),
     [
       communityMetadata,
@@ -355,6 +365,7 @@ export function StudioPublishingCommandCenter({
       linkedChallengeId,
       linkedSeriesId,
       pages,
+      params,
       rightsBomData,
       tags,
       title,

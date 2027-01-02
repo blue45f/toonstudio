@@ -87,7 +87,7 @@ GitHub Actions나 주기 작업은 두지 않는다. `/api/kmas/references` 런�
 
 - KMAS 소스 작품은 **시놉시스가 공식 API 응답** → 크롤 시놉시스의 저작권 리스크 완화.
 - `imageDownloadUrl`은 URL 문자열만 `coverImage` 메타데이터로 저장하고, 이미지 바이너리는 저장하지 않는다.
-- ⚠️ **서버 프록시 중계(2026-10-08 코드 확인):** 이 문서의 이전 판은 "서버 프록시로도 중계하지 않는다"고 적었으나, 2026-10-07 커밋
+- **서버 프록시 중계 종료(2027-01-02 결정):** 표지 프록시 허용 목록에서 `www.kmas.or.kr`를 제외했다. 승인 범위가 확인되지 않은 제3자 이미지 중계와 엣지 캐시를 남기지 않기 위해서다. 웹 클라이언트는 KMAS 표지를 직접 연결하고 깨진 첨부 URL은 차단한다. 아래는 종료 전 기록이다. ⚠️ **서버 프록시 중계(2026-10-08 코드 확인):** 이 문서의 이전 판은 "서버 프록시로도 중계하지 않는다"고 적었으나, 2026-10-07 커밋
   (c4e69dd9·48dd2cf5)부터 표지 프록시 허용 목록(`apps/api/src/modules/catalog/catalog-url-policy.ts`의 `COVER_ORIGINS`)에
   `https://www.kmas.or.kr`가 있고 웹 클라이언트(`apps/web/src/shared/lib/cover-proxy.ts`)도 KMAS 표지를 `/api/cover?u=…`로 바꿔
   받는다. 이유는 코드 주석대로 방문자 브라우저가 KMAS를 직접 호출하면 IP·리퍼러가 노출되기 때문이다. 프록시는 Referer를 만들지 않고

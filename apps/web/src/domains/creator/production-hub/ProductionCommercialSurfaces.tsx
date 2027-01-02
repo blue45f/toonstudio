@@ -215,7 +215,9 @@ export function ProductionProcurementSurface({ aggregate }: { readonly aggregate
         </div>
       ),
     },
-    { id: "guard", label: bt("정산 점검", "Settlement check"), icon: ShieldCheck, wide: true, content: () => <ProductionOutsourcingSettlementGuardSuite /> },
+    ...(aggregate.projectId === "sample-project"
+      ? [{ id: "guard", label: bt("정산 점검 (샘플)", "Settlement check (sample)"), icon: ShieldCheck, wide: true, content: () => <ProductionOutsourcingSettlementGuardSuite /> }]
+      : []),
     { id: "shared", label: bt("공유 자원 나누기", "Shared resources"), title: bt("공유 자원 부하 · 우선순위 배분 게시판", "Shared resource load · Priority allocation board"), icon: Boxes, wide: true, content: () => <LazySharedResourcePriorityBoard /> },
   ];
 

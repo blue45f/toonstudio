@@ -134,8 +134,11 @@ function normalizedEmail(value: unknown): string | null {
 
 /**
  * IdP id_token을 검증한다. RS256 서명(JWKS)·iss·aud·exp·iat·nonce를 모두 확인한다.
- * 이메일은 서명된 IdP 단언으로 신뢰한다. Entra ID처럼 `email` 대신
- * `preferred_username`에 주소를 담는 IdP도 받는다.
+ * 이메일은 서명된 IdP 단언으로 신뢰한다. 다만 `preferred_username`은
+ * 사용자가 바꿀 수 있는 표시 이름인 IdP가 있어, `email`이 없을 때의
+ * 대체 사용은 `email_verified` 또는 Entra의 `xms_edov`(도메인 소유
+ * 검증) 단언이 있을 때만 허용한다. 검증 없는 대체 이메일로 기존
+ * 계정 연결·초대 수락·자동 가입이 이뤄지면 안 된다.
  */
 export async function verifyOidcIdToken(
   idToken: string,
@@ -228,12 +231,24 @@ export async function verifyOidcIdToken(
   if (!sub) {
     throw new OrganizationSsoOidcError("invalid_id_token", "ID 토큰에 사용자 정보가 없어요.");
   }
-  const email = normalizedEmail(payload.email) ?? normalizedEmail(payload.preferred_username);
+  const emailClaim = normalizedEmail(payload.email);
+  const usernameEmail = emailClaim ? null : normalizedEmail(payload.preferred_username);
+  const email = emailClaim ?? usernameEmail;
   if (!email) {
     throw new OrganizationSsoOidcError("email_required", "회사 계정 이메일을 확인하지 못했어요.");
   }
   if (payload.email_verified === false) {
     throw new OrganizationSsoOidcError("email_required", "인증되지 않은 회사 계정 이메일이에요.");
+  }
+  if (
+    usernameEmail
+    && payload.email_verified !== true
+    && payload.xms_edov !== true
+  ) {
+    throw new OrganizationSsoOidcError(
+      "email_required",
+      "검증된 회사 계정 이메일을 확인하지 못했어요.",
+    );
   }
   const name = typeof payload.name === "string" && payload.name.trim() ? payload.name.trim() : null;
   const picture = typeof payload.picture === "string" && isHttpsUrl(payload.picture) ? payload.picture : null;

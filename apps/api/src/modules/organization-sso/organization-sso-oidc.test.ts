@@ -100,6 +100,7 @@ describe("organization-sso OIDC client", () => {
     const payload = basePayload();
     delete payload.email;
     payload.preferred_username = "hee@example.com";
+    payload.xms_edov = true;
     const identity = await verifyOidcIdToken(signJwt(payload), {
       issuer: ISSUER,
       audience: CLIENT_ID,
@@ -108,6 +109,20 @@ describe("organization-sso OIDC client", () => {
       now: NOW,
     });
     expect(identity.email).toBe("hee@example.com");
+  });
+
+  it("검증 단언 없는 preferred_username 이메일은 거절한다", async () => {
+    const payload = basePayload();
+    delete payload.email;
+    delete payload.email_verified;
+    payload.preferred_username = "victim@example.com";
+    await expect(verifyOidcIdToken(signJwt(payload), {
+      issuer: ISSUER,
+      audience: CLIENT_ID,
+      nonce: "nonce-123",
+      fetchImpl: discoveryFetch(),
+      now: NOW,
+    })).rejects.toMatchObject({ code: "email_required" });
   });
 
   it("만료된 토큰·잘못된 발급자·대상·nonce·서명을 거절한다", async () => {

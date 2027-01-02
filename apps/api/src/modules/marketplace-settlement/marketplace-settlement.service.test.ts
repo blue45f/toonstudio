@@ -91,18 +91,18 @@ describe("마켓 판매자 정산 서비스", () => {
       period: lastMonth,
       status: "pending",
       grossAmountKrw: 14_900,
-      platformFeeKrw: 2_980,
-      netAmountKrw: 11_920,
+      platformFeeKrw: 4_470,
+      netAmountKrw: 10_430,
       orderCount: 2,
-      feeRateNumerator: 20,
+      feeRateNumerator: 30,
       feeRateDenominator: 100,
       currency: "KRW",
     });
     const seller2 = result.created.find((row) => row.sellerId === SELLER_2);
     expect(seller2).toMatchObject({
       grossAmountKrw: 5_000,
-      platformFeeKrw: 1_000,
-      netAmountKrw: 4_000,
+      platformFeeKrw: 1_500,
+      netAmountKrw: 3_500,
       orderCount: 1,
     });
   });
@@ -157,23 +157,23 @@ describe("마켓 판매자 정산 서비스", () => {
       period: olderMonth,
       orderCount: 1,
       grossAmountKrw: 8_000,
-      platformFeeKrw: 1_600,
-      netAmountKrw: 6_400,
+      platformFeeKrw: 2_400,
+      netAmountKrw: 5_600,
     });
     expect(summary.currentMonth.orderCount).toBe(0);
 
     const seller1Summary = await service.getSellerSummary(SELLER_1);
     expect(seller1Summary.totalsByStatus).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ status: "pending", count: 1, netAmountKrw: 11_920 }),
+        expect.objectContaining({ status: "pending", count: 1, netAmountKrw: 10_430 }),
       ]),
     );
     expect(seller1Summary.awaitingSettlement).toEqual([]);
     expect(seller1Summary.currentMonth).toMatchObject({
       orderCount: 1,
       grossAmountKrw: 3_000,
-      platformFeeKrw: 600,
-      netAmountKrw: 2_400,
+      platformFeeKrw: 900,
+      netAmountKrw: 2_100,
     });
   });
 
@@ -187,16 +187,16 @@ describe("마켓 판매자 정산 서비스", () => {
     expect(sales.totals).toMatchObject({
       orderCount: 2,
       grossAmountKrw: 14_900,
-      platformFeeKrw: 2_980,
-      netAmountKrw: 11_920,
+      platformFeeKrw: 4_470,
+      netAmountKrw: 10_430,
     });
     expect(sales.settlement?.status).toBe("pending");
     expect(sales.items).toHaveLength(2);
     expect(sales.items[0]).toMatchObject({
       orderPublicId: "TSM_order-1",
       grossAmountKrw: 4_900,
-      platformFeeKrw: 980,
-      netAmountKrw: 3_920,
+      platformFeeKrw: 1_470,
+      netAmountKrw: 3_430,
     });
     await expect(
       service.listSellerSales(SELLER_1, "2026-13"),

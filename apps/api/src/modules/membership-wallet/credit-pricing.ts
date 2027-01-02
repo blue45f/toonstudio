@@ -72,7 +72,7 @@ export function creditDailyLimit(planId: CreditTierPlanId): number {
 }
 
 /** 마켓 플랫폼 수수료율 20% (단일 상수, 분자/분모 분리). */
-export const MARKETPLACE_FEE_RATE_NUMERATOR = 20;
+export const MARKETPLACE_FEE_RATE_NUMERATOR = 30;
 export const MARKETPLACE_FEE_RATE_DENOMINATOR = 100;
 
 /** 마켓 가격(크레딧) 중 플랫폼 수수료 몫. 내림으로 계산한다. */

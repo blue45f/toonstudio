@@ -17,6 +17,7 @@ import {
   ilike,
   inArray,
   isNotNull,
+  isNull,
   lt,
   or,
   sql,
@@ -52,6 +53,7 @@ import { ProductionExternalHttpError } from "../production-collaboration/product
 
 import { resolveSupporterPaymentConfig } from "./supporter-payment.config";
 import { parseSupporterWebhookIdentity } from "./supporter-payment-webhook";
+import { canApplySupporterSnapshot } from "./supporter-payment-reconcile-guard";
 import {
   cancelSupporterTossPayment,
   confirmSupporterTossPayment,
@@ -507,11 +509,21 @@ export class SupporterPaymentService {
       );
     }
     if (!row.cancelIdempotencyKey) {
+      // 동시 취소 두 건이 서로 다른 멱등 키를 확정하지 않게 조건부로 확정한다.
       const cancelIdempotencyKey = randomUUID();
       const updated = await db.update(supporterPayments)
         .set({ cancelIdempotencyKey, updatedAt: new Date() })
-        .where(eq(supporterPayments.id, row.id)).returning();
-      if (updated[0]) row = updated[0];
+        .where(and(
+          eq(supporterPayments.id, row.id),
+          isNull(supporterPayments.cancelIdempotencyKey),
+        )).returning();
+      if (updated[0]) {
+        row = updated[0];
+      } else {
+        const [fresh] = await db.select().from(supporterPayments)
+          .where(eq(supporterPayments.id, row.id)).limit(1);
+        if (fresh) row = fresh;
+      }
     }
 
     const config = this.configForRow(row);
@@ -544,28 +556,47 @@ export class SupporterPaymentService {
     cancelReason = row.cancelReason,
   ): Promise<SupporterPaymentPublicEntry> {
     assertPaymentMatches(row, payment);
-    const now = new Date();
     const balanceAmount = Math.max(
       0,
       Math.min(row.amount, payment.balanceAmount ?? payment.totalAmount),
     );
-    const [updated] = await db.update(supporterPayments)
-      .set({
-        paymentKey: payment.paymentKey,
-        providerStatus: payment.status,
+    // 오래된 스냅샷이 최신 상태를 되돌리지 않게, 현재 행을 다시 읽어
+    // 단조 가드를 통과할 때만 상태·잔액이 그대로인 조건으로 갱신한다.
+    let current = row;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      if (!canApplySupporterSnapshot(current, {
+        status: payment.status,
         balanceAmount,
-        method: payment.method ?? "",
-        receiptUrl: safeReceiptUrl(payment.receipt?.url),
-        approvedAt: dateOrNull(payment.approvedAt),
-        canceledAt: latestCanceledAt(payment),
-        webhookVerifiedAt: webhookVerified ? now : row.webhookVerifiedAt,
-        cancelReason,
-        updatedAt: now,
-      })
-      .where(eq(supporterPayments.id, row.id))
-      .returning();
-    if (!updated) throw new Error("supporter_payment_reconcile_failed");
-    return toPublic(updated);
+      })) {
+        return toPublic(current);
+      }
+      const now = new Date();
+      const [updated] = await db.update(supporterPayments)
+        .set({
+          paymentKey: payment.paymentKey,
+          providerStatus: payment.status,
+          balanceAmount,
+          method: payment.method ?? "",
+          receiptUrl: safeReceiptUrl(payment.receipt?.url),
+          approvedAt: dateOrNull(payment.approvedAt),
+          canceledAt: latestCanceledAt(payment),
+          webhookVerifiedAt: webhookVerified ? now : current.webhookVerifiedAt,
+          cancelReason,
+          updatedAt: now,
+        })
+        .where(and(
+          eq(supporterPayments.id, current.id),
+          eq(supporterPayments.providerStatus, current.providerStatus),
+          eq(supporterPayments.balanceAmount, current.balanceAmount),
+        ))
+        .returning();
+      if (updated) return toPublic(updated);
+      const [fresh] = await db.select().from(supporterPayments)
+        .where(eq(supporterPayments.id, row.id)).limit(1);
+      if (!fresh) throw new Error("supporter_payment_reconcile_failed");
+      current = fresh;
+    }
+    return toPublic(current);
   }
   private configForRow(row: SupporterPaymentRow) {
     const config = resolveSupporterPaymentConfig();
