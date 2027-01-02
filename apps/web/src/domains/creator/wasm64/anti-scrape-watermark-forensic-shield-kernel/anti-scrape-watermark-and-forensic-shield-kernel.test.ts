@@ -660,3 +660,20 @@ describe("Wave 132 — 순수 OKLCH 포렌식 SVG 시각화 및 한국어 QA 브
     expect(summarizeForensicWatermarkShieldKo({ ...embed, psnrDb: 34.2 }, degradedSuite, manifest).verdictKo).toBe("차단");
   });
 });
+
+describe("워터마크 수신자 귀속은 단일 정규화 ID일 때만", () => {
+  it("서로 다른 수신자 충돌은 후보 순서와 무관하게 귀속하지 않는다", () => {
+    const creatorId = "artist", episodeId = "ep1";
+    const recipients = ["reviewer-36", "reviewer-165"];
+    const [first, second] = recipients.map(recipientId => encodeForensicPayloadBits({ creatorId, episodeId, recipientId }));
+    expect(first!.payloadCode).toBe(second!.payloadCode);
+    const embed = embedInvisibleDctWatermark(createSyntheticWebtoonTile(96, 96, "rgba-u8", 88), {
+      secretKey: DEFAULT_SECRET_KEY, payload: { creatorId, episodeId, recipientId: recipients[1]! },
+    });
+    const detected = detectInvisibleDctWatermark(embed.watermarkedTile, { secretKey: DEFAULT_SECRET_KEY });
+    expect(detected.detected).toBe(true);
+    expect(matchDetectedPayloadToRecipients(detected, creatorId, episodeId, recipients)).toBeNull();
+    expect(matchDetectedPayloadToRecipients(detected, creatorId, episodeId, [...recipients].reverse())).toBeNull();
+    expect(matchDetectedPayloadToRecipients(detected, creatorId, episodeId, ["reviewer-165", " reviewer-165 "])).toBe("reviewer-165");
+  });
+});

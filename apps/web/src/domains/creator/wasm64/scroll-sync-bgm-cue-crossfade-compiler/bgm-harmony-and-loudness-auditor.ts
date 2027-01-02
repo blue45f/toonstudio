@@ -23,6 +23,7 @@ import {
   type MuddyOverlapSpan,
 } from "./scroll-sync-bgm-types";
 import {
+  computeSilenceCutBounds,
   parseCamelotKey,
   sortBgmCuesDeterministically,
   validateBgmCueSheet,
@@ -350,8 +351,9 @@ function findSeparatingSilenceCut(
   for (let i = 0; i < silenceCues.length; i += 1) {
     const sc = silenceCues[i];
     if (overlapEnd > overlapStart) {
-      // 겹침 구간 전체를 덮어 실제 두 트랙의 동시 화성 충돌을 막아주는 경우만 격리로 인정
-      if (sc.startYPx <= overlapStart && sc.endYPx >= overlapEnd) {
+      // 믹서와 같은 램프 제한으로 계산한 실제 무음 코어만 겹침 전체를 가릴 수 있다.
+      const { coreStartYPx, coreEndYPx } = computeSilenceCutBounds(sc);
+      if (coreStartYPx <= overlapStart && coreEndYPx >= overlapEnd) {
         return sc;
       }
     } else if (sc.endYPx > zoneStart && sc.startYPx < zoneEnd) {

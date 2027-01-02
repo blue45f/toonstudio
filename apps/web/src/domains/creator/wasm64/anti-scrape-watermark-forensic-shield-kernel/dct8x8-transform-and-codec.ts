@@ -213,12 +213,16 @@ export function matchDetectedPayloadToRecipients(
   candidateRecipientIds: readonly string[],
 ): string | null {
   if (!detection.detected) return null;
+  let matchedRecipientId: string | null = null;
   for (let i = 0; i < candidateRecipientIds.length; i += 1) {
     const recipientId = candidateRecipientIds[i];
     const encoded = encodeForensicPayloadBits({ creatorId, episodeId, recipientId });
-    if (encoded.payloadCode === detection.recoveredPayloadCode) return recipientId;
+    if (encoded.payloadCode !== detection.recoveredPayloadCode) continue;
+    // 16비트 코드 충돌은 귀속 증거가 아니다. 중복된 같은 정규화 ID만 한 후보로 센다.
+    if (matchedRecipientId !== null && matchedRecipientId !== encoded.recipientId) return null;
+    matchedRecipientId = encoded.recipientId;
   }
-  return null;
+  return matchedRecipientId;
 }
 
 export interface ForensicKeySchedule {

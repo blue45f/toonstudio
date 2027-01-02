@@ -402,6 +402,22 @@ export function auditEpisodeWardrobeContinuity(
         continue;
       }
 
+      if (event.kind === "wardrobe-change" && event.nextOutfitId !== undefined && !charOutfits.has(event.nextOutfitId)) {
+        // 거부한 교체는 기존 착장의 손상·소품 인과 상태를 해제해서는 안 된다.
+        pushFinding({
+          code: "unknown-outfit-change",
+          severity: "warning",
+          cutId: obs.cutId,
+          cutIndex,
+          characterId: obs.characterId,
+          outfitId: runtime.activeOutfitId,
+          expectedSummaryKo: `등록된 착장 ID 중 하나(${Array.from(charOutfits.keys()).join(", ")})`,
+          observedSummaryKo: `미등록 착장 '${event.nextOutfitId}'으로 변경 요청`,
+          messageKo: `${obs.cutId} 컷에서 ${character.characterNameKo}의 의상 교체 대상 '${event.nextOutfitId}'을 바이블에서 찾지 못했어요.`,
+          remediationKo: `바이블에 '${event.nextOutfitId}' 착장을 등록하거나 기존 착장 ID로 수정하세요.`,
+        });
+        continue;
+      }
       eventsApplied.push(event.kind);
       if (event.kind === "scene-time-skip-reset") {
         clearCausalStateForReset(runtime);
@@ -409,24 +425,7 @@ export function auditEpisodeWardrobeContinuity(
       } else if (event.kind === "wardrobe-change") {
         clearCausalStateForReset(runtime);
         resetApplied = true;
-        if (event.nextOutfitId) {
-          if (charOutfits.has(event.nextOutfitId)) {
-            runtime.activeOutfitId = event.nextOutfitId;
-          } else {
-            pushFinding({
-              code: "unknown-outfit-change",
-              severity: "warning",
-              cutId: obs.cutId,
-              cutIndex,
-              characterId: obs.characterId,
-              outfitId: runtime.activeOutfitId,
-              expectedSummaryKo: `등록된 착장 ID 중 하나(${Array.from(charOutfits.keys()).join(", ")})`,
-              observedSummaryKo: `미등록 착장 '${event.nextOutfitId}'으로 변경 요청`,
-              messageKo: `${obs.cutId} 컷에서 ${character.characterNameKo}의 의상 교체 대상 '${event.nextOutfitId}'을 바이블에서 찾지 못했어요.`,
-              remediationKo: `바이블에 '${event.nextOutfitId}' 착장을 등록하거나 기존 착장 ID로 수정하세요.`,
-            });
-          }
-        }
+        if (event.nextOutfitId !== undefined) runtime.activeOutfitId = event.nextOutfitId;
       } else if (event.kind === "prop-dropped" && event.slotId) {
         runtime.droppedSlots.add(event.slotId);
         runtime.acquiredSlots.delete(event.slotId);

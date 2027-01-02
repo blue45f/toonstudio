@@ -175,7 +175,7 @@ export function sortBgmCuesDeterministically(
   });
 }
 
-function computeSilenceCutBounds(cue: BgmTrackCueSpec): {
+export function computeSilenceCutBounds(cue: BgmTrackCueSpec): {
   readonly entryRampPx: number;
   readonly exitRampPx: number;
   readonly coreStartYPx: number;
