@@ -223,23 +223,47 @@ export function splitConnectedSpeechBubble(merged: BubbleEl): [BubbleEl, BubbleE
   ];
 }
 
+/** 시각적 행 클러스터링으로 좌→우, 위→아래 읽기 순서로 결정론적으로 정렬한다. */
+function sortByVisualReadingOrder<T extends { readonly id: string; readonly x: number; readonly y: number }>(
+  items: readonly T[],
+  rowTolerance: number,
+): T[] {
+  if (items.length <= 1) return [...items];
+  const coord = (v: number): number => (Number.isFinite(v) ? v : 0);
+  const byXYId = (a: T, b: T): number =>
+    coord(a.x) - coord(b.x) || coord(a.y) - coord(b.y) || a.id.localeCompare(b.id);
+  const byY = [...items].sort((a, b) => coord(a.y) - coord(b.y) || coord(a.x) - coord(b.x) || a.id.localeCompare(b.id));
+  const sorted: T[] = [];
+  let row: T[] = [byY[0]!];
+  let rowAnchorY = coord(byY[0]!.y);
+  for (let i = 1; i < byY.length; i += 1) {
+    const item = byY[i]!;
+    const itemY = coord(item.y);
+    if (itemY - rowAnchorY <= rowTolerance) {
+      row.push(item);
+    } else {
+      row.sort(byXYId);
+      sorted.push(...row);
+      row = [item];
+      rowAnchorY = itemY;
+    }
+  }
+  row.sort(byXYId);
+  sorted.push(...row);
+  return sorted;
+}
+
 /** 캔버스에서 편집한 말풍선 대사를 기존 대본의 컷 구조와 화자 접두를 유지하며 양방향 동기화한다. */
 export function syncCanvasBubbleEditsBackToScript(
   scriptText: string,
   frames: readonly FrameEl[],
   bubbles: readonly (BubbleEl & { readonly hidden?: boolean; readonly frameClipId?: string })[],
 ): string {
-  const compareByRowBucket = (a: { readonly id: string; readonly x: number; readonly y: number }, b: { readonly id: string; readonly x: number; readonly y: number }): number => {
-    const rowOf = (y: number) => (Number.isFinite(y) ? Math.round(y / 20) : 0);
-    const rowDiff = rowOf(a.y) - rowOf(b.y);
-    if (rowDiff !== 0) return rowDiff;
-    const xDiff = (Number.isFinite(a.x) ? a.x : 0) - (Number.isFinite(b.x) ? b.x : 0);
-    if (xDiff !== 0) return xDiff;
-    const yDiff = (Number.isFinite(a.y) ? a.y : 0) - (Number.isFinite(b.y) ? b.y : 0);
-    return yDiff !== 0 ? yDiff : a.id.localeCompare(b.id);
-  };
-  const sortedFrames = [...frames].sort(compareByRowBucket);
-  const visibleBubbles = bubbles.filter((b) => !b.hidden && b.text.trim().length > 0).sort(compareByRowBucket);
+  const sortedFrames = sortByVisualReadingOrder(frames, 20);
+  const visibleBubbles = sortByVisualReadingOrder(
+    bubbles.filter((b) => !b.hidden && b.text.trim().length > 0),
+    12,
+  );
   const perCut = new Map<number, string[]>();
   for (const b of visibleBubbles) {
     let cutNo = 1;

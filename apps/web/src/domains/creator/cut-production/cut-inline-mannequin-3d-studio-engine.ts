@@ -271,7 +271,7 @@ export function renderMannequinCutCameraPreview(rig: MannequinRigState, camera: 
   }
   for (const [a, b, rA, rB, matId] of capsules) {
     const [pa, pb] = [project(a), project(b)];
-    if (pa.z <= 0.08 && pb.z <= 0.08) continue;
+    if (pa.z + rA <= 0.01 && pb.z + rB <= 0.01) continue;
     const [za, zb] = [Math.max(0.08, pa.z), Math.max(0.08, pb.z)];
     const [prA, prB] = [Math.max(1.2, (rA / za) * focal), Math.max(1.2, (rB / zb) * focal)];
     const pad = Math.max(prA, prB) + 1;

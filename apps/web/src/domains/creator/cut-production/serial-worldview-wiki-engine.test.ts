@@ -145,4 +145,44 @@ describe("serial-worldview-wiki-engine", () => {
     expect(truePositiveReport.worldRules.find((r) => r.category === "장소" && r.labelKo === "시장")?.evidenceCount).toBe(2);
     expect(truePositiveReport.worldRules.find((r) => r.category === "소품" && r.labelKo === "시계")?.evidenceCount).toBe(2);
   });
+
+  it("받침 유무와 단어 경계에 따라 조사·어미·복수형만 허용하고 접두 오탐을 차단한다", () => {
+    const rejectReport = extractSerialWorldviewWiki({
+      elements: [
+        makeFrame("f-rej", 0, 0),
+        makeBubble("b-rej", "모자이크 카페인 사진가 카페들이크 부적가 부적이크 검가 검이크 비밀번호로크", 40, 40),
+      ],
+    });
+    expect(rejectReport.worldRules.some((r) => r.labelKo === "모자")).toBe(false);
+    expect(rejectReport.worldRules.some((r) => r.labelKo === "카페")).toBe(false);
+    expect(rejectReport.worldRules.some((r) => r.labelKo === "사진")).toBe(false);
+    expect(rejectReport.worldRules.some((r) => r.labelKo === "부적")).toBe(false);
+    expect(rejectReport.worldRules.some((r) => r.labelKo === "검")).toBe(false);
+    expect(rejectReport.worldRules.some((r) => r.labelKo === "비밀")).toBe(false);
+
+    const matchReport = extractSerialWorldviewWiki({
+      elements: [
+        makeFrame("f-ok", 0, 0),
+        makeBubble(
+          "b-ok",
+          [
+            "카페 카페가 카페는 카페다 카페예요 카페야 카페라면 카페들 카페들이 카페에서 카페하고",
+            "사진 사진이 사진은 사진들 사진을",
+            "모자 모자를 모자야",
+            "마법 마법이 마법은 마법이다 마법들",
+            "부적 부적이 부적은 부적이다 부적들 교실로 비밀로",
+          ].join(" "),
+          40,
+          40,
+        ),
+      ],
+    });
+    expect(matchReport.worldRules.find((r) => r.category === "장소" && r.labelKo === "카페")?.evidenceCount).toBe(11);
+    expect(matchReport.worldRules.find((r) => r.category === "소품" && r.labelKo === "사진")?.evidenceCount).toBe(5);
+    expect(matchReport.worldRules.find((r) => r.category === "소품" && r.labelKo === "모자")?.evidenceCount).toBe(3);
+    expect(matchReport.worldRules.find((r) => r.category === "시대" && r.labelKo === "판타지·이세계")?.evidenceCount).toBe(5);
+    expect(matchReport.worldRules.find((r) => r.category === "소품" && r.labelKo === "부적")?.evidenceCount).toBe(5);
+    expect(matchReport.worldRules.find((r) => r.category === "장소" && r.labelKo === "교실")?.evidenceCount).toBe(1);
+    expect(matchReport.worldRules.find((r) => r.category === "복선" && r.labelKo === "비밀")?.evidenceCount).toBe(1);
+  });
 });
