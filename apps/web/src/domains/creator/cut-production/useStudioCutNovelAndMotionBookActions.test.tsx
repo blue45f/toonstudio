@@ -12,10 +12,10 @@ describe("소설 회차 대본 작업창 전달", () => {
     type Args = Parameters<typeof useStudioCutNovelAndMotionBookActions>;
     const body = "프롤로그 같은 장면을 떠올리며 그녀는 웃었다.";
     const applyExternalScriptText = vi.fn<Args[1]["applyExternalScriptText"]>();
-    const studio = { format: "webtoon-scroll", genreKo: "드라마", scriptText: "", applyExternalScriptText } as Args[1];
+    const studio = { format: "webtoon-scroll", genreKo: "드라마", scriptText: "", applyExternalScriptText } satisfies Pick<Args[1], "format" | "genreKo" | "scriptText" | "applyExternalScriptText">;
     const worldview = { wikiTitle: "제목 판정", wikiReport: { worldRules: [], soundtrackCueKo: "" } } as unknown as Args[2];
     const pipe = { output: null, setStatusMessage: vi.fn(), setErrorMessage: vi.fn() } as unknown as Args[0];
-    const { result } = renderHook(() => useStudioCutNovelAndMotionBookActions(pipe, studio, worldview));
+    const { result } = renderHook(() => useStudioCutNovelAndMotionBookActions(pipe, studio as unknown as Args[1], worldview));
     act(() => result.current.setNovelText(`제 1화: 비 오는 궁궐\n서연이 책을 펼쳤다.\n${body}\n\n도현이 문을 열었다.`));
     act(() => result.current.runNovelEpisodeSplit());
     act(() => result.current.loadEpisodeIntoScript(1));
