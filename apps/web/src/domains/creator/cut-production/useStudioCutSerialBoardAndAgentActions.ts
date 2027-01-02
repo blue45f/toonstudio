@@ -65,15 +65,17 @@ export function useStudioCutSerialBoardAndAgentActions(
     formDirtyRef.current = true;
   };
   const setTrackId = (value: ProductionTrackId) => {
-    if (value !== trackId && dueDateIso === "") {
-      dueDateTouchedRef.current = false;
+    if (value !== trackId) {
+      loadedEpisodeKeyRef.current = null;
+      if (dueDateIso === "") dueDateTouchedRef.current = false;
     }
     setTrackIdState(value);
   };
   const setEpisodeNumber = (value: number) => {
     formDirtyRef.current = true;
-    if (value !== episodeNumber && dueDateIso === "") {
-      dueDateTouchedRef.current = false;
+    if (value !== episodeNumber) {
+      loadedEpisodeKeyRef.current = null;
+      if (dueDateIso === "") dueDateTouchedRef.current = false;
     }
     setEpisodeNumberState(value);
   };

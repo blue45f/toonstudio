@@ -137,32 +137,28 @@ export function parseEpisodeSourcesFromStoryworld(project: StoryworldProject): r
   });
 }
 
-const EPISODE_LIKE_FIELDS = [
-  "rawText",
-  "text",
-  "content",
-  "title",
-  "episodeNumber",
-  "scene",
-  "script",
-] as const;
+const EPISODE_TEXT_FIELDS = ["rawText", "text", "content"] as const;
+const UNREAD_EPISODE_BODY_FIELDS = ["scene", "script", "description"] as const;
 
-function isSupportedEpisodeArray(items: readonly unknown[]): boolean {
-  if (items.length === 0) return true;
-  return items.every(isRecord)
-    && items.some((item) =>
-      EPISODE_LIKE_FIELDS.some((field) => Object.prototype.hasOwnProperty.call(item, field)),
-    );
+function hasOwnField(item: Record<string, unknown>, field: string): boolean {
+  return Object.prototype.hasOwnProperty.call(item, field);
+}
+
+/** 빈 본문임을 확인할 수 있을 때만 빈 회차 경고를 사용한다. */
+function isKnownEmptyEpisode(item: unknown): boolean {
+  if (!isRecord(item)) return false;
+  const fields = EPISODE_TEXT_FIELDS.filter((field) => hasOwnField(item, field));
+  return fields.length > 0
+    && fields.every((field) => typeof item[field] === "string" && !item[field].trim())
+    && !UNREAD_EPISODE_BODY_FIELDS.some((field) => hasOwnField(item, field));
 }
 
 function parseJsonEpisodeList(raw: unknown, fallbackTitle: string): readonly EpisodeSource[] | null {
   if (isStoryworldLike(raw)) return parseEpisodeSourcesFromStoryworld(raw);
   let candidateList: readonly unknown[];
   if (Array.isArray(raw)) {
-    if (!isSupportedEpisodeArray(raw)) return null;
     candidateList = raw;
   } else if (isRecord(raw) && Array.isArray(raw.episodes)) {
-    if (!isSupportedEpisodeArray(raw.episodes)) return null;
     candidateList = raw.episodes;
   } else if (
     isRecord(raw)
@@ -175,17 +171,19 @@ function parseJsonEpisodeList(raw: unknown, fallbackTitle: string): readonly Epi
   const parsed: EpisodeSource[] = [];
   candidateList.forEach((item, index) => {
     if (!isRecord(item)) return;
-    const textValue = typeof item.rawText === "string"
-      ? item.rawText
-      : (typeof item.text === "string" ? item.text : (typeof item.content === "string" ? item.content : ""));
-    if (!textValue.trim()) return;
+    // 기존 본문 필드 우선순위를 유지하되, 빈 필드는 다음 읽을 수 있는 본문을 가리지 않는다.
+    const textValue = EPISODE_TEXT_FIELDS.map((field) => item[field])
+      .find((value): value is string => typeof value === "string" && value.trim().length > 0);
+    if (textValue === undefined) return;
     const epNum = typeof item.episodeNumber === "number" && Number.isFinite(item.episodeNumber) && item.episodeNumber > 0
       ? Math.floor(item.episodeNumber)
       : index + 1;
     const title = typeof item.title === "string" && item.title.trim() ? item.title.trim() : `${fallbackTitle} ${epNum}화`;
     parsed.push({ episodeNumber: epNum, title, rawText: textValue, format: "dialogue-json" });
   });
-  return parsed;
+  // 인식 가능한 회차는 혼합 배열에서도 유지한다. 모두 읽지 못했다면
+  // 실제 빈 회차만 빈 원고로, 그 외 구조는 미지원 형식으로 구분한다.
+  return parsed.length > 0 || candidateList.every(isKnownEmptyEpisode) ? parsed : null;
 }
 
 export function parseEpisodeSourcesFromText(rawText: string, fallbackTitle = "연재 원고"): readonly EpisodeSource[] {
