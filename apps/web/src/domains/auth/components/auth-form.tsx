@@ -19,16 +19,14 @@ import { useForm, Controller } from "react-hook-form";
 
 import { ToonStudioMark } from "@/shared/components/toonstudio-mark";
 
-import {
-  parseAuthProviderDiscovery,
-  parseAuthEmailAvailability,
-  type AuthProviderDiscovery,
-} from "./auth-provider-discovery";
+import { useAuthProviderDiscovery } from "./use-auth-provider-discovery";
 import { resolveAuthEmailActionResult } from "./auth-email-action-result";
 import { shouldAutoFocusAuthPage } from "./auth-autofocus";
 import { GoogleIdentityButton } from "./google-identity-button";
 import { SsoLoginCard } from "./sso-login-card";
 import { DemoTag } from "./auth-demo-tag";
+import { AuthAgeConfirmField } from "./auth-age-confirm-field";
+import { validateSignupPrerequisites } from "./auth-signup-validation";
 import { AuthModeTabs } from "./auth-mode-tabs";
 import { StatePicture } from "../public/StatePicture";
 import { AuthInAppBrowserNotice } from "./in-app-browser-notice";
@@ -81,12 +79,8 @@ export function AuthForm({
   descriptionId: descriptionIdProp,
 }: AuthFormProps) {
   const [mode, setMode] = useState<"login" | "signup">(initialMode);
-  const [emailAvailable, setEmailAvailable] = useState<boolean | null>(null);
-  const [providers, setProviders] = useState<AuthProviderDiscovery>({});
-  const [providerStatus, setProviderStatus] = useState<
-    "loading" | "ready" | "error"
-  >("loading");
-  const [providerAttempt, setProviderAttempt] = useState(0);
+  const { emailAvailable, providers, providerStatus, retryProviders } =
+    useAuthProviderDiscovery();
   const [err, setErr] = useState("");
   const [needsVerification, setNeedsVerification] = useState(false);
   const [notice, setNotice] = useState("");
@@ -149,69 +143,6 @@ export function AuthForm({
     setPasswordVisible(false);
   }, [initialMode]);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    let disposed = false;
-    let recoveryAvailable = false;
-    const fail = () => {
-      setProviders({});
-      setProviderStatus("error");
-      recoveryAvailable = true;
-    };
-    const retryAfterReturn = () => {
-      if (
-        disposed ||
-        !recoveryAvailable ||
-        document.visibilityState === "hidden"
-      )
-        return;
-      // A focus + visibility + online burst must create only one new request.
-      recoveryAvailable = false;
-      setProviderAttempt((value) => value + 1);
-    };
-    // Bound both the response and JSON body read. Some transports can settle
-    // even after abort, so every continuation also checks the request lifetime.
-    const timeout = globalThis.setTimeout(() => {
-      if (disposed || controller.signal.aborted) return;
-      fail();
-      controller.abort();
-    }, 15_000);
-    setProviders({});
-    setProviderStatus("loading");
-    apiFetch(apiPath("/auth/providers"), {
-      signal: controller.signal,
-      cache: "no-store",
-      credentials: "same-origin",
-    })
-      .then(async (response) => {
-        if (!response.ok)
-          throw new Error(`provider discovery failed (${response.status})`);
-        return response.json() as Promise<unknown>;
-      })
-      .then((payload) => {
-        if (disposed || controller.signal.aborted) return;
-        setProviders(parseAuthProviderDiscovery(payload));
-        setEmailAvailable(parseAuthEmailAvailability(payload));
-        setProviderStatus("ready");
-      })
-      .catch(() => {
-        if (disposed || controller.signal.aborted) return;
-        fail();
-      })
-      .finally(() => globalThis.clearTimeout(timeout));
-    globalThis.addEventListener("online", retryAfterReturn);
-    globalThis.addEventListener("focus", retryAfterReturn);
-    document.addEventListener("visibilitychange", retryAfterReturn);
-    return () => {
-      disposed = true;
-      globalThis.clearTimeout(timeout);
-      controller.abort();
-      globalThis.removeEventListener("online", retryAfterReturn);
-      globalThis.removeEventListener("focus", retryAfterReturn);
-      document.removeEventListener("visibilitychange", retryAfterReturn);
-    };
-  }, [providerAttempt]);
-
   // 페이지형 + 정밀 포인터(마우스)에서만 마운트 직후 이메일 입력에 포커스를 둔다(터치는 키보드가 버튼을 가린다).
   // 다이얼로그형 초기 포커스·Escape 닫기·스크롤 잠금·탭 순환 트랩·포커스 복원은 다이얼로그 셸(AuthModal)이 맡는다.
   useEffect(() => {
@@ -226,17 +157,8 @@ export function AuthForm({
       try {
         if (mode === "signup") {
           if (emailAvailable === false) return;
-          if (!ageConfirmed) {
-            setErr("만 14세 이상인지 확인해 주세요. 베타 기간에는 만 14세 미만 가입을 받지 않아요.");
-            return;
-          }
-          if (Array.from(password).length < 15) {
-            setErr("비밀번호는 15자 이상이어야 해요.");
-            return;
-          }
-          const response = await apiFetch(
-            apiPath("/auth/signup"),
-            withCsrfProtection({
+          const signupErr = validateSignupPrerequisites(ageConfirmed, password); if (signupErr) { setErr(signupErr); return; }
+          const response = await apiFetch(apiPath("/auth/signup"), withCsrfProtection({
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ email, password, name, avatar, image, ageConfirmed }),
@@ -414,7 +336,7 @@ export function AuthForm({
         <div role="tabpanel" id={modePanelId} aria-labelledby={`${modePanelId}-${mode}`}>
           {emailAvailable === false ? <div role="status" className="mb-4 rounded-xl border border-warn/40 bg-panel p-3 text-sm leading-6 text-fg">
             <p>{authFormCopy("domains.auth.components.auth.modal", "ko", "이메일 가입과 인증 메일 발송은 아직 준비 중이에요. 기존 계정은 아래에서 로그인할 수 있고, 소셜 로그인은 설정된 서비스에서 시도할 수 있어요.")}</p>
-            <button type="button" disabled={providerStatus === "loading"} onClick={() => setProviderAttempt((value) => value + 1)}
+            <button type="button" disabled={providerStatus === "loading"} onClick={retryProviders}
               className="mt-2 min-h-11 rounded-lg border border-line px-3 text-sm font-semibold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
               {authFormCopy("domains.auth.components.auth.modal", "ko", "이메일 서비스 다시 확인")}
             </button>
@@ -582,23 +504,7 @@ export function AuthForm({
                 </button>
               </div>
             )}
-            {mode === "signup" && (
-              <label className="flex min-h-11 items-start gap-2.5 text-sm leading-6 text-fg-2">
-                <input
-                  type="checkbox"
-                  className="mt-1 size-5 shrink-0"
-                  checked={ageConfirmed}
-                  onChange={(event) => setAgeConfirmed(event.target.checked)}
-                />
-                <span>
-                  {authFormCopy(
-                    "domains.auth.components.auth.modal",
-                    "ko",
-                    "만 14세 이상이에요. 베타 기간에는 만 14세 미만 가입을 받지 않아요.",
-                  )}
-                </span>
-              </label>
-            )}
+            {mode === "signup" && <AuthAgeConfirmField checked={ageConfirmed} onChange={setAgeConfirmed} />}
             {notice && (
               <div role="status" aria-live="polite">
                 <StatePicture art="send"><p className="m-0 text-sm leading-6 text-fg-2">{notice}</p></StatePicture>
@@ -1029,7 +935,7 @@ export function AuthForm({
             // 소셜 단추가 말없이 사라지지 않게 그 자리에 한 줄로 알린다(빨간 오류 상자 아님 — 이메일 칸은 그대로 쓸 수 있다).
             <p role="status" className="mt-4 text-center text-xs leading-relaxed text-fg-3">
               {authFormCopy("domains.auth.components.auth.modal", "ko", "다른 로그인 방법을 불러오지 못했어요.")}{" "}
-              <button type="button" onClick={() => setProviderAttempt((value) => value + 1)} className="inline-flex min-h-11 items-center px-1 font-semibold text-fg-2 underline underline-offset-4 outline-none hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+              <button type="button" onClick={retryProviders} className="inline-flex min-h-11 items-center px-1 font-semibold text-fg-2 underline underline-offset-4 outline-none hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
                 {authFormCopy("domains.auth.components.auth.modal", "ko", "다시 확인")}
               </button>
             </p>
