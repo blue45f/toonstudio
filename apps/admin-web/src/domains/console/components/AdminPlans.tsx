@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus, Pencil, X } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
@@ -14,6 +14,7 @@ import {
   type AdminApiError,
   type Plan,
 } from "../../../platform/http/admin-console-client";
+import { useAdminMutationAllowed } from "../../../platform/http/admin-gate-state";
 import { useT } from "../../../shared/lib/i18n";
 import { useBilingual } from "../../../shared/lib/i18n-bilingual-copy";
 
@@ -71,6 +72,14 @@ export function AdminPlans({ uid }: { uid: string }) {
   const [formError, setFormError] = useState<string | null>(null);
   const t = useT();
   const bt = useBilingual("AdminPlans");
+  const canWrite = useAdminMutationAllowed(uid);
+  const mutationActor = useRef<{ uid: string } | null>(null);
+  // The resolver can complete asynchronously after a role or account change.
+  // Recheck the committed actor immediately before starting a write.
+  useLayoutEffect(() => {
+    mutationActor.current = canWrite ? { uid } : null;
+    return () => { mutationActor.current = null; };
+  }, [canWrite, uid]);
 
   const {
     register,
@@ -94,13 +103,20 @@ export function AdminPlans({ uid }: { uid: string }) {
     load();
   }, [load]);
 
+  useEffect(() => {
+    setEditing(null);
+    setFormError(null);
+  }, [canWrite, uid]);
+
   const openNew = () => {
+    if (!canWrite) return;
     setFormError(null);
     reset(emptyDraft);
     setEditing({});
   };
 
   const openEdit = (plan: Plan) => {
+    if (!canWrite) return;
     setFormError(null);
     reset(toDraft(plan));
     setEditing({ id: plan.id });
@@ -111,34 +127,48 @@ export function AdminPlans({ uid }: { uid: string }) {
     setFormError(null);
   };
 
-  const submit = handleSubmit(async (values) => {
-    setFormError(null);
-    try {
-      await adminFetch("/plans", uid, {
-        method: "POST",
-        body: JSON.stringify({
-          id: editing?.id,
-          code: values.code.trim(),
-          name: values.name.trim(),
-          description: values.description.trim(),
-          intervalDays: Number(values.intervalDays) || 30,
-          currency: "KRW",
-          priceCents: wonToCents(Number(values.priceWon)),
-          perks: values.perks.split(",").map((p) => p.trim()).filter(Boolean),
-          isActive: values.isActive,
-        }),
-      });
-      setEditing(null);
-      load();
-    } catch (e) {
-      setFormError((e as AdminApiError).message);
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    const authority = mutationActor.current;
+    if (!authority || authority.uid !== uid || !editing) {
+      event.preventDefault();
+      return;
     }
-  });
+    return handleSubmit(async (values) => {
+      if (mutationActor.current !== authority) return;
+      setFormError(null);
+      try {
+        await adminFetch("/plans", uid, {
+          method: "POST",
+          body: JSON.stringify({
+            id: editing?.id,
+            code: values.code.trim(),
+            name: values.name.trim(),
+            description: values.description.trim(),
+            intervalDays: Number(values.intervalDays) || 30,
+            currency: "KRW",
+            priceCents: wonToCents(Number(values.priceWon)),
+            perks: values.perks.split(",").map((p) => p.trim()).filter(Boolean),
+            isActive: values.isActive,
+          }),
+        });
+        if (mutationActor.current !== authority) return;
+        setEditing(null);
+        load();
+      } catch (e) {
+        if (mutationActor.current === authority) setFormError((e as AdminApiError).message);
+      }
+    })(event);
+  };
 
   const validationError = errors.code?.message ?? errors.name?.message ?? null;
 
   return (
     <div className="flex flex-col gap-5">
+      {!canWrite && (
+        <p className="rounded-xl border border-line bg-panel px-4 py-3 text-sm text-fg-2" role="status">
+          {bt("읽기 전용: 요금제와 운영 정보를 조회할 수 있어요. 변경은 관리자만 할 수 있어요.", "Read-only: you can inspect plans and operations. Only administrators can make changes.")}
+        </p>
+      )}
       {error ? (
         <AdminNotice
           title={t("admin.plans.loadError")}
@@ -154,14 +184,14 @@ export function AdminPlans({ uid }: { uid: string }) {
             <h2 className="text-base font-semibold text-fg">
               {t("admin.plans.count").replace("{count}", formatNum(plans.length))}
             </h2>
-            {!editing && (
+            {canWrite && !editing && (
               <button className={adminButtonClass("accent")} onClick={openNew}>
                 <Plus size={15} /> {t("admin.plans.new")}
               </button>
             )}
           </div>
 
-          {editing && (
+          {canWrite && editing && (
             <form
               className="grid grid-cols-1 gap-3 rounded-2xl border border-line-strong bg-panel p-5 sm:grid-cols-2"
               onSubmit={submit}
@@ -201,7 +231,7 @@ export function AdminPlans({ uid }: { uid: string }) {
                 <button type="button" className={adminButtonClass("ghost")} onClick={close}>
                   {t("admin.plans.cancel")}
                 </button>
-                <button type="submit" className={adminButtonClass("accent")} disabled={isSubmitting}>
+                <button type="submit" className={adminButtonClass("accent")} disabled={!canWrite || isSubmitting}>
                   {isSubmitting ? t("admin.plans.saving") : t("admin.plans.save")}
                 </button>
               </div>
@@ -210,9 +240,9 @@ export function AdminPlans({ uid }: { uid: string }) {
 
           {plans.length === 0 ? (
             <AdminEmptyState title={t("admin.plans.empty")}>
-              <button type="button" className={adminButtonClass("accent")} onClick={openNew}>
+              {canWrite && <button type="button" className={adminButtonClass("accent")} onClick={openNew}>
                 <Plus size={15} /> {t("admin.plans.new")}
-              </button>
+              </button>}
             </AdminEmptyState>
           ) : (
             <>
@@ -233,7 +263,7 @@ export function AdminPlans({ uid }: { uid: string }) {
                   <th scope="col" className="px-4 py-2.5 font-medium">{t("admin.plans.tableHeaderPrice")}</th>
                   <th scope="col" className="px-4 py-2.5 font-medium">{t("admin.plans.tableHeaderPerks")}</th>
                   <th scope="col" className="px-4 py-2.5 font-medium">{t("admin.plans.tableHeaderStatus")}</th>
-                  <th scope="col" className="px-4 py-2.5" />
+                  {canWrite && <th scope="col" className="px-4 py-2.5" />}
                 </tr>
               </thead>
               <tbody>
@@ -253,11 +283,11 @@ export function AdminPlans({ uid }: { uid: string }) {
                         {plan.isActive ? t("admin.plans.statusActive") : t("admin.plans.statusInactive")}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    {canWrite && <td className="px-4 py-3 text-right">
                       <button className={adminButtonClass("ghost")} onClick={() => openEdit(plan)}>
                         <Pencil size={13} /> {t("admin.plans.tableHeaderAction")}
                       </button>
-                    </td>
+                    </td>}
                   </tr>
                 ))}
               </tbody>
