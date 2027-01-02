@@ -98,24 +98,46 @@ function computeBgLuma(frame: FrameEl): number | null {
   const [r, g, b] = [0, 2, 4].map((idx) => Number.parseInt(full.slice(idx, idx + 2), 16));
   return r === undefined || g === undefined || b === undefined ? null : (0.299 * r + 0.587 * g + 0.114 * b) / 255;
 }
-const BATCHIM_ONLY_SUFFIXES = [
-  "으로서", "으로써", "으로는", "으로도", "이었는데", "이었다", "이었어", "이었어요", "이었습니다", "이었습", "이었지",
-  "이라면", "이라고", "이라서", "이라도", "이라며", "이라니", "이면서", "이에요", "이든지", "이나마", "입니다", "입니까", "이거나",
-  "으로", "으론", "이랑", "이야", "이다", "이었", "이던", "이란", "이라", "이고", "이며", "인지", "인가", "이냐", "이든", "이나",
-  "이", "은", "을", "과", "인",
+const BLOCKED_LEXICAL_COLLISIONS = new Set(["카페인"]);
+const BASE_VOWEL_CASE_PARTICLES = ["에서", "에게서", "한테서", "에게", "한테", "까지", "부터", "마다", "보다", "에"] as const;
+const BASE_CONSONANT_CASE_PARTICLES = ["처럼"] as const;
+const VOWEL_CASE_DELIMITERS = ["만은", "만도", "부터", "까지", "조차", "마저", "밖에", "라도", "만", "도", "는"] as const;
+const CONSONANT_CASE_DELIMITERS = ["만은", "만도", "부터", "까지", "조차", "마저", "밖에", "라도", "만", "도", "은"] as const;
+const MAN_STACKED_SUFFIXES = [
+  "으로는", "으로도", "에서도", "에서만", "에는", "에도", "으로", "에서", "은", "도", "에", "의", "이", "을",
 ] as const;
-const RIEUL_RO_SUFFIXES = ["로서", "로써", "로는", "로도", "로", "론"] as const;
+
+const expandStacked = (bases: readonly string[], delimiters: readonly string[]): string[] =>
+  bases.flatMap((base) => [base, ...delimiters.map((delim) => `${base}${delim}`)]);
+
+const STACKED_EURO_SUFFIXES = expandStacked(["으로"], VOWEL_CASE_DELIMITERS);
+const STACKED_RO_SUFFIXES = expandStacked(["로"], VOWEL_CASE_DELIMITERS);
+const STACKED_NEUTRAL_SUFFIXES = [
+  ...expandStacked(BASE_VOWEL_CASE_PARTICLES, VOWEL_CASE_DELIMITERS),
+  ...expandStacked(BASE_CONSONANT_CASE_PARTICLES, CONSONANT_CASE_DELIMITERS),
+  "만",
+  ...MAN_STACKED_SUFFIXES.map((tail) => `만${tail}`),
+] as const;
+
+const BATCHIM_ONLY_SUFFIXES = [
+  "으로서", "으로써", ...STACKED_EURO_SUFFIXES, "이었는데", "이었다", "이었어", "이었어요", "이었습니다", "이었습", "이었지",
+  "이라면", "이라고", "이라서", "이라도", "이라며", "이라니", "이라는", "이지만", "이었던", "이면서", "이에요", "이든지", "이나마",
+  "입니다", "입니까", "이거나", "으론", "이랑", "이야", "이다", "이었", "이던", "이란", "이라", "이고", "이며", "인데", "이면",
+  "인지", "인가", "이냐", "이든", "이나", "이", "은", "을", "과", "인",
+] as const;
+const RIEUL_RO_SUFFIXES = ["로서", "로써", ...STACKED_RO_SUFFIXES, "론"] as const;
 const VOWEL_ONLY_SUFFIXES = [
   ...RIEUL_RO_SUFFIXES,
   // 모음 뒤에서도 서술격 조사 이다의 완전한 형태(학교입니다, 카페이다)를 쓸 수 있다.
   "입니다", "입니까", "이다", "이었다", "이었어", "이었어요", "이었습니다", "이었는데", "이었지",
-  "였는데", "였다", "였어", "였어요", "였습니다", "였지", "라면", "라고", "라서", "라도", "라며", "라니", "면서", "예요", "거나",
+  "이었던", "이지만", "이라는", "이라면", "이라고", "이라서", "이라도", "이라며", "이라니", "이면서", "이에요", "이든지", "이나마", "이거나",
+  "인데", "이면", "인가", "인지", "이냐", "이든", "이나", "이던", "이고", "이며", "인",
+  "였는데", "였다", "였어", "였어요", "였습니다", "였지", "였던", "지만", "라는", "라면", "라고", "라서", "라도", "라며", "라니", "면서", "예요", "거나",
   "랑", "야", "여", "다", "요", "죠", "네", "지", "고", "며", "였", "나", "가", "는", "를", "와",
 ] as const;
 const NEUTRAL_SUFFIXES = [
-  "에서는", "에서도", "에게서", "에게는", "에게도", "한테서", "한테는", "한테도", "까지도", "까지는", "부터는", "부터도",
-  "에서", "에는", "에도", "에만", "에선", "에게", "에겐", "한테", "까지", "부터", "처럼", "마다", "보다", "조차", "마저", "밖에",
-  "하고", "같이", "되는", "되어", "의", "에", "엔", "께", "도", "만", "뿐", "된", "될",
+  ...STACKED_NEUTRAL_SUFFIXES,
+  "에선", "에겐", "하고", "같이", "되는", "되어", "의", "엔", "께", "뿐", "된", "될",
 ] as const;
 const BATCHIM_NON_RIEUL_NO_EURO = BATCHIM_ONLY_SUFFIXES.filter((s) => !s.startsWith("으"));
 const sortByDescLength = (values: readonly string[]): string[] => [...new Set(values)].sort((a, b) => b.length - a.length);
@@ -144,7 +166,7 @@ function getTokenBoundaryRegex(token: string): RegExp {
   const jong = getHangulBatchimIndex(token);
   const directAlt = jong === null ? ANY_DIRECT_ALT : jong === 0 ? VOWEL_DIRECT_ALT : jong === 8 ? RIEUL_DIRECT_ALT : BATCHIM_DIRECT_ALT;
   const suffixGroup = `(?:들(?:${PLURAL_SUFFIX_ALT})?|(?:${directAlt}))?`;
-  const compiled = new RegExp(`(?<![가-힣A-Za-z0-9])${escapeRegExp(token)}(?=${suffixGroup}(?![가-힣A-Za-z0-9]))`, "gu");
+  const compiled = new RegExp(`(?<![가-힣A-Za-z0-9])${escapeRegExp(token)}(?=(${suffixGroup})(?![가-힣A-Za-z0-9]))`, "gu");
   TOKEN_REGEX_CACHE.set(token, compiled);
   return compiled;
 }
@@ -154,7 +176,11 @@ function countOccurrences(corpus: string, token: string): number {
   const re = getTokenBoundaryRegex(token);
   re.lastIndex = 0;
   let count = 0;
-  while (re.exec(corpus) !== null) count += 1;
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(corpus)) !== null) {
+    if (BLOCKED_LEXICAL_COLLISIONS.has(`${token}${match[1] ?? ""}`)) continue;
+    count += 1;
+  }
   return count;
 }
 

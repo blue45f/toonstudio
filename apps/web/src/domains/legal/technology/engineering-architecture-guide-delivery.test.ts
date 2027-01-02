@@ -172,7 +172,7 @@ describe("아키텍처 해설 · 만들고 지키는 구조 구간", () => {
     expect(accessibilityFact?.value).toBe(String(11 + 4 + 4 + 3 * 2));
     expect(accessibilityFact?.label.ko).toContain("그중 axe 16");
     const source = JSON.parse(read("config/architecture-source-ratchet.json")) as { lintStrictMaxWarnings: number };
-    expect(source.lintStrictMaxWarnings).toBeGreaterThan(0);
+    expect(Number.isInteger(source.lintStrictMaxWarnings) && source.lintStrictMaxWarnings >= 0).toBe(true);
     expect(read("package.json")).toContain(`--max-warnings=${source.lintStrictMaxWarnings}`);
     expect(factValues("quality-gates")).toEqual(expect.arrayContaining(["10", "17", "5"]));
     // 번들 바이트·청크 수는 기록만 하고(상한 없음, 42a1c01c) 구조 계약만 막는다. CI build 잡이 이 검사를 돌린다.

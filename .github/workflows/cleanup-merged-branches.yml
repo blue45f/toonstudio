@@ -19,8 +19,8 @@ concurrency:
   # 병합 PR·미병합 PR 종료·스케줄·수동 실행을 별도 그룹으로 분리한다.
   # 병합 PR 정리는 진행 중인 실행을 취소하지 않고, 대기 실행은 --all --apply로 누락된 이전 병합 브랜치까지 함께 정리한다.
   # 미병합 PR 종료(모든 잡 skipped)만 같은 그룹으로 묶어 대기열 적체를 막는다.
-  group: merged-branch-cleanup-${{ github.event_name == 'pull_request' && (github.event.pull_request.merged && 'pr-merged' || 'pr-unmerged') || github.event_name }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.pull_request.merged != true }}
+  group: merged-branch-cleanup-${{ github.event_name == 'pull_request' && (github.event.pull_request.merged && github.event.pull_request.head.repo.full_name == github.repository && 'pr-merged' || 'pr-unmerged') || github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && !(github.event.pull_request.merged == true && github.event.pull_request.head.repo.full_name == github.repository) }}
 
 jobs:
   cleanup:
@@ -79,8 +79,8 @@ jobs:
         run: node "$RUNNER_TEMP/publish-cleanup-summary.mjs"
 
   integrated-branches:
-    # Fork PR Safety: runs only for merged PRs or workflow_dispatch and checks out default_branch only.
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true }}
+    # Fork PR Safety: runs only for same-repo merged PRs or workflow_dispatch and checks out default_branch only.
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.pull_request.merged == true && github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -111,8 +111,8 @@ jobs:
 
   cancel-superseded-pr-runs:
     # Split out actions: write so branch deletion and workflow_dispatch do not hold Actions write permission.
-    # Fork PR Safety: merged PR only, checks out default_branch only (no PR head code is executed).
-    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.merged == true }}
+    # Fork PR Safety: same-repo merged PR only, checks out default_branch only (no PR head code is executed).
+    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.merged == true && github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 5
     permissions:
