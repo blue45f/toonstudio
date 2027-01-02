@@ -385,6 +385,10 @@ export class AdminService {
     );
   }
 
+  async revokeUserSessions(userId: string, targetUserId: string) {
+    return this.adminMetricsService.revokeUserSessions(userId, targetUserId);
+  }
+
   async revokeAllSessions(userId: string) {
     return this.adminMetricsService.revokeAllSessions(userId);
   }

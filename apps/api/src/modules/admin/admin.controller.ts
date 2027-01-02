@@ -669,6 +669,16 @@ export class AdminController {
     );
   }
 
+  @Post("users/:id/revoke-sessions")
+  @UseGuards(AdminMutationGuard)
+  async revokeUserSessions(
+    @Headers("x-user-id") userId: string | undefined,
+    @Param("id") id: string,
+  ) {
+    const uid = enforceUserOrError(userId);
+    return this.adminService.revokeUserSessions(uid, id);
+  }
+
   @Post("system/revoke-sessions")
   @UseGuards(AdminMutationGuard)
   async revokeAllSessions(
