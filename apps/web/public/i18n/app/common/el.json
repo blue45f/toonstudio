@@ -12,5 +12,6 @@
   "common.notFoundWithQuery": "Δεν υπάρχουν αποτελέσματα για «{query}».",
   "common.openSearch": "Βρείτε το ξανά στην πλήρη αναζήτηση →",
   "common.loading.empty": "Δεν επιστράφηκαν δεδομένα.",
-  "common.retry.all": "Δοκιμάστε ξανά ή μεταβείτε στην αρχική σελίδα."
+  "common.retry.all": "Δοκιμάστε ξανά ή μεταβείτε στην αρχική σελίδα.",
+  "common.undo": "Undo"
 }

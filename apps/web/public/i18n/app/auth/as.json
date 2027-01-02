@@ -19,5 +19,6 @@
   "auth.callback.message.doneDemo": "ডেমো ছাইন ইন সম্পূৰ্ণ হৈছে। অতি সোনকালে পুনঃনিৰ্দেশিত হ'ব।",
   "auth.callback.demo.message": "আপুনি এটা ডেমো একাউণ্টৰ সৈতে ছাইন ইন হৈছে। কিছুমান বৈশিষ্ট্য সীমিত হ'ব পাৰে।",
   "auth.callback.backToLogin": "ছাইন-ইনলৈ উভতি যাওক",
-  "auth.callback.slowHelp": "স্বাভাৱিকতকৈ বেছি সময় লাগিছে। এই পৰ্দা থাকি গ'লে ছাইন-ইনলৈ উভতি গৈ পুনৰ চেষ্টা কৰক।"
+  "auth.callback.slowHelp": "স্বাভাৱিকতকৈ বেছি সময় লাগিছে। এই পৰ্দা থাকি গ'লে ছাইন-ইনলৈ উভতি গৈ পুনৰ চেষ্টা কৰক।",
+  "auth.callback.error.ageConfirmationRequired": "Age confirmation is required. Check the confirmation box on the sign-in screen and try again."
 }

@@ -19,5 +19,6 @@
   "auth.callback.message.doneDemo": "Inicio de sesión de demostración completado, redirixindo en breve.",
   "auth.callback.demo.message": "Iniciaches sesión cunha conta de demostración. Algunhas funcións poden estar limitadas.",
   "auth.callback.backToLogin": "Volver ao inicio de sesión",
-  "auth.callback.slowHelp": "Isto está a tardar máis do habitual. Se esta pantalla continúa, volve ao inicio de sesión e téntao de novo."
+  "auth.callback.slowHelp": "Isto está a tardar máis do habitual. Se esta pantalla continúa, volve ao inicio de sesión e téntao de novo.",
+  "auth.callback.error.ageConfirmationRequired": "Age confirmation is required. Check the confirmation box on the sign-in screen and try again."
 }

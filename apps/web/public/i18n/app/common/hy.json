@@ -12,5 +12,6 @@
   "common.notFoundWithQuery": "«{query}»-ի համար արդյունքներ չկան։",
   "common.openSearch": "Գտեք այն Որոնման մեջ →",
   "common.loading.empty": "Ոչ մի տվյալ չի վերադարձվել:",
-  "common.retry.all": "Կրկին փորձեք կամ վերադարձեք գլխավոր էջ։"
+  "common.retry.all": "Կրկին փորձեք կամ վերադարձեք գլխավոր էջ։",
+  "common.undo": "Undo"
 }

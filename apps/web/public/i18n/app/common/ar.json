@@ -12,5 +12,6 @@
   "common.notFoundWithQuery": "لا توجد نتائج لـ \" {query} \"",
   "common.openSearch": "ابحث عنه مجددًا في البحث الشامل →",
   "common.loading.empty": "بيانات الاستجابة فارغة.",
-  "common.retry.all": "حاول مرة أخرى أو انتقل إلى الصفحة الرئيسية."
+  "common.retry.all": "حاول مرة أخرى أو انتقل إلى الصفحة الرئيسية.",
+  "common.undo": "Undo"
 }

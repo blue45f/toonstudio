@@ -19,5 +19,6 @@
   "auth.callback.message.doneDemo": "A demó bejelentkezés kész. Hamarosan átirányítunk.",
   "auth.callback.demo.message": "Demó fiókkal jelentkeztél be. Egyes funkciók korlátozottak lehetnek.",
   "auth.callback.backToLogin": "Vissza a bejelentkezéshez",
-  "auth.callback.slowHelp": "Ez a szokásosnál tovább tart. Ha ez a képernyő megmarad, térj vissza a bejelentkezéshez, és próbáld újra."
+  "auth.callback.slowHelp": "Ez a szokásosnál tovább tart. Ha ez a képernyő megmarad, térj vissza a bejelentkezéshez, és próbáld újra.",
+  "auth.callback.error.ageConfirmationRequired": "Age confirmation is required. Check the confirmation box on the sign-in screen and try again."
 }

@@ -19,5 +19,6 @@
   "auth.callback.message.doneDemo": "ਡੈਮੋ ਲੌਗ ਇਨ ਪੂਰਾ ਹੋ ਗਿਆ ਹੈ। ਤੁਹਾਨੂੰ ਛੇਤੀ ਹੀ ਰੀਡਾਇਰੈਕਟ ਕੀਤਾ ਜਾਵੇਗਾ।",
   "auth.callback.demo.message": "ਤੁਸੀਂ ਡੈਮੋ ਖਾਤੇ ਨਾਲ ਲੌਗਇਨ ਹੋ। ਕੁਝ ਵਿਸ਼ੇਸ਼ਤਾਵਾਂ ਸੀਮਤ ਹੋ ਸਕਦੀਆਂ ਹਨ।",
   "auth.callback.backToLogin": "ਲੌਗ ਇਨ 'ਤੇ ਵਾਪਸ ਜਾਓ",
-  "auth.callback.slowHelp": "ਇਸ ਵਿੱਚ ਆਮ ਨਾਲੋਂ ਵੱਧ ਸਮਾਂ ਲੱਗ ਰਿਹਾ ਹੈ। ਜੇ ਇਹ ਸਕ੍ਰੀਨ ਬਣੀ ਰਹਿੰਦੀ ਹੈ, ਤਾਂ ਲੌਗ ਇਨ 'ਤੇ ਵਾਪਸ ਜਾਓ ਅਤੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।"
+  "auth.callback.slowHelp": "ਇਸ ਵਿੱਚ ਆਮ ਨਾਲੋਂ ਵੱਧ ਸਮਾਂ ਲੱਗ ਰਿਹਾ ਹੈ। ਜੇ ਇਹ ਸਕ੍ਰੀਨ ਬਣੀ ਰਹਿੰਦੀ ਹੈ, ਤਾਂ ਲੌਗ ਇਨ 'ਤੇ ਵਾਪਸ ਜਾਓ ਅਤੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
+  "auth.callback.error.ageConfirmationRequired": "Age confirmation is required. Check the confirmation box on the sign-in screen and try again."
 }

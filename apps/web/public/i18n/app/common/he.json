@@ -12,5 +12,6 @@
   "common.notFoundWithQuery": "אין תוצאות עבור '{query}'.",
   "common.openSearch": "מצא זאת שוב בחיפוש המלא →",
   "common.loading.empty": "לא חזרו נתונים.",
-  "common.retry.all": "נסה שוב או חזור לדף הבית."
+  "common.retry.all": "נסה שוב או חזור לדף הבית.",
+  "common.undo": "Undo"
 }

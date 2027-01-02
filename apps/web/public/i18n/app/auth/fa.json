@@ -19,5 +19,6 @@
   "auth.callback.message.doneDemo": "ورود با حساب دمو انجام شد. به‌زودی هدایت می‌شوید.",
   "auth.callback.demo.message": "شما با یک حساب دمو وارد شده اید. برخی از ویژگی ها ممکن است محدود باشند.",
   "auth.callback.backToLogin": "بازگشت به ورود",
-  "auth.callback.slowHelp": "اتصال بیش از حد معمول طول می‌کشد. اگر این صفحه همچنان نمایش داده شد، به صفحه ورود برگردید و دوباره تلاش کنید."
+  "auth.callback.slowHelp": "اتصال بیش از حد معمول طول می‌کشد. اگر این صفحه همچنان نمایش داده شد، به صفحه ورود برگردید و دوباره تلاش کنید.",
+  "auth.callback.error.ageConfirmationRequired": "Age confirmation is required. Check the confirmation box on the sign-in screen and try again."
 }

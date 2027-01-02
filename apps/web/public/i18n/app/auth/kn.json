@@ -19,5 +19,6 @@
   "auth.callback.message.doneDemo": "ಡೆಮೊ ಸೈನ್ ಇನ್ ಪೂರ್ಣಗೊಂಡಿದೆ. ನಿಮ್ಮನ್ನು ಶೀಘ್ರದಲ್ಲೇ ಮರುನಿರ್ದೇಶಿಸಲಾಗುತ್ತದೆ.",
   "auth.callback.demo.message": "ಡೆಮೊ ಖಾತೆಯೊಂದಿಗೆ ನೀವು ಸೈನ್ ಇನ್ ಆಗಿದ್ದೀರಿ. ಕೆಲವು ವೈಶಿಷ್ಟ್ಯಗಳು ಸೀಮಿತವಾಗಿರಬಹುದು.",
   "auth.callback.backToLogin": "ಸೈನ್ ಇನ್‌ಗೆ ಹಿಂತಿರುಗಿ",
-  "auth.callback.slowHelp": "ಇದು ಸಾಮಾನ್ಯಕ್ಕಿಂತ ಹೆಚ್ಚು ಸಮಯ ತೆಗೆದುಕೊಳ್ಳುತ್ತಿದೆ. ಈ ಪರದೆಯು ಹಾಗೆಯೇ ಇದ್ದರೆ, ಸೈನ್ ಇನ್‌ಗೆ ಹಿಂತಿರುಗಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
+  "auth.callback.slowHelp": "ಇದು ಸಾಮಾನ್ಯಕ್ಕಿಂತ ಹೆಚ್ಚು ಸಮಯ ತೆಗೆದುಕೊಳ್ಳುತ್ತಿದೆ. ಈ ಪರದೆಯು ಹಾಗೆಯೇ ಇದ್ದರೆ, ಸೈನ್ ಇನ್‌ಗೆ ಹಿಂತಿರುಗಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "auth.callback.error.ageConfirmationRequired": "Age confirmation is required. Check the confirmation box on the sign-in screen and try again."
 }

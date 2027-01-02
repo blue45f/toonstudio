@@ -12,5 +12,6 @@
   "common.notFoundWithQuery": "ለ'{query}' ምንም ውጤት አልተገኘም።",
   "common.openSearch": "በአጠቃላይ ፍለጋ እንደገና ፈልግ →",
   "common.loading.empty": "ምንም መረጃ አልተመለሰም.",
-  "common.retry.all": "እንደገና ሞክር ወይም ወደ መነሻ ገጽ ሂድ።"
+  "common.retry.all": "እንደገና ሞክር ወይም ወደ መነሻ ገጽ ሂድ።",
+  "common.undo": "Undo"
 }

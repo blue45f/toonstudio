@@ -19,5 +19,6 @@
   "auth.callback.message.doneDemo": "Inloggen met demo-account voltooid. Je wordt zo doorgestuurd.",
   "auth.callback.demo.message": "Je bent ingelogd met een demo-account. Sommige functies kunnen beperkt zijn.",
   "auth.callback.backToLogin": "Terug naar inloggen",
-  "auth.callback.slowHelp": "Dit duurt langer dan normaal. Als dit scherm blijft staan, ga dan terug naar inloggen en probeer het opnieuw."
+  "auth.callback.slowHelp": "Dit duurt langer dan normaal. Als dit scherm blijft staan, ga dan terug naar inloggen en probeer het opnieuw.",
+  "auth.callback.error.ageConfirmationRequired": "Age confirmation is required. Check the confirmation box on the sign-in screen and try again."
 }

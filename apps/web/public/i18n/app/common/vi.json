@@ -12,5 +12,6 @@
   "common.notFoundWithQuery": "Không có kết quả tìm kiếm cho '{query}'.",
   "common.openSearch": "Tìm lại trong mục tìm kiếm toàn bộ →",
   "common.loading.empty": "Không có dữ liệu nào được trả về.",
-  "common.retry.all": "Hãy thử lại hoặc về trang chủ."
+  "common.retry.all": "Hãy thử lại hoặc về trang chủ.",
+  "common.undo": "Undo"
 }

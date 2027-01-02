@@ -12,5 +12,6 @@
   "common.notFoundWithQuery": "'{query}' को लागि कुनै परिणाम भेटिएन।",
   "common.openSearch": "पूर्ण खोजमा फेरि खोज्नुहोस् →",
   "common.loading.empty": "प्रतिक्रिया डाटा खाली छ।",
-  "common.retry.all": "फेरि प्रयास गर्नुहोस् वा गृहपृष्ठमा फर्कनुहोस्।"
+  "common.retry.all": "फेरि प्रयास गर्नुहोस् वा गृहपृष्ठमा फर्कनुहोस्।",
+  "common.undo": "Undo"
 }

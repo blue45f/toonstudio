@@ -12,5 +12,6 @@
   "common.notFoundWithQuery": "Ez dago emaitzarik '{query}' bilaketarako.",
   "common.openSearch": "Bilatu berriro bilaketa orokorrean →",
   "common.loading.empty": "Ez da daturik itzuli.",
-  "common.retry.all": "Saiatu berriro edo itzuli hasierara."
+  "common.retry.all": "Saiatu berriro edo itzuli hasierara.",
+  "common.undo": "Undo"
 }

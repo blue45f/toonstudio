@@ -19,5 +19,6 @@
   "auth.callback.message.doneDemo": "ડેમો સાઇન-ઇન પૂર્ણ થયું. તમને ટૂંક સમયમાં રીડાયરેક્ટ કરવામાં આવશે.",
   "auth.callback.demo.message": "તમે ડેમો એકાઉન્ટ સાથે સાઇન ઇન છો. કેટલીક સુવિધાઓ મર્યાદિત હોઈ શકે છે.",
   "auth.callback.backToLogin": "સાઇન ઇન પર પાછા જાઓ",
-  "auth.callback.slowHelp": "આ સામાન્ય કરતાં વધુ સમય લઈ રહ્યું છે. આ સ્ક્રીન રહે તો, સાઇન-ઇન પર પાછા જાઓ અને ફરી પ્રયાસ કરો."
+  "auth.callback.slowHelp": "આ સામાન્ય કરતાં વધુ સમય લઈ રહ્યું છે. આ સ્ક્રીન રહે તો, સાઇન-ઇન પર પાછા જાઓ અને ફરી પ્રયાસ કરો.",
+  "auth.callback.error.ageConfirmationRequired": "Age confirmation is required. Check the confirmation box on the sign-in screen and try again."
 }

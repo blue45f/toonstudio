@@ -19,5 +19,6 @@
   "auth.callback.message.doneDemo": "ආදර්ශ පිවිසීම සම්පූර්ණයි. මොහොතකින් යොමු කෙරේ.",
   "auth.callback.demo.message": "ඔබ ආදර්ශ ගිණුමකින් පිවිසී සිටී. සමහර අංග සීමා විය හැකිය.",
   "auth.callback.backToLogin": "පිවිසීමට ආපසු යන්න",
-  "auth.callback.slowHelp": "මෙය සාමාන්‍යයට වඩා වැඩි කාලයක් ගත වේ. මෙම තිරය එලෙසම පවතී නම්, පිවිසුම් පිටුවට ආපසු ගොස් නැවත උත්සාහ කරන්න."
+  "auth.callback.slowHelp": "මෙය සාමාන්‍යයට වඩා වැඩි කාලයක් ගත වේ. මෙම තිරය එලෙසම පවතී නම්, පිවිසුම් පිටුවට ආපසු ගොස් නැවත උත්සාහ කරන්න.",
+  "auth.callback.error.ageConfirmationRequired": "Age confirmation is required. Check the confirmation box on the sign-in screen and try again."
 }
