@@ -333,6 +333,23 @@ function interpolateTileFromHealthyNeighbors(
  */
 export function auditAndSelfHealCanvasSnapshot(input: CanvasSnapshotInput): SelfHealPipelineResult {
   const audit = verifyTileIntegrityManifest(input.manifest, input.layers, input.tiles);
+  if (audit.manifestTampered) {
+    // The expected hashes are not trusted; do not rewrite source data or sign them anew.
+    return {
+      audit,
+      healedTiles: input.tiles,
+      healedLayers: input.layers,
+      quarantinedTiles: [],
+      actions: [],
+      losslessRecoveredCount: 0,
+      interpolatedRecoveredCount: 0,
+      blankFallbackCount: 0,
+      recoveredLayerMetadataCount: 0,
+      journalChainValid: false,
+      updatedManifest: input.manifest,
+      summaryMessageKo: "무결성 매니페스트 자체가 손상되어 복원을 검증할 수 없어요. 원본을 보존했어요.",
+    };
+  }
   const tileById = new Map<string, CanvasTileRecord>(input.tiles.map((t) => [t.tileId, t]));
   const healthySet = new Set<string>(audit.healthyTileIds);
   const healthyTileByCoord = new Map<string, CanvasTileRecord>();
@@ -485,20 +502,39 @@ export function auditAndSelfHealCanvasSnapshot(input: CanvasSnapshotInput): Self
     .map((entry) => healedTileMap.get(entry.tileId))
     .filter((t): t is CanvasTileRecord => t !== undefined);
 
-  const updatedManifest = createTileIntegrityManifest({
+  const rebuiltManifest = createTileIntegrityManifest({
     canvasWidth: input.manifest.canvasWidth,
     canvasHeight: input.manifest.canvasHeight,
     tileSize: input.manifest.tileSize,
     headJournalSeq: input.manifest.headJournalSeq,
-    layers: healedLayers,
+    layers: [],
     tiles: healedTiles,
   });
 
+  // Layer metadata recovery is verified against the original expected digest.
+  // A missing or unverified layer must remain an integrity failure after re-audit.
+  const updatedManifest: TileIntegrityManifest = {
+    ...rebuiltManifest,
+    layers: input.manifest.layers,
+    manifestSha256: computeManifestSelfDigest(
+      rebuiltManifest.canvasWidth,
+      rebuiltManifest.canvasHeight,
+      rebuiltManifest.tileSize,
+      rebuiltManifest.headJournalSeq,
+      input.manifest.layers,
+      rebuiltManifest.tiles,
+    ),
+  };
+  const unresolvedLayerCount = audit.corruptedLayerIds.length - recoveredLayerMetadataCount;
   const summaryMessageKo = audit.isHealthy
     ? `전체 ${audit.totalCheckedTiles}개 타일과 레이어 메타데이터가 정상이에요.`
-    : interpolatedRecoveredCount === 0 && blankFallbackCount === 0
-      ? `손상 타일 ${quarantinedTiles.length}개를 격리하고 OPFS 획 저널 재실행으로 100% 무손실 복원했어요.`
-      : `손상 타일 ${quarantinedTiles.length}개를 격리했어요(저널 무손실 ${losslessRecoveredCount}개, 경계 보간 치유 ${interpolatedRecoveredCount}개, 빈 타일 대체 ${blankFallbackCount}개).`;
+    : unresolvedLayerCount > 0
+      ? `레이어 메타데이터 ${unresolvedLayerCount}개를 복원하지 못했어요. 손상 타일 ${quarantinedTiles.length}개 중 저널 무손실 ${losslessRecoveredCount}개, 경계 보간 ${interpolatedRecoveredCount}개, 빈 타일 대체 ${blankFallbackCount}개예요.`
+      : quarantinedTiles.length === 0 && recoveredLayerMetadataCount > 0
+        ? `레이어 메타데이터 ${recoveredLayerMetadataCount}개를 검증된 백업으로 복원했어요.`
+        : interpolatedRecoveredCount === 0 && blankFallbackCount === 0
+          ? `손상 타일 ${quarantinedTiles.length}개를 격리하고 OPFS 획 저널 재실행으로 100% 무손실 복원했어요.`
+          : `손상 타일 ${quarantinedTiles.length}개를 격리했어요(저널 무손실 ${losslessRecoveredCount}개, 경계 보간 치유 ${interpolatedRecoveredCount}개, 빈 타일 대체 ${blankFallbackCount}개).`;
 
   return {
     audit,
