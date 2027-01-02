@@ -9,6 +9,39 @@
  * 결정론적 클린룸 RGBA 픽셀 구현체다.
  */
 
+import { tryWasmApplyRgbLut256InPlace } from "../../wasm64/runtime-bridge/studio-wasm64-drawing-tools-bridge";
+
+/** 동기 톤 보정 LUT 전용 재사용 평면 버퍼 `[R0..255, G0..255, B0..255]`. */
+const SCRATCH_LUT_768 = new Uint8Array(768);
+
+function applyRgbLut768(
+  src: Uint8ClampedArray | Uint8Array,
+  width: number,
+  height: number,
+): Uint8ClampedArray {
+  const byteLen = width * height * 4;
+  const out = new Uint8ClampedArray(byteLen);
+  if (src.length >= byteLen) {
+    out.set(src.subarray(0, byteLen));
+    if (tryWasmApplyRgbLut256InPlace(out, SCRATCH_LUT_768, false)) {
+      return out;
+    }
+    for (let i = 0; i < byteLen; i += 4) {
+      out[i] = SCRATCH_LUT_768[out[i]!]!;
+      out[i + 1] = SCRATCH_LUT_768[256 + out[i + 1]!]!;
+      out[i + 2] = SCRATCH_LUT_768[512 + out[i + 2]!]!;
+    }
+    return out;
+  }
+  for (let i = 0; i < byteLen; i += 4) {
+    out[i] = SCRATCH_LUT_768[src[i] ?? 0]!;
+    out[i + 1] = SCRATCH_LUT_768[256 + (src[i + 1] ?? 0)]!;
+    out[i + 2] = SCRATCH_LUT_768[512 + (src[i + 2] ?? 0)]!;
+    out[i + 3] = src[i + 3] ?? 255;
+  }
+  return out;
+}
+
 export interface CspTonalRgbaBuffer {
   readonly width: number;
   readonly height: number;
@@ -181,16 +214,14 @@ export function applyCspBrightnessContrastFilter(
   height: number,
   params: CspBrightnessContrastParams,
 ): Uint8ClampedArray {
-  const out = new Uint8ClampedArray(width * height * 4);
   const b = clamp(params.brightness, -100, 100);
   const c = clamp(params.contrast, -100, 100);
-  const lut = new Uint8Array(256);
 
   if (params.legacyMode) {
     const factor = (259 * (c * 2.55 + 255)) / (255 * (259 - c * 2.55));
     const offset = b * 2.55;
     for (let i = 0; i < 256; i += 1) {
-      lut[i] = clampByte(factor * (i + offset - 128) + 128);
+      SCRATCH_LUT_768[i] = clampByte(factor * (i + offset - 128) + 128);
     }
   } else {
     const bNorm = b / 100;
@@ -199,17 +230,12 @@ export function applyCspBrightnessContrastFilter(
       const u = i / 255;
       const lit = bNorm >= 0 ? u + bNorm * (1 - u) * 0.72 : u + bNorm * u * 0.72;
       const contrasted = (lit - 0.5) * cSlope + 0.5;
-      lut[i] = clampByte(contrasted * 255);
+      SCRATCH_LUT_768[i] = clampByte(contrasted * 255);
     }
   }
-
-  for (let i = 0; i < out.length; i += 4) {
-    out[i] = lut[src[i] ?? 0]!;
-    out[i + 1] = lut[src[i + 1] ?? 0]!;
-    out[i + 2] = lut[src[i + 2] ?? 0]!;
-    out[i + 3] = src[i + 3] ?? 255;
-  }
-  return out;
+  SCRATCH_LUT_768.copyWithin(256, 0, 256);
+  SCRATCH_LUT_768.copyWithin(512, 0, 256);
+  return applyRgbLut768(src, width, height);
 }
 
 /** 2. 색조·채도·명도 (`filterhsv`) */
@@ -244,21 +270,15 @@ export function applyCspPosterizeFilter(
   height: number,
   params: CspPosterizeParams,
 ): Uint8ClampedArray {
-  const out = new Uint8ClampedArray(width * height * 4);
   const levels = clamp(Math.round(params.levels), 2, 20);
   const step = 255 / (levels - 1);
-  const lut = new Uint8Array(256);
   for (let i = 0; i < 256; i += 1) {
     const bucket = Math.floor((i / 256) * levels);
-    lut[i] = clampByte(bucket * step);
+    SCRATCH_LUT_768[i] = clampByte(bucket * step);
   }
-  for (let i = 0; i < out.length; i += 4) {
-    out[i] = lut[src[i] ?? 0]!;
-    out[i + 1] = lut[src[i + 1] ?? 0]!;
-    out[i + 2] = lut[src[i + 2] ?? 0]!;
-    out[i + 3] = src[i + 3] ?? 255;
-  }
-  return out;
+  SCRATCH_LUT_768.copyWithin(256, 0, 256);
+  SCRATCH_LUT_768.copyWithin(512, 0, 256);
+  return applyRgbLut768(src, width, height);
 }
 
 /** 4. 역그라데이션 (`filterinvert`) */
@@ -267,14 +287,13 @@ export function applyCspReverseGradientFilter(
   width: number,
   height: number,
 ): Uint8ClampedArray {
-  const out = new Uint8ClampedArray(width * height * 4);
-  for (let i = 0; i < out.length; i += 4) {
-    out[i] = 255 - (src[i] ?? 0);
-    out[i + 1] = 255 - (src[i + 1] ?? 0);
-    out[i + 2] = 255 - (src[i + 2] ?? 0);
-    out[i + 3] = src[i + 3] ?? 255;
+  for (let i = 0; i < 256; i += 1) {
+    const v = 255 - i;
+    SCRATCH_LUT_768[i] = v;
+    SCRATCH_LUT_768[256 + i] = v;
+    SCRATCH_LUT_768[512 + i] = v;
   }
-  return out;
+  return applyRgbLut768(src, width, height);
 }
 
 function buildLevelLut(spec?: CspLevelChannelSpec): Uint8Array {
@@ -305,19 +324,18 @@ export function applyCspLevelCorrectionFilter(
   height: number,
   params: CspLevelCorrectionParams,
 ): Uint8ClampedArray {
-  const out = new Uint8ClampedArray(width * height * 4);
   const mLut = buildLevelLut(params.rgb);
   const rLut = buildLevelLut(params.red);
   const gLut = buildLevelLut(params.green);
   const bLut = buildLevelLut(params.blue);
 
-  for (let i = 0; i < out.length; i += 4) {
-    out[i] = rLut[mLut[src[i] ?? 0]!]!;
-    out[i + 1] = gLut[mLut[src[i + 1] ?? 0]!]!;
-    out[i + 2] = bLut[mLut[src[i + 2] ?? 0]!]!;
-    out[i + 3] = src[i + 3] ?? 255;
+  for (let i = 0; i < 256; i += 1) {
+    const m = mLut[i]!;
+    SCRATCH_LUT_768[i] = rLut[m]!;
+    SCRATCH_LUT_768[256 + i] = gLut[m]!;
+    SCRATCH_LUT_768[512 + i] = bLut[m]!;
   }
-  return out;
+  return applyRgbLut768(src, width, height);
 }
 
 /** Monotone Cubic Hermite (Fritsch-Carlson) 보간으로 CSP 톤 커브 256-LUT 생성 */
@@ -416,19 +434,18 @@ export function applyCspToneCurveFilter(
   height: number,
   params: CspToneCurveParams,
 ): Uint8ClampedArray {
-  const out = new Uint8ClampedArray(width * height * 4);
   const mLut = buildCspToneCurveLut(params.master);
   const rLut = buildCspToneCurveLut(params.red);
   const gLut = buildCspToneCurveLut(params.green);
   const bLut = buildCspToneCurveLut(params.blue);
 
-  for (let i = 0; i < out.length; i += 4) {
-    out[i] = rLut[mLut[src[i] ?? 0]!]!;
-    out[i + 1] = gLut[mLut[src[i + 1] ?? 0]!]!;
-    out[i + 2] = bLut[mLut[src[i + 2] ?? 0]!]!;
-    out[i + 3] = src[i + 3] ?? 255;
+  for (let i = 0; i < 256; i += 1) {
+    const m = mLut[i]!;
+    SCRATCH_LUT_768[i] = rLut[m]!;
+    SCRATCH_LUT_768[256 + i] = gLut[m]!;
+    SCRATCH_LUT_768[512 + i] = bLut[m]!;
   }
-  return out;
+  return applyRgbLut768(src, width, height);
 }
 
 /** 7. 컬러 밸런스 (`filtercolorbalance`) */
