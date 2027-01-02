@@ -61,6 +61,9 @@ describe("runAccountDeletionPurge", () => {
     expect(organizationDelete?.text).toContain("member.user_id <> $1");
     expect(organizationDelete?.text).toContain("organization_credit_account pool");
     expect(organizationDelete?.text).toContain("pool.available_amount > 0");
+    expect(organizationDelete?.text).toContain("team_subscription");
+    expect(organizationDelete?.text).toContain("team_subscription_charge");
+    expect(organizationDelete?.text).toContain("organization_sso_provider");
     const mark = calls.at(-1);
     expect(mark?.params).toEqual(["user-1", "blocked", "awaiting_classification"]);
   });
