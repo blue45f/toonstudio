@@ -422,3 +422,47 @@ for (const role of ["operator", "admin"] as const) {
     expect(pageErrors).toEqual([]);
   });
 }
+
+for (const role of ["operator", "admin"] as const) {
+  test(`프로모션·공지·펀딩 변경 권한 안내: ${role}`, async ({ page }) => {
+    await page.setViewportSize({ width: role === "operator" ? 390 : 1440, height: 844 });
+    await page.addInitScript(() => {
+      localStorage.setItem("toonstudio-lang", JSON.stringify({ state: { lang: "ko" }, version: 0 }));
+    });
+    const user = { id: "fixture-publishing", name: "검증 계정", email: "fixture@example.test", role };
+    const mutations: string[] = [];
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.route(isApi, async (route) => {
+      const path = new URL(route.request().url()).pathname;
+      if (route.request().method() !== "GET") {
+        mutations.push(path);
+        return await route.fulfill({ status: 403, json: { message: "fixture denies all writes" } });
+      }
+      if (path === "/api/auth/session") return await route.fulfill({ json: { authenticated: true, user } });
+      if (path === "/api/admin/me") return await route.fulfill({ json: user });
+      if (path === "/api/admin/promos") return await route.fulfill({ json: { items: [{ id: "promo", code: "FIXTURE20", discountType: "percent", discountValue: 20, maxUses: 10, usedCount: 1, isActive: true, expiresAt: null, createdAt: "2027-01-01T00:00:00Z" }] } });
+      if (path === "/api/admin/announcements") return await route.fulfill({ json: { items: [{ id: "notice", title: "검증용 공지", content: "읽을 수 있는 공지", level: "info", placement: "top_banner", targetRole: "all", isActive: true, startsAt: null, endsAt: null, createdAt: "2027-01-01T00:00:00Z" }] } });
+      if (path === "/api/admin/campaigns") return await route.fulfill({ json: { items: [{ id: "fund", creatorId: "fixture", titleId: null, planId: null, title: "검증용 펀딩", description: "펀딩 설명", targetAmountCents: 100000, raisedAmountCents: 25000, isActive: true, startsAt: null, endsAt: null, creatorName: "검증", creatorEmail: null, planName: null, planCode: null }] } });
+      return await route.fulfill({ json: { items: [] } });
+    });
+    for (const fixture of [
+      { path: "/admin/growth/promotions", content: "FIXTURE20", actions: ["새 프로모션 코드 발급", "쿠폰 비활성화", "이 프로모션 쿠폰을 삭제할까요?" ] },
+      { path: "/admin/engagement/announcements", content: "검증용 공지", actions: ["새 공지 만들기", "수정", "복제", "활성화", "삭제"] },
+      { path: "/admin/monetization/funding", content: "검증용 펀딩", actions: ["새 캠페인", "수정", "이 캠페인을 삭제할까요?"] },
+    ]) {
+      await page.goto(fixture.path, { waitUntil: "domcontentloaded" });
+      const shell = page.locator('[data-admin-shell="true"]');
+      await expect(shell.getByText(fixture.content, { exact: true })).toBeVisible();
+      if (role === "operator") await expect(shell.getByText(/읽기 전용:/)).toBeVisible();
+      else await expect(shell.getByText(/읽기 전용:/)).toHaveCount(0);
+      for (const name of fixture.actions) {
+        const control = shell.getByRole("button", { name, exact: true });
+        if (role === "operator") await expect.soft(control).toHaveCount(0, { timeout: 1000 });
+        else await expect.soft(control).toBeEnabled({ timeout: 1000 });
+      }
+    }
+    expect(mutations).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+}

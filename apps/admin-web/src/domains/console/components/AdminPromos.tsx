@@ -2,6 +2,7 @@ import { Ticket, Plus, Trash2, ToggleLeft, ToggleRight } from "lucide-react";
 import { useState, useEffect, useCallback, useRef } from "react";
 
 import { adminButtonClass, adminFetch, formatDate } from "../../../platform/http/admin-console-client";
+import { useAdminMutationEpoch } from "../../../platform/http/admin-gate-state";
 import { useT } from "../../../shared/lib/i18n";
 import { translateBilingualValueForActiveLocale } from "../../../shared/lib/i18n-bilingual-copy";
 
@@ -33,6 +34,7 @@ export function AdminPromos({ userId }: AdminPromosProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const t = useT();
+  const { canWrite, epoch } = useAdminMutationEpoch(userId);
 
   // New promo modal
   const [showModal, setShowModal] = useState(false);
@@ -61,7 +63,13 @@ export function AdminPromos({ userId }: AdminPromosProps) {
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [confirmingDeleteId]);
 
+  useEffect(() => {
+    setShowModal(false); setConfirmingDeleteId(null); setSubmitting(false); setDeleting(false);
+    setCode(""); setDiscountType("percent"); setDiscountValue(10); setMaxUses(100); setExpiresAt(""); setModalError(null);
+  }, [canWrite, userId]);
+
   const openModal = () => {
+    if (!canWrite) return;
     setModalError(null);
     setShowModal(true);
   };
@@ -85,7 +93,8 @@ export function AdminPromos({ userId }: AdminPromosProps) {
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!code.trim()) return;
+    const authority = epoch.current;
+    if (!authority || !code.trim()) return;
     try {
       setSubmitting(true);
       setModalError(null);
@@ -99,6 +108,7 @@ export function AdminPromos({ userId }: AdminPromosProps) {
           expiresAt: expiresAt ? new Date(expiresAt).toISOString() : null,
         }),
       });
+      if (epoch.current !== authority) return;
       setShowModal(false);
       setCode("");
       setDiscountValue(10);
@@ -106,31 +116,37 @@ export function AdminPromos({ userId }: AdminPromosProps) {
       setExpiresAt("");
       void loadData();
     } catch (err) {
-      setModalError(err instanceof Error ? err.message : t("admin.promos.saveError"));
+      if (epoch.current === authority) setModalError(err instanceof Error ? err.message : t("admin.promos.saveError"));
     } finally {
-      setSubmitting(false);
+      if (epoch.current === authority) setSubmitting(false);
     }
   };
 
   const handleToggle = async (id: string) => {
+    const authority = epoch.current;
+    if (!authority) return;
     try {
       await adminFetch(`/promos/${id}/toggle`, userId, { method: "POST" });
+      if (epoch.current !== authority) return;
       void loadData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("admin.promos.saveError"));
+      if (epoch.current === authority) setError(err instanceof Error ? err.message : t("admin.promos.saveError"));
     }
   };
 
   const handleDelete = async (id: string) => {
+    const authority = epoch.current;
+    if (!authority) return;
     try {
       setDeleting(true);
       await adminFetch(`/promos/${id}`, userId, { method: "DELETE" });
+      if (epoch.current !== authority) return;
       setConfirmingDeleteId(null);
       void loadData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("admin.promos.saveError"));
+      if (epoch.current === authority) setError(err instanceof Error ? err.message : t("admin.promos.saveError"));
     } finally {
-      setDeleting(false);
+      if (epoch.current === authority) setDeleting(false);
     }
   };
 
@@ -147,15 +163,16 @@ export function AdminPromos({ userId }: AdminPromosProps) {
           </p>
         </div>
 
-        <button
+        {canWrite && <button
           type="button"
           onClick={openModal}
           className="min-h-11 px-4 py-2 bg-accent hover:bg-accent-2 text-on-accent font-medium rounded-xl text-sm transition-[background-color,border-color,color,transform,opacity] flex items-center gap-2 self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" aria-hidden="true" />
           {t("admin.promos.create")}
-        </button>
+        </button>}
       </div>
+      {!canWrite && <p role="status" className="rounded-xl border border-line bg-panel px-4 py-3 text-sm text-fg-2">{bi("읽기 전용: 프로모션은 조회할 수 있으며 변경은 관리자만 할 수 있어요.", "Read-only: promos are visible; only administrators can change them.")}</p>}
 
       {error && (
         <div
@@ -177,13 +194,13 @@ export function AdminPromos({ userId }: AdminPromosProps) {
         <AdminSpinner />
       ) : error && promos.length === 0 ? null : promos.length === 0 ? (
         <AdminEmptyState icon={<Ticket size={20} />} title={t("admin.promos.empty")}>
-          <button
+          {canWrite && <button
             type="button"
             className={adminButtonClass("accent")}
             onClick={openModal}
           >
             <Plus size={15} aria-hidden="true" /> {t("admin.promos.create")}
-          </button>
+          </button>}
         </AdminEmptyState>
       ) : (
         <>
@@ -217,7 +234,7 @@ export function AdminPromos({ userId }: AdminPromosProps) {
                   <th scope="col" className="p-4">{t("admin.promos.thUsage")}</th>
                   <th scope="col" className="p-4">{t("admin.plans.tableHeaderStatus")}</th>
                   <th scope="col" className="p-4">{t("admin.campaigns.endsAt")}</th>
-                  <th scope="col" className="p-4 text-right">{t("admin.plans.tableHeaderAction")}</th>
+                  {canWrite && <th scope="col" className="p-4 text-right">{t("admin.plans.tableHeaderAction")}</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-line/60">
@@ -257,7 +274,7 @@ export function AdminPromos({ userId }: AdminPromosProps) {
                       <td className="p-4 text-fg-3 text-xs font-mono">
                         {item.expiresAt ? formatDate(item.expiresAt) : "Unlimited"}
                       </td>
-                      <td className="p-4 text-right">
+                      {canWrite && <td className="p-4 text-right">
                         {confirmingDeleteId === item.id ? (
                           <div
                             role="alert"
@@ -308,7 +325,7 @@ export function AdminPromos({ userId }: AdminPromosProps) {
                             </button>
                           </div>
                         )}
-                      </td>
+                      </td>}
                     </tr>
                   );
                 })}
@@ -319,7 +336,7 @@ export function AdminPromos({ userId }: AdminPromosProps) {
       )}
 
       <AdminDialog
-        open={showModal}
+        open={canWrite && showModal}
         onClose={() => setShowModal(false)}
         title={t("admin.promos.modalTitle")}
         size="sm"

@@ -2,12 +2,18 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { AdminGateOverrideProvider } from "../../../platform/http/admin-gate-state";
+
 import { AdminCampaigns } from "./AdminCampaigns";
 
 import type { Campaign } from "../../../platform/http/admin-console-client";
 
 const api = vi.hoisted(() => vi.fn<(path: string, uid: string, options?: RequestInit) => Promise<unknown>>());
 vi.mock("../../../platform/http/admin-console-client", async (original) => ({ ...await original<typeof import("../../../platform/http/admin-console-client")>(), adminFetch: api }));
+vi.mock("../../../platform/auth/admin-session", async (original) => ({
+  ...await original<typeof import("../../../platform/auth/admin-session")>(),
+  useSession: () => ({ data: null, ready: true, error: null, status: "unauthenticated" }),
+}));
 vi.mock("../../../shared/lib/i18n", () => ({ useT: () => (key: string) => key }));
 const campaign: Campaign = {
   id: "fund/a", creatorId: "creator-a", titleId: "title-a", planId: "plan-a", title: "First campaign",
@@ -16,11 +22,17 @@ const campaign: Campaign = {
   creatorEmail: null, planName: "Membership", planCode: "PLUS",
 };
 const change = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+function viewFor(role: string, uid = "actor-a") {
+  return <AdminGateOverrideProvider value={{ uid, gate: { kind: "admin", me: { id: uid, role, name: null, email: null } } }}>
+    <AdminCampaigns uid={uid} />
+  </AdminGateOverrideProvider>;
+}
+
 beforeEach(() => { api.mockReset().mockResolvedValue({ items: [] }); });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 async function openNew() {
-  render(<AdminCampaigns uid="actor-a" />);
+  render(viewFor("admin", "actor-a"));
   // 빈 상태에도 같은 CTA가 있어 첫 번째(툴바) 버튼을 누른다.
   const [toolbarNew] = await screen.findAllByRole("button", { name: "admin.campaigns.new" });
   fireEvent.click(toolbarNew);
@@ -29,7 +41,7 @@ async function openNew() {
 describe("AdminCampaigns real form and request boundaries", () => {
   it("keeps a loading status, then reports request errors without rendering a create form", async () => {
     const pending = Promise.withResolvers<unknown>(); api.mockReturnValueOnce(pending.promise);
-    render(<AdminCampaigns uid="actor-a" />);
+    render(viewFor("admin", "actor-a"));
     expect(screen.getByRole("status", { name: "불러오는 중" })).toBeTruthy();
     await act(async () => pending.reject(new Error("Campaign access denied")));
     expect(screen.getByText("Campaign access denied")).toBeTruthy();
@@ -69,7 +81,7 @@ describe("AdminCampaigns real form and request boundaries", () => {
   });
   it("edits the existing campaign identity and preserves optional display fields without overfilling progress", async () => {
     api.mockResolvedValue({ items: [campaign, { ...campaign, id: "empty", title: "No target", targetAmountCents: 0, raisedAmountCents: 0, creatorName: null, planCode: null, titleId: null, description: "", startsAt: null, endsAt: null, isActive: false }] });
-    render(<AdminCampaigns uid="actor-a" />);
+    render(viewFor("admin", "actor-a"));
     const first = (await screen.findByRole("heading", { name: "First campaign" })).closest("article")!;
     expect(within(first).getByText("Creator A · PLUS · title-a")).toBeTruthy();
     expect(within(first).getByText(/\(100%\)/)).toBeTruthy();
@@ -93,7 +105,7 @@ describe("AdminCampaigns real form and request boundaries", () => {
   });
   it("requires inline delete confirmation and retains a clear error if deletion fails", async () => {
     api.mockResolvedValue({ items: [campaign] });
-    render(<AdminCampaigns uid="actor-a" />);
+    render(viewFor("admin", "actor-a"));
     const remove = await screen.findByRole("button", { name: "admin.campaigns.confirmDelete" });
     fireEvent.click(remove);
     // No delete request fires before the inline confirmation is accepted.
@@ -112,12 +124,27 @@ describe("AdminCampaigns real form and request boundaries", () => {
   });
   it("reloads after successful deletion and queries a newly authorized actor when uid changes", async () => {
     api.mockResolvedValueOnce({ items: [campaign] });
-    const view = render(<AdminCampaigns uid="actor-a" />);
+    const view = render(viewFor("admin", "actor-a"));
     fireEvent.click(await screen.findByRole("button", { name: "admin.campaigns.confirmDelete" }));
     fireEvent.click(await screen.findByRole("button", { name: "admin.campaigns.confirmDeleteButton" }));
     expect(await screen.findByText("admin.campaigns.empty")).toBeTruthy();
-    view.rerender(<AdminCampaigns uid="actor-b" />);
+    view.rerender(viewFor("admin", "actor-b"));
     await waitFor(() => expect(api).toHaveBeenCalledWith("/campaigns", "actor-b"));
     expect(await screen.findByText("admin.campaigns.empty")).toBeTruthy();
   });
+});
+
+it("operator retains funding progress and cannot issue stale save after role loss", async () => {
+  api.mockResolvedValue({ items: [campaign] });
+  const view = render(viewFor("admin"));
+  await screen.findByRole("heading", { name: campaign.title });
+  fireEvent.click(screen.getByRole("button", { name: "admin.campaigns.new" }));
+  change("admin.campaigns.creatorId", "creator-b");
+  change("admin.campaigns.titleLabel", "Stale draft");
+  fireEvent.click(screen.getByRole("button", { name: "admin.plans.save" }));
+  view.rerender(viewFor("operator"));
+  await act(async () => {});
+  for (const name of ["admin.campaigns.new", "admin.plans.tableHeaderAction", "admin.campaigns.confirmDelete"]) expect(screen.queryByRole("button", { name })).toBeNull();
+  expect(screen.getByText(/\(100%\)/)).toBeTruthy();
+  expect(api.mock.calls).toEqual([["/campaigns", "actor-a"]]);
 });
