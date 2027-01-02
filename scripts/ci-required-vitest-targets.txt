@@ -2256,6 +2256,7 @@ apps/web/src/domains/creator/wasm64/dependency-auditor/dependency-wasm64-audit.t
 apps/web/src/domains/creator/wasm64/drawing-runtime/wasm64-drawing-engine.test.tsx
 apps/web/src/domains/creator/wasm64/episode-deadline-cpm-assistant-load-balancer/episode-deadline-cpm-and-assistant-load-balancer.test.ts
 apps/web/src/domains/creator/wasm64/federated-style-delta/federated-studio-style-delta.test.ts
+apps/web/src/domains/creator/wasm64/hdr-ribbon-spline-opfs-merkle/wasm64-capability.test.ts
 apps/web/src/domains/creator/wasm64/ip-merch-diecut-emoticon/ip-merch-diecut-emoticon-pack.test.ts
 apps/web/src/domains/creator/wasm64/kinematic-pen-dynamics-twin-cleanup/kinematic-pen-dynamics-twin-cleanup.test.ts
 apps/web/src/domains/creator/wasm64/kinematic-tension-lighting-director/kinematic-tension-lighting-director.test.ts

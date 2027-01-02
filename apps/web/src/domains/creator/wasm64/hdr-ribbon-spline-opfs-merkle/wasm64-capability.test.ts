@@ -409,6 +409,38 @@ describe("Wasm64 Wave 22 Ultragap — 2D 레이어 소실점 바닥 & 꺾인 벽
     }
   });
 
+  it("an incomplete full-volume scrub never certifies unscanned tiles and resumes from the cursor", () => {
+    const volume = createInMemoryOpfsTileVolume([0,1,2].map(i => ({ tileId: `t${i}`, bytes: new Uint8Array([i,i+1]) })));
+    volume.deletePrimaryTile("t2");
+    volume.corruptJournalReplicaBit("t2", 0, 0);
+    volume.corruptJournalReplicaBit("t2", 1, 0);
+    let clock = 0;
+    const scrubber = createOpfsIdleMerkleScrubber(volume, { defaultIdleBudgetMs: 0.1, clockNowMs: () => ++clock });
+    const noTicks = scrubber.runFullVolumeScrub(0);
+    expect(noTicks).toMatchObject({ scannedTileCount: 0, unscannedTileCount: 3, fullVolumeScanComplete: false, merkleRootVerified: false, dataSurvivalRate: 0, yieldedForIdleBudget: true });
+    const partial = scrubber.runFullVolumeScrub(1);
+    expect(partial).toMatchObject({ scannedTileCount: 1, unscannedTileCount: 2, fullVolumeScanComplete: false, merkleRootVerified: false, dataSurvivalRate: 1/3, yieldedForIdleBudget: true, unrecoverableTileCount: 0, nextCursorIndex: 1 });
+    const complete = scrubber.runFullVolumeScrub(3);
+    expect(complete).toMatchObject({ scannedTileCount: 3, unscannedTileCount: 0, fullVolumeScanComplete: true, merkleRootVerified: false, dataSurvivalRate: 2/3, yieldedForIdleBudget: false, unrecoverableTileCount: 1, nextCursorIndex: 1 });
+    expect(complete.incidents.map(incident => incident.tileId)).toEqual(["t2"]);
+  });
+
+  it("full scrub stops at exactly one visit per tile from a nonzero cursor without changing public idle tick shape", () => {
+    const volume = createInMemoryOpfsTileVolume([0,1,2,3,4].map(i => ({ tileId: `t${i}`, bytes: new Uint8Array([i,i+1]) })));
+    const visits: string[] = [];
+    let clock = 0;
+    const scrubber = createOpfsIdleMerkleScrubber({ ...volume, readPrimaryTileBytes(id) { visits.push(id); return volume.readPrimaryTileBytes(id); } }, { defaultIdleBudgetMs: 8, clockNowMs: () => ++clock });
+    const idle = scrubber.runIdleTick(0.1);
+    expect(idle.scannedTileCount).toBe(1);
+    expect(idle).not.toHaveProperty("fullVolumeScanComplete");
+    visits.length = 0;
+    const full = scrubber.runFullVolumeScrub(10);
+    expect(full).toMatchObject({ scannedTileCount: 5, unscannedTileCount: 0, fullVolumeScanComplete: true, merkleRootVerified: true, dataSurvivalRate: 1, nextCursorIndex: 1 });
+    expect(visits).toEqual(["t1", "t2", "t3", "t4", "t0"]);
+    const empty = createOpfsIdleMerkleScrubber(createInMemoryOpfsTileVolume([])).runFullVolumeScrub(0);
+    expect(empty).toMatchObject({ scannedTileCount: 0, unscannedTileCount: 0, fullVolumeScanComplete: true, merkleRootVerified: true, dataSurvivalRate: 1 });
+  });
+
   it("유휴 틱당 <= 2ms 예산을 엄수하며 비트부패·잘린 쓰기·이중 저널 손상을 머클 트리 + XOR 패리티로 100% 복구한다", () => {
     // FIPS 180-4 SHA-256 표준 벡터 검증 ("abc")
     const abcDigestHex = bytesToHex(sha256Digest(new Uint8Array([0x61, 0x62, 0x63])));

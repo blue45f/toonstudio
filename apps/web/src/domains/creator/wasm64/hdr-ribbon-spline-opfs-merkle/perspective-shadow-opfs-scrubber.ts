@@ -24,6 +24,7 @@ export {
   type OpfsJournalReplicaBlock,
   type OpfsScrubIncident,
   type OpfsScrubTickReport,
+  type OpfsFullVolumeScrubReport,
   type OpfsStripeParityContext,
   type OpfsTileDescriptor,
   type OpfsTileMerkleTree,
