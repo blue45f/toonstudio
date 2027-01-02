@@ -2,6 +2,7 @@ import { createPublicKey, timingSafeEqual, verify as verifySignature } from "nod
 
 import { isPublicHttpsUrl } from "@toonstudio/contracts/public-https-url";
 import { readBoundedResponseJson } from "../../platform/http/bounded-response";
+import { pinnedPublicFetchJson } from "../../platform/adapters/network/pinned-fetch";
 
 /**
  * 조직 SSO용 OIDC 클라이언트(순수 함수 + 주입 가능한 fetch).
@@ -82,7 +83,24 @@ function decodeJwtObject(value: string): Record<string, unknown> {
   return parsed as Record<string, unknown>;
 }
 
-async function fetchJson(url: string, init: RequestInit, fetchImpl: FetchImpl): Promise<unknown> {
+async function fetchJson(url: string, init: RequestInit, fetchImpl?: FetchImpl): Promise<unknown> {
+  if (!fetchImpl) {
+    // 기본 경로는 DNS 고정 fetch다. 관리자 설정 URL의 재바인딩을 막는다.
+    try {
+      const result = await pinnedPublicFetchJson(url, {
+        headers: { Accept: "application/json" },
+        timeoutMs: FETCH_TIMEOUT_MS,
+        maxBodyBytes: 256 * 1024,
+      });
+      if (!result.ok) {
+        throw new OrganizationSsoOidcError("provider_error", "회사 계정 제공자가 요청을 거절했어요.");
+      }
+      return result.json;
+    } catch (error) {
+      if (error instanceof OrganizationSsoOidcError) throw error;
+      throw new OrganizationSsoOidcError("provider_unreachable", "회사 계정 제공자에 연결하지 못했어요.");
+    }
+  }
   let response: Response;
   try {
     response = await fetchImpl(url, { ...init, redirect: "error", signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
@@ -102,7 +120,7 @@ async function fetchJson(url: string, init: RequestInit, fetchImpl: FetchImpl): 
 /** OIDC discovery 문서(.well-known/openid-configuration)를 읽어 검증한다. */
 export async function discoverOidcConfiguration(
   issuer: string,
-  fetchImpl: FetchImpl = fetch,
+  fetchImpl?: FetchImpl,
 ): Promise<OidcDiscovery> {
   if (!isHttpsUrl(issuer)) {
     throw new OrganizationSsoOidcError("invalid_issuer", "회사 계정 제공자 주소가 올바르지 않아요.");
@@ -124,7 +142,7 @@ export async function discoverOidcConfiguration(
   return { issuer, authorizationEndpoint, tokenEndpoint, jwksUri };
 }
 
-async function oidcJwks(jwksUri: string, fetchImpl: FetchImpl, now = Date.now()): Promise<Jwk[]> {
+async function oidcJwks(jwksUri: string, fetchImpl: FetchImpl | undefined, now = Date.now()): Promise<Jwk[]> {
   if (jwksCache && jwksCache.uri === jwksUri && jwksCache.expiresAt > now) return jwksCache.keys;
   const document = (await fetchJson(jwksUri, { headers: { Accept: "application/json" } }, fetchImpl)) as Record<string, unknown>;
   const keys = document.keys;
@@ -164,7 +182,7 @@ export async function verifyOidcIdToken(
     readonly now?: number;
   },
 ): Promise<VerifiedSsoIdentity> {
-  const { issuer, audience, nonce, fetchImpl = fetch, now = Date.now() } = options;
+  const { issuer, audience, nonce, fetchImpl, now = Date.now() } = options;
   const token = typeof idToken === "string" ? idToken.trim() : "";
   if (!token || token.length > ID_TOKEN_MAX_LENGTH) {
     throw new OrganizationSsoOidcError("invalid_id_token", "ID 토큰 형식이 올바르지 않아요.");
@@ -319,9 +337,34 @@ export async function exchangeOidcCode(
     redirect_uri: input.redirectUri,
     code_verifier: input.codeVerifier,
   });
+  if (!input.fetchImpl) {
+    let result: Awaited<ReturnType<typeof pinnedPublicFetchJson>>;
+    try {
+      result = await pinnedPublicFetchJson(input.tokenEndpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
+        body: params.toString(),
+        timeoutMs: FETCH_TIMEOUT_MS,
+        maxBodyBytes: 256 * 1024,
+      });
+    } catch {
+      throw new OrganizationSsoOidcError("provider_unreachable", "회사 계정 제공자에 연결하지 못했어요.");
+    }
+    if (!result.ok) {
+      throw new OrganizationSsoOidcError("code_exchange_failed", "회사 계정 인증을 마치지 못했어요. 다시 로그인해 주세요.");
+    }
+    const payload = result.json as Record<string, unknown>;
+    if (typeof payload.error === "string") {
+      throw new OrganizationSsoOidcError("code_exchange_failed", "회사 계정 제공자가 인증을 거절했어요.");
+    }
+    if (typeof payload.id_token !== "string" || payload.id_token.length === 0) {
+      throw new OrganizationSsoOidcError("provider_error", "회사 계정 제공자의 응답을 읽지 못했어요.");
+    }
+    return { idToken: payload.id_token };
+  }
   let response: Response;
   try {
-    response = await (input.fetchImpl ?? fetch)(input.tokenEndpoint, {
+    response = await input.fetchImpl(input.tokenEndpoint, {
       method: "POST",
       redirect: "error",
       headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
