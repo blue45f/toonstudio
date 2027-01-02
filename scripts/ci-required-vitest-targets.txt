@@ -1868,6 +1868,7 @@ apps/web/src/domains/creator/scene-3d/core-runtime/bg3d-six-pass
 apps/web/src/domains/creator/scene-3d/core-runtime/integration/scene3d-inplace-controller.test.ts
 apps/web/src/domains/creator/scene-3d/core-runtime/specialists/specialist-orchestration.test.ts
 apps/web/src/domains/creator/scene-3d/core-runtime/studio-adjustment-layer-plan.test.ts
+apps/web/src/domains/creator/scene-3d/core-runtime/studio-anim-timesheet.test.ts
 apps/web/src/domains/creator/scene-3d/core-runtime/studio-layers.test.ts
 apps/web/src/domains/creator/scene-3d/core-runtime/studio-linked-3d-pass-product-authority-stat.test.ts
 apps/web/src/domains/creator/scene-3d/core-runtime/studio-scene3d-cut-bg3d-host.test.ts

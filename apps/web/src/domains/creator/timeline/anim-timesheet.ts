@@ -312,7 +312,9 @@ export function renderStudioAnimTimesheetPrintHtml(sheet: StudioAnimTimesheet): 
     "body { font-family: sans-serif; color: #111; font-size: 12px; }",
     "h1 { font-size: 16px; margin: 0 0 4px; }",
     "h2 { font-size: 13px; margin: 16px 0 4px; }",
-    "table { border-collapse: collapse; width: 100%; margin-top: 8px; }",
+    // The blank popup can retain quirks mode after safe DOM import. Inherit the
+    // document font explicitly so its table pagination matches the standalone HTML.
+    "table { font: inherit; border-collapse: collapse; width: 100%; margin-top: 8px; }",
     "th, td { border: 1px solid #999; padding: 4px 6px; text-align: left; }",
     "th { background: #eee; }",
     "</style>",
