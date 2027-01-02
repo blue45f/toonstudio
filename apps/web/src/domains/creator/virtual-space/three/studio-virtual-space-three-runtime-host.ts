@@ -177,7 +177,7 @@ export function mountStudioThreeStageRuntime(
   renderer.toneMappingExposure = 1.1;
 
   renderer.domElement.tabIndex = 0;
-  canvasMount.innerHTML = "";
+  canvasMount.replaceChildren();
   canvasMount.appendChild(renderer.domElement);
   const contextRecovery = bindStudioVirtualThreeContextRecovery(renderer.domElement, {
     onContextLost: () => { if (!disposed) { isContextLost = true; actions.setContextLost(true); } },

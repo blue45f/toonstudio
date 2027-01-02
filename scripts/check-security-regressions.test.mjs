@@ -12,6 +12,7 @@ import {
   scanFiles,
   validateBaseline,
 } from "./check-security-regressions.mjs";
+import { isKnownNonSecretConfigLiteral } from "./security-regression-local-guards.mjs";
 
 function makeTempRepo(t) {
   const dir = mkdtempSync(join(tmpdir(), "toonstudio-sec-ratchet-"));
@@ -123,6 +124,9 @@ test("10개 규칙 양성(차단) 및 음성(정상 통과) 픽스처를 정확�
   for (const name of ["bad_uppercase_env_hex", "bad_lowercase_setting_hex"]) {
     assert.equal(scan["rust-hardcoded-crypto-literal"].files["crates/sample/src/" + name + ".rs"], 1, name);
   }
+  assert.equal(isKnownNonSecretConfigLiteral("PAID_OPERATIONS_SETTING_KEY", "paid_operations_enabled"), true);
+  assert.equal(isKnownNonSecretConfigLiteral("PAID_OPERATIONS_SETTING_KEY", "abcdef0123456789"), false);
+  assert.equal(isKnownNonSecretConfigLiteral("ENCRYPTION_SETTING_KEY", "deadbeef01234567"), false);
   for (const name of ["bad-decomp-unused-bound", "bad-decomp-other-stream"]) {
     assert.equal(scan["js-decompression-stream-unbounded"].files["apps/web/src/" + name + ".ts"], 1, name);
   }

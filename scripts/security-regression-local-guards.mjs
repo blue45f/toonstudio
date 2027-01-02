@@ -115,7 +115,9 @@ const NON_SECRET_CONFIG_LITERALS = new Map([
   ["REFERRAL_CLAIMS_SETTING_KEY", "credit_referral_claims"],
   ["TEAM_QUOTAS_SETTING_KEY", "team_credit_subwallet_allocations"],
 ]);
-export const isKnownNonSecretConfigLiteral = (name, value) => NON_SECRET_CONFIG_LITERALS.get(name) === value;
+export const isKnownNonSecretConfigLiteral = (name, value) => (
+  !/^[0-9a-f]{16,}$/u.test(value) && NON_SECRET_CONFIG_LITERALS.get(name) === value
+);
 
 const LIMIT = "(?:maxBytes|maxOutputBytes|maxEntryUncompressedBytes|maxEntryBytes|maxRawBytes|expectedBytes|context\\.expectedBytes|MAX_[A-Z0-9_]*(?:BYTES|SIZE|DECOMPRESS|UNCOMPRESS|OUTPUT))";
 

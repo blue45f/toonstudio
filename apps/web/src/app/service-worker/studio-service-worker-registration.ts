@@ -199,8 +199,8 @@ export function renderStudioServiceWorkerUpdatePrompt(onApply: () => Promise<voi
   // A shadow root keeps this prompt out of reach of the app's cascade — and
   // keeps it from perturbing Studio's own layout.
   const root = host.attachShadow({ mode: "open" });
-  root.innerHTML = `
-    <style>
+  const style = document.createElement("style");
+  style.textContent = `
       :host { color-scheme: inherit; }
       .card {
         position: fixed; inset-block-end: 16px; inset-inline-start: 16px;
@@ -259,26 +259,55 @@ export function renderStudioServiceWorkerUpdatePrompt(onApply: () => Promise<voi
         .actions { grid-column: 1 / -1; width: 100%; }
         .apply { flex: 1; }
       }
-    </style>
-    <div class="card" part="card" data-state="ready" role="region" aria-labelledby="toonstudio-sw-update-title">
-      <span class="status-dot" aria-hidden="true"></span>
-      <span class="copy" part="copy" role="status" aria-live="polite" aria-atomic="true">
-        <strong class="title" id="toonstudio-sw-update-title"></strong>
-        <span class="description"></span>
-      </span>
-      <span class="actions" part="actions">
-        <button class="apply" type="button"><span class="spinner" aria-hidden="true"></span><span class="apply-label"></span></button>
-        <button class="dismiss" type="button"></button>
-      </span>
-    </div>`;
+    `;
 
-  const card = root.querySelector<HTMLElement>(".card");
-  const title = root.querySelector<HTMLElement>(".title");
-  const description = root.querySelector<HTMLElement>(".description");
-  const apply = root.querySelector<HTMLButtonElement>(".apply");
-  const applyLabel = root.querySelector<HTMLElement>(".apply-label");
-  const dismiss = root.querySelector<HTMLButtonElement>(".dismiss");
-  if (!card || !title || !description || !apply || !applyLabel || !dismiss) return;
+  const card = document.createElement("div");
+  card.className = "card";
+  card.setAttribute("part", "card");
+  card.setAttribute("data-state", "ready");
+  card.setAttribute("role", "region");
+  card.setAttribute("aria-labelledby", "toonstudio-sw-update-title");
+
+  const statusDot = document.createElement("span");
+  statusDot.className = "status-dot";
+  statusDot.setAttribute("aria-hidden", "true");
+
+  const copyEl = document.createElement("span");
+  copyEl.className = "copy";
+  copyEl.setAttribute("part", "copy");
+  copyEl.setAttribute("role", "status");
+  copyEl.setAttribute("aria-live", "polite");
+  copyEl.setAttribute("aria-atomic", "true");
+
+  const title = document.createElement("strong");
+  title.className = "title";
+  title.id = "toonstudio-sw-update-title";
+
+  const description = document.createElement("span");
+  description.className = "description";
+  copyEl.append(title, description);
+
+  const actions = document.createElement("span");
+  actions.className = "actions";
+  actions.setAttribute("part", "actions");
+
+  const apply = document.createElement("button");
+  apply.className = "apply";
+  apply.type = "button";
+  const spinner = document.createElement("span");
+  spinner.className = "spinner";
+  spinner.setAttribute("aria-hidden", "true");
+  const applyLabel = document.createElement("span");
+  applyLabel.className = "apply-label";
+  apply.append(spinner, applyLabel);
+
+  const dismiss = document.createElement("button");
+  dismiss.className = "dismiss";
+  dismiss.type = "button";
+
+  actions.append(apply, dismiss);
+  card.append(statusDot, copyEl, actions);
+  root.append(style, card);
 
   const setReady = (variant: "ready" | "cancelled" = "ready"): void => {
     card.dataset.state = "ready";
