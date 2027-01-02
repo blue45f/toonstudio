@@ -376,7 +376,10 @@ export function syncStoryboardWithManuscript(input: StoryboardManuscriptSyncInpu
     if (base && !story && manu) {
       const moved = Math.hypot(manu.position.x - base.position.x, manu.position.y - base.position.y) > positionEpsilonPx;
       const manuModified = normalizeDialogueText(manu.dialogueText) !== normalizeDialogueText(base.dialogueText)
-        || manu.balloonShape !== base.balloonShape || moved || manu.styleOverrides !== undefined;
+        || manu.balloonShape !== base.balloonShape || moved || manu.styleOverrides !== undefined
+        || manu.size.widthPx !== base.size.widthPx || manu.size.heightPx !== base.size.heightPx
+        || manu.cutId !== base.cutId || manu.cutOrderIndex !== base.cutOrderIndex
+        || manu.readingOrderIndex !== base.readingOrderIndex || manu.speakerId !== base.speakerId;
       if (!manuModified) {
         deletedAnchorIds.push(anchorId);
         continue;
@@ -384,7 +387,7 @@ export function syncStoryboardWithManuscript(input: StoryboardManuscriptSyncInpu
       conflicts.push(makeConflict(
         anchorId, manu.cutId, "delete-modify-conflict", conflictPolicy,
         normalizeDialogueText(base.dialogueText), "<deleted>", normalizeDialogueText(manu.dialogueText),
-        "대본에서 삭제된 대사이나 원고에서 작가가 위치·대사·스타일을 수정해 보존 후 충돌로 표시했습니다.",
+        "대본에서 삭제된 대사이나 원고에서 작가가 말풍선 정보를 수정해 보존 후 충돌로 표시했습니다.",
       ));
       const box = estimateKoreanBalloonBox({ balloonShape: manu.balloonShape, fontSizePx: manu.styleOverrides?.fontSizePx ?? defaultFontSizePx, text: manu.dialogueText });
       syncedAnchors.push(makeSyncedResult({
