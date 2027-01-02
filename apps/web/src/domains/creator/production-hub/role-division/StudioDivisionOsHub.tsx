@@ -104,7 +104,8 @@ const TOTAL_EPISODE_CUTS = 80;
 
 export function StudioDivisionOsHub({ aggregate }: StudioDivisionOsHubProps) {
   const bt = useBilingual("StudioDivisionOsHub");
-  const primaryEpisodeId = aggregate.episodes[0]?.episodeId ?? "ep-12";
+  const serverEpisodeId = aggregate.episodes[0]?.episodeId ?? "";
+  const primaryEpisodeId = serverEpisodeId || "ep-12";
   const partyNamesByUserId = useMemo(() => {
     const names = new Map<string, string>();
     for (const party of aggregate.parties) {
@@ -586,13 +587,13 @@ export function StudioDivisionOsHub({ aggregate }: StudioDivisionOsHubProps) {
 
       <DivisionServerSlicesPanel
         projectId={aggregate.projectId}
-        episodeId={primaryEpisodeId}
+        episodeId={serverEpisodeId}
         assigneeOptions={aggregate.parties
           .filter((party) => party.accountUserId && party.status === "active")
           .map((party) => ({ userId: party.accountUserId as string, name: party.publicDisplayName }))}
         preset={presetId}
         suggestedTotalCuts={
-          aggregate.cutPlans.filter((plan) => plan.episodeId === primaryEpisodeId).length || undefined
+          aggregate.cutPlans.filter((plan) => plan.episodeId === serverEpisodeId).length || undefined
         }
       />
 

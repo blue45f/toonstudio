@@ -67,7 +67,23 @@ interface DivisionServerSlicesPanelProps {
  * 아래 시뮬레이션 작업대와 달리 이 목록의 변경은 서버에 남는다.
  * 샘플 프로젝트는 서버 행이 없어 조회하지 않는다.
  */
-export function DivisionServerSlicesPanel({
+export function DivisionServerSlicesPanel(props: DivisionServerSlicesPanelProps) {
+  const bt = useBilingual("DivisionServerSlicesPanel");
+  if (!props.episodeId && props.projectId !== "sample-project") {
+    return (
+      <section className="divos-card space-y-3" aria-label={bt("서버 컷 슬라이스", "Server cut slices")}>
+        <h3 className="text-sm font-bold text-fg [word-break:keep-all]">{bt("서버 컷 슬라이스", "Server cut slices")}</h3>
+        <p className="text-xs text-fg-2 [word-break:keep-all]">
+          {bt("먼저 실제 회차를 추가해 주세요. 회차가 생기면 서버 슬라이스를 분할할 수 있어요.", "Add a real episode first. You can partition server slices once an episode exists.")}
+        </p>
+      </section>
+    );
+  }
+  // The editor's draft and asynchronous results belong to this project/episode pair.
+  return <DivisionServerSlicesEditor key={JSON.stringify([props.projectId, props.episodeId])} {...props} />;
+}
+
+function DivisionServerSlicesEditor({
   projectId,
   episodeId,
   assigneeOptions = [],

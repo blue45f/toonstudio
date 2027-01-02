@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DivisionServerSlicesPanel } from "./DivisionServerSlicesPanel";
@@ -171,6 +171,34 @@ describe("DivisionServerSlicesPanel", () => {
     render(<DivisionServerSlicesPanel projectId="sample-project" episodeId="episode-1" />);
     expect(fetchDivisionServerSlices).not.toHaveBeenCalled();
     expect(screen.getByText(/샘플 프로젝트에는 서버 슬라이스가 없어요/u)).not.toBeNull();
+  });
+
+  it("실제 회차가 없으면 가짜 회차 요청이나 분할 폼을 만들지 않는다", () => {
+    render(<DivisionServerSlicesPanel projectId="project-1" episodeId="" />);
+    expect(fetchDivisionServerSlices).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "서버에 분할하기" })).toBeNull();
+    expect(screen.getByText(/먼저 실제 회차를 추가/u)).not.toBeNull();
+  });
+
+  it("회차 전환 시 이전 회차의 컷 수·담당자·응답을 새 회차에 섞지 않는다", async () => {
+    fetchDivisionServerSlices.mockResolvedValue([]);
+    let resolveOld!: (rows: readonly DivisionServerSlice[]) => void;
+    partitionDivisionServerSlices.mockReturnValue(new Promise<readonly DivisionServerSlice[]>((resolve) => { resolveOld = resolve; }));
+    const { rerender } = render(
+      <DivisionServerSlicesPanel projectId="project-1" episodeId="episode-1" suggestedTotalCuts={80} assigneeOptions={[{ userId: "user-1", name: "박서윤" }]} />,
+    );
+    await screen.findByText(/아직 서버에 분할된 슬라이스가 없어요/u);
+    fireEvent.click(screen.getByRole("button", { name: "박서윤" }));
+    fireEvent.click(screen.getByRole("button", { name: "서버에 분할하기" }));
+    expect(partitionDivisionServerSlices).toHaveBeenCalledTimes(1);
+    rerender(<DivisionServerSlicesPanel projectId="project-1" episodeId="episode-2" suggestedTotalCuts={35} assigneeOptions={[{ userId: "user-2", name: "최도현" }]} />);
+    await screen.findByText(/아직 서버에 분할된 슬라이스가 없어요/u);
+    expect((screen.getByLabelText("총 컷 수") as HTMLInputElement).value).toBe("35");
+    expect(screen.getByRole("button", { name: "최도현" }).getAttribute("aria-pressed")).toBe("false");
+    expect((screen.getByRole("button", { name: "서버에 분할하기" }) as HTMLButtonElement).disabled).toBe(true);
+    await act(async () => { resolveOld([SLICE]); });
+    expect(screen.queryByRole("button", { name: "선화 1–20컷 작업 시작" })).toBeNull();
+    expect(fetchDivisionServerSlices).toHaveBeenLastCalledWith("project-1", "episode-2");
   });
 
   it("조회 실패를 알리고 다시 불러올 수 있다", async () => {
