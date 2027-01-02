@@ -514,4 +514,92 @@ describe("cleanupSupersededActionsRuns", () => {
     expect(calls).toContain("POST /repos/owner/repository/actions/runs/50/cancel");
     expect(calls).toContain("POST /repos/owner/repository/actions/runs/50/force-cancel");
   });
+
+  it.each([
+    {
+      name: "취소 직전 in_progress로 전환된 main CI push 실행은 건너뛴다",
+      liveStatus: "in_progress",
+      expectedFailure: "main-ci-already-started",
+      shouldCancel: false,
+    },
+    {
+      name: "취소 직전 completed로 전환된 main CI push 실행은 건너뛴다",
+      liveStatus: "completed",
+      expectedFailure: "run-no-longer-waiting",
+      shouldCancel: false,
+    },
+    {
+      name: "재조회 후에도 queued인 main CI push 실행은 취소한다",
+      liveStatus: "queued",
+      expectedFailure: undefined,
+      shouldCancel: true,
+    },
+  ])("$name", async ({ liveStatus, expectedFailure, shouldCancel }) => {
+    const calls = [];
+    const olderMainCi = {
+      ...run({
+        id: 60,
+        workflow: 9,
+        event: "push",
+        branch: "main",
+        pr: null,
+        createdAt: "2027-01-02T00:01:00Z",
+        status: "queued",
+        path: ".github/workflows/ci.yml",
+      }),
+      name: "CI",
+    };
+    const newerMainCi = {
+      ...run({
+        id: 61,
+        workflow: 9,
+        event: "push",
+        branch: "main",
+        pr: null,
+        createdAt: "2027-01-02T00:02:00Z",
+        status: "queued",
+        path: ".github/workflows/ci.yml",
+      }),
+      name: "CI",
+    };
+
+    const report = await cleanupSupersededActionsRuns({
+      token: "test-token",
+      repository: "owner/repository",
+      currentRunId: 999,
+      apply: true,
+      now: Date.parse("2027-01-02T00:10:00Z"),
+      fetchImpl: async (url, init = {}) => {
+        const request = new URL(url);
+        const method = init.method ?? "GET";
+        calls.push(`${method} ${request.pathname}${request.search}`);
+        if (request.searchParams.get("status") === "queued") {
+          return jsonResponse({ workflow_runs: [olderMainCi, newerMainCi] });
+        }
+        if (["pending", "in_progress"].includes(request.searchParams.get("status"))) {
+          return jsonResponse({ workflow_runs: [] });
+        }
+        if (request.pathname.endsWith("/pulls")) return jsonResponse([]);
+        if (method === "GET" && request.pathname === "/repos/owner/repository/actions/runs/60") {
+          return jsonResponse({ ...olderMainCi, status: liveStatus });
+        }
+        if (method === "POST" && request.pathname === "/repos/owner/repository/actions/runs/60/cancel") {
+          return jsonResponse(null, 204);
+        }
+        throw new Error(`Unexpected request: ${method} ${request}`);
+      },
+    });
+
+    expect(calls).toContain("GET /repos/owner/repository/actions/runs/60");
+    expect(report.planned).toMatchObject([{ id: 60, reason: "superseded" }]);
+    if (shouldCancel) {
+      expect(report.cancelled).toMatchObject([{ id: 60, operation: "cancel" }]);
+      expect(report.skipped).toEqual([]);
+      expect(calls).toContain("POST /repos/owner/repository/actions/runs/60/cancel");
+    } else {
+      expect(report.cancelled).toEqual([]);
+      expect(report.skipped).toMatchObject([{ id: 60, failure: expectedFailure }]);
+      expect(calls.filter((call) => call.startsWith("POST "))).toEqual([]);
+    }
+  });
 });

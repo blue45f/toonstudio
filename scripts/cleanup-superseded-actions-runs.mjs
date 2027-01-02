@@ -242,6 +242,22 @@ export async function cleanupSupersededActionsRuns({
 
   if (apply) {
     for (const { run, reason } of candidates) {
+      if (isMainCiPushRun(run)) {
+        const latest = await githubRequest({
+          token,
+          repository,
+          path: `/actions/runs/${run.id}`,
+          fetchImpl,
+        });
+        if (!WAITING_STATUSES.has(latest?.status)) {
+          skipped.push({
+            ...summarizeSelectedRun(run, reason),
+            failure: latest?.status === "in_progress" ? "main-ci-already-started" : "run-no-longer-waiting",
+          });
+          continue;
+        }
+      }
+
       try {
         await githubRequest({
           token,
