@@ -166,7 +166,11 @@ async function fetchPlatformJwks(
   if (!Array.isArray(keys)) {
     throw new EducationLtiLaunchError("invalid_jwks", "LMS 플랫폼의 서명 키를 읽지 못했어요.");
   }
-  const parsed = keys.filter((key): key is Jwk => Boolean(key) && typeof key === "object") as Jwk[];
+  const parsed = (keys.filter((key): key is Jwk => Boolean(key) && typeof key === "object") as Jwk[]).slice(0, 32);
+  if (jwksCache.size >= 100 && !jwksCache.has(keySetUrl)) {
+    const oldest = jwksCache.keys().next().value;
+    if (oldest !== undefined) jwksCache.delete(oldest);
+  }
   jwksCache.set(keySetUrl, { expiresAt: now + 60 * 60_000, keys: parsed });
   return parsed;
 }
