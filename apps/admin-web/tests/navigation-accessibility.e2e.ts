@@ -358,3 +358,67 @@ for (const { role, width, empty } of [
     expect(pageErrors).toEqual([]);
   });
 }
+
+for (const role of ["operator", "admin"] as const) {
+  test(`서비스 설정·보안 변경 권한: ${role}`, async ({ page }) => {
+    await page.setViewportSize({ width: role === "operator" ? 390 : 1440, height: 844 });
+    await page.addInitScript(() => {
+      localStorage.setItem("toonstudio-lang", JSON.stringify({ state: { lang: "ko" }, version: 0 }));
+    });
+    const user = { id: "fixture-staff", name: "검증 계정", email: "fixture@example.test", role };
+    const restrictedRequests: string[] = [];
+    const pageErrors: string[] = [];
+    page.on("pageerror", (error) => pageErrors.push(error.message));
+    await page.route(isApi, async (route) => {
+      const path = new URL(route.request().url()).pathname;
+      if (route.request().method() !== "GET" || path === "/api/admin/benchmark") {
+        restrictedRequests.push(path);
+        return await route.fulfill({ status: 403, json: { message: "fixture forbids every protected request" } });
+      }
+      if (path === "/api/auth/session") return await route.fulfill({ json: { authenticated: true, user } });
+      if (path === "/api/admin/me") return await route.fulfill({ json: user });
+      if (path === "/api/admin/config") return await route.fulfill({ json: {
+        monetizationEnabled: false, showCovers: true, showPricing: true,
+        showAvailability: true, showSynopsis: true, showRelatedInfo: true,
+      } });
+      if (path === "/api/admin/membership/paid-operations") return await route.fulfill({ json: { paidOperationsEnabled: false } });
+      if (path === "/api/admin/security/ip-rules") return await route.fulfill({ json: { items: [
+        { id: "fixture-ip", ipAddress: "198.51.100.9", reason: "synthetic", action: "BLOCK", createdAt: "2027-01-01T00:00:00Z" },
+      ] } });
+      return await route.fulfill({ status: 503, json: { message: "unrelated fixture unavailable" } });
+    });
+    await page.goto("/admin/platform/operations", { waitUntil: "domcontentloaded" });
+    const shell = page.locator('[data-admin-shell="true"]');
+    await expect(shell).toBeVisible();
+    const switches = ["광고형 수익화 토글", "표지 이미지", "가격 비교(추정)", "플랫폼 유통 '어디서 봐'", "시놉시스 원문", "관련 정보 링크"];
+    for (const name of switches) {
+      const control = shell.getByRole("switch", { name, exact: true });
+      if (role === "operator") await expect.soft(control).toBeDisabled({ timeout: 1000 });
+      else await expect(control).toBeEnabled();
+    }
+    const benchmark = shell.getByRole("button", { name: "벤치마크 실행", exact: true });
+    if (role === "operator") {
+      await expect.soft(benchmark).toBeDisabled({ timeout: 1000 });
+      await expect.soft(shell.getByText(/읽기 전용: 서비스 설정/)).toBeVisible({ timeout: 1000 });
+    } else await expect(benchmark).toBeEnabled();
+
+    await page.goto("/admin/security/access", { waitUntil: "domcontentloaded" });
+    await expect(shell.getByText("198.51.100.9")).toBeVisible();
+    const securityActions = ["전체 세션 즉시 강제 만료", "차단 IP 등록", "이 IP 차단 규칙을 해제할까요?"];
+    for (const name of securityActions) {
+      const control = shell.getByRole("button", { name, exact: true });
+      if (role === "operator") await expect.soft(control).toHaveCount(0, { timeout: 1000 });
+      else await expect(control).toBeEnabled();
+    }
+    if (role === "operator") {
+      await expect.soft(shell.getByText(/읽기 전용: 접근 제어/)).toBeVisible({ timeout: 1000 });
+    } else {
+      await shell.getByRole("button", { name: "차단 IP 등록", exact: true }).click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+    }
+    expect(restrictedRequests).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
+}

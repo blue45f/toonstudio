@@ -1,5 +1,5 @@
 import { isValidAdminMe, type AdminMe } from "@toonstudio/contracts/admin-me";
-import { createContext, createElement, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, createElement, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { useSession } from "../auth/admin-session";
 
@@ -72,6 +72,17 @@ export function useAdminGate(): AdminGateState {
 export function useAdminMutationAllowed(uid: string): boolean {
   const { gate, uid: verifiedUid } = useAdminGate();
   return gate.kind === "admin" && gate.me.role === "admin" && gate.me.id === uid && verifiedUid === uid;
+}
+
+/** A committed authority epoch prevents an old response updating a new actor's UI. */
+export function useAdminMutationEpoch(uid: string) {
+  const canWrite = useAdminMutationAllowed(uid);
+  const epoch = useRef<{ uid: string } | null>(null);
+  useLayoutEffect(() => {
+    epoch.current = canWrite ? { uid } : null;
+    return () => { epoch.current = null; };
+  }, [canWrite, uid]);
+  return { canWrite, epoch };
 }
 
 function startAdminMeCheck(

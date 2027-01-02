@@ -2,9 +2,22 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { AdminGateOverrideProvider } from "../../../platform/http/admin-gate-state";
+
 import { AdminSecurity } from "./AdminSecurity";
 
 import type { IpRuleItem } from "./AdminSecurity";
+
+vi.mock("../../../platform/auth/admin-session", async (original) => ({
+  ...(await original<typeof import("../../../platform/auth/admin-session")>()),
+  useSession: () => ({ data: null, ready: true, error: null, status: "unauthenticated" }),
+}));
+
+function securityView(role: string, uid = "actor-a", verifiedId = uid) {
+  return <AdminGateOverrideProvider value={{ uid, gate: { kind: "admin", me: { id: verifiedId, role, name: null, email: null } } }}>
+    <AdminSecurity userId={uid} />
+  </AdminGateOverrideProvider>;
+}
 
 const api = vi.hoisted(() => vi.fn<(path: string, uid: string, options?: RequestInit) => Promise<unknown>>());
 const translate = vi.hoisted(() => (key: string) => key);
@@ -24,7 +37,7 @@ describe("AdminSecurity inline feedback", () => {
   it("replaces the blocking IP unblock confirm with an inline row confirmation", async () => {
     const alertSpy = vi.spyOn(globalThis, "alert").mockImplementation(() => {});
     const confirmSpy = vi.spyOn(globalThis, "confirm").mockReturnValue(true);
-    render(<AdminSecurity userId="actor-a" />);
+    render(securityView("admin"));
     const row = (await screen.findByText("192.168.0.1")).closest("tr")!;
     fireEvent.click(within(row).getByRole("button", { name: "admin.security.confirmDeleteIp" }));
     expect(api.mock.calls).toHaveLength(1);
@@ -42,7 +55,7 @@ describe("AdminSecurity inline feedback", () => {
   it("confirms session revocation inline and shows the success notice without alert()", async () => {
     const alertSpy = vi.spyOn(globalThis, "alert").mockImplementation(() => {});
     const confirmSpy = vi.spyOn(globalThis, "confirm").mockReturnValue(true);
-    render(<AdminSecurity userId="actor-a" />);
+    render(securityView("admin"));
     await screen.findByText("192.168.0.1");
     api.mockResolvedValueOnce({ message: "Revoked 42 sessions" });
     fireEvent.click(screen.getByRole("button", { name: "admin.security.revokeSessions" }));
@@ -61,7 +74,7 @@ describe("AdminSecurity inline feedback", () => {
 
   it("reports add-IP failures inside the modal instead of alert()", async () => {
     const alertSpy = vi.spyOn(globalThis, "alert").mockImplementation(() => {});
-    render(<AdminSecurity userId="actor-a" />);
+    render(securityView("admin"));
     await screen.findByText("192.168.0.1");
     fireEvent.click(screen.getByRole("button", { name: "admin.security.addIp" }));
     fireEvent.change(screen.getByLabelText("admin.security.thIp"), { target: { value: "not-an-ip" } });
@@ -85,4 +98,29 @@ describe("AdminSecurity inline feedback", () => {
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
   });
+
+  it.each(["operator", "mismatched-id"])("읽기 전용(%s)은 규칙 조회만 가능하다", async (kind) => {
+    render(kind === "operator" ? securityView("operator") : securityView("admin", "actor-a", "actor-b"));
+    expect(await screen.findByText("192.168.0.1")).toBeTruthy();
+    for (const name of ["admin.security.addIp", "admin.security.revokeSessions", "admin.security.confirmDeleteIp"]) {
+      expect(screen.queryByRole("button", { name })).toBeNull();
+    }
+    expect(api.mock.calls).toEqual([["/security/ip-rules", "actor-a"]]);
+  });
+
+  it.each(["admin.security.addIp", "admin.security.revokeSessions", "admin.security.confirmDeleteIp"])(
+    "열린 확인 UI %s는 권한 회수 후 닫히고 재인가해도 이전 확인을 복원하지 않는다",
+    async (name) => {
+      const view = render(securityView("admin"));
+      await screen.findByText("192.168.0.1");
+      fireEvent.click(screen.getByRole("button", { name }));
+      view.rerender(securityView("operator"));
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(screen.queryByRole("alert")).toBeNull();
+      view.rerender(securityView("admin"));
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(api.mock.calls).toEqual([["/security/ip-rules", "actor-a"]]);
+    },
+  );
 });
