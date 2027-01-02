@@ -11,6 +11,7 @@
         "main"
       ],
       "paths": [
+        "e2e/studio-drawing-mobile-workspace.spec.mts",
         "apps/web/src/domains/creator/brush/**",
         "apps/web/src/domains/creator/brush/stroke-sandbox/**",
         "apps/web/src/domains/creator/filter/**",

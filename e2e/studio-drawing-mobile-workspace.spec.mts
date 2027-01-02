@@ -363,3 +363,107 @@ test("휴대폰에서 2D 백킹 스토어 초기화 뒤 원고와 펜선이 같�
     await context.close();
   }
 });
+
+test("모바일 터치 획을 누르고 움직이는 동안 종이 배경과 펜선이 함께 표시된다", async ({ browser, browserName, baseURL }) => {
+  test.skip(browserName !== "chromium", "Android Chrome의 CDP 터치 입력 경로를 검증합니다.");
+  const context = await browser.newContext({
+    baseURL,
+    viewport: { width: 412, height: 783 },
+    deviceScaleFactor: 2.625,
+    hasTouch: true,
+    isMobile: true,
+    locale: "ko-KR",
+  });
+  try {
+    const page = await context.newPage();
+    await page.route("**/api/auth/session", async route => {
+      if (route.request().method() !== "GET") { await route.fallback(); return; }
+      await route.fulfill({ json: { authenticated: false, user: null } });
+    });
+    await page.route("**/api/health/ready", route => route.fulfill({ json: { ready: true } }));
+    await page.goto("/studio/draft/mobile-active-touch-ink?uiMode=full", { waitUntil: "domcontentloaded" });
+    await page.getByRole("region", { name: /베타 테스트 중/ })
+      .getByRole("button", { name: "확인", exact: true }).click();
+    const viewport = page.locator("[data-studio-canvas-viewport]").first();
+    await expect(viewport).toHaveAttribute("data-studio-canvas-input-state", "ready");
+    const stage = page.locator(".konvajs-content").first();
+    await expect(stage).toBeVisible();
+    const cdp = await context.newCDPSession(page);
+    const measure = async () => {
+      const paper = await stage.evaluate(node => {
+        const canvas = node.querySelector("canvas");
+        const ctx = canvas?.getContext("2d");
+        if (!canvas || !ctx) throw new Error("종이 레이어가 없습니다.");
+        return [.1, .9].flatMap(x => [.1, .9].map(y => Array.from(ctx.getImageData(
+          Math.floor(canvas.width * x), Math.floor(canvas.height * y), 1, 1,
+        ).data)));
+      });
+      const png = await stage.screenshot();
+      const surface = await page.evaluate(async base64 => {
+        const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(base64), character => character.charCodeAt(0))], { type: "image/png" }));
+        try {
+          const scratch = document.createElement("canvas");
+          scratch.width = bitmap.width;
+          scratch.height = bitmap.height;
+          const ctx = scratch.getContext("2d");
+          if (!ctx) throw new Error("표시 픽셀을 읽을 수 없습니다.");
+          ctx.drawImage(bitmap, 0, 0);
+          // 도구와 종이 가장자리를 제외한 넓은 원고 영역에서 검은 배경과 실제 획을 구분한다.
+          const w = Math.floor(bitmap.width * .7), h = Math.floor(bitmap.height * .7);
+          const pixels = ctx.getImageData(Math.floor(bitmap.width * .15), Math.floor(bitmap.height * .15), w, h).data;
+          let white = 0, ink = 0;
+          for (let i = 0; i < pixels.length; i += 4) {
+            if (pixels[i] > 240 && pixels[i + 1] > 240 && pixels[i + 2] > 240 && pixels[i + 3] === 255) white++;
+            if (pixels[i] < 100 && pixels[i + 1] < 100 && pixels[i + 2] < 100 && pixels[i + 3] === 255) ink++;
+          }
+          return { white: white / (w * h), ink };
+        } finally { bitmap.close(); }
+      }, png.toString("base64"));
+      return { paper, ...surface };
+    };
+    const whitePaper = Array.from({ length: 4 }, () => [255, 255, 255, 255]);
+    const verify = (sample: Awaited<ReturnType<typeof measure>>) => {
+      expect(sample.paper).toEqual(whitePaper);
+      expect(sample.white).toBeGreaterThan(.9);
+    };
+    const touch = async (type: "touchStart" | "touchMove" | "touchEnd", x = 0, y = 0) => cdp.send("Input.dispatchTouchEvent", {
+      type, touchPoints: type === "touchEnd" ? [] : [{ x, y, id: 1, force: .7, radiusX: 3, radiusY: 3 }],
+    });
+    try {
+      for (const [brush, y] of [["펜", .30], ["픽셀 펜", .55]] as const) {
+        if (brush === "픽셀 펜") {
+          // 간결 모드에서 전체 도구를 열고 실제 모바일 도크의 펜 설정을 사용한다.
+          const allTools = page.getByRole("button", { name: "모든 도구 보기", exact: true });
+          if (await allTools.isVisible()) await allTools.click();
+          await page.getByRole("button", { name: "펜", exact: true }).filter({ visible: true }).last().click();
+          const pixelPen = page.getByRole("button", { name: "픽셀 펜", exact: true });
+          await pixelPen.click();
+          await expect(pixelPen).toHaveAttribute("aria-pressed", "true");
+          await page.getByRole("button", { name: "브러시 설정 닫기", exact: true }).click();
+        }
+        const rect = await stage.boundingBox();
+        if (!rect) throw new Error("원고 작업 영역이 없습니다.");
+        const before = await measure();
+        verify(before);
+        await touch("touchStart", rect.x + rect.width * .32, rect.y + rect.height * y);
+        try {
+          for (let i = 1; i <= 12; i++) {
+            await touch("touchMove", rect.x + rect.width * (.32 + i * .025), rect.y + rect.height * (y + i * .012));
+            if (i === 3 || i === 8) verify(await measure());
+          }
+          // touchEnd 이전의 실제 합성 픽셀을 확인해야 순간적인 검은 화면을 놓치지 않는다.
+          await expect.poll(async () => {
+            const active = await measure();
+            verify(active);
+            return active.ink;
+          }).toBeGreaterThan(before.ink + 10);
+        } finally { await touch("touchEnd"); }
+        await expect.poll(async () => {
+          const settled = await measure();
+          verify(settled);
+          return settled.ink;
+        }).toBeGreaterThan(before.ink + 10);
+      }
+    } finally { await cdp.detach(); }
+  } finally { await context.close(); }
+});
