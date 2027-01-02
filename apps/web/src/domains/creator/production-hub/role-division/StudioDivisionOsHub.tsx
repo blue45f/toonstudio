@@ -71,6 +71,7 @@ import {
   type ContributorRoyaltyContract,
   type SettlementModelMode,
 } from "./studio-royalty-ledger";
+import { DivisionServerInsightsPanel } from "./DivisionServerInsightsPanel";
 import { DivisionServerSlicesPanel } from "./DivisionServerSlicesPanel";
 import {
   AdQaRoomView,
@@ -103,7 +104,14 @@ const TOTAL_EPISODE_CUTS = 80;
 
 export function StudioDivisionOsHub({ aggregate }: StudioDivisionOsHubProps) {
   const bt = useBilingual("StudioDivisionOsHub");
-  const primaryEpisodeId = aggregate.episodes[0]?.id ?? "ep-12";
+  const primaryEpisodeId = aggregate.episodes[0]?.episodeId ?? "ep-12";
+  const partyNamesByUserId = useMemo(() => {
+    const names = new Map<string, string>();
+    for (const party of aggregate.parties) {
+      if (party.accountUserId) names.set(party.accountUserId, party.publicDisplayName);
+    }
+    return names;
+  }, [aggregate.parties]);
 
   const [activeTab, setActiveTab] = useState<DivisionOsRoleTab>("pd");
   const [presetId, setPresetId] = useState<TeamDivisionPresetId>("studio-9-role");
@@ -579,6 +587,12 @@ export function StudioDivisionOsHub({ aggregate }: StudioDivisionOsHubProps) {
       <DivisionServerSlicesPanel
         projectId={aggregate.projectId}
         episodeId={primaryEpisodeId}
+      />
+
+      <DivisionServerInsightsPanel
+        projectId={aggregate.projectId}
+        episodeIds={aggregate.episodes.map((episode) => episode.episodeId)}
+        partyNamesByUserId={partyNamesByUserId}
       />
 
       <p

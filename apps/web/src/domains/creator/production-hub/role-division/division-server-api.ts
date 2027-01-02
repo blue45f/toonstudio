@@ -1,8 +1,14 @@
 import {
   DIVISION_LAYER_FOLDERS,
+  DIVISION_LEDGER_STATUSES,
+  DIVISION_ROLE_CODES,
+  DIVISION_SETTLEMENT_MODELS,
   DIVISION_SLICE_STATUSES,
   DIVISION_STAGE_CODES,
   type DivisionLayerFolder,
+  type DivisionLedgerStatus,
+  type DivisionRoleCode,
+  type DivisionSettlementModel,
   type DivisionSliceStatus,
   type DivisionStageCode,
 } from "@toonstudio/contracts/production-division";
@@ -106,4 +112,332 @@ export async function transitionDivisionServerSlice(
   });
   if (!slice) throw new Error("바뀐 슬라이스 상태를 확인하지 못했어요.");
   return slice;
+}
+
+/** 파이프라인 매트릭스의 공정 셀 상태. */
+export type DivisionPipelineCellStatus =
+  | "not_started"
+  | "in_progress"
+  | "retake"
+  | "blocked"
+  | "approved"
+  | "stitched";
+
+const PIPELINE_CELL_STATUSES: readonly DivisionPipelineCellStatus[] = [
+  "not_started",
+  "in_progress",
+  "retake",
+  "blocked",
+  "approved",
+  "stitched",
+];
+
+export interface DivisionPipelineStageCell {
+  readonly stageCode: DivisionStageCode;
+  readonly sliceCount: number;
+  readonly totalCuts: number;
+  readonly approvedCuts: number;
+  readonly stitchedCuts: number;
+  readonly retakeCount: number;
+  readonly overdueSliceCount: number;
+  readonly expiredLeaseCount: number;
+  readonly completionRate: number;
+  readonly status: DivisionPipelineCellStatus;
+  readonly earliestDueAt: string | null;
+  readonly assigneeUserIds: readonly string[];
+}
+
+export interface DivisionPipelineEpisodeRow {
+  readonly episodeId: string;
+  readonly weekSlot: string;
+  readonly totalSlices: number;
+  readonly totalCuts: number;
+  readonly completedCuts: number;
+  readonly completionRate: number;
+  readonly overdueCount: number;
+  readonly retakeCount: number;
+  readonly stages: readonly DivisionPipelineStageCell[];
+}
+
+export interface DivisionPipelineMatrix {
+  readonly projectId: string;
+  readonly generatedAt: string;
+  readonly windowWeeks: number;
+  readonly stages: readonly DivisionStageCode[];
+  readonly episodes: readonly DivisionPipelineEpisodeRow[];
+  readonly riskSummary: {
+    readonly overallHealth: "healthy" | "watch" | "critical";
+    readonly totalEpisodes: number;
+    readonly totalSlices: number;
+    readonly overdueSlices: number;
+    readonly retakeSlices: number;
+    readonly expiredLeases: number;
+    readonly activeLocksCount: number;
+  };
+}
+
+function finiteNumber(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+function parsePipelineCell(value: unknown): DivisionPipelineStageCell | null {
+  if (!isRecord(value)) return null;
+  const numbers = [
+    value.sliceCount,
+    value.totalCuts,
+    value.approvedCuts,
+    value.stitchedCuts,
+    value.retakeCount,
+    value.overdueSliceCount,
+    value.expiredLeaseCount,
+    value.completionRate,
+  ].map(finiteNumber);
+  if (
+    !isOneOf(DIVISION_STAGE_CODES, value.stageCode)
+    || !isOneOf(PIPELINE_CELL_STATUSES, value.status)
+    || numbers.some((entry) => entry === null)
+  ) {
+    return null;
+  }
+  const [sliceCount, totalCuts, approvedCuts, stitchedCuts, retakeCount, overdueSliceCount, expiredLeaseCount, completionRate] =
+    numbers as number[];
+  return {
+    stageCode: value.stageCode,
+    sliceCount,
+    totalCuts,
+    approvedCuts,
+    stitchedCuts,
+    retakeCount,
+    overdueSliceCount,
+    expiredLeaseCount,
+    completionRate,
+    status: value.status,
+    earliestDueAt: nullableText(value.earliestDueAt),
+    assigneeUserIds: Array.isArray(value.assigneeUserIds)
+      ? value.assigneeUserIds.filter((entry): entry is string => typeof entry === "string")
+      : [],
+  };
+}
+
+/** 서버 파이프라인 매트릭스 응답을 화면이 믿을 수 있는 모양으로 좁힌다. */
+export function parseDivisionPipelineMatrix(value: unknown): DivisionPipelineMatrix {
+  if (!isRecord(value) || !Array.isArray(value.episodes) || !isRecord(value.riskSummary)) {
+    throw new Error("서버 파이프라인 매트릭스를 확인하지 못했어요.");
+  }
+  const risk = value.riskSummary;
+  const riskNumbers = [
+    risk.totalEpisodes,
+    risk.totalSlices,
+    risk.overdueSlices,
+    risk.retakeSlices,
+    risk.expiredLeases,
+    risk.activeLocksCount,
+  ].map(finiteNumber);
+  if (
+    typeof value.projectId !== "string"
+    || typeof value.generatedAt !== "string"
+    || finiteNumber(value.windowWeeks) === null
+    || !isOneOf(["healthy", "watch", "critical"] as const, risk.overallHealth)
+    || riskNumbers.some((entry) => entry === null)
+  ) {
+    throw new Error("서버 파이프라인 매트릭스를 확인하지 못했어요.");
+  }
+  const [totalEpisodes, totalSlices, overdueSlices, retakeSlices, expiredLeases, activeLocksCount] =
+    riskNumbers as number[];
+  const episodes = value.episodes.flatMap((entry): DivisionPipelineEpisodeRow[] => {
+    if (!isRecord(entry) || typeof entry.episodeId !== "string" || !Array.isArray(entry.stages)) {
+      return [];
+    }
+    const numbers = [
+      entry.totalSlices,
+      entry.totalCuts,
+      entry.completedCuts,
+      entry.completionRate,
+      entry.overdueCount,
+      entry.retakeCount,
+    ].map(finiteNumber);
+    if (numbers.some((number) => number === null)) return [];
+    const [rowSlices, rowCuts, completedCuts, completionRate, overdueCount, retakeCount] =
+      numbers as number[];
+    return [{
+      episodeId: entry.episodeId,
+      weekSlot: typeof entry.weekSlot === "string" ? entry.weekSlot : "",
+      totalSlices: rowSlices,
+      totalCuts: rowCuts,
+      completedCuts,
+      completionRate,
+      overdueCount,
+      retakeCount,
+      stages: entry.stages.flatMap((cell) => {
+        const parsed = parsePipelineCell(cell);
+        return parsed ? [parsed] : [];
+      }),
+    }];
+  });
+  return {
+    projectId: value.projectId,
+    generatedAt: value.generatedAt,
+    windowWeeks: value.windowWeeks as number,
+    stages: Array.isArray(value.stages)
+      ? value.stages.filter((stage): stage is DivisionStageCode => isOneOf(DIVISION_STAGE_CODES, stage))
+      : [],
+    episodes,
+    riskSummary: {
+      overallHealth: risk.overallHealth,
+      totalEpisodes,
+      totalSlices,
+      overdueSlices,
+      retakeSlices,
+      expiredLeases,
+      activeLocksCount,
+    },
+  };
+}
+
+export async function fetchDivisionPipelineMatrix(
+  projectId: string,
+  episodeIds: readonly string[],
+  weeks = 5,
+): Promise<DivisionPipelineMatrix> {
+  const query = new URLSearchParams({ weeks: String(weeks) });
+  if (episodeIds.length > 0) query.set("episodeIds", episodeIds.join(","));
+  const body = await api.get<unknown>(
+    `/production/projects/${encodeURIComponent(projectId)}/pipeline-matrix?${query.toString()}`,
+  );
+  return parseDivisionPipelineMatrix(body);
+}
+
+/** 서버 정산 원장 한 건과 계산된 지급액. */
+export interface DivisionRoyaltyLedgerEntry {
+  readonly id: string;
+  readonly episodeId: string;
+  readonly payeeUserId: string;
+  readonly roleCode: DivisionRoleCode;
+  readonly settlementModel: DivisionSettlementModel;
+  readonly approvedCuts: number;
+  readonly baseAmountKrw: number;
+  readonly royaltyBps: number;
+  readonly status: DivisionLedgerStatus;
+  readonly settledAt: string | null;
+  readonly grossPayoutKrw: number;
+  readonly withholdingTaxKrw: number;
+  readonly netPayoutKrw: number;
+}
+
+export interface DivisionRoyaltyLedger {
+  readonly projectId: string;
+  readonly viewerScope: "all" | "self";
+  readonly parameters: {
+    readonly grossRevenueKrw: number;
+    readonly platformFeeBps: number;
+    readonly netRevenueKrw: number;
+    readonly withholdingTaxBps: number;
+  };
+  readonly entries: readonly DivisionRoyaltyLedgerEntry[];
+  readonly summary: {
+    readonly entryCount: number;
+    readonly totalApprovedCuts: number;
+    readonly totalGrossPayoutKrw: number;
+    readonly totalWithholdingTaxKrw: number;
+    readonly totalNetPayoutKrw: number;
+  };
+}
+
+/** 서버 정산 원장 응답을 화면이 믿을 수 있는 모양으로 좁힌다. */
+export function parseDivisionRoyaltyLedger(value: unknown): DivisionRoyaltyLedger {
+  if (
+    !isRecord(value)
+    || typeof value.projectId !== "string"
+    || !isOneOf(["all", "self"] as const, value.viewerScope)
+    || !isRecord(value.parameters)
+    || !isRecord(value.summary)
+    || !Array.isArray(value.entries)
+  ) {
+    throw new Error("서버 정산 원장을 확인하지 못했어요.");
+  }
+  const parameterNumbers = [
+    value.parameters.grossRevenueKrw,
+    value.parameters.platformFeeBps,
+    value.parameters.netRevenueKrw,
+    value.parameters.withholdingTaxBps,
+  ].map(finiteNumber);
+  const summaryNumbers = [
+    value.summary.entryCount,
+    value.summary.totalApprovedCuts,
+    value.summary.totalGrossPayoutKrw,
+    value.summary.totalWithholdingTaxKrw,
+    value.summary.totalNetPayoutKrw,
+  ].map(finiteNumber);
+  if ([...parameterNumbers, ...summaryNumbers].some((entry) => entry === null)) {
+    throw new Error("서버 정산 원장을 확인하지 못했어요.");
+  }
+  const [grossRevenueKrw, platformFeeBps, netRevenueKrw, withholdingTaxBps] = parameterNumbers as number[];
+  const [entryCount, totalApprovedCuts, totalGrossPayoutKrw, totalWithholdingTaxKrw, totalNetPayoutKrw] =
+    summaryNumbers as number[];
+  const entries = value.entries.flatMap((entry): DivisionRoyaltyLedgerEntry[] => {
+    if (!isRecord(entry)) return [];
+    const numbers = [
+      entry.approvedCuts,
+      entry.baseAmountKrw,
+      entry.royaltyBps,
+      entry.grossPayoutKrw,
+      entry.withholdingTaxKrw,
+      entry.netPayoutKrw,
+    ].map(finiteNumber);
+    if (
+      typeof entry.id !== "string"
+      || typeof entry.episodeId !== "string"
+      || typeof entry.payeeUserId !== "string"
+      || !isOneOf(DIVISION_ROLE_CODES, entry.roleCode)
+      || !isOneOf(DIVISION_SETTLEMENT_MODELS, entry.settlementModel)
+      || !isOneOf(DIVISION_LEDGER_STATUSES, entry.status)
+      || numbers.some((number) => number === null)
+    ) {
+      return [];
+    }
+    const [approvedCuts, baseAmountKrw, royaltyBps, grossPayoutKrw, withholdingTaxKrw, netPayoutKrw] =
+      numbers as number[];
+    return [{
+      id: entry.id,
+      episodeId: entry.episodeId,
+      payeeUserId: entry.payeeUserId,
+      roleCode: entry.roleCode,
+      settlementModel: entry.settlementModel,
+      approvedCuts,
+      baseAmountKrw,
+      royaltyBps,
+      status: entry.status,
+      settledAt: nullableText(entry.settledAt),
+      grossPayoutKrw,
+      withholdingTaxKrw,
+      netPayoutKrw,
+    }];
+  });
+  return {
+    projectId: value.projectId,
+    viewerScope: value.viewerScope,
+    parameters: { grossRevenueKrw, platformFeeBps, netRevenueKrw, withholdingTaxBps },
+    entries,
+    summary: {
+      entryCount,
+      totalApprovedCuts,
+      totalGrossPayoutKrw,
+      totalWithholdingTaxKrw,
+      totalNetPayoutKrw,
+    },
+  };
+}
+
+export async function fetchDivisionRoyaltyLedger(
+  projectId: string,
+  input: { readonly grossRevenueKrw: number; readonly platformFeeBps: number },
+): Promise<DivisionRoyaltyLedger> {
+  const query = new URLSearchParams({
+    grossRevenueKrw: String(Math.max(0, Math.trunc(input.grossRevenueKrw))),
+    platformFeeBps: String(Math.min(9_000, Math.max(0, Math.trunc(input.platformFeeBps)))),
+  });
+  const body = await api.get<unknown>(
+    `/production/projects/${encodeURIComponent(projectId)}/royalty-ledger?${query.toString()}`,
+  );
+  return parseDivisionRoyaltyLedger(body);
 }
