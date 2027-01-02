@@ -288,10 +288,14 @@ export class InMemoryEducationStore implements EducationStore {
     return this.submissions.get(id) ?? null;
   }
 
-  async listSubmissionsByAssignment(assignmentId: string) {
-    return [...this.submissions.values()]
+  async listSubmissionsByAssignment(
+    assignmentId: string,
+    page?: { readonly limit: number; readonly offset: number },
+  ) {
+    const rows = [...this.submissions.values()]
       .filter((row) => row.assignmentId === assignmentId)
-      .sort((a, b) => a.createdAt.valueOf() - b.createdAt.valueOf());
+      .sort((a, b) => a.createdAt.valueOf() - b.createdAt.valueOf() || a.id.localeCompare(b.id));
+    return page ? rows.slice(page.offset, page.offset + page.limit) : rows;
   }
 
   async createSubmission(record: Stamped<EducationSubmissionRecord>) {

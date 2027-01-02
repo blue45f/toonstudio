@@ -168,7 +168,13 @@ export class EducationAssignmentService extends EducationServiceBase {
   async listSubmissions(
     userId: string | undefined,
     assignmentId: string,
-  ): Promise<{ items: readonly EducationSubmissionView[] }> {
+    pageInput?: { readonly limit?: unknown; readonly offset?: unknown },
+  ): Promise<{
+    items: readonly EducationSubmissionView[];
+    limit: number;
+    offset: number;
+    hasMore: boolean;
+  }> {
     const actorId = requireUserId(userId);
     const assignment = await this.store.getAssignment(assignmentId);
     if (!assignment) {
@@ -179,15 +185,32 @@ export class EducationAssignmentService extends EducationServiceBase {
       actorId,
       classRow,
     );
-    const rows = await this.store.listSubmissionsByAssignment(assignment.id);
+    const limit = clampPageValue(pageInput?.limit, 100, 1, 500);
+    const offset = clampPageValue(pageInput?.offset, 0, 0, 100_000);
     const isTeacher =
       institution.ownerId === actorId || member?.role === "instructor";
-    const visible = isTeacher
-      ? rows
-      : rows.filter((row) => row.studentId === actorId);
+    // 교사는 저장소에서 바로 나눠 읽는다. 학생은 자기 제출만 보이므로
+    // 전체를 읽어 거른 뒤 나눈다(반 규모 상한 안에서 동작).
+    const rows = isTeacher
+      ? await this.store.listSubmissionsByAssignment(assignment.id, {
+          limit: limit + 1,
+          offset,
+        })
+      : await this.store.listSubmissionsByAssignment(assignment.id);
+    const hasMore = isTeacher
+      ? rows.length > limit
+      : rows.filter((row) => row.studentId === actorId).length > offset + limit;
+    const visible = (isTeacher
+      ? rows.slice(0, limit)
+      : rows.filter((row) => row.studentId === actorId).slice(offset, offset + limit));
     const grades = await this.store.getGradesBySubmissions(visible.map((row) => row.id));
     const gradeBySubmission = new Map(grades.map((grade) => [grade.submissionId, grade]));
-    return { items: visible.map((row) => this.toSubmissionView(row, gradeBySubmission.get(row.id) ?? null)) };
+    return {
+      items: visible.map((row) => this.toSubmissionView(row, gradeBySubmission.get(row.id) ?? null)),
+      limit,
+      offset,
+      hasMore,
+    };
   }
 
   async gradeSubmission(
@@ -305,4 +328,11 @@ export class EducationAssignmentService extends EducationServiceBase {
     return row;
   }
 
+}
+
+
+function clampPageValue(value: unknown, fallback: number, min: number, max: number): number {
+  const parsed = typeof value === "string" ? Number(value) : typeof value === "number" ? value : NaN;
+  if (!Number.isFinite(parsed)) return fallback;
+  return Math.min(max, Math.max(min, Math.floor(parsed)));
 }

@@ -188,8 +188,10 @@ export class EducationController {
   listSubmissions(
     @Headers("x-user-id") userId: string | undefined,
     @Param("assignmentId") assignmentId: string,
+    @Query("limit") limit?: string,
+    @Query("offset") offset?: string,
   ) {
-    return this.assignments.listSubmissions(userId, assignmentId);
+    return this.assignments.listSubmissions(userId, assignmentId, { limit, offset });
   }
 
   @Post("education/submissions/:submissionId/grades")

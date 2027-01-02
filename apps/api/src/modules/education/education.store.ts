@@ -272,6 +272,7 @@ export interface EducationStore extends EducationIntegrationStore {
   getSubmission(id: string): Promise<EducationSubmissionRecord | null>;
   listSubmissionsByAssignment(
     assignmentId: string,
+    page?: { readonly limit: number; readonly offset: number },
   ): Promise<EducationSubmissionRecord[]>;
   createSubmission(
     record: Stamped<EducationSubmissionRecord>,
@@ -641,12 +642,13 @@ export const dbEducationStore: EducationStore = {
       .limit(1);
     return row ?? null;
   },
-  async listSubmissionsByAssignment(assignmentId) {
-    return db
+  async listSubmissionsByAssignment(assignmentId, page) {
+    const query = db
       .select()
       .from(educationSubmissions)
       .where(eq(educationSubmissions.assignmentId, assignmentId))
-      .orderBy(asc(educationSubmissions.createdAt));
+      .orderBy(asc(educationSubmissions.createdAt), asc(educationSubmissions.id));
+    return page ? query.limit(page.limit).offset(page.offset) : query;
   },
   async createSubmission(record) {
     const now = new Date();
