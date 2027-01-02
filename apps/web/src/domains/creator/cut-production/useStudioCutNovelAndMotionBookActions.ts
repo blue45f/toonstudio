@@ -58,6 +58,7 @@ export function useStudioCutNovelAndMotionBookActions(
   } | null>(null);
   const [bookState, setBookState] = useState<{
     readonly signature: string;
+    readonly previewDataUrl: string | null;
     readonly pkg: MotionPictureBookPackage;
   } | null>(null);
   const [bookPreset, setBookPreset] = useState<MotionBookPresetId>("interactive-branchbook");
@@ -65,11 +66,13 @@ export function useStudioCutNovelAndMotionBookActions(
 
   const worldRuleTexts = worldview.wikiReport.worldRules.map((rule) => rule.labelKo);
   const scriptSignature = `${studio.format}|${studio.genreKo}|${worldRuleTexts[0] ?? ""}|${studio.scriptText}`;
-  const bookSignature = `${bookPreset}|${worldview.wikiTitle}|${worldview.wikiReport.soundtrackCueKo}|${pipe.output?.afterPreviewUrl ? "img" : "none"}|${scriptSignature}`;
+  const previewDataUrl = pipe.output?.afterPreviewUrl ?? null;
+  const bookSignature = `${bookPreset}|${worldview.wikiTitle}|${worldview.wikiReport.soundtrackCueKo}|${scriptSignature}`;
 
   // 대본·장르·세계관 규칙이 바뀌면 이전 분기/모션북 캐시를 즉시 무효화해 stale 상태를 막는다.
   const branchOptions = branchState?.signature === scriptSignature ? branchState.options : [];
-  const bookPackage = bookState?.signature === bookSignature ? bookState.pkg : null;
+  const bookPackage = bookState?.signature === bookSignature && bookState.previewDataUrl === previewDataUrl
+    ? bookState.pkg : null;
 
   const parseCurrentCuts = (text: string) =>
     analyzeScriptToStoryboardCuts({ text, inputMode: "script", format: studio.format });
@@ -171,14 +174,14 @@ export function useStudioCutNovelAndMotionBookActions(
       titleKo: worldview.wikiTitle,
       cuts: liveCuts,
       branches: effectiveBranches,
-      previewDataUrl: pipe.output?.afterPreviewUrl ?? null,
+      previewDataUrl,
       soundtrackCueKo: worldview.wikiReport.soundtrackCueKo,
     });
   };
 
   const buildMotionBookPreview = () => {
     const pkg = buildFreshBookPackage();
-    setBookState({ signature: bookSignature, pkg });
+    setBookState({ signature: bookSignature, previewDataUrl, pkg });
     setActivePageId(pkg.pages[0]?.pageId ?? null);
     pipe.setErrorMessage(null);
     pipe.setStatusMessage(`${pkg.summaryKo} 미리보기를 준비했어요.`);
@@ -187,7 +190,7 @@ export function useStudioCutNovelAndMotionBookActions(
   const resolveLatestPackageForExport = (): MotionPictureBookPackage => {
     if (bookPackage) return bookPackage;
     const pkg = buildFreshBookPackage();
-    setBookState({ signature: bookSignature, pkg });
+    setBookState({ signature: bookSignature, previewDataUrl, pkg });
     setActivePageId(pkg.pages[0]?.pageId ?? null);
     return pkg;
   };
@@ -215,7 +218,11 @@ export function useStudioCutNovelAndMotionBookActions(
 
   const moveBookPage = (delta: number) => {
     if (!bookPackage || bookPackage.pages.length === 0) return;
-    if (delta > 0 && activePage?.kind === "branch-ending") return;
+    if (delta > 0 && activePage?.kind !== "story") return;
+    if (delta < 0 && activePage?.kind === "branch-ending" && hubPageId) {
+      setActivePageId(hubPageId);
+      return;
+    }
     const nextIdx = Math.max(0, Math.min(bookPackage.pages.length - 1, activePageIndex + delta));
     setActivePageId(bookPackage.pages[nextIdx]!.pageId);
   };

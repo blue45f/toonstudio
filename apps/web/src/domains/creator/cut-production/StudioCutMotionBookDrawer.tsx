@@ -148,7 +148,7 @@ export function StudioCutMotionBookDrawer({
               <button
                 type="button"
                 className={BTN}
-                disabled={storyFlow.activePageIndex >= pkg.totalPages - 1 || page.kind === "branch-ending"}
+                disabled={storyFlow.activePageIndex >= pkg.totalPages - 1 || page.kind !== "story"}
                 onClick={() => storyFlow.moveBookPage(1)}
               >
                 다음 페이지

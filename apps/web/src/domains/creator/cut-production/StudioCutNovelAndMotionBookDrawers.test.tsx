@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { StudioCutProductionDialog } from "./StudioCutProductionDialog";
+import { useStudioCutNovelAndMotionBookActions } from "./useStudioCutNovelAndMotionBookActions";
 import type { StudioCutProductionModel } from "./useStudioCutProductionPipeline";
 
 import type { El } from "../studio-element-model";
@@ -80,6 +81,56 @@ afterEach(() => {
 });
 
 describe("StudioCutNovelAndMotionBookDrawers", () => {
+  it("같은 대본에서 출력을 다시 생성하면 이전 이미지가 내보내지지 않는다", async () => {
+    type Args = Parameters<typeof useStudioCutNovelAndMotionBookActions>;
+    const studio = { format: "webtoon-scroll", genreKo: "드라마", scriptText: "[컷 1]\n지문: 첫 장면" } as Args[1];
+    const worldview = { wikiTitle: "테스트", wikiReport: { worldRules: [], soundtrackCueKo: "" } } as unknown as Args[2];
+    const first = "data:image/png;base64,AAAA";
+    const second = "data:image/png;base64,BBBB";
+    const pipe = (url: string) => ({
+      output: { afterPreviewUrl: url },
+      setStatusMessage: vi.fn(),
+      setErrorMessage: vi.fn(),
+    }) as unknown as Args[0];
+    const { result, rerender } = renderHook(
+      ({ url }) => useStudioCutNovelAndMotionBookActions(pipe(url), studio, worldview),
+      { initialProps: { url: first } },
+    );
+    act(() => result.current.buildMotionBookPreview());
+    expect(result.current.bookPackage?.pages[0]?.previewDataUrl).toBe(first);
+    rerender({ url: second });
+    expect(result.current.bookPackage).toBeNull();
+    const origCreate = URL.createObjectURL;
+    const origRevoke = URL.revokeObjectURL;
+    const downloads = vi.fn((_blob: Blob) => "blob:motionbook-artifact");
+    URL.createObjectURL = downloads;
+    URL.revokeObjectURL = vi.fn();
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+    try {
+      act(() => result.current.downloadMotionBookJson());
+      act(() => result.current.downloadMotionBookHtml());
+      expect(result.current.bookPackage?.pages[0]?.previewDataUrl).toBe(second);
+      const json = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = reject;
+        reader.readAsText(downloads.mock.calls[0]![0]);
+      });
+      expect(JSON.parse(json)).toMatchObject({ pages: [{ previewDataUrl: second }, expect.any(Object), expect.any(Object), expect.any(Object)] });
+      const html = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = reject;
+        reader.readAsText(downloads.mock.calls[1]![0]);
+      });
+      expect(html).toContain(second);
+      expect(html).not.toContain(first);
+    } finally {
+      URL.createObjectURL = origCreate;
+      URL.revokeObjectURL = origRevoke;
+    }
+  });
+
   it("소설 회차 분할→대본 반영→3갈래 분기 이어붙이기→인터랙티브 모션북 분기 이동 및 HTML/JSON 내보내기를 검증한다", async () => {
     const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
     const origCreate = URL.createObjectURL;
@@ -119,9 +170,12 @@ describe("StudioCutNovelAndMotionBookDrawers", () => {
         if (nextBtn.disabled) break;
         fireEvent.click(nextBtn);
       }
+      expect(screen.getByRole<HTMLButtonElement>("button", { name: "다음 페이지" }).disabled).toBe(true);
       const twistChoice = screen.getByRole("button", { name: /\[반전·비밀 폭로\]/u });
       fireEvent.click(twistChoice);
       expect(screen.getByText("분기 결말")).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "이전 페이지" }));
+      expect(screen.getByText("독자 분기 선택")).toBeTruthy();
 
       fireEvent.click(screen.getByRole("button", { name: "인터랙티브 HTML 내려받기" }));
       fireEvent.click(screen.getByRole("button", { name: "모션북 JSON 내려받기" }));
