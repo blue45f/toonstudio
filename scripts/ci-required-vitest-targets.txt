@@ -30,6 +30,7 @@ apps/api/src/modules/admin/admin-traffic.service.test.ts
 apps/api/src/modules/admin/ai-operations
 apps/api/src/modules/auth/anonymous-client-limit.test.ts
 apps/api/src/modules/auth/auth-client-ip.test.ts
+apps/api/src/modules/auth/auth-session-profile.test.ts
 apps/api/src/modules/business-inquiry/business-inquiry.rate-limit.test.ts
 apps/api/src/modules/business-plan/business-plan.integration.test.ts
 apps/api/src/modules/business-plan/business-plan.test.ts
@@ -184,6 +185,7 @@ apps/api/src/runtime/runtime-boundary.test.ts
 apps/api/src/server/creator-story-document-policy.test.ts
 apps/api/src/server/creator/publication-schedule.test.ts
 apps/api/src/server/creator/work-creation-document.test.ts
+apps/api/src/server/user-lifecycle.test.ts
 apps/api/src/session-middleware.test.ts
 apps/brush-lab/src/boundary.test.ts
 apps/desktop/src/window-opacity.test.ts
