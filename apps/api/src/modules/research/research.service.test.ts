@@ -11,6 +11,7 @@ import { ResearchService } from "./research.service";
 
 import type { SearchProvider } from "./search-provider";
 import type { MembershipWalletService } from "../membership-wallet/membership-wallet.service";
+import type { OrganizationCreditPoolService } from "../membership-wallet/organization-credit-pool.service";
 import type { PaidOperationsSettingStore } from "../membership-wallet/paid-operations-gate";
 
 function providerHarness() {
@@ -47,9 +48,39 @@ function serviceHarness(options: {
   provider?: SearchProvider | null;
   gateEnabled?: boolean;
   withWallet?: boolean;
+  withPool?: boolean;
 } = {}) {
-  const { provider } = providerHarness();
+  const { provider, search } = providerHarness();
   const { wallet, ...walletFns } = walletHarness();
+  const poolReserve = vi.fn(async () => ({
+    id: "pool-res-1",
+    organizationId: "org-1",
+    userId: "user-1",
+    amount: 1,
+    capturedAmount: 0,
+    status: "reserved" as const,
+  }));
+  const poolCapture = vi.fn(async () => ({
+    id: "pool-res-1",
+    organizationId: "org-1",
+    userId: "user-1",
+    amount: 1,
+    capturedAmount: 1,
+    status: "captured" as const,
+  }));
+  const poolRelease = vi.fn(async () => ({
+    id: "pool-res-1",
+    organizationId: "org-1",
+    userId: "user-1",
+    amount: 1,
+    capturedAmount: 0,
+    status: "released" as const,
+  }));
+  const pool = {
+    reserve: poolReserve,
+    capture: poolCapture,
+    release: poolRelease,
+  } as unknown as OrganizationCreditPoolService;
   const store: PaidOperationsSettingStore =
     new InMemoryPaidOperationsSettingStore(options.gateEnabled ?? true);
   const service = new ResearchService(
@@ -57,8 +88,16 @@ function serviceHarness(options: {
     { creditsPerSearch: 1, creditsPerFetch: 1 },
     options.withWallet === false ? undefined : wallet,
     store,
+    undefined,
+    options.withPool ? pool : undefined,
   );
-  return { service, walletFns, store };
+  return {
+    service,
+    walletFns,
+    poolFns: { poolReserve, poolCapture, poolRelease },
+    search,
+    store,
+  };
 }
 
 describe("ResearchService status", () => {
@@ -97,6 +136,45 @@ describe("ResearchService brief 차감", () => {
     expect(response.charged).toBe(false);
     expect(response.credits).toBe(1);
     expect(walletFns.reserveStudioCredits).not.toHaveBeenCalled();
+  });
+
+  it("조직 지정 시 게이트 OFF여도 개인 지갑 대신 풀에서 차감한다", async () => {
+    const { service, walletFns, poolFns } = serviceHarness({
+      gateEnabled: false,
+      withPool: true,
+    });
+    const response = await service.brief("user-1", {
+      question: "조선시대 시장",
+      organizationId: "org-1",
+    } as never, "idem-1");
+    expect(response.charged).toBe(true);
+    expect(walletFns.reserveStudioCredits).not.toHaveBeenCalled();
+    expect(poolFns.poolReserve).toHaveBeenCalledWith(expect.objectContaining({
+      organizationId: "org-1",
+      userId: "user-1",
+      amount: 1,
+      featureKey: "ai.text.generate",
+    }));
+    expect(poolFns.poolCapture).toHaveBeenCalledWith(
+      "pool-res-1",
+      expect.any(Date),
+      1,
+    );
+  });
+
+  it("조직 풀을 쓸 수 없으면 개인 지갑으로 대체하지 않고 중단한다", async () => {
+    const { service, walletFns, search } = serviceHarness({
+      gateEnabled: false,
+    });
+    await expect(service.brief("user-1", {
+      question: "조선시대 시장",
+      organizationId: "org-1",
+    } as never, "idem-1")).rejects.toMatchObject({
+      code: "ORGANIZATION_POOL_UNAVAILABLE",
+      status: 503,
+    });
+    expect(walletFns.reserveStudioCredits).not.toHaveBeenCalled();
+    expect(search).not.toHaveBeenCalled();
   });
 
   it("프로바이더 미설정 시 503을 반환한다", async () => {

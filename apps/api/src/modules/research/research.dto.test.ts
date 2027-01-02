@@ -28,6 +28,14 @@ describe("research.dto 브리프", () => {
     expect(ResearchBriefSchema.safeParse({
       question: "조선시대 시장",
     }).success).toBe(true);
+    expect(ResearchBriefSchema.parse({
+      question: "조선시대 시장",
+      organizationId: " org-1 ",
+    }).organizationId).toBe("org-1");
+    expect(ResearchBriefSchema.safeParse({
+      question: "조선시대 시장",
+      organizationId: " ",
+    }).success).toBe(false);
   });
 });
 
