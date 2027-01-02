@@ -555,6 +555,14 @@ export function buildStudio3dAuditMarkdown(report) {
         const receipt = target.specialtyToolImageAudit;
         lines.push(`- Specialty tools: opened=${receipt.opened}, samples=${receipt.images.length}, error=${receipt.error ?? "none"}`);
       }
+      const blockingImages = target.images.filter((item) => item.relevant && (item.incomplete || item.broken));
+      for (const image of blockingImages.slice(0, maxGroupsPerTarget)) {
+        const kind = image.broken ? "BROKEN" : "INCOMPLETE";
+        lines.push(`- [${kind}] ${normalizeAuditRequestUrl(image.src).pathname} (${Math.round(image.displayedWidth)}×${Math.round(image.displayedHeight)})`);
+      }
+      if (blockingImages.length > maxGroupsPerTarget) {
+        lines.push(`- ...외 ${blockingImages.length - maxGroupsPerTarget}개 이미지 (report.json 전체 목록 참조)`);
+      }
       if (target.preNavigationSettle) {
         const settle = target.preNavigationSettle;
         lines.push(`- Pre-navigation settle: quiescent=${settle.quiescent}, drained=${settle.drainedCount}, remaining=${settle.remainingPending}, elapsed=${settle.elapsedMs}ms`);
