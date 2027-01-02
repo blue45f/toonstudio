@@ -19,5 +19,6 @@
   "auth.callback.message.doneDemo": "Η δοκιμαστική σύνδεση ολοκληρώθηκε. Θα ανακατευθυνθείτε σε λίγο.",
   "auth.callback.demo.message": "Έχετε συνδεθεί με δοκιμαστικό λογαριασμό. Ορισμένες λειτουργίες ενδέχεται να είναι περιορισμένες.",
   "auth.callback.backToLogin": "Επιστροφή στη σύνδεση",
-  "auth.callback.slowHelp": "Αυτό παίρνει περισσότερο από το συνηθισμένο. Αν αυτή η οθόνη παραμείνει, επιστρέψτε στη σύνδεση και δοκιμάστε ξανά."
+  "auth.callback.slowHelp": "Αυτό παίρνει περισσότερο από το συνηθισμένο. Αν αυτή η οθόνη παραμείνει, επιστρέψτε στη σύνδεση και δοκιμάστε ξανά.",
+  "auth.callback.error.ageConfirmationRequired": "Age confirmation is required. Check the confirmation box on the sign-in screen and try again."
 }

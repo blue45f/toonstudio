@@ -12,5 +12,6 @@
   "common.notFoundWithQuery": "Geen resultaten voor '{query}'.",
   "common.openSearch": "Opnieuw zoeken in de volledige zoekfunctie →",
   "common.loading.empty": "Geen gegevens ontvangen.",
-  "common.retry.all": "Probeer het opnieuw of ga naar de startpagina."
+  "common.retry.all": "Probeer het opnieuw of ga naar de startpagina.",
+  "common.undo": "Undo"
 }

@@ -19,5 +19,6 @@
   "auth.callback.message.doneDemo": "התחברות ההדגמה הושלמה. מעבר בעוד רגע.",
   "auth.callback.demo.message": "אתם מחוברים עם חשבון הדגמה. ייתכן שחלק מהתכונות מוגבלות.",
   "auth.callback.backToLogin": "חזרה להתחברות",
-  "auth.callback.slowHelp": "זה לוקח יותר זמן מהרגיל. אם המסך נשאר, חזרו להתחברות ונסו שוב."
+  "auth.callback.slowHelp": "זה לוקח יותר זמן מהרגיל. אם המסך נשאר, חזרו להתחברות ונסו שוב.",
+  "auth.callback.error.ageConfirmationRequired": "Age confirmation is required. Check the confirmation box on the sign-in screen and try again."
 }

@@ -19,5 +19,6 @@
   "auth.callback.message.doneDemo": "Kuingia kwa onyesho kumekamilika. Unaelekezwa upya baada ya muda mfupi.",
   "auth.callback.demo.message": "Umeingia kwa akaunti ya onyesho. Baadhi ya vipengele vinaweza kuwa na mipaka.",
   "auth.callback.backToLogin": "Rudi kwenye kuingia",
-  "auth.callback.slowHelp": "Hii inachukua muda mrefu kuliko kawaida. Ikiwa skrini hii inabaki, rudi kwenye kuingia na ujaribu tena."
+  "auth.callback.slowHelp": "Hii inachukua muda mrefu kuliko kawaida. Ikiwa skrini hii inabaki, rudi kwenye kuingia na ujaribu tena.",
+  "auth.callback.error.ageConfirmationRequired": "Age confirmation is required. Check the confirmation box on the sign-in screen and try again."
 }

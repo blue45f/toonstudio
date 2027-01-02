@@ -19,5 +19,6 @@
   "auth.callback.message.doneDemo": "ការចូលគណនីសាកល្បងបានបញ្ចប់។ កំពុងបញ្ជូនបន្តក្នុងពេលឆាប់ៗ។",
   "auth.callback.demo.message": "អ្នកបានចូលគណនីជាមួយគណនីសាកល្បង។ មុខងារខ្លះអាចត្រូវបានដាក់កម្រិត។",
   "auth.callback.backToLogin": "ត្រឡប់ទៅការចូលគណនី",
-  "auth.callback.slowHelp": "ការនេះចំណាយពេលយូរជាងធម្មតា។ ប្រសិនបើអេក្រង់នេះនៅតែមាន សូមត្រឡប់ទៅការចូលគណនី ហើយព្យាយាមម្តងទៀត។"
+  "auth.callback.slowHelp": "ការនេះចំណាយពេលយូរជាងធម្មតា។ ប្រសិនបើអេក្រង់នេះនៅតែមាន សូមត្រឡប់ទៅការចូលគណនី ហើយព្យាយាមម្តងទៀត។",
+  "auth.callback.error.ageConfirmationRequired": "Age confirmation is required. Check the confirmation box on the sign-in screen and try again."
 }

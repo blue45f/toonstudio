@@ -19,5 +19,6 @@
   "auth.callback.message.doneDemo": "Login de demonstração concluído. Você será redirecionado em breve.",
   "auth.callback.demo.message": "Você entrou com uma conta de demonstração. Alguns recursos podem estar limitados.",
   "auth.callback.backToLogin": "Fazer login novamente",
-  "auth.callback.slowHelp": "Está demorando mais do que o normal. Se esta tela continuar aparecendo, volte à tela de login e tente novamente."
+  "auth.callback.slowHelp": "Está demorando mais do que o normal. Se esta tela continuar aparecendo, volte à tela de login e tente novamente.",
+  "auth.callback.error.ageConfirmationRequired": "Age confirmation is required. Check the confirmation box on the sign-in screen and try again."
 }

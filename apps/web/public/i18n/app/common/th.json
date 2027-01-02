@@ -12,5 +12,6 @@
   "common.notFoundWithQuery": "ไม่พบผลการค้นหาสำหรับ '{query}'",
   "common.openSearch": "ค้นหาอีกครั้งในการค้นหาทั้งหมด →",
   "common.loading.empty": "ไม่มีข้อมูลตอบกลับ",
-  "common.retry.all": "ลองอีกครั้งหรือกลับไปที่หน้าแรก"
+  "common.retry.all": "ลองอีกครั้งหรือกลับไปที่หน้าแรก",
+  "common.undo": "Undo"
 }

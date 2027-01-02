@@ -12,5 +12,6 @@
   "common.notFoundWithQuery": "Geen resultate vir '{query}'.",
   "common.openSearch": "Vind dit in Soek →",
   "common.loading.empty": "Geen data is teruggestuur nie.",
-  "common.retry.all": "Probeer weer of gaan terug na die tuisblad."
+  "common.retry.all": "Probeer weer of gaan terug na die tuisblad.",
+  "common.undo": "Undo"
 }

@@ -12,5 +12,6 @@
   "common.notFoundWithQuery": "Niciun rezultat pentru „{query}”.",
   "common.openSearch": "Căutați din nou în căutarea completă →",
   "common.loading.empty": "Nu au fost returnate date.",
-  "common.retry.all": "Încercați din nou sau mergeți la pagina principală."
+  "common.retry.all": "Încercați din nou sau mergeți la pagina principală.",
+  "common.undo": "Undo"
 }

@@ -12,5 +12,6 @@
   "common.notFoundWithQuery": "Nincs eredmény: '{query}'.",
   "common.openSearch": "Keresd meg a Keresésben →",
   "common.loading.empty": "Nem érkezett adat.",
-  "common.retry.all": "Próbáld újra, vagy térj vissza a főoldalra."
+  "common.retry.all": "Próbáld újra, vagy térj vissza a főoldalra.",
+  "common.undo": "Undo"
 }

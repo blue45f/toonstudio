@@ -19,5 +19,6 @@
   "auth.callback.message.doneDemo": "டெமோ உள்நுழைவு முடிந்தது. விரைவில் திசைதிருப்பப்படுவீர்கள்.",
   "auth.callback.demo.message": "நீங்கள் டெமோ கணக்கில் உள்நுழைந்துள்ளீர்கள். சில அம்சங்கள் வரையறுக்கப்படலாம்.",
   "auth.callback.backToLogin": "உள்நுழைவுக்குத் திரும்பவும்",
-  "auth.callback.slowHelp": "வழக்கத்தை விட அதிக நேரம் எடுக்கிறது. இந்தத் திரை தொடர்ந்து இருந்தால், உள்நுழைவுத் திரைக்குத் திரும்பி மீண்டும் முயற்சிக்கவும்."
+  "auth.callback.slowHelp": "வழக்கத்தை விட அதிக நேரம் எடுக்கிறது. இந்தத் திரை தொடர்ந்து இருந்தால், உள்நுழைவுத் திரைக்குத் திரும்பி மீண்டும் முயற்சிக்கவும்.",
+  "auth.callback.error.ageConfirmationRequired": "Age confirmation is required. Check the confirmation box on the sign-in screen and try again."
 }

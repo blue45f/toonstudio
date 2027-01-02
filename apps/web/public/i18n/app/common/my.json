@@ -12,5 +12,6 @@
   "common.notFoundWithQuery": "' {query} ' အတွက် ရလဒ်မရှိပါ။",
   "common.openSearch": "ရှာဖွေမှုတွင် ရှာရန် →",
   "common.loading.empty": "တုံ့ပြန်မှုဒေတာ မရှိပါ။",
-  "common.retry.all": "ထပ်မံကြိုးစားပါ သို့မဟုတ် ပင်မစာမျက်နှာသို့ သွားပါ။"
+  "common.retry.all": "ထပ်မံကြိုးစားပါ သို့မဟုတ် ပင်မစာမျက်နှာသို့ သွားပါ။",
+  "common.undo": "Undo"
 }

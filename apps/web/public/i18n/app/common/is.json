@@ -12,5 +12,6 @@
   "common.notFoundWithQuery": "Engar niðurstöður fyrir '{query}'.",
   "common.openSearch": "Finna í leit →",
   "common.loading.empty": "Engin gögn bárust.",
-  "common.retry.all": "Reyndu aftur eða farðu heim."
+  "common.retry.all": "Reyndu aftur eða farðu heim.",
+  "common.undo": "Undo"
 }

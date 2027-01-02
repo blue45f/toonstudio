@@ -19,5 +19,6 @@
   "auth.callback.message.doneDemo": "Inici de sessió de demostració completat. S'està redirigint…",
   "auth.callback.demo.message": "Has iniciat sessió amb un compte de demostració. Algunes funcions poden estar limitades.",
   "auth.callback.backToLogin": "Torna a l'inici de sessió",
-  "auth.callback.slowHelp": "Això està trigant més del que és habitual. Si aquesta pantalla no canvia, torna a l'inici de sessió i prova-ho de nou."
+  "auth.callback.slowHelp": "Això està trigant més del que és habitual. Si aquesta pantalla no canvia, torna a l'inici de sessió i prova-ho de nou.",
+  "auth.callback.error.ageConfirmationRequired": "Age confirmation is required. Check the confirmation box on the sign-in screen and try again."
 }

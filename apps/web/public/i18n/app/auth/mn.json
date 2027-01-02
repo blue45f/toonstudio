@@ -19,5 +19,6 @@
   "auth.callback.message.doneDemo": "Демо нэвтрэлт дууслаа. Удахгүй дахин чиглүүлж байна.",
   "auth.callback.demo.message": "Та демо бүртгэлээр нэвтэрсэн байна. Зарим боломж хязгаарлагдмал байж болно.",
   "auth.callback.backToLogin": "Нэвтрэх рүү буцах",
-  "auth.callback.slowHelp": "Хэвийнээс удаан үргэлжилж байна. Энэ дэлгэц хэвээр байвал нэвтрэх рүү буцаж дахин оролдоно уу."
+  "auth.callback.slowHelp": "Хэвийнээс удаан үргэлжилж байна. Энэ дэлгэц хэвээр байвал нэвтрэх рүү буцаж дахин оролдоно уу.",
+  "auth.callback.error.ageConfirmationRequired": "Age confirmation is required. Check the confirmation box on the sign-in screen and try again."
 }

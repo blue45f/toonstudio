@@ -19,5 +19,6 @@
   "auth.callback.message.doneDemo": "Демо-вхід виконано. Незабаром вас буде перенаправлено.",
   "auth.callback.demo.message": "Ви увійшли в демо-акаунт. Деякі функції можуть бути обмежені.",
   "auth.callback.backToLogin": "Назад до входу",
-  "auth.callback.slowHelp": "Це триває довше, ніж зазвичай. Якщо цей екран залишиться, поверніться до входу та спробуйте знову."
+  "auth.callback.slowHelp": "Це триває довше, ніж зазвичай. Якщо цей екран залишиться, поверніться до входу та спробуйте знову.",
+  "auth.callback.error.ageConfirmationRequired": "Age confirmation is required. Check the confirmation box on the sign-in screen and try again."
 }

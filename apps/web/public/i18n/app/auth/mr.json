@@ -19,5 +19,6 @@
   "auth.callback.message.doneDemo": "डेमो लॉग इन पूर्ण झाले. लवकरच पुनर्निर्देशित केले जाईल.",
   "auth.callback.demo.message": "तुम्ही डेमो अकाऊंटसह लॉग इन केलेले आहात. काही वैशिष्ट्ये मर्यादित असू शकतात.",
   "auth.callback.backToLogin": "लॉग इन पृष्ठावर परत जा",
-  "auth.callback.slowHelp": "याला नेहमीपेक्षा जास्त वेळ लागत आहे. हा पडदा तसाच राहिल्यास, लॉग इन पृष्ठावर परत जा आणि पुन्हा प्रयत्न करा."
+  "auth.callback.slowHelp": "याला नेहमीपेक्षा जास्त वेळ लागत आहे. हा पडदा तसाच राहिल्यास, लॉग इन पृष्ठावर परत जा आणि पुन्हा प्रयत्न करा.",
+  "auth.callback.error.ageConfirmationRequired": "Age confirmation is required. Check the confirmation box on the sign-in screen and try again."
 }

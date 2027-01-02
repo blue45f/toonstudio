@@ -19,5 +19,6 @@
   "auth.callback.message.doneDemo": "Berhasil masuk ke akun demo. Anda akan segera dialihkan.",
   "auth.callback.demo.message": "Anda masuk dengan akun demo. Beberapa fitur mungkin terbatas.",
   "auth.callback.backToLogin": "Kembali ke halaman masuk",
-  "auth.callback.slowHelp": "Ini memakan waktu lebih lama dari biasanya. Jika layar ini tetap muncul, kembali ke halaman masuk dan coba lagi."
+  "auth.callback.slowHelp": "Ini memakan waktu lebih lama dari biasanya. Jika layar ini tetap muncul, kembali ke halaman masuk dan coba lagi.",
+  "auth.callback.error.ageConfirmationRequired": "Age confirmation is required. Check the confirmation box on the sign-in screen and try again."
 }

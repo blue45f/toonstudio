@@ -12,5 +12,6 @@
   "common.notFoundWithQuery": "'{query}' ಗೆ ಯಾವುದೇ ಫಲಿತಾಂಶಗಳು ಕಂಡುಬಂದಿಲ್ಲ.",
   "common.openSearch": "ಹುಡುಕಾಟದಲ್ಲಿ ಹುಡುಕಿ →",
   "common.loading.empty": "ಯಾವುದೇ ಡೇಟಾ ವಾಪಸ್ ಬಂದಿಲ್ಲ.",
-  "common.retry.all": "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ ಮುಖಪುಟಕ್ಕೆ ಹೋಗಿ."
+  "common.retry.all": "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ ಮುಖಪುಟಕ್ಕೆ ಹೋಗಿ.",
+  "common.undo": "Undo"
 }

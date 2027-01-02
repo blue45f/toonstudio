@@ -19,5 +19,6 @@
   "auth.callback.message.doneDemo": "Demo-inloggningen är klar. Omdirigerar strax.",
   "auth.callback.demo.message": "Du är inloggad med ett demokonto. Vissa funktioner kan vara begränsade.",
   "auth.callback.backToLogin": "Tillbaka till inloggning",
-  "auth.callback.slowHelp": "Det här tar längre tid än vanligt. Om den här skärmen stannar kvar, gå tillbaka till inloggningen och försök igen."
+  "auth.callback.slowHelp": "Det här tar längre tid än vanligt. Om den här skärmen stannar kvar, gå tillbaka till inloggningen och försök igen.",
+  "auth.callback.error.ageConfirmationRequired": "Age confirmation is required. Check the confirmation box on the sign-in screen and try again."
 }
