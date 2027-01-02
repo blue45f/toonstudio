@@ -1,10 +1,14 @@
-import { lazy, Suspense } from "react";
+import { Suspense } from "react";
 import { useT } from "@/shared/lib/i18n";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import "../studio-brush-canvas-status-i18n";
 import { useStudioColorWorkspace } from "./StudioColorWorkspaceContext";
 
-const Panel = lazy(() => import("./StudioPinnedColorPanel").then((module) => ({ default: module.StudioPinnedColorPanel })));
+const Panel = lazyRetry(
+  () => import("./StudioPinnedColorPanel").then((module) => ({ default: module.StudioPinnedColorPanel })),
+  "StudioPinnedColorPanel",
+);
 
 /** The default route must not load the full editor just to decide that the panel is closed. */
 export function StudioPinnedColorPanelSlot() {

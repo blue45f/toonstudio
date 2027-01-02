@@ -14,7 +14,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import React, { Suspense, useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
 
 import type { El } from "./studio-element-model";
 import type { SeparatedAutoBgCrowdResult } from "./auto-bg-crowd/auto-bg-crowd-separated-layers";
@@ -44,10 +44,12 @@ import {
 } from "./studio-ui-preferences-sqlite";
 
 import { useT } from "@/shared/lib/i18n";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 
-const LazyStudioAutoBgCrowdDrawerPanel = React.lazy(
+const LazyStudioAutoBgCrowdDrawerPanel = lazyRetry(
   () => import("./auto-bg-crowd/StudioAutoBgCrowdDrawerPanel"),
+  "StudioAutoBgCrowdDrawerPanel",
 );
 
 export type StudioBackgroundEditorTab = "fill" | "size";

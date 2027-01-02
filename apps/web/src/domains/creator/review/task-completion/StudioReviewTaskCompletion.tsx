@@ -1,9 +1,10 @@
 import { canonicalJson } from "@toonstudio/studio-project-model";
-import { lazy, Suspense, useId, useLayoutEffect, useState } from "react";
+import { Suspense, useId, useLayoutEffect, useState } from "react";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import Link from "@/shared/navigation/router-link";
 import { Button } from "@/shared/components/ui/button";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { useStudioReviewProduction } from "../production/use-studio-review-production";
 import type { StudioReviewProductionRequest } from "../production/studio-review-production-model";
 import { studioVirtualSpaceReviewHref } from "../../virtual-space/studio-virtual-space-review-invitation";
@@ -11,7 +12,7 @@ import { studioProjectSectionPath } from "../../workspace/route-links";
 import { useStudioReviewTaskCompletion } from "./use-studio-review-task-completion";
 import type { StudioReviewTaskCompletionRequest } from "./studio-review-task-completion-client";
 
-const StudioHandoffEnvelopeComposer = lazy(() => import("../../handoff-envelope/StudioHandoffEnvelope").then((module) => ({ default: module.StudioHandoffEnvelopeComposer })));
+const StudioHandoffEnvelopeComposer = lazyRetry(() => import("../../handoff-envelope/StudioHandoffEnvelope").then((module) => ({ default: module.StudioHandoffEnvelopeComposer })), "StudioHandoffEnvelopeComposer");
 
 function Criteria({ request, actorId }: { readonly request: StudioReviewTaskCompletionRequest; readonly actorId: string }) {
   const bt = useBilingual("StudioReviewTaskCompletion"), { snapshot, refresh, confirm } = useStudioReviewTaskCompletion(request, actorId);

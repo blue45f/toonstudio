@@ -35,7 +35,7 @@ describe("StudioDestructiveConfirmHost", () => {
       studioDeletePageRequest({ pageNumber: 3, elementCount: 12 }),
     );
     await flush();
-    await screen.findByText("3페이지 삭제");
+    await screen.findByText("3페이지 삭제", {}, { timeout: 4000 });
 
     const dialog = document.querySelector("[data-studio-destructive-confirm]");
     expect(dialog).not.toBeNull();

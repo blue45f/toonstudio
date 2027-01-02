@@ -1,5 +1,6 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import type { IncomingGeneratedVideo } from "../generative/GeneratedClipEditor";
 import { LipSyncInputControls } from "./LipSyncInputControls";
 import { LipSyncPreview } from "./LipSyncPreview";
@@ -15,7 +16,7 @@ export interface StudioAudioLipSyncPanelProps {
 }
 const FIELD = "min-h-11 min-w-0 rounded-lg border border-line bg-panel px-2 text-sm text-fg";
 const BUTTON = "min-h-11 min-w-11 rounded-lg border border-line bg-panel px-3 text-sm font-semibold text-fg disabled:opacity-50";
-const NeuralLipSyncPanel = lazy(async () => ({ default: (await import("./NeuralLipSyncPanel")).NeuralLipSyncPanel }));
+const NeuralLipSyncPanel = lazyRetry(async () => ({ default: (await import("./NeuralLipSyncPanel")).NeuralLipSyncPanel }), "NeuralLipSyncPanel");
 
 export function StudioAudioLipSyncPanel(props: StudioAudioLipSyncPanelProps) {
   const bt = useBilingual("studio.lipSync.editor"); const editor = useLipSyncEditor(props); const audioElement = useRef<HTMLAudioElement>(null); const videoElement = useRef<HTMLVideoElement>(null);

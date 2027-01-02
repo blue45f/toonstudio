@@ -4,7 +4,7 @@ import {
   ArrowLeft, Bookmark, BookOpen, ChevronDown, ChevronLeft, ChevronRight, Download, ExternalLink, Eye, Flag,
   Heart, Layers, Link2, Mail, MessageCircle, Pencil, PenTool, Settings2, Share2, Trash2, Trophy,
 } from "lucide-react";
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 
 import { buildCreatorReaderManagementHref, buildCreatorPublicReaderPreviewHref, resolveCreatorReaderPreviewMode } from "./workspace/creator-public-reader-preview";
@@ -49,6 +49,7 @@ import { canShareCreatorWork, compactPublicShareDescription, publicShareImageUrl
 import { resolveCreatorCommunityAiTraining } from "@/shared/lib/creator-community-publication-contract";
 import { readCreatorPublicationSource } from "@toonstudio/contracts/creator-publication-integrity";
 import { useApp } from "@/shared/lib/store";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn, formatCount, relativeDate } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 import { ErrorState } from "@/shared/components/feedback/error-state";
@@ -57,8 +58,9 @@ import "./publishing/work-stage.css";
 import { deleteWork, getWork, toggleWorkBookmark, toggleWorkLike, type WorkDetail } from "@/platform/creator-client";
 
 // 모션툰 영상(WebM) 내보내기 패널 — 작성자에게만 보이므로 녹화 엔진 청크를 지연 로드한다.
-const StudioMotionExportPanel = lazy(() =>
-  import("./StudioMotionExportPanel").then((mod) => ({ default: mod.StudioMotionExportPanel }))
+const StudioMotionExportPanel = lazyRetry(
+  () => import("./StudioMotionExportPanel").then((mod) => ({ default: mod.StudioMotionExportPanel })),
+  "StudioMotionExportPanel",
 );
 
 const COMMENTS = "create-work-comments";

@@ -12,7 +12,6 @@ import {
 } from "lucide-react";
 import {
   Suspense,
-  lazy,
   useCallback,
   useEffect,
   useEffectEvent,
@@ -26,6 +25,7 @@ import {
 
 import { ActionIcon } from "@/shared/components/icons/ActionIcon";
 import { expandedToolName } from "../shortcuts/studio-expanded-tool-names";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import {
@@ -68,10 +68,11 @@ interface ActiveLaunchedTool {
   readonly loadedModule: StudioEcosystemLoadedModule;
 }
 
-const LazyStudioExpandedToolRunnerHost = lazy(() =>
-  import("./StudioExpandedToolRunnerHost").then((module) => ({
+const LazyStudioExpandedToolRunnerHost = lazyRetry(
+  () => import("./StudioExpandedToolRunnerHost").then((module) => ({
     default: module.StudioExpandedToolRunnerHost,
   })),
+  "StudioExpandedToolRunnerHost",
 );
 
 /** 분류마다 다른 선 글리프 하나(그림 파일 없음). 색은 글자색을 따른다. */

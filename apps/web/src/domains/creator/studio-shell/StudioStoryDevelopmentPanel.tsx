@@ -1,10 +1,11 @@
 import { ChevronDown, FilePlus2, Trash2 } from "lucide-react";
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { getAuthSessionRevision, getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 
 import {
@@ -32,10 +33,10 @@ import { insertStudioPanels, planStudioSequence, replanStudioChapter, unplannedS
 import { StudioChapterPanelLink } from "./StudioChapterPanelLink";
 import { StudioScriptPlanActions, type ScriptPlanAction } from "./StudioScriptPlanActions";
 
-const NextEpisodeDraft = lazy(() => import("../planning/StudioNextEpisodeDraft").then(module => ({ default: module.StudioNextEpisodeDraft })));
-const EpisodeSequence = lazy(() => import("../planning/StudioEpisodeSequence").then(module => ({ default: module.StudioEpisodeSequence })));
-const SceneOutline = lazy(() => import("../planning/StudioStorySceneOutline").then(module => ({ default: module.StudioStorySceneOutline })));
-const MoodboardExcerpt = lazy(() => import("../planning/StudioMoodboardScriptExcerpt").then(module => ({ default: module.StudioMoodboardScriptExcerpt })));
+const NextEpisodeDraft = lazyRetry(() => import("../planning/StudioNextEpisodeDraft").then((module) => ({ default: module.StudioNextEpisodeDraft })), "StudioStoryDevNextEpisodeDraft");
+const EpisodeSequence = lazyRetry(() => import("../planning/StudioEpisodeSequence").then((module) => ({ default: module.StudioEpisodeSequence })), "StudioStoryDevEpisodeSequence");
+const SceneOutline = lazyRetry(() => import("../planning/StudioStorySceneOutline").then((module) => ({ default: module.StudioStorySceneOutline })), "StudioStorySceneOutline");
+const MoodboardExcerpt = lazyRetry(() => import("../planning/StudioMoodboardScriptExcerpt").then((module) => ({ default: module.StudioMoodboardScriptExcerpt })), "StudioMoodboardScriptExcerpt");
 
 const FIELD =
   "min-h-11 w-full rounded-xl border border-line bg-panel px-3 py-2 text-sm text-fg outline-none focus:border-accent focus:ring-2 focus:ring-accent/20";

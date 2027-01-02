@@ -16,7 +16,7 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 
 import {
   captureLayerComp,
@@ -40,11 +40,13 @@ import {
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 import { subStatusText } from "../status-i18n/studio-sub-status-i18n";
 
-const StudioLayerTemplateDrawer = lazy(() =>
-  import("./StudioLayerTemplateDrawer").then((m) => ({ default: m.StudioLayerTemplateDrawer })),
+const StudioLayerTemplateDrawer = lazyRetry(
+  () => import("./StudioLayerTemplateDrawer").then((m) => ({ default: m.StudioLayerTemplateDrawer })),
+  "StudioLayerTemplateDrawer",
 );
 
 export interface StudioLayerCompsPanelProps<T extends StudioLayerLikeItem = StudioLayerLikeItem> {

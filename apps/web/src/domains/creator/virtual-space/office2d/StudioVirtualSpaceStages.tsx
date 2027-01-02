@@ -1,10 +1,11 @@
-import { lazy, Suspense } from "react";
+import { Suspense } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import type { StudioVirtualSpacePhaserCanvasProps } from "../studio-virtual-space-phaser-canvas-model";
 
-const LazyPhaserCanvas = lazy(() => import("../StudioVirtualSpacePhaserCanvas").then((module) => ({ default: module.StudioVirtualSpacePhaserCanvas })));
+const LazyPhaserCanvas = lazyRetry(() => import("../StudioVirtualSpacePhaserCanvas").then((module) => ({ default: module.StudioVirtualSpacePhaserCanvas })), "StudioVirtualSpacePhaserCanvas");
 
 function StageLoading() {
   const bt = useBilingual("StudioVirtualSpaceStageLoading");

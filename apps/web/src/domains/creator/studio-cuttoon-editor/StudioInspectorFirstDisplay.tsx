@@ -1,7 +1,10 @@
-import { Suspense, lazy, useLayoutEffect, useState, type ReactNode } from "react";
+import { Suspense, useLayoutEffect, useState, type ReactNode } from "react";
 
-const LazyStudioCommandSearchStandby = lazy(() =>
-  import("./StudioCommandSearchStandby").then((module) => ({ default: module.StudioCommandSearchStandby })),
+import { lazyRetry } from "@/shared/lib/lazy-retry";
+
+const LazyStudioCommandSearchStandby = lazyRetry(
+  () => import("./StudioCommandSearchStandby").then((module) => ({ default: module.StudioCommandSearchStandby })),
+  "StudioCommandSearchStandby",
 );
 
 /**

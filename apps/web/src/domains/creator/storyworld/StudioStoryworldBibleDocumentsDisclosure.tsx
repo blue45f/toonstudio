@@ -4,18 +4,21 @@
  * 처음 펼칠 때만 문서 섹션을 지연 로드한다. 실험실 탭 파일(StudioStoryworldLabTabs)이 줄 수 래칫
  * 기준선을 넘지 않도록 개요 탭에서 떼어 냈고, 로딩 문구는 studio.storyworldStatus.* 키로 번역한다.
  */
-import { Suspense, lazy, useState } from "react";
+import { Suspense, useState } from "react";
 
 import { useT } from "@/shared/lib/i18n";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import type { StoryworldProject } from "./studio-storyworld-causality";
 
 import "./storyworld-status-i18n";
 
-const LazyStoryworldBibleDocumentsSection = lazy(() =>
-  import("./StudioStoryworldBibleDocumentsSection").then((m) => ({
-    default: m.StudioStoryworldBibleDocumentsSection,
-  })),
+const LazyStoryworldBibleDocumentsSection = lazyRetry(
+  () =>
+    import("./StudioStoryworldBibleDocumentsSection").then((m) => ({
+      default: m.StudioStoryworldBibleDocumentsSection,
+    })),
+  "StudioStoryworldBibleDocumentsSection",
 );
 
 export function StudioStoryworldBibleDocumentsDisclosure({ project }: { readonly project: StoryworldProject }) {

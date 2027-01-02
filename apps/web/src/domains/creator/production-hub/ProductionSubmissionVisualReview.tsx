@@ -1,17 +1,24 @@
 import { ArrowLeftRight, ChevronDown, FileImage, Image, Info, Layers, Pin, RefreshCw } from "lucide-react";
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { sameProductionRevision, type ProductionProjectAggregate, type Submission } from "@toonstudio/contracts/production";
 import type { ApprovedCutChange } from "@toonstudio/studio-project-model";
 import type { PinnedSubmissionPreview, PinnedSubmissionVisualSource, SubmissionVisualReviewData } from "./production-submission-visual-review";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import { matchReviewSourcePage, reviewOverlayAllowed } from "../virtual-space/studio-review-comparison-model";
 import { productionErrorMessage } from "./production-error-message";
 
-const ApprovedCutComparison = lazy(() => import("../virtual-space/StudioApprovedCutComparison")
-  .then((module) => ({ default: module.StudioApprovedCutComparison })));
-const ProductionSubmissionWriterRoom = lazy(() => import("./ProductionSubmissionWriterRoom"));
+const ApprovedCutComparison = lazyRetry(
+  () => import("../virtual-space/StudioApprovedCutComparison")
+    .then((module) => ({ default: module.StudioApprovedCutComparison })),
+  "StudioApprovedCutComparison",
+);
+const ProductionSubmissionWriterRoom = lazyRetry(
+  () => import("./ProductionSubmissionWriterRoom"),
+  "ProductionSubmissionWriterRoom",
+);
 
 type VisualState = { kind: "loading" } | { kind: "error"; message: string; captureHref?: string | null }
   | { kind: "ready"; data: SubmissionVisualReviewData; pages: readonly PinnedSubmissionPreview[]; complete: boolean };

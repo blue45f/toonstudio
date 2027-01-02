@@ -4,7 +4,7 @@
  * while the editor and stylus sampling panel evolve independently.
  */
 
-import { Suspense, lazy, useState, type ReactElement } from "react";
+import { Suspense, useState, type ReactElement } from "react";
 
 import { StudioPressureCalibrationPanel } from "../StudioPressureCalibrationPanel";
 import { StudioPressureCurveEditor } from "./StudioPressureCurveEditor";
@@ -12,10 +12,12 @@ import { StudioStylusPressurePanel } from "../hardware/StudioStylusPressurePanel
 import { StudioStylusTiltAndMouseSection } from "../brush/StudioStylusTiltAndMouseSection";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 
-const LazyStudioExtremeInputPipelineSection = lazy(
+const LazyStudioExtremeInputPipelineSection = lazyRetry(
   () => import("../drawing/offscreen-input-pipeline/StudioInputPipelineSection"),
+  "StudioInputPipelineSection",
 );
 
 export interface StudioPressureCurveGraphProps {

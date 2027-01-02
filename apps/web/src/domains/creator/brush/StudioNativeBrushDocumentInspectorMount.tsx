@@ -1,11 +1,15 @@
-import { lazy, Suspense } from "react";
+import { Suspense } from "react";
 import { useT } from "@/shared/lib/i18n";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import "../studio-brush-canvas-status-i18n";
 
 import type { StudioNativeBrushDocumentInspectorProps } from "./StudioNativeBrushDocumentInspector";
 
-const Inspector = lazy(() => import("./StudioNativeBrushDocumentInspector"));
+const Inspector = lazyRetry(
+  () => import("./StudioNativeBrushDocumentInspector"),
+  "StudioNativeBrushDocumentInspector",
+);
 
 /** The engine itself is created only after an explicit conversion request, never on mount. */
 export function StudioNativeBrushDocumentInspectorMount(props: StudioNativeBrushDocumentInspectorProps) {

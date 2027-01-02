@@ -1,14 +1,15 @@
-import { lazy, Suspense, useState, useSyncExternalStore } from "react";
+import { Suspense, useState, useSyncExternalStore } from "react";
 import { productionTaskAcceptsOutput, type ProductionProjectAggregate, type ProductionTask } from "@toonstudio/contracts/production";
 import { getAuthSession, getAuthSessionRevision, listeners } from "@/domains/auth/public/session/auth-session-state";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { taskOutputActorAssignments } from "./production-task-output-model";
 import type { ProductionClientCommand } from "./production-api";
 import { useTaskOutputAssignments } from "./use-task-output-assignments";
 import { useScopedTaskOutputPurposes } from "./use-scoped-task-output-purposes";
 
-const Dialog = lazy(() => import("./ProductionTaskOutputDialog"));
+const Dialog = lazyRetry(() => import("./ProductionTaskOutputDialog"), "ProductionTaskOutputDialog");
 const subscribe = (notify: () => void) => { listeners.add(notify); return () => { listeners.delete(notify); }; };
 
 /** 실제 계정의 제출 역할만 표시하며, 선택하기 전에는 원고 조회를 시작하지 않는다. */

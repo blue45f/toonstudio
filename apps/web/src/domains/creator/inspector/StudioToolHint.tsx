@@ -9,7 +9,6 @@ import {
   Suspense,
   cloneElement,
   isValidElement,
-  lazy,
   useContext,
   useEffect,
   useId,
@@ -24,6 +23,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import { createStudioToolHintCoordinator, type StudioToolHintCoordinator } from "./tool-hint-coordinator";
 import {
@@ -436,9 +436,9 @@ function preloadStudioToolHintBubbleModule(): void {
   });
 }
 
-const LazyStudioToolHintBubble = lazy(async () => ({
+const LazyStudioToolHintBubble = lazyRetry(async () => ({
   default: (await loadStudioToolHintBubbleModule()).StudioToolHintBubble,
-}));
+}), "StudioToolHintBubble");
 
 type DescribedChildProps = Pick<
   AriaAttributes,

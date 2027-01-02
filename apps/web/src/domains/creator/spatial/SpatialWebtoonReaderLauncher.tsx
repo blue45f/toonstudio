@@ -1,9 +1,10 @@
 import { Glasses } from "lucide-react";
-import { Component, lazy, Suspense, useState, type ReactNode } from "react";
+import { Component, Suspense, useState, type ReactNode } from "react";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import type { SpatialReaderDirection } from "./spatial-reader-model";
 import { subStatusText } from "../status-i18n/studio-sub-status-i18n";
 
-const Reader = lazy(() => import("./SpatialWebtoonReader"));
+const Reader = lazyRetry(() => import("./SpatialWebtoonReader"), "SpatialWebtoonReader");
 export interface SpatialWebtoonReaderLauncherProps {
   pages?: readonly string[]; workId?: string; title?: string; direction?: SpatialReaderDirection;
 }

@@ -10,7 +10,7 @@ import {
 } from "./oklch-scene-temperature-palette";
 import { StudioToolHintTarget } from "../inspector/StudioToolHint";
 import { Copy, Pipette } from "lucide-react";
-import { lazy, Suspense, useEffect, useLayoutEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useLayoutEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { getTintsAndShades } from "../studio-color-harmony-engine";
 import { normalizeHexColor } from "./color-utils";
 import { createPalette } from "./palette-library";
@@ -24,13 +24,17 @@ import { StudioWebtoonCelShadePanel } from "../workspace/StudioWebtoonCelShadePa
 import type { StudioColorSession } from "./studio-color-session";
 import { useT } from "@/shared/lib/i18n";
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import "../studio-brush-canvas-status-i18n";
 import type { StudioPalette } from "./color-palettes";
 import { studioPaletteFamilyHint } from "../studio-color-popover-hints";
 import { colorVisionName, paletteInLanguage } from "./color-window-names";
 
-const PaletteLibrary = lazy(() => import("../StudioPaletteLibraryPanel").then((module) => ({ default: module.StudioPaletteLibraryPanel })));
+const PaletteLibrary = lazyRetry(
+  () => import("../StudioPaletteLibraryPanel").then((module) => ({ default: module.StudioPaletteLibraryPanel })),
+  "StudioColorEditorPaletteLibraryPanel",
+);
 const tabs = [{ id: "select", label: ["선택", "Pick"] }, { id: "palettes", label: ["팔레트", "Palettes"] }, { id: "harmony", label: ["배색", "Harmony"] }] as const;
 type Tab = (typeof tabs)[number]["id"];
 const button = "min-h-11 rounded-lg border border-line px-3 text-xs text-fg hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50";

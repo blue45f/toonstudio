@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowRight, Check, Copy, Download, FilePlus2, GraduationCap, LifeBuoy, MessageCircle, PlayCircle, Sprout, Trash2 } from "lucide-react";
-import React, { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 
 import { Container } from "@/shared/components/section";
@@ -9,6 +9,7 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { copyText } from "@/shared/lib/copy-text";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import { WorkbenchSheet } from "./WorkbenchSheet";
 import { SupportRoutingVisualMap } from "./SupportRoutingVisualMap";
@@ -36,8 +37,9 @@ function isSupportCategory(value: string | null | undefined): value is SupportCa
 
 const REQUEST_KEY = "toonstudio:creator-support-request:v1";
 
-const StudioAiSupportCenterChat = React.lazy(
+const StudioAiSupportCenterChat = lazyRetry(
   () => import("../support-chat-ai/StudioAiSupportCenterChat"),
+  "StudioAiSupportCenterChat",
 );
 
 export function StudioCreatorSupportPage() {
