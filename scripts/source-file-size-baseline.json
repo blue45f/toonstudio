@@ -62,7 +62,6 @@
     "apps/web/src/domains/creator/assistant/webtoon-platform-spec-validator.ts": 1091,
     "apps/web/src/domains/creator/bg3d/StudioBg3dShapesPanel.tsx": 1501,
     "apps/web/src/domains/creator/bg3d/StudioBg3dViewPanelContent.tsx": 1506,
-    "apps/web/src/domains/creator/bg3d/bg3d-model-library.ts": 2352,
     "apps/web/src/domains/creator/bg3d/studio-bg3d-babylon-specialist-runtime.ts": 1183,
     "apps/web/src/domains/creator/bg3d/studio-bg3d-cinematic-asset-blueprints.ts": 1011,
     "apps/web/src/domains/creator/bg3d/studio-bg3d-glb-validation.ts": 1662,

@@ -179,7 +179,7 @@ describe("inventory stays in sync with the owning modules (drift contract)", () 
     expect(STUDIO_INDEXED_DB_DATABASES).toContain(
       "toonstudio-studio-crdt-recovery-vault",
     );
-    expect(read("./bg3d/bg3d-model-library.ts")).toContain(
+    expect(read("./bg3d/bg3d-model-library/indexeddb-store.ts")).toContain(
       '"toonstudio-studio-bg3d-model-library"',
     );
     expect(read("./assets/asset-library.ts")).toContain(

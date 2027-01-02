@@ -308,10 +308,10 @@ export const ALLOWANCES: readonly BrowserKvAllowance[] = Object.freeze([
 
   // Explicit legacy IndexedDB seams. Operation counts prevent a file-level blanket exemption.
   allow("apps/web/src/domains/creator/character-platform/presets/legacy-character-draft.ts", "indexeddb-open", '"toonstudio-character-lab-work"', 1, LEGACY_IDB, "legacy-character-draft.test.ts verifies explicit read-only import and that a missing database is not created. The editor does not select this database as its save authority."),
-  allow("apps/web/src/domains/creator/bg3d/bg3d-model-library.ts", "indexeddb-open", '"toonstudio-studio-bg3d-model-library"', 1, LEGACY_IDB, LEGACY_IDB_PROOF),
-  allow("apps/web/src/domains/creator/bg3d/bg3d-model-library.ts", "indexeddb-write", "add", 2, LEGACY_IDB, LEGACY_IDB_PROOF),
-  allow("apps/web/src/domains/creator/bg3d/bg3d-model-library.ts", "indexeddb-write", "put", 3, LEGACY_IDB, LEGACY_IDB_PROOF),
-  allow("apps/web/src/domains/creator/bg3d/bg3d-model-library.ts", "indexeddb-cleanup", "delete", 2, CLEANUP_ONLY, CLEANUP_PROOF),
+  allow("apps/web/src/domains/creator/bg3d/bg3d-model-library/indexeddb-store.ts", "indexeddb-open", '"toonstudio-studio-bg3d-model-library"', 1, LEGACY_IDB, LEGACY_IDB_PROOF),
+  allow("apps/web/src/domains/creator/bg3d/bg3d-model-library/indexeddb-store.ts", "indexeddb-write", "add", 2, LEGACY_IDB, LEGACY_IDB_PROOF),
+  allow("apps/web/src/domains/creator/bg3d/bg3d-model-library/indexeddb-store.ts", "indexeddb-write", "put", 3, LEGACY_IDB, LEGACY_IDB_PROOF),
+  allow("apps/web/src/domains/creator/bg3d/bg3d-model-library/indexeddb-store.ts", "indexeddb-cleanup", "delete", 2, CLEANUP_ONLY, CLEANUP_PROOF),
   allow("apps/web/src/domains/creator/bg3d/bg3d-template-library.ts", "indexeddb-open", '"toonstudio-studio-bg3d-template-library"', 1, LEGACY_IDB, LEGACY_IDB_PROOF),
   allow("apps/web/src/domains/creator/bg3d/bg3d-template-library.ts", "indexeddb-write", "put", 1, LEGACY_IDB, LEGACY_IDB_PROOF),
   allow("apps/web/src/domains/creator/bg3d/bg3d-template-library.ts", "indexeddb-cleanup", "delete", 1, CLEANUP_ONLY, CLEANUP_PROOF),
