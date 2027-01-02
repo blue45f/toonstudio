@@ -240,7 +240,6 @@
     "apps/web/src/domains/creator/studio-pdf-conformance-profile.ts": 2060,
     "apps/web/src/domains/creator/studio-physics-particle-brush-provider.ts": 2168,
     "apps/web/src/domains/creator/studio-physics-particle-brush-worker-client.ts": 1070,
-    "apps/web/src/domains/creator/studio-physics-particle-brush-worker-protocol.ts": 2682,
     "apps/web/src/domains/creator/studio-procedural-media-surface-provider.ts": 1905,
     "apps/web/src/domains/creator/studio-procedural-media-surface-worker-client.ts": 1073,
     "apps/web/src/domains/creator/studio-procedural-media-surface-worker-protocol.ts": 1640,
