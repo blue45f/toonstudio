@@ -160,11 +160,17 @@ export const auditSchema = z.object({
 /** Sites 등의 원본 이력은 서버 감사 기록으로 승격하지 않고 출처 기록으로 보존한다. */
 export const sourceAuditSchema = auditSchema.extend({ taskId: short }).strict();
 
+const MAX_BOARD_TASKS = 400;
+const MAX_BOARD_AUDIT = 200;
+// 저장 입력 한도는 변경하지 않는다. 읽기에서는 기본값 확장과 서버 감사 이력만을 위한 제한된 여유를 둔다.
+export const CLOUD_WORKBOARD_STORED_JSON_LIMIT = CLOUD_WORKBOARD_JSON_LIMIT + MAX_BOARD_TASKS * 1024;
+export const CLOUD_WORKBOARD_RESPONSE_JSON_LIMIT = CLOUD_WORKBOARD_STORED_JSON_LIMIT + MAX_BOARD_AUDIT * 512;
+
 const boardFieldsSchema = z.object({
   schemaVersion: z.literal(1),
   snapshotAt: date,
-  tasks: z.array(taskSchema).max(400),
-  audit: z.array(auditSchema).max(200),
+  tasks: z.array(taskSchema).max(MAX_BOARD_TASKS),
+  audit: z.array(auditSchema).max(MAX_BOARD_AUDIT),
   sourceHistory: z.array(sourceAuditSchema).max(200).optional(),
 }).strict().superRefine((board, context) => {
   for (const field of ["tasks", "audit"] as const) {
@@ -182,17 +188,33 @@ const boardFieldsSchema = z.object({
   }
 });
 
-export const boardSchema = z.unknown().superRefine((raw, context) => {
-  if (raw !== null && typeof raw === "object" && !Array.isArray(raw)) {
-    try {
-      if (new TextEncoder().encode(JSON.stringify(raw, null, 2)).byteLength > CLOUD_WORKBOARD_JSON_LIMIT) {
-        context.addIssue({ code: "custom", message: "작업 보드 JSON 내보내기 크기는 1.5MB 이하여야 해요." });
-      }
-    } catch {
-      context.addIssue({ code: "custom", message: "작업 보드 JSON 형식을 확인해 주세요." });
+function checkBoardByteLimit(value: unknown, context: z.RefinementCtx, limit: number, message: string): void {
+  try {
+    if (new TextEncoder().encode(JSON.stringify(value, null, 2)).byteLength > limit) {
+      context.addIssue({ code: "custom", message });
     }
+  } catch {
+    context.addIssue({ code: "custom", message: "작업 보드 JSON 형식을 확인해 주세요." });
   }
-}).pipe(boardFieldsSchema);
+}
+
+function boardSchemaWithByteLimit(limit: number, message: string) {
+  return z.unknown().superRefine((raw, context) => {
+    if (raw !== null && typeof raw === "object" && !Array.isArray(raw)) {
+      checkBoardByteLimit(raw, context, limit, message);
+    }
+  }).pipe(boardFieldsSchema);
+}
+
+function normalizedBoardSchema(limit: number, message: string) {
+  return boardSchemaWithByteLimit(limit, message).superRefine((board, context) => {
+    checkBoardByteLimit(board, context, limit, message);
+  });
+}
+
+export const boardSchema = boardSchemaWithByteLimit(CLOUD_WORKBOARD_JSON_LIMIT, "작업 보드 JSON 내보내기 크기는 1.5MB 이하여야 해요.");
+export const storedCloudWorkboardSchema = normalizedBoardSchema(CLOUD_WORKBOARD_STORED_JSON_LIMIT, "저장된 작업 보드 크기가 읽기 한도를 초과했어요.");
+const responseBoardSchema = normalizedBoardSchema(CLOUD_WORKBOARD_RESPONSE_JSON_LIMIT, "서버 작업 보드 크기가 읽기 한도를 초과했어요.");
 
 export type Board = z.infer<typeof boardSchema>;
 
@@ -204,7 +226,7 @@ export const cloudWorkboardSaveSchema = z.object({
 }).strict();
 
 export const cloudWorkboardResponseSchema = z.object({
-  board: boardSchema,
+  board: responseBoardSchema,
   revision,
   storedAt: isoDate.nullable(),
 }).strict();
