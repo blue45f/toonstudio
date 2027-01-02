@@ -49,6 +49,10 @@ import {
 import { authResponseUser } from "./auth-response-user";
 import { confirmAuthEmailPassword } from "./auth-email-verification";
 import {
+  AGE_CONFIRMATION_POLICY_VERSION,
+  ageConfirmationRequiredBody,
+} from "./age-confirmation";
+import {
   AuthEmailConfigurationError,
   AuthEmailDeliveryError,
   isAuthEmailDeliveryConfigured,
@@ -790,10 +794,7 @@ export class AuthController {
       });
     }
     if (body.ageConfirmed !== true) {
-      throw new BadRequestException({
-        code: "age_confirmation_required",
-        error: "만 14세 이상인지 확인해 주세요. 베타 기간에는 만 14세 미만 가입을 받지 않아요.",
-      });
+      throw new BadRequestException(ageConfirmationRequiredBody());
     }
     const policyError = passwordPolicyError(password);
     if (policyError) {
@@ -813,7 +814,7 @@ export class AuthController {
         avatar: resolveSignupAvatar(body.avatar),
         passwordHash,
         ageConfirmedAt: new Date(),
-        agePolicyVersion: "age-14-beta-draft-1",
+        agePolicyVersion: AGE_CONFIRMATION_POLICY_VERSION,
       })
       .onConflictDoNothing({ target: users.email })
       .returning({ id: users.id, email: users.email });
@@ -930,10 +931,7 @@ export class AuthController {
     // 인증 링크를 연 사람이 비밀번호를 확정해야, 남의 메일로 미리 가입해 둔
     // 비밀번호가 인증 뒤에도 살아남지 않는다.
     if (body.ageConfirmed !== true) {
-      throw new BadRequestException({
-        code: "age_confirmation_required",
-        error: "만 14세 이상인지 확인해 주세요. 베타 기간에는 만 14세 미만 가입을 받지 않아요.",
-      });
+      throw new BadRequestException(ageConfirmationRequiredBody());
     }
     const policyError = passwordPolicyError(password);
     if (policyError) throw new BadRequestException({ error: policyError });
@@ -1038,12 +1036,7 @@ export class AuthController {
       rawToken || undefined,
       "token",
     );
-    if (body.ageConfirmed !== true) {
-      throw new BadRequestException({
-        code: "age_confirmation_required",
-        error: "만 14세 이상인지 확인해 주세요. 베타 기간에는 만 14세 미만 가입을 받지 않아요.",
-      });
-    }
+    // 비밀번호 재설정은 기존 계정 복구라 연령 확인을 다시 요구하지 않는다.
     const policyError = passwordPolicyError(password);
     if (policyError) throw new BadRequestException({ error: policyError });
     const passwordHash = await hashPassword(password);

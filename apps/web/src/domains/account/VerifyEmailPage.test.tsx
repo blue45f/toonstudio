@@ -33,6 +33,7 @@ describe("VerifyEmailPage", () => {
     );
     render(page("/auth/verify-email?token=verify-token"));
     fireEvent.change(screen.getByLabelText("비밀번호"), { target: { value: "correct horse battery" } });
+    fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.click(screen.getByRole("button", { name: "비밀번호 정하고 인증 마치기" }));
 
     await waitFor(() => {
@@ -40,7 +41,7 @@ describe("VerifyEmailPage", () => {
     });
     expect(apiRaw).toHaveBeenCalledWith(
       "/api/auth/email/verify",
-      expect.objectContaining({ method: "POST", json: { token: "verify-token", password: "correct horse battery" } })
+      expect.objectContaining({ method: "POST", json: { token: "verify-token", password: "correct horse battery", ageConfirmed: true } })
     );
     expect(screen.getByRole("link", { name: "로그인하러 가기" }).getAttribute("href")).toBe("/auth/login");
   });

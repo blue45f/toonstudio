@@ -54,6 +54,7 @@ export function VerifyEmailPage() {
 
   const [phase, setPhase] = useState<Phase>(token ? "form" : "error");
   const [password, setPassword] = useState("");
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [verifiedAtIso, setVerifiedAtIso] = useState("");
   const [message, setMessage] = useState(() => token
     ? t("로그인에 쓸 비밀번호를 정하면 이메일 인증이 끝나요.", "Set the password you will sign in with to finish verifying your email.")
@@ -73,7 +74,7 @@ export function VerifyEmailPage() {
         .raw(apiPath("/auth/email/verify"), {
           method: "POST",
           throwHttpErrors: false,
-          json: { token: targetToken, password: nextPassword },
+          json: { token: targetToken, password: nextPassword, ageConfirmed: true },
         })
         .then(async (response) => {
           const payload = await response.json<unknown>().catch(() => null);
@@ -144,9 +145,20 @@ export function VerifyEmailPage() {
               className="min-h-11 rounded-xl border border-line bg-panel px-3 text-sm font-normal text-fg"
             />
           </label>
+          <label className="flex min-h-11 items-start gap-2.5 text-sm leading-6 text-fg-2">
+            <input
+              type="checkbox"
+              className="mt-1 size-5 shrink-0"
+              checked={ageConfirmed}
+              onChange={(event) => setAgeConfirmed(event.target.checked)}
+            />
+            <span>
+              {t("만 14세 이상이에요. 베타 기간에는 만 14세 미만 가입을 받지 않아요.", "I am 14 or older. During the beta, sign-ups under 14 are not accepted.")}
+            </span>
+          </label>
           <button
             type="submit"
-            disabled={phase === "working" || !password}
+            disabled={phase === "working" || !password || !ageConfirmed}
             className="inline-flex min-h-11 items-center justify-center rounded-xl bg-accent px-4 text-sm font-semibold text-on-accent transition-opacity hover:opacity-90 disabled:opacity-50"
           >
             {phase === "working"
