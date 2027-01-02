@@ -168,10 +168,8 @@ describe("탐색 허브 작품 우선 배치", () => {
     }
     expect(screen.getByRole("button", { name: "더보기" }).closest("details")).toBeNull();
     expect(screen.getByTestId("guide-art").closest("details")).toBe(tools);
-    // 요일별은 줄에서 빠져 더보기에서 닿는다.
-    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
-    expect(screen.getByRole("menuitem", { name: "요일별" }).getAttribute("href")).toBe("/calendar");
-    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+    // 연재 요일은 메뉴를 열지 않고 바로 닿는다.
+    expect(within(screen.getByRole("navigation", { name: "작품 탐색 목적" })).getByRole("link", { name: "연재 요일" }).getAttribute("href")).toBe("/calendar");
     expect(screen.getByTestId("guide-art").closest("details")?.open).toBe(false);
     // 머리말 위 작은 머리말·절차 상자 없이 제목 하나만 남는다.
     expect(screen.queryByTestId("vibrant-page-banner-discover")).toBeNull();
@@ -206,15 +204,13 @@ describe("탐색 허브 작품 우선 배치", () => {
     expect(within(pictures).getAllByRole("link").map((link) => link.textContent)).toEqual([...GENRES]);
     fireEvent.click(within(genres).getByRole("button", { name: "장르 접기" }));
     expect(within(pictures).getAllByRole("link")).toHaveLength(4);
-    // 전체 장르로 가는 길은 머리의 더보기 하나다.
+    // 전체 장르로 가는 길은 머리 아래 목적지 줄에도 유지한다.
     expect(within(genres).queryByRole("link", { name: "전체" })).toBeNull();
     for (const open of [true, false]) {
       fireEvent.click(screen.getByText("탐색 도구"));
       expect(disclosure.open).toBe(open);
       expect(screen.getByRole("navigation", { name: "장르로 바로 찾기" })).toBe(genres);
-      fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
-      expect(screen.getByRole("menuitem", { name: "장르·조건" }).getAttribute("href")).toBe("/explore");
-      fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+      expect(within(screen.getByRole("navigation", { name: "작품 탐색 목적" })).getByRole("link", { name: "장르·조건" }).getAttribute("href")).toBe("/explore");
     }
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "달" } });
     const clear = screen.getByRole("button", { name: "검색어 지우기" });
@@ -283,13 +279,17 @@ describe("탐색 허브 작품 우선 배치", () => {
     if (disclosure) { disclosure.open = true; fireEvent(disclosure, new Event("toggle")); }
     await waitFor(() => expect(resource.memory).toHaveBeenCalled());
   });
-  it("목적지 줄 없이 더보기 하나에서 네 목적지와 3컷 시작으로 이동한다", () => {
+  it("세 가지 읽기 목적지는 바로 보이고 더보기는 검색과 3컷 시작을 유지한다", () => {
     const { container } = page();
-    expect(screen.queryByRole("navigation", { name: "작품 탐색 목적" })).toBeNull();
+    const browse = screen.getByRole("navigation", { name: "작품 탐색 목적" });
+    expect(browse.closest("details")).toBeNull();
+    expect(within(browse).getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+      ["장르·조건", "/explore"], ["인기 순위", "/ranking"], ["연재 요일", "/calendar"],
+    ]);
     expect(screen.queryByTestId("discover-top-create-bridge")).toBeNull();
     fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
     expect(screen.getAllByRole("menuitem").map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
-      ["장르·조건", "/explore"], ["인기", "/ranking"], ["요일별", "/calendar"], ["검색", "/search"], ["3컷 시작", "/create?intent=my-story"],
+      ["검색", "/search"], ["3컷 시작", "/create?intent=my-story"],
       ["소개·소리·숫자", null],
     ]);
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
