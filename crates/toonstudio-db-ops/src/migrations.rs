@@ -157,14 +157,18 @@ pub fn parse_inspect_input(raw: &str) -> Result<InspectInput, &'static str> {
     if input.expected_migrations.is_empty() || input.expected_migrations.len() > MAX_MIGRATIONS {
         return Err("PAYLOAD_CONFIG_INVALID");
     }
-    for (idx, entry) in input.expected_migrations.iter().enumerate() {
+    for entry in &input.expected_migrations {
         if !is_valid_migration_id(&entry.id) || !is_lowercase_hex_len(&entry.checksum, 64) {
             return Err("PAYLOAD_CONFIG_INVALID");
         }
-        let seq: usize = entry.id[..4].parse().map_err(|_| "PAYLOAD_CONFIG_INVALID")?;
-        if seq != idx + 1 {
-            return Err("PAYLOAD_CONFIG_INVALID");
-        }
+    }
+    let sequence: Vec<_> = input
+        .expected_migrations
+        .iter()
+        .map(|entry| (entry.id.as_str(), entry.checksum.as_str()))
+        .collect();
+    if !super::migration_sequence::valid_expected_migration_sequence(&sequence) {
+        return Err("PAYLOAD_CONFIG_INVALID");
     }
     Ok(input)
 }

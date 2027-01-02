@@ -61,6 +61,18 @@ describe("서버 프로필 병합", () => {
     expect(result.toUpload.map((item) => item.id)).toEqual(["mine"]);
   });
 
+  it("서버 목록을 추가해도 다른 계정의 기기 프로필을 삭제하지 않는다", () => {
+    const local = Array.from({ length: 24 }, (_, index) =>
+      profile({ id: `other-${index}`, ownerId: "user-b" }),
+    );
+    const server = profile({ id: "remote", updatedAt: "2027-01-02T00:00:00.000Z" });
+    const result = mergeServerCharacterChatProfiles(local, [server], "user-a");
+    expect(result.profiles).toHaveLength(25);
+    expect(result.profiles).toEqual(expect.arrayContaining(local));
+    expect(result.profiles).toContainEqual(server);
+    expect(result.toUpload).toEqual([]);
+  });
+
   it("형태가 어긋난 서버 항목은 버린다", () => {
     const result = mergeServerCharacterChatProfiles(
       [],

@@ -20,6 +20,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { redactSensitiveText } from "./lib/deploy-auth-env.mjs";
+import { validateMigrationSequenceContinuity } from "./lib/production-migration-sequence.mjs";
 
 const MODULE_PATH = realpathSync(fileURLToPath(import.meta.url));
 export const ROOT = resolve(dirname(MODULE_PATH), "..");
@@ -64,11 +65,6 @@ export function loadReviewedMigrationManifest(root = ROOT) {
       );
     }
     const sequence = Number(files[index].slice(0, 4));
-    if (sequence !== index + 1) {
-      throw new Error(
-        `[onpod-migrations] 마이그레이션 번호가 0001부터 연속되지 않습니다: ${files[index]}`,
-      );
-    }
     const absolutePath = resolve(root, relativePath);
     const contents = readFileSync(absolutePath, "utf8");
     const checksum = createHash("sha256").update(contents, "utf8").digest("hex");
@@ -81,6 +77,7 @@ export function loadReviewedMigrationManifest(root = ROOT) {
     });
   });
 
+  validateMigrationSequenceContinuity(entries);
   return Object.freeze(entries);
 }
 

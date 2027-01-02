@@ -18,6 +18,8 @@ const migrations = Array.from({ length: 24 }, (_, index) => ({
   id: index === 22 ? "0023_production_migration_ledger" : `${String(index + 1).padStart(4, "0")}_fixture`,
   checksum: hash(`migration fixture ${index + 1}`),
 }));
+import { readAuditManifest } from "./run-onpod-admin-readonly-audit.mjs";
+
 const options = { expectedMigrations: migrations, expectedRelations: ADMIN_BOARD_RELATIONS };
 
 function migratedAdminCatalog() {
@@ -150,6 +152,22 @@ test("진단 source는 검토한 manifest와 관리자 관계만 허용하며 �
   const source = buildOnpodAdminDbAuditPayload({ ...options, sql: sensitive, command: sensitive });
   assert.equal(source.includes(sensitive), false);
   assert.ok(source.length < 100_000);
+});
+
+test("관리자 진단 payload도 정확한 0179 예약 이력만 허용한다", () => {
+  const actual = readAuditManifest();
+  assert.doesNotThrow(() => buildOnpodAdminDbAuditPayload({ ...options, expectedMigrations: actual }));
+  assert.doesNotThrow(() => buildOnpodAdminDbAuditRustPayload({ ...options, expectedMigrations: actual }));
+  for (const seq of [178, 180, 181, 182]) {
+    const removed = actual.filter(({ id }) => Number(id.slice(0, 4)) !== seq);
+    assert.throws(() => buildOnpodAdminDbAuditPayload({ ...options, expectedMigrations: removed }));
+    const changed = actual.map((entry) => Number(entry.id.slice(0, 4)) === seq
+      ? { ...entry, checksum: hash("different") } : entry);
+    assert.throws(() => buildOnpodAdminDbAuditRustPayload({ ...options, expectedMigrations: changed }));
+  }
+  const inserted = [...actual];
+  inserted.splice(178, 0, { id: "0179_not_a_migration", checksum: hash("not reserved") });
+  assert.throws(() => buildOnpodAdminDbAuditPayload({ ...options, expectedMigrations: inserted }));
 });
 
 test("전체 정상 원장을 비교하고 메타데이터만 반환한 뒤 ROLLBACK과 연결 종료를 한다", async () => {

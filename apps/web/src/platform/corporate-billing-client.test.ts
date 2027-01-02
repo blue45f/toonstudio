@@ -1,5 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import {
+  createCorporatePayment,
+  fetchCorporateBillingReport,
+  fetchCorporatePayments,
+  fetchCorporateTaxInvoices,
+  issueCorporateTaxInvoice,
+} from "@/platform/corporate-billing-client";
+
 const get = vi.fn();
 const post = vi.fn();
 
@@ -9,14 +17,6 @@ vi.mock("@/platform/api", () => ({
     post: (...args: unknown[]) => post(...args),
   },
 }));
-
-import {
-  createCorporatePayment,
-  fetchCorporateBillingReport,
-  fetchCorporatePayments,
-  fetchCorporateTaxInvoices,
-  issueCorporateTaxInvoice,
-} from "@/platform/corporate-billing-client";
 
 // 서버 컨트롤러(corporate-billing.controller.ts) 라우트와 클라이언트 경로가
 // 어긋나면 화면이 전부 404가 된다. 경로 계약을 여기서 고정한다.

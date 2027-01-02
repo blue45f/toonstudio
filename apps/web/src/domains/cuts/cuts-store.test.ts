@@ -6,9 +6,6 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const apiPostJson = vi.hoisted(() => vi.fn());
-vi.mock("@/shared/lib/store-api-post", () => ({ apiPostJson }));
-
 import { buildCutsClip } from "./cuts-clip-builder";
 import {
   remixEpisodePolicyKey,
@@ -18,6 +15,9 @@ import {
 import { buildSeedClips, DEMO_EPISODES } from "./cuts-seed";
 import { formatCutsCount, useCutsStore } from "./cuts-store";
 import type { CutsClip } from "./cuts-types";
+
+const apiPostJson = vi.hoisted(() => vi.fn());
+vi.mock("@/shared/lib/store-api-post", () => ({ apiPostJson }));
 
 function seedClip(): CutsClip {
   const clip = buildCutsClip(DEMO_EPISODES[0], "seed");
@@ -268,6 +268,50 @@ describe("서버 전송 큐 소진", () => {
     apiPostJson.mockClear();
     await useCutsStore.getState().flushSyncQueue();
     expect(apiPostJson).not.toHaveBeenCalled();
+    expect(useCutsStore.getState().pendingSync).toHaveLength(1);
+  });
+});
+
+
+describe("reaction intent delivery", () => {
+  it("keeps each account's pending intent for the same clip", () => {
+    const clip = seedClip(); const store = useCutsStore.getState();
+    store.publishClip(clip); store.bindCutsOwner("member-a"); store.toggleLike(clip.id, "member-a");
+    store.bindCutsOwner("member-b"); store.toggleLike(clip.id, "member-b");
+    expect(useCutsStore.getState().pendingSync).toEqual([
+      { kind: "like", clipId: clip.id, actorId: "member-a" },
+      { kind: "like", clipId: clip.id, actorId: "member-b" },
+    ]);
+  });
+  it("serializes a later unlike behind a pending like and discards only completed intents", async () => {
+    const clip = seedClip(); const store = useCutsStore.getState();
+    store.publishClip(clip); store.bindCutsOwner("member-a"); store.toggleLike(clip.id, "member-a");
+    let complete!: (result: {ok: boolean; status: number; body: null}) => void;
+    apiPostJson.mockReset().mockImplementationOnce(() => new Promise(resolve => { complete = resolve; }))
+      .mockResolvedValue({ ok: true, status: 200, body: null });
+    const first = store.flushSyncQueue(); await Promise.resolve();
+    store.toggleLike(clip.id, "member-a"); const second = store.flushSyncQueue();
+    expect(apiPostJson).toHaveBeenCalledTimes(1);
+    complete({ ok: true, status: 200, body: null }); await Promise.all([first, second]);
+    expect(apiPostJson.mock.calls.map(([path]) => path.split("/").at(-1))).toEqual(["like", "unlike"]);
+    expect(useCutsStore.getState().pendingSync).toEqual([]);
+  });
+  it("does not resurrect a superseded failed intent after the newer intent arrives", async () => {
+    const clip = seedClip(); const store = useCutsStore.getState();
+    store.publishClip(clip); store.bindCutsOwner("member-a"); store.toggleLike(clip.id, "member-a");
+    let complete!: (result: {ok: boolean; status: number; body: null}) => void;
+    apiPostJson.mockReset().mockImplementationOnce(() => new Promise(resolve => { complete = resolve; }))
+      .mockResolvedValue({ ok: true, status: 200, body: null });
+    const drain = store.flushSyncQueue(); await Promise.resolve();
+    store.toggleLike(clip.id, "member-a"); complete({ ok: false, status: 503, body: null }); await drain;
+    expect(apiPostJson.mock.calls.map(([path]) => path.split("/").at(-1))).toEqual(["like", "unlike"]);
+    expect(useCutsStore.getState().pendingSync).toEqual([]);
+  });
+  it("retains a rate-limited intent without immediately retrying it", async () => {
+    const clip = seedClip(); const store = useCutsStore.getState();
+    store.publishClip(clip); store.bindCutsOwner("member-a"); store.toggleLike(clip.id, "member-a");
+    apiPostJson.mockReset().mockResolvedValue({ ok: false, status: 429, body: null });
+    await store.flushSyncQueue(); expect(apiPostJson).toHaveBeenCalledTimes(1);
     expect(useCutsStore.getState().pendingSync).toHaveLength(1);
   });
 });

@@ -8,6 +8,7 @@ pub mod admin_audit;
 pub mod admin_audit_catalog;
 pub mod admin_audit_schema;
 pub mod migrations;
+mod migration_sequence;
 pub mod sql_lexer;
 
 use std::io::Read;

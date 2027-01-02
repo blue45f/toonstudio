@@ -66,17 +66,7 @@ export function parseManifestLines(contents) {
     .filter(Boolean);
 }
 
-export function validateMigrationSequenceContinuity(manifest) {
-  manifest.forEach((migration, index) => {
-    const expectedSequence = index + 1;
-    if (migration.sequence !== expectedSequence) {
-      fail(
-        `Production migration sequence must be continuous from 0001; expected ${String(expectedSequence).padStart(4, "0")} but found ${String(migration.sequence).padStart(4, "0")}`,
-      );
-    }
-  });
-  return manifest;
-}
+export { validateMigrationSequenceContinuity } from "./production-migration-sequence.mjs";
 
 export function adoptionMarkerChecksum(manifest) {
   const historicalContract = manifest

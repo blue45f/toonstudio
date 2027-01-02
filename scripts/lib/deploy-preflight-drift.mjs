@@ -8,6 +8,8 @@
  * 3) dist/.vite/build-meta.json 의 gitSha / buildId 일치 검증
  * 4) .env.infrastructure.local 키 존재 여부 점검(실제 값·길이는 절대 노출하지 않고 boolean/마스킹 상태만 반환)
  */
+import { createHash } from "node:crypto";
+import { matchesReserved0179History } from "./production-migration-sequence.mjs";
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -158,14 +160,27 @@ export function checkMigrationManifestDrift({
   const sortedValid = [...validUniqueEntries].sort(asciiCompare);
   const orderMismatches = [];
   const sequenceGaps = [];
+  // 예약 번호는 정확한 공개 이력과 실제 파일 체크섬이 모두 일치할 때만 인정한다.
+  const reservedHistory = validUniqueEntries.map((entry, index) => {
+    const id = entry.slice(CANONICAL_MIGRATION_PREFIX.length, -4);
+    const sequence = Number(id.slice(0, 4));
+    let checksum = null;
+    if (index >= 177 && index <= 180 && diskSet.has(entry)) {
+      try { checksum = createHash("sha256").update(readFileSync(resolve(rootDir, entry), "utf8")).digest("hex"); }
+      catch { /* 파일을 읽을 수 없다면 예약 이력으로 인정하지 않는다. */ }
+    }
+    return { id, sequence, checksum };
+  });
+  const reserved179 = matchesReserved0179History(reservedHistory, 178);
   validUniqueEntries.forEach((entry, index) => {
     if (entry !== sortedValid[index]) {
       orderMismatches.push({ index, expected: sortedValid[index], actual: entry });
     }
     const match = CANONICAL_MIGRATION_PATH_PATTERN.exec(entry);
     const actualSequence = match ? Number(match[1]) : null;
-    if (actualSequence !== index + 1) {
-      sequenceGaps.push({ index, expectedSequence: index + 1, actualSequence, entry });
+    const expectedSequence = index + 1 + (reserved179 && index >= 178 ? 1 : 0);
+    if (actualSequence !== expectedSequence || actualSequence === 179) {
+      sequenceGaps.push({ index, expectedSequence: actualSequence === 179 ? 180 : expectedSequence, actualSequence, entry });
     }
   });
 

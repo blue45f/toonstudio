@@ -18,6 +18,10 @@ import { CutsFeedPage } from "./CutsFeedPage";
 import { buildSeedClips } from "./cuts-seed";
 import { useCutsStore } from "./cuts-store";
 
+const delivery = vi.hoisted(() => ({ actor: null as string | null, post: vi.fn() }));
+vi.mock("@/domains/auth/public/session/use-auth-actor-id", () => ({ useAuthActorId: () => delivery.actor }));
+vi.mock("@/shared/lib/store-api-post", async (load) => ({ ...await load<typeof import("@/shared/lib/store-api-post")>(), apiPostJson: delivery.post }));
+
 class NoopIntersectionObserver {
   observe() {}
   unobserve() {}
@@ -25,6 +29,7 @@ class NoopIntersectionObserver {
 }
 
 beforeEach(async () => {
+  delivery.actor = null; delivery.post.mockReset().mockResolvedValue({ ok: true, status: 200, body: null });
   vi.stubGlobal("indexedDB", new IDBFactory());
   vi.stubGlobal("IntersectionObserver", NoopIntersectionObserver);
   localStorage.clear();
@@ -373,4 +378,21 @@ describe("CutsFeedPage 준비 상태", () => {
     const disclosure = screen.getByTestId("cuts-feed-stats-disclosure");
     expect(/[가-힣]/u.test(disclosure.textContent ?? "")).toBe(false);
   });
+});
+
+
+it("drains restored and newly enqueued reactions in the mounted hydrated feed", async () => {
+  delivery.actor = "fixture-member";
+  const store = useCutsStore.getState(); store.resetForTests();
+  const clip = buildSeedClips()[0];
+  store.publishClip(clip); store.bindCutsOwner(delivery.actor); store.recordView(clip.id);
+  const hydration = controlHydration();
+  render(<MemoryRouter initialEntries={["/cuts"]}><CutsFeedPage /></MemoryRouter>);
+  expect(delivery.post).not.toHaveBeenCalled();
+  act(() => hydration.finish());
+  await waitFor(() => expect(delivery.post).toHaveBeenCalledWith(`/api/cuts/${encodeURIComponent(clip.id)}/view`, { clipId: clip.id }));
+  await waitFor(() => expect(useCutsStore.getState().pendingSync).toHaveLength(0));
+  fireEvent.click(screen.getAllByRole("button", { name: "좋아요" })[0]!);
+  await waitFor(() => expect(delivery.post).toHaveBeenCalledWith(`/api/cuts/${encodeURIComponent(clip.id)}/like`, { clipId: clip.id }));
+  await waitFor(() => expect(useCutsStore.getState().pendingSync).toHaveLength(0));
 });

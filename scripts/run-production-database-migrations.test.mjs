@@ -854,6 +854,63 @@ test("manifest sequence continuity rejects a missing middle number", () => {
   ).toThrow(/expected 0002 but found 0003/u);
 });
 
+const publishedReserved0179Anchors = [
+  { sequence: 178, id: "0178_creator_asset_contract_transition_integrity", checksum: "f0f2ab776711ea4342920bfd164088951035ea9ad68fb8421f72b1425fe2342e" },
+  { sequence: 180, id: "0180_cuts_clip_reaction", checksum: "d3ad80b4955a66b6fc7b494674cf653c7b9bcb2122269213b006cbad7d0f6e7d" },
+  { sequence: 181, id: "0181_studio_story_conti_document", checksum: "729611d08fe9cd9de9f65c3e50802508e5badbace00a8aa62af5a34901dc40e4" },
+  { sequence: 182, id: "0182_user_age_confirmation", checksum: "bd6c611810e3c57b6766e2fa4c7f4402dc6444c701198864cd47369167199bc1" },
+];
+
+function reserved0179Fixture() {
+  return [
+    ...Array.from({ length: 177 }, (_, index) => ({
+      sequence: index + 1, id: String(index + 1).padStart(4, "0") + "_fixture", checksum: "fixture",
+    })),
+    ...publishedReserved0179Anchors.map((entry) => ({ ...entry })),
+  ];
+}
+
+test("0179 예약은 공개된 네 SQL의 ID와 체크섬이 정확한 현재 정본에만 적용한다", () => {
+  const manifest = loadMigrationManifest();
+  expect(manifest.filter(({ sequence }) => sequence >= 178 && sequence <= 182)
+    .map(({ id, sequence, checksum }) => ({ id, sequence, checksum }))).toEqual(publishedReserved0179Anchors);
+  expect(manifest.some(({ sequence }) => sequence === 179)).toBe(false);
+  const fixture = reserved0179Fixture();
+  expect(validateMigrationSequenceContinuity(fixture)).toBe(fixture);
+  const historical = fixture.slice(0, 178);
+  expect(validateMigrationSequenceContinuity(historical)).toBe(historical);
+  const future = [...fixture, { sequence: 183, id: "0183_future", checksum: "fixture" }];
+  expect(validateMigrationSequenceContinuity(future)).toBe(future);
+});
+
+test("0179 이외 번호 누락·중복·역순 또는 예약 번호 삽입은 계속 거절한다", () => {
+  for (const sequence of [2, 177, 178, 180, 181, 182]) {
+    const invalid = reserved0179Fixture().filter((entry) => entry.sequence !== sequence);
+    expect(() => validateMigrationSequenceContinuity(invalid)).toThrow();
+  }
+  const inserted = reserved0179Fixture();
+  inserted.splice(178, 0, { sequence: 179, id: "0179_not_a_migration", checksum: "fixture" });
+  expect(() => validateMigrationSequenceContinuity(inserted)).toThrow();
+  const duplicated = reserved0179Fixture();
+  duplicated.splice(179, 0, { ...duplicated[178] });
+  expect(() => validateMigrationSequenceContinuity(duplicated)).toThrow();
+  const reversed = reserved0179Fixture();
+  [reversed[179], reversed[180]] = [reversed[180], reversed[179]];
+  expect(() => validateMigrationSequenceContinuity(reversed)).toThrow();
+  const futureGap = [...reserved0179Fixture(), { sequence: 184, id: "0184_gap", checksum: "fixture" }];
+  expect(() => validateMigrationSequenceContinuity(futureGap)).toThrow(/expected 0183 but found 0184/u);
+});
+
+test("0179 예약의 공개 이력 앵커 ID·체크섬이 하나라도 다르면 거절한다", () => {
+  for (const sequence of [178, 180, 181, 182]) {
+    for (const field of ["id", "checksum"]) {
+      const fixture = reserved0179Fixture();
+      fixture.find((entry) => entry.sequence === sequence)[field] = "different";
+      expect(() => validateMigrationSequenceContinuity(fixture)).toThrow();
+    }
+  }
+});
+
 test("runtime database role is explicit and identifier-safe", () => {
   expect(validateRuntimeDatabaseRole("toonspectrum_runtime")).toBe(
     "toonspectrum_runtime",
