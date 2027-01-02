@@ -161,6 +161,15 @@ describe("timesheet renderers", () => {
     expect(html).toContain("@page");
   });
 
+  it("keeps print-table typography independent of an inherited quirks-mode document", () => {
+    const html = renderStudioAnimTimesheetPrintHtml(sheet);
+    // DOMParser/importNode into the blank print popup can retain BackCompat.
+    // Explicit inheritance preserves the original 12px table font and pagination.
+    expect(html).toMatch(/table\s*\{[^}]*font:\s*inherit\s*;/u);
+    expect(html).toMatch(/body\s*\{[^}]*font-size:\s*12px\s*;/u);
+    expect(html).toContain("<!doctype html>");
+  });
+
   it("SVG 이미지에 셀 블록과 클립 밴드가 프레임 위치대로 그려진다", () => {
     const svg = renderStudioAnimTimesheetSvg(sheet);
     expect(svg).toContain("<svg");
