@@ -1,9 +1,17 @@
 import { randomUUID } from "node:crypto";
 
-import { and, eq, ne, sql } from "drizzle-orm";
+import { and, eq, inArray, ne, sql } from "drizzle-orm";
 
 import { EMPTY_CREATOR_ROLE_PROFILE } from "@toonstudio/contracts/creator-role-contract";
-import { accounts, db, dbClient, sessions, users } from "../platform/database";
+import {
+  accounts,
+  db,
+  dbClient,
+  personalCloudConnections,
+  sessions,
+  users,
+  verificationTokens,
+} from "../platform/database";
 
 import { getSessionUserCached, invalidateSessionUser } from "./session";
 
@@ -184,9 +192,20 @@ export async function softDeleteUserAccount(
     });
   if (!row) return null;
 
-  // OAuth 계정·세션 삭제 실패를 삼키지 않는다. 재시도하면 같은 삭제를 다시 수행한다.
+  // OAuth 계정·세션·자격 증명 삭제 실패를 삼키지 않는다. 재시도하면 같은 삭제를 다시 수행한다.
+  // 사용자 행은 tombstone으로 남으므로 FK cascade가 걸리지 않는다. 외부 저장소
+  // refresh token과 일회용 인증 토큰은 여기서 명시적으로 지운다.
   await db.delete(accounts).where(eq(accounts.userId, userId));
   await db.delete(sessions).where(eq(sessions.userId, userId));
+  await db
+    .delete(personalCloudConnections)
+    .where(eq(personalCloudConnections.userId, userId));
+  await db
+    .delete(verificationTokens)
+    .where(inArray(verificationTokens.identifier, [
+      `verify-email:${userId}`,
+      `reset-password:${userId}`,
+    ]));
   invalidateSessionUser(userId);
   return row;
 }
