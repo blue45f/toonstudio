@@ -533,3 +533,81 @@ for (const role of ["operator", "admin"] as const) {
     expect(pageErrors).toEqual([]);
   });
 }
+
+for (const scenario of ["operator", "admin", "settings-unavailable", "orders-unavailable"] as const) {
+  test(`결제 설정·가격·환불 권한 및 독립 조회: ${scenario}`, async ({ page }) => {
+    const role = scenario === "admin" ? "admin" : "operator";
+    await page.setViewportSize({ width: role === "operator" ? 390 : 1440, height: 844 });
+    await page.addInitScript(() => localStorage.setItem("toonstudio-lang", JSON.stringify({ state: { lang: "ko" }, version: 0 })));
+    const user = { id: "fixture-commerce", name: "검증 계정", email: "fixture@example.test", role };
+    const writes: string[] = [];
+    let settingsReads = 0, ordersReads = 0;
+    const pageErrors: string[] = [];
+    let settingsUnavailable = scenario === "settings-unavailable";
+    let ordersUnavailable = scenario === "orders-unavailable";
+    page.on("pageerror", (error) => pageErrors.push(error.message));
+    await page.route(isApi, async (route) => {
+      const path = new URL(route.request().url()).pathname;
+      if (route.request().method() !== "GET") {
+        writes.push(path);
+        return await route.fulfill({ status: 403, json: { message: "fixture denies all writes" } });
+      }
+      if (path === "/api/auth/session") return await route.fulfill({ json: { authenticated: true, user } });
+      if (path === "/api/admin/me") return await route.fulfill({ json: user });
+      if (path === "/api/admin/commerce/settings") {
+        settingsReads++;
+        return await route.fulfill(settingsUnavailable
+        ? { status: 503, json: { message: "fixture settings unavailable" } }
+        : { json: { operationMode: "free", provider: "mock", defaultMarketPriceKrw: 1200, paymentMethods: ["card"], freePolicyNotice: "fixture free policy", paidPolicyNotice: "fixture paid policy", termsVersion: "fixture-v1", providerMode: null, checkoutEnabled: false, disabledReason: null } });
+      }
+      if (path === "/api/admin/commerce/orders") {
+        ordersReads++;
+        return await route.fulfill(ordersUnavailable
+        ? { status: 503, json: { message: "fixture ledger unavailable" } }
+        : { json: { items: [{ orderId: "order-fixture", productType: "market-resource", productId: "seller/fixture", resourceId: "res-fixture", productName: "검증용 소재", amount: 1500, balanceAmount: 1500, currency: "KRW", provider: "studio_credit", providerMode: "live", status: "DONE", method: "studio_credit", receiptUrl: "", approvedAt: "2027-01-01T00:00:00Z", canceledAt: null, creditAmount: 150, refundedCredits: 0 }] } });
+      }
+      return await route.fulfill({ status: 503, json: { message: "other fixture unavailable" } });
+    });
+    await page.goto("/admin/monetization/revenue", { waitUntil: "domcontentloaded" });
+    const shell = page.locator('[data-admin-shell="true"]');
+    if (settingsUnavailable) {
+      await expect.soft(shell.getByText("fixture settings unavailable", { exact: true })).toBeVisible({ timeout: 2000 });
+      await expect.soft(shell.getByText("검증용 소재", { exact: true })).toBeVisible({ timeout: 2000 });
+      settingsUnavailable = false;
+      await shell.getByRole("button", { name: "다시 시도", exact: true }).first().click();
+    }
+    if (ordersUnavailable) {
+      await expect.soft(shell.getByText(/결제 내역을 불러오지 못했어요/)).toBeVisible({ timeout: 2000 });
+      await expect.soft(shell.getByLabel("정책 버전", { exact: true })).toHaveValue("fixture-v1", { timeout: 2000 });
+      ordersUnavailable = false;
+      await shell.getByRole("button", { name: "다시 시도", exact: true }).first().click();
+    }
+    await expect(shell.getByText("검증용 소재", { exact: true })).toBeVisible();
+    await expect(shell.getByLabel("정책 버전", { exact: true })).toHaveValue("fixture-v1");
+    const controls = [
+      shell.getByRole("button", { name: "운영 설정 저장", exact: true }),
+      shell.getByRole("button", { name: "무료 운영", exact: true }),
+      shell.getByRole("button", { name: "유료 운영", exact: true }),
+      shell.getByLabel("정책 버전", { exact: true }),
+      shell.getByRole("combobox", { name: "결제 제공사", exact: true }),
+      shell.getByLabel("마켓 기본 가격 (KRW)", { exact: true }),
+      shell.getByLabel("리소스 릴리스 ID", { exact: true }),
+    ];
+    if (role === "operator") {
+      await expect.soft(shell.getByText(/읽기 전용: 결제/)).toBeVisible({ timeout: 1000 });
+      for (const control of controls) await expect.soft(control).toBeDisabled({ timeout: 1000 });
+      await expect.soft(shell.getByRole("button", { name: "전액 환불", exact: true })).toHaveCount(0, { timeout: 1000 });
+    } else {
+      for (const control of controls) await expect.soft(control).toBeEnabled({ timeout: 1000 });
+      await shell.getByLabel("리소스 릴리스 ID", { exact: true }).fill("res-fixture");
+      await expect(shell.getByRole("button", { name: "가격 저장", exact: true })).toBeEnabled();
+      await shell.getByRole("button", { name: "전액 환불", exact: true }).click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+      await page.keyboard.press("Escape");
+    }
+    expect(settingsReads).toBe(scenario === "settings-unavailable" ? 2 : 1);
+    expect(ordersReads).toBe(scenario === "orders-unavailable" ? 2 : 1);
+    expect(writes).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
+}

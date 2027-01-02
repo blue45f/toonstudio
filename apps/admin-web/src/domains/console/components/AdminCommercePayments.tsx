@@ -6,7 +6,7 @@ import {
   Search,
   ShieldCheck,
 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 
 import {
@@ -15,11 +15,13 @@ import {
   type AdminApiError,
 } from "../../../platform/http/admin-console-client";
 import { listCreatorMarketplaceResources } from "../../../platform/http/admin-creator-moderation-api";
+import { useAdminMutationEpoch } from "../../../platform/http/admin-gate-state";
 import { useT } from "../../../shared/lib/i18n";
 import { getCurrentUiLocale, useBilingual } from "../../../shared/lib/i18n-bilingual-copy";
 
 import { AdminCard, AdminDialog, AdminSpinner } from "./admin-ui";
 import { AdminConsoleVisualHud } from "./AdminConsoleVisualHud";
+import { useAdminCommerceReads, type CommerceAdminSettings } from "./useAdminCommerceReads";
 
 import type {
   CommerceOrderPublicEntry,
@@ -39,18 +41,6 @@ const ORDER_STATUS_KEYS: Readonly<Record<string, string>> = {
   EXPIRED: "admin.commerce.statusExpired",
 };
 
-interface CommerceAdminSettings {
-  operationMode: "free" | "paid";
-  provider: "toss" | "mock";
-  defaultMarketPriceKrw: number;
-  paymentMethods: CommercePaymentMethod[];
-  freePolicyNotice: string;
-  paidPolicyNotice: string;
-  termsVersion: string;
-  providerMode: "test" | "live" | "mock" | null;
-  checkoutEnabled: boolean;
-  disabledReason: string | null;
-}
 
 const METHODS: readonly [CommercePaymentMethod, string][] = [
   ["card", "admin.commerce.methodCard"],
@@ -77,10 +67,8 @@ const remainingCreditAmount = (order: CommerceOrderPublicEntry): number => {
 export function AdminCommercePayments({ uid }: { uid: string }) {
   const t = useT();
   const bt = useBilingual("AdminCommercePayments");
-  const [settings, setSettings] = useState<CommerceAdminSettings | null>(null);
-  const [draft, setDraft] = useState<CommerceAdminSettings | null>(null);
-  const [orders, setOrders] = useState<CommerceOrderPublicEntry[]>([]);
-  const [ordersLoaded, setOrdersLoaded] = useState(false);
+  const { settings, setSettings, draft, setDraft, orders, ordersLoaded, settingsError, ordersError, loadSettings, loadOrders } = useAdminCommerceReads(uid);
+  const { canWrite, epoch } = useAdminMutationEpoch(uid);
   const [resourceId, setResourceId] = useState("");
   const [resourcePrice, setResourcePrice] = useState(0);
   const [packageQuery, setPackageQuery] = useState("");
@@ -95,28 +83,18 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
   const [refundReason, setRefundReason] = useState("");
   const [refundDialogError, setRefundDialogError] = useState("");
 
-  const load = useCallback(async () => {
-    setError("");
-    try {
-      const [nextSettings, nextOrders] = await Promise.all([
-        adminFetch<CommerceAdminSettings>("/commerce/settings", uid),
-        adminFetch<{ items: CommerceOrderPublicEntry[] }>("/commerce/orders", uid),
-      ]);
-      setSettings(nextSettings);
-      setDraft(nextSettings);
-      setOrders(nextOrders.items);
-      setOrdersLoaded(true);
-    } catch (requestError) {
-      setError((requestError as AdminApiError).message);
-    }
-  }, [uid]);
+  useEffect(() => {
+    setRefundTarget(null); setRefundReason(""); setRefundDialogError(""); setRefundNotice(""); setBusy(""); setError("");
+    setResourceId(""); setResourcePrice(0); setSelectedPackage(null);
+  }, [canWrite, uid]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    if (!canWrite) setDraft(settings);
+  }, [canWrite, settings, setDraft]);
 
   const save = async () => {
-    if (!draft) return;
+    const authority = epoch.current;
+    if (!authority || !draft) return;
     setBusy("settings");
     setError("");
     try {
@@ -136,17 +114,19 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
           }),
         },
       );
+      if (epoch.current !== authority) return;
       setSettings(next);
       setDraft(next);
       window.dispatchEvent(new Event("toonspectrum:commerce-config-changed"));
     } catch (requestError) {
-      setError((requestError as AdminApiError).message);
+      if (epoch.current === authority) setError((requestError as AdminApiError).message);
     } finally {
-      setBusy("");
+      if (epoch.current === authority) setBusy("");
     }
   };
 
   const toggleMethod = (method: CommercePaymentMethod) => {
+    if (!canWrite) return;
     setDraft((current) => {
       if (!current) return current;
       const selected = current.paymentMethods.includes(method);
@@ -160,6 +140,8 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
   };
 
   const saveResourcePrice = async () => {
+    const authority = epoch.current;
+    if (!authority) return;
     const normalizedId = resourceId.trim();
     if (!normalizedId) return;
     setBusy("price");
@@ -173,13 +155,14 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
           body: JSON.stringify({ amount: resourcePrice }),
         },
       );
+      if (epoch.current !== authority) return;
       setResourceId("");
       setResourcePrice(0);
       setSelectedPackage(null);
     } catch (requestError) {
-      setError((requestError as AdminApiError).message);
+      if (epoch.current === authority) setError((requestError as AdminApiError).message);
     } finally {
-      setBusy("");
+      if (epoch.current === authority) setBusy("");
     }
   };
 
@@ -212,6 +195,7 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
   };
 
   const openRefundDialog = (order: CommerceOrderPublicEntry) => {
+    if (!canWrite) return;
     setRefundTarget(order);
     setRefundReason(t("admin.commerce.cancelReasonDefault"));
     setRefundDialogError("");
@@ -219,7 +203,8 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
   };
 
   const confirmCancelOrder = async () => {
-    if (!refundTarget) return;
+    const authority = epoch.current;
+    if (!authority || !refundTarget) return;
     const reason = refundReason.trim();
     if (!reason) {
       setRefundDialogError(t("admin.commerce.cancelReasonPrompt"));
@@ -235,6 +220,7 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
         method: "POST",
         body: JSON.stringify({ reason }),
       });
+      if (epoch.current !== authority) return;
       setRefundTarget(null);
       const credits = orderCreditAmount(targetOrder).toLocaleString("ko-KR");
       setRefundNotice(
@@ -245,11 +231,11 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
             )
           : bt(`${targetOrder.productName} 주문을 전액 환불했어요.`, `Refunded ${targetOrder.productName} in full.`),
       );
-      await load();
+      await loadOrders();
     } catch (requestError) {
-      setRefundDialogError((requestError as AdminApiError).message);
+      if (epoch.current === authority) setRefundDialogError((requestError as AdminApiError).message);
     } finally {
-      setBusy("");
+      if (epoch.current === authority) setBusy("");
     }
   };
 
@@ -269,11 +255,11 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
           <div className="flex items-center gap-2">
             <span className={
               "rounded-full border px-3 py-1 text-xs font-bold "
-              + (draft?.operationMode === "paid"
+              + (!draft ? "border-line bg-panel text-fg-3" : draft.operationMode === "paid"
                 ? "border-warn/40 bg-warn/10 text-warn"
                 : "border-good/40 bg-good/10 text-good")
             }>
-              {draft?.operationMode === "paid" ? "PAID" : "FREE"}
+              {draft ? (draft.operationMode === "paid" ? "PAID" : "FREE") : bt("확인 안 됨", "Unknown")}
             </span>
             <span className="rounded-full border border-line bg-panel px-3 py-1 text-xs text-fg-3">
               PG {settings?.providerMode ?? "not-ready"}
@@ -281,14 +267,15 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
           </div>
         </div>
 
+        {!canWrite && <p role="status" className="mt-4 rounded-xl border border-line bg-panel px-4 py-3 text-sm text-fg-2">{bt("읽기 전용: 결제 정책과 주문 내역은 조회할 수 있으며, 설정·가격 변경과 환불은 관리자만 할 수 있어요.", "Read-only: payment policy and orders are visible; only administrators can change settings or prices and refund orders.")}</p>}
         {!draft ? (
-          error ? (
+          settingsError ? (
             <div className="mt-5" role="alert">
-              <p className="text-sm text-bad">{error}</p>
+              <p className="text-sm text-bad">{settingsError}</p>
               <button
                 type="button"
                 className={`${adminButtonClass("ghost")} mt-3`}
-                onClick={() => void load()}
+                onClick={() => void loadSettings()}
               >
                 {t("admin.commerce.retry")}
               </button>
@@ -297,7 +284,7 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
             <AdminSpinner />
           )
         ) : (
-          <div className="mt-5 space-y-5">
+          <fieldset disabled={!canWrite} className="mt-5 min-w-0 space-y-5">
             <div className="grid gap-4 lg:grid-cols-3">
               <div className="rounded-xl border border-line bg-panel/60 p-4">
                 <p className="text-xs font-semibold text-fg [word-break:keep-all]">{t("admin.commerce.operationMode")}</p>
@@ -424,9 +411,9 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
                 {settings?.disabledReason ? " · " + settings.disabledReason : ""}
               </span>
             </div>
-          </div>
+          </fieldset>
         )}
-        {draft && error ? <p role="alert" className="mt-3 text-xs text-bad [word-break:keep-all]">{error}</p> : null}
+        {error ? <p role="alert" className="mt-3 text-xs text-bad [word-break:keep-all]">{error}</p> : null}
       </AdminCard>
 
       <AdminCard>
@@ -436,7 +423,7 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
             <h2 className="mt-1 text-lg font-bold text-fg [word-break:keep-all]">{t("admin.commerce.priceTitle")}</h2>
             <p className="mt-1 text-xs text-fg-3 [word-break:keep-all]">{t("admin.commerce.priceDesc")}</p>
           </div>
-          <div className="flex flex-wrap items-end gap-2">
+          <fieldset disabled={!canWrite} className="flex min-w-0 flex-wrap items-end gap-2">
             <label className="text-xs font-semibold text-fg [word-break:keep-all]">
               {t("admin.commerce.resourceId")}
               <input
@@ -470,7 +457,7 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
             >
               {t("admin.commerce.savePrice")}
             </button>
-          </div>
+          </fieldset>
         </div>
 
         <div className="mt-4 rounded-xl border border-line bg-panel/50 p-3.5">
@@ -522,6 +509,7 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
                 <li key={pkg.id}>
                   <button
                     type="button"
+                    disabled={!canWrite}
                     onClick={() => {
                       setResourceId(pkg.id);
                       setSelectedPackage(pkg);
@@ -554,7 +542,7 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
             <p className="text-xs font-bold tracking-[0.14em] text-accent">MARKET PAYMENT LEDGER</p>
             <h2 className="mt-1 text-lg font-bold text-fg [word-break:keep-all]">{t("admin.commerce.ledgerTitle")}</h2>
           </div>
-          <button type="button" onClick={() => void load()} className={adminButtonClass("ghost")}>
+          <button type="button" onClick={() => void loadOrders()} className={adminButtonClass("ghost")}>
             <RefreshCw size={14} aria-hidden="true" />
             {t("admin.commerce.refresh")}
           </button>
@@ -604,13 +592,13 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
                 <tr>
                   <td colSpan={6} className="px-3 py-8 text-center text-fg-3">
                     {!ordersLoaded ? (
-                      error ? (
+                      ordersError ? (
                         <span role="alert" className="text-bad">
                           {t("admin.commerce.ordersLoadError")}{" "}
                           <button
                             type="button"
                             className="inline-flex min-h-11 items-center font-semibold underline [word-break:keep-all]"
-                            onClick={() => void load()}
+                            onClick={() => void loadOrders()}
                           >
                             {t("admin.commerce.retry")}
                           </button>
@@ -681,13 +669,13 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
                       ) : null}
                     </td>
                     <td className="px-3 py-3">
-                      {(order.status === "DONE" || order.status === "PARTIAL_CANCELED") ? (
+                      {canWrite && (order.status === "DONE" || order.status === "PARTIAL_CANCELED") ? (
                         <button type="button" disabled={busy === order.orderId} onClick={() => openRefundDialog(order)} className={adminButtonClass("danger")}>
                           {t("admin.commerce.cancelAll")}
                         </button>
                       ) : (
                         <span className="inline-flex items-center gap-1 text-xs text-fg-3">
-                          <ShieldCheck size={12} aria-hidden="true" /> {t("admin.commerce.noAction")}
+                          <ShieldCheck size={12} aria-hidden="true" /> {canWrite ? t("admin.commerce.noAction") : bt("읽기 전용", "Read-only")}
                         </span>
                       )}
                     </td>
@@ -704,7 +692,7 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
       </AdminCard>
 
       <AdminDialog
-        open={refundTarget !== null}
+        open={canWrite && refundTarget !== null}
         onClose={() => { if (busy !== refundTarget?.orderId) setRefundTarget(null); }}
         title={bt("주문 전액 환불 확인", "Confirm full order refund")}
         description={
