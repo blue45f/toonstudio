@@ -185,7 +185,14 @@ function sanitizeText(value: unknown, maxLen: number, fallback = "", singleLine 
   for (let i = 0; i < value.length; i += 1) {
     if (!isDisallowedCharCode(value.charCodeAt(i), singleLine)) out += value[i];
   }
-  const cleaned = out.trim().slice(0, maxLen);
+  const trimmed = out.trim();
+  let cleaned = trimmed.slice(0, maxLen);
+  if (cleaned.length > 0) {
+    const lastCode = cleaned.charCodeAt(cleaned.length - 1);
+    if (lastCode >= 0xd800 && lastCode <= 0xdbff) {
+      cleaned = cleaned.slice(0, -1).trimEnd();
+    }
+  }
   return cleaned || fallback;
 }
 
@@ -361,7 +368,7 @@ export async function upsertSerialProductionEpisode(
       titleKo,
       trackId,
       stage: nextStage,
-      dueDateIso: input.dueDateIso !== undefined && (input.dueDateIso.trim() !== "" || !existing)
+      dueDateIso: input.dueDateIso !== undefined
         ? normalizeDueDate(input.dueDateIso)
         : existing?.dueDateIso ?? "",
       cutCount,
@@ -415,6 +422,14 @@ export async function removeSerialProductionEpisode(
 
 function stripQuotedDialogue(text: string): string {
   return text.replace(/["“「][^"”」]*["”」]/gu, " ");
+}
+
+function countQuotedDialogueChars(text: string): number {
+  let count = 0;
+  for (const match of text.matchAll(/["“「]([^"”」]*)["”」]/gu)) {
+    count += match[1]?.length ?? 0;
+  }
+  return count;
 }
 
 /** 웹소설·시나리오·기업 공정 트랙별 결정적 품질 검수를 수행한다. */
@@ -548,7 +563,9 @@ export function buildEnterpriseTrackDeliverablePack(input: {
   const cast = [...new Set(sheetRows.map((c) => c.speaker).filter(Boolean))];
   const locations = [...new Set(sheetRows.map((c) => c.locationKo).filter((l) => l && l !== "미지정 배경"))];
   const novelSource = (input.novelText ?? "").trim();
-  const dialogueChars = sheetRows.reduce((sum, c) => sum + c.dialogue.length, 0);
+  const dialogueChars = input.trackId === "webnovel-qa" && novelSource.length > 0
+    ? countQuotedDialogueChars(novelSource)
+    : sheetRows.reduce((sum, c) => sum + c.dialogue.length, 0);
   const totalChars = Math.max(1, novelSource.length || cuts.reduce((sum, c) => sum + c.actionSummaryKo.length + c.dialogue.length, 0));
   const dialogueRatioPct = Math.round(Math.min(100, (dialogueChars / totalChars) * 100));
 
@@ -622,12 +639,18 @@ export function runAutonomousProductionAgent(input: {
     qaReport,
     linkedAssetCount: input.assetDrawerCount,
   });
+  const novelCharCount = (input.novelText ?? "").trim().length;
+  const hasWebnovelBody = input.trackId === "webnovel-qa" && novelCharCount > 0;
   const steps: AutonomousAgentStepLog[] = [
     {
       id: "parse-script",
       labelKo: "1. 원고·대본 컷 구조 분석",
-      status: input.cuts.length > 0 ? "done" : "warn",
-      detailKo: `총 ${input.cuts.length}컷 · 예상 길이 ${deliverable.estimatedDurationSec}초 파악`,
+      status: input.cuts.length > 0 || hasWebnovelBody ? "done" : "warn",
+      detailKo: input.cuts.length === 0 && hasWebnovelBody
+        ? `소설 본문 ${novelCharCount}자 분석 완료`
+        : hasWebnovelBody
+          ? `총 ${input.cuts.length}컷 · 예상 길이 ${deliverable.estimatedDurationSec}초 파악 · 소설 본문 ${novelCharCount}자 분석 완료`
+          : `총 ${input.cuts.length}컷 · 예상 길이 ${deliverable.estimatedDurationSec}초 파악`,
     },
     {
       id: "track-qa",
@@ -660,7 +683,7 @@ export function runAutonomousProductionAgent(input: {
     trackId: input.trackId,
     stage: input.cuts.length > 0 ? "storyboard" : "script",
     preserveExistingStage: true,
-    dueDateIso: input.dueDateIso ?? "",
+    ...(input.dueDateIso !== undefined ? { dueDateIso: input.dueDateIso } : {}),
     cutCount: input.cuts.length,
     assignedRoleKo: input.assignedRoleKo ?? "총괄 PD",
     linkedAssetCount: input.assetDrawerCount,
