@@ -14,7 +14,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { useSyncExternalStore } from "react";
 
-import { apiFetch } from "@/platform/api";
+import { apiPostJson } from "@/shared/lib/store-api-post";
 import { idbJsonStorage } from "@/shared/lib/idb-json-storage";
 
 import { remixEpisodePolicyKey, remixTitlePolicyKey } from "./cuts-remix";
@@ -43,6 +43,8 @@ export interface RemixToggleResult {
 interface PendingSyncItem {
   readonly kind: "view" | "like" | "unlike";
   readonly clipId: string;
+  /** 큐에 쌓인 계정. 계정이 바뀌면 남의 기록을 전송하지 않는다. 게스트 조회는 null. */
+  readonly actorId?: string | null;
 }
 
 interface CutsState {
@@ -109,21 +111,17 @@ function clipById(clips: readonly CutsClip[], clipId: string): CutsClip | undefi
   return clips.find((clip) => clip.id === clipId);
 }
 
-/** 서버 전송 — 실패해도 로컬 상태에는 영향을 주지 않는다. */
-async function sendCutsEvent(
-  kind: PendingSyncItem["kind"],
-  clipId: string,
-): Promise<boolean> {
-  try {
-    const response = await apiFetch(`/api/cuts/${clipId}/${kind}`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ clipId }),
-    });
-    return response.ok;
-  } catch {
-    return false;
-  }
+/**
+ * 서버 전송 — 실패해도 로컬 상태에는 영향을 주지 않는다.
+ * 4xx(형식 오류 등)는 재시도해도 같으므로 큐에서 버리고, 5xx·네트워크만 남긴다.
+ */
+async function sendCutsEvent(item: PendingSyncItem): Promise<"done" | "drop" | "retry"> {
+  const result = await apiPostJson(
+    `/api/cuts/${encodeURIComponent(item.clipId)}/${item.kind}`,
+    { clipId: item.clipId },
+  );
+  if (result.ok) return "done";
+  return result.status >= 400 && result.status < 500 ? "drop" : "retry";
 }
 
 export const useCutsStore = create<CutsState>()(
@@ -209,7 +207,17 @@ export const useCutsStore = create<CutsState>()(
             existing.id === clipId ? { ...existing, views: existing.views + 1 } : existing,
           ),
           viewedClipIds: [...state.viewedClipIds, clipId],
-          pendingSync: [...state.pendingSync, { kind: "view" as const, clipId }].slice(-MAX_PENDING_SYNC),
+          pendingSync: [
+            ...state.pendingSync,
+            {
+              kind: "view" as const,
+              clipId,
+              actorId:
+                state.activeOwnerKey && state.activeOwnerKey !== "guest"
+                  ? state.activeOwnerKey
+                  : null,
+            },
+          ].slice(-MAX_PENDING_SYNC),
         });
         return true;
       },
@@ -241,7 +249,7 @@ export const useCutsStore = create<CutsState>()(
           likedByActor: { ...state.likedByActor, [actorId]: nextLikedClipIds },
           pendingSync: [
             ...state.pendingSync.filter((item) => item.clipId !== clipId || item.kind === "view"),
-            { kind: liked ? "unlike" as const : "like" as const, clipId },
+            { kind: liked ? "unlike" as const : "like" as const, clipId, actorId },
           ].slice(-MAX_PENDING_SYNC),
         });
         return { liked: !liked, needsLogin: false };
@@ -269,12 +277,21 @@ export const useCutsStore = create<CutsState>()(
       flushSyncQueue: async () => {
         const queue = get().pendingSync;
         if (queue.length === 0) return;
+        const activeOwnerKey = get().activeOwnerKey;
         const remaining: PendingSyncItem[] = [];
         for (const item of queue) {
-          const ok = await sendCutsEvent(item.kind, item.clipId);
-          if (!ok) remaining.push(item);
+          // 다른 계정으로 쌓인 기록은 그 계정이 돌아올 때까지 보내지 않는다.
+          // 게스트 조회(actorId null)와 레거시 항목은 현재 계정에 귀속해 보낸다.
+          if (item.actorId && item.actorId !== activeOwnerKey) {
+            remaining.push(item);
+            continue;
+          }
+          const outcome = await sendCutsEvent(item);
+          if (outcome === "retry") remaining.push(item);
         }
-        set({ pendingSync: remaining });
+        // 소진 중 새로 쌓인 항목은 잃지 않는다.
+        const queuedDuringFlush = get().pendingSync.filter((item) => !queue.includes(item));
+        set({ pendingSync: [...remaining, ...queuedDuringFlush].slice(-MAX_PENDING_SYNC) });
       },
 
       getClip: (clipId) => clipById(get().clips, clipId),

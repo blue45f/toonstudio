@@ -58,3 +58,29 @@ export function apiPost(path: string, body: unknown, method = "POST"): Promise<b
       if (pending) pendingLibraryWrites.delete(pending);
     });
 }
+
+export interface ApiPostJsonResult {
+  readonly ok: boolean;
+  readonly status: number;
+  readonly body: unknown;
+}
+
+/** 상태 코드와 본문이 필요한 write-through. 네트워크 실패는 status 0. */
+export function apiPostJson(path: string, body: unknown, method = "POST"): Promise<ApiPostJsonResult> {
+  if (typeof window === "undefined") return Promise.resolve({ ok: false, status: 0, body: null });
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  const { sessionToken: token } = getAppStore().getState();
+  if (token) headers["x-user-id"] = token;
+  return apiFetch(path, { method, headers, body: JSON.stringify(body) })
+    .then(async (response) => ({
+      ok: response.ok,
+      status: response.status,
+      body: await response.json().catch(() => null),
+    }))
+    .catch((error: unknown) => {
+      if (!isAbortError(error)) {
+        console.warn(`[store-api-post] ${method} ${path} failed:`, error);
+      }
+      return { ok: false, status: 0, body: null };
+    });
+}

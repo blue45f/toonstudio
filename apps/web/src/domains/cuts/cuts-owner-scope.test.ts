@@ -13,8 +13,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useCutsStore } from "./cuts-store";
 import type { CutsClip } from "./cuts-types";
 
-vi.mock("@/platform/api", () => ({
-  apiFetch: vi.fn(async () => ({ ok: true })),
+vi.mock("@/shared/lib/store-api-post", () => ({
+  apiPostJson: vi.fn(async () => ({ ok: true, status: 200, body: null })),
 }));
 
 const clip: CutsClip = {

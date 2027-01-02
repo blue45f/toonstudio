@@ -22,6 +22,7 @@ import { StudioVirtualSpaceBookingModule } from "./modules/studio-virtual-space-
 import { StudioVirtualSpaceAccessModule } from "./modules/studio-virtual-space-access/studio-virtual-space-access.module";
 import { CatalogModule } from "./modules/catalog/catalog.module";
 import { CommunityModule } from "./modules/community/community.module";
+import { CutsModule } from "./modules/cuts/cuts.module";
 import { CommunityParticipationModule } from "./modules/community-participation/community-participation.module";
 import { CommerceModule } from "./modules/commerce/commerce.module";
 import { MarketplaceSettlementModule } from "./modules/marketplace-settlement/marketplace-settlement.module";
@@ -86,6 +87,7 @@ const studioRealtimeTicketModule =
     OgModule,
     PersonalCloudModule,
     CommunityModule,
+    CutsModule,
     CommunityParticipationModule,
     CommerceModule,
     MarketplaceSettlementModule,
