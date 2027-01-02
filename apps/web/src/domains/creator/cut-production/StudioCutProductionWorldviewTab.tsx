@@ -21,6 +21,9 @@ import {
   type CutSeasonId,
 } from "./cut-season-environment-engine";
 
+import { StudioCutMotionBookDrawer } from "./StudioCutMotionBookDrawer";
+
+import type { useStudioCutNovelAndMotionBookActions } from "./useStudioCutNovelAndMotionBookActions";
 import type { useStudioCutProductionPipeline } from "./useStudioCutProductionPipeline";
 import type { useStudioCutWorldviewActions } from "./useStudioCutWorldviewActions";
 
@@ -37,9 +40,11 @@ const FLATTEN_KINDS: readonly { id: CutFlattenSubjectKind; label: string }[] = [
 export function StudioCutProductionWorldviewTab({
   pipe,
   worldview,
+  storyFlow,
 }: {
   readonly pipe: ReturnType<typeof useStudioCutProductionPipeline>;
   readonly worldview: ReturnType<typeof useStudioCutWorldviewActions>;
+  readonly storyFlow: ReturnType<typeof useStudioCutNovelAndMotionBookActions>;
 }) {
   return (
     <div className="space-y-4">
@@ -238,6 +243,8 @@ export function StudioCutProductionWorldviewTab({
           <button type="button" className={BTN} onClick={worldview.downloadShortformAndBranchesJson}>9:16 숏폼·분기 씨앗 내려받기</button>
         </div>
       </section>
+
+      <StudioCutMotionBookDrawer storyFlow={storyFlow} />
     </div>
   );
 }

@@ -204,6 +204,15 @@ export function useStudioCutAllInOneStudioActions(
     pipe.setStatusMessage(verbatim ? `대본 원문 그대로 ${parsed.length}컷을 1:1 매핑했어요(₩0).` : `대본을 ${parsed.length}컷 글콘티와 3분류 소재로 분해했어요.`);
   };
 
+  const applyExternalScriptText = (nextText: string, okMessage: string) => {
+    setScriptText(nextText);
+    const parsed = analyzeScriptToStoryboardCuts({ text: nextText, inputMode: "script", format });
+    setCuts(parsed);
+    setSlots((prev) => extractConsistencyAssetSlots(parsed, prev));
+    pipe.setErrorMessage(null);
+    pipe.setStatusMessage(okMessage);
+  };
+
   const handleClearOrRemoveSlot = (slotId: string) => {
     const res = removeOrClearConsistencySlot(slots, slotId);
     setSlots(res.slots);
@@ -564,7 +573,7 @@ export function useStudioCutAllInOneStudioActions(
     cutBorderWidth, setCutBorderWidth, scrollReport, pageFormatPreset, setPageFormatPreset,
     psdMode, setPsdMode, includePaperBg, setIncludePaperBg, qrInvitePreviewUrl, qrShareUrl, setQrShareUrl,
     toggleAssistId: (id: DrawingAssistQuickPresetId) => setAssistIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id])),
-    generateTagDraft, applyRewriteDirection, runScriptAnalysis, handleClearOrRemoveSlot,
+    generateTagDraft, applyRewriteDirection, runScriptAnalysis, applyExternalScriptText, handleClearOrRemoveSlot,
     fillOrImportCrossProjectSlots, exportConsistencySlots, generateCharacterTenPack, runEmptyCutBatchCommit,
     runMultiCharacterPinColoring, refreshStylePresets, learnAndSaveStylePreset, applySavedStyle, removeSavedStyle,
     propagateStyleToAllFrames, selectBodyPreset, applyHandPreset, applyHairPartKeepColor,

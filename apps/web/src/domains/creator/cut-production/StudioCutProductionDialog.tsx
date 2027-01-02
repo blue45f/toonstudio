@@ -16,6 +16,7 @@ import { useStudioCutAllInOneStudioActions } from "./useStudioCutAllInOneStudioA
 import { useStudioCutCharacterActions } from "./useStudioCutCharacterActions";
 import { useStudioCutDirectorActions } from "./useStudioCutDirectorActions";
 import { useStudioCutGlobalProActions } from "./useStudioCutGlobalProActions";
+import { useStudioCutNovelAndMotionBookActions } from "./useStudioCutNovelAndMotionBookActions";
 import { useStudioCutProductionPipeline, type CutExecutionEngine, type StudioCutProductionModel } from "./useStudioCutProductionPipeline";
 import { useStudioCutWorldviewActions } from "./useStudioCutWorldviewActions";
 
@@ -45,6 +46,7 @@ export function StudioCutProductionDialog({
   const director = useStudioCutDirectorActions(model, pipe);
   const character = useStudioCutCharacterActions(model, pipe);
   const worldview = useStudioCutWorldviewActions(model, pipe);
+  const storyFlow = useStudioCutNovelAndMotionBookActions(pipe, studio, worldview);
   useStudioModalSheet({ activeKey: titleId, dialogRef, rootRef, onDismiss: onClose });
 
   const cfLabel = pipe.cascade?.cloudflareRemaining != null
@@ -141,11 +143,11 @@ export function StudioCutProductionDialog({
           {pipe.activeTab === "serial3d" ? (
             <StudioCutProductionSerial3dTab pipe={pipe} director={director} />
           ) : pipe.activeTab === "script" ? (
-            <StudioCutProductionScriptStyleTab pipe={pipe} studio={studio} globalPro={globalPro} />
+            <StudioCutProductionScriptStyleTab pipe={pipe} studio={studio} globalPro={globalPro} storyFlow={storyFlow} />
           ) : pipe.activeTab === "mannequin" ? (
             <StudioCutProductionMannequinEditorTab pipe={pipe} studio={studio} globalPro={globalPro} />
           ) : pipe.activeTab === "worldview" ? (
-            <StudioCutProductionWorldviewTab pipe={pipe} worldview={worldview} />
+            <StudioCutProductionWorldviewTab pipe={pipe} worldview={worldview} storyFlow={storyFlow} />
           ) : pipe.activeTab === "character" ? (
             <StudioCutProductionCharacterTab pipe={pipe} character={character} />
           ) : pipe.activeTab === "director" ? (
