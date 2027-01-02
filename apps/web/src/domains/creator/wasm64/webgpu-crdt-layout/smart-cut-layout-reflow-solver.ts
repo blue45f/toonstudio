@@ -7,6 +7,8 @@
  * 그리고 말풍선 최소 가독 글자 크기(>= 11px 환산) 손실 없이 결정론적으로 최적 배치한다.
  */
 
+import { estimateBalloonTextFit, type BalloonTextFitEvidence } from "./balloon-text-fit-evidence";
+
 export const MIN_READABLE_BALLOON_FONT_PX = 11;
 export const SHORTFORM_CANVAS_WIDTH_PX = 1080;
 export const SHORTFORM_CANVAS_HEIGHT_PX = 1920;
@@ -86,7 +88,11 @@ export interface ReflowedBalloonPlacement {
   readonly rectPx: LayoutRectPx;
   readonly effectiveFontSizePx: number;
   readonly wasUpscaledForLegibility: boolean;
+  /** Absent only on legacy/unverified snapshots; newly computed results always provide it. */
+  readonly textFit?: BalloonTextFitEvidence;
 }
+
+export type ComputedReflowedBalloonPlacement = ReflowedBalloonPlacement & { readonly textFit: BalloonTextFitEvidence };
 
 export interface ReflowedCutPlacement {
   readonly cutId: string;
@@ -108,6 +114,10 @@ export interface ReflowedCutPlacement {
   readonly balloons: ReadonlyArray<ReflowedBalloonPlacement>;
 }
 
+export type ComputedReflowedCutPlacement = Omit<ReflowedCutPlacement, "balloons"> & {
+  readonly balloons: ReadonlyArray<ComputedReflowedBalloonPlacement>;
+};
+
 export interface EyeFlowWaypoint {
   readonly sequenceIndex: number;
   readonly cutId: string;
@@ -128,6 +138,8 @@ export interface ReflowSolution {
   readonly minResolvedBalloonFontPx: number;
   readonly meanFocalPreservationScore: number;
 }
+
+export type ComputedReflowSolution = Omit<ReflowSolution, "cuts"> & { readonly cuts: ReadonlyArray<ComputedReflowedCutPlacement> };
 
 export interface ReflowReadabilityReport {
   readonly valid: boolean;
@@ -166,7 +178,7 @@ export function computeBalloonBoxForLegibility(params: {
   readonly targetCutWidthPx: number;
   readonly targetCutHeightPx: number;
   readonly minFontPx?: number;
-}): { readonly effectiveFontSizePx: number; readonly wasUpscaledForLegibility: boolean; readonly widthPx: number; readonly heightPx: number } {
+}): { readonly effectiveFontSizePx: number; readonly wasUpscaledForLegibility: boolean; readonly widthPx: number; readonly heightPx: number; readonly textFit: BalloonTextFitEvidence } {
   const minFont = Math.max(MIN_READABLE_BALLOON_FONT_PX, params.minFontPx ?? MIN_READABLE_BALLOON_FONT_PX);
   const proportionalFont = Math.max(8, params.balloon.sourceFontSizePx) * Math.max(0.05, params.targetCutWidthPx / Math.max(64, params.balloon.sourceCutWidthPx));
   const effectiveFontSizePx = Math.max(minFont, Math.round(proportionalFont * 100) / 100);
@@ -183,11 +195,15 @@ export function computeBalloonBoxForLegibility(params: {
   const rawHeight = Math.max(1, Math.ceil(charCount / targetCols)) * lineHeightPx + padY * 2;
   const widthPx = Math.min(Math.max(effectiveFontSizePx * 3.2, params.targetCutWidthPx * 0.86), rawWidth);
   const recomputedCols = Math.max(2, Math.floor((widthPx - padX * 2) / charAdvancePx));
-  const heightPx = Math.min(
-    Math.max(effectiveFontSizePx * 2.2, params.targetCutHeightPx * 0.78),
-    Math.max(rawHeight, Math.max(1, Math.ceil(charCount / recomputedCols)) * lineHeightPx + padY * 2),
-  );
-  return { effectiveFontSizePx, wasUpscaledForLegibility, widthPx: Math.round(widthPx * 100) / 100, heightPx: Math.round(heightPx * 100) / 100 };
+  const requiredHeightPx = Math.max(rawHeight, Math.max(1, Math.ceil(charCount / recomputedCols)) * lineHeightPx + padY * 2);
+  const heightPx = Math.min(Math.max(effectiveFontSizePx * 2.2, params.targetCutHeightPx * 0.78), requiredHeightPx);
+  const roundedWidthPx = Math.round(widthPx * 100) / 100;
+  const roundedHeightPx = Math.round(heightPx * 100) / 100;
+  return {
+    effectiveFontSizePx, wasUpscaledForLegibility, widthPx: roundedWidthPx, heightPx: roundedHeightPx,
+    textFit: estimateBalloonTextFit({ charCount, charAdvancePx, lineHeightPx, padX, padY,
+      widthPx, heightPx: roundedHeightPx, requiredHeightPx }),
+  };
 }
 
 /** 원본과 배치 사각형의 종횡비 차이에서 `focalAnchor`가 잘리지 않는 스마트 크롭 창을 계산한다. */
@@ -220,14 +236,14 @@ function placeBalloonsInCut(params: {
   readonly curveKind: EyeFlowCurveKind;
   readonly cutSequenceIdx: number;
   readonly minFontPx: number;
-}): ReadonlyArray<ReflowedBalloonPlacement> {
+}): ReadonlyArray<ComputedReflowedBalloonPlacement> {
   const sortedBalloons = [...params.cut.balloons].sort(
     (a, b) => a.speakerOrder - b.speakerOrder || (a.balloonId < b.balloonId ? -1 : 1),
   );
   if (sortedBalloons.length === 0) return [];
 
   const pad = Math.min(12, Math.max(4, params.cutRect.width * 0.02));
-  const placed: ReflowedBalloonPlacement[] = [];
+  const placed: ComputedReflowedBalloonPlacement[] = [];
   const count = sortedBalloons.length;
 
   for (let i = 0; i < count; i += 1) {
@@ -293,6 +309,7 @@ function placeBalloonsInCut(params: {
       rectPx: { x: Math.round(bx * 100) / 100, y: Math.round(by * 100) / 100, width: sized.widthPx, height: sized.heightPx },
       effectiveFontSizePx: sized.effectiveFontSizePx,
       wasUpscaledForLegibility: sized.wasUpscaledForLegibility,
+      textFit: sized.textFit,
     });
   }
   return placed;
@@ -328,7 +345,7 @@ function createCutPlacementRecord(params: {
   readonly durationSec: number;
   readonly startTimeSec: number;
   readonly scoresOut: number[];
-}): ReflowedCutPlacement {
+}): ComputedReflowedCutPlacement {
   const crop = solveFocalPreservingCrop(params.cut.intrinsicAspectRatio, params.rectPx, params.cut.focalAnchor);
   params.scoresOut.push(crop.preservationScore);
   const balloons = placeBalloonsInCut({
@@ -361,10 +378,10 @@ function finalizeSolutionMetrics(
   totalScrollHeightPx: number,
   totalDurationSec: number,
   eyeFlowCurveKind: EyeFlowCurveKind,
-  cuts: ReadonlyArray<ReflowedCutPlacement>,
+  cuts: ReadonlyArray<ComputedReflowedCutPlacement>,
   preservationScores: ReadonlyArray<number>,
   defaultMinFontPx: number,
-): ReflowSolution {
+): ComputedReflowSolution {
   let minFont = Number.POSITIVE_INFINITY;
   for (const cut of cuts) {
     for (const b of cut.balloons) if (b.effectiveFontSizePx < minFont) minFont = b.effectiveFontSizePx;
@@ -384,7 +401,7 @@ function finalizeSolutionMetrics(
   };
 }
 
-function solveWebtoonScroll(sortedCuts: ReadonlyArray<CanonicalCutSpec>, spec: WebtoonScrollFormatSpec): ReflowSolution {
+function solveWebtoonScroll(sortedCuts: ReadonlyArray<CanonicalCutSpec>, spec: WebtoonScrollFormatSpec): ComputedReflowSolution {
   const viewportW = Math.max(320, Math.floor(spec.viewportWidthPx));
   const minFontPx = Math.max(MIN_READABLE_BALLOON_FONT_PX, spec.minBalloonFontPx ?? MIN_READABLE_BALLOON_FONT_PX);
   const scaleFactor = viewportW / 800;
@@ -392,7 +409,7 @@ function solveWebtoonScroll(sortedCuts: ReadonlyArray<CanonicalCutSpec>, spec: W
   const baseGutter = Math.max(24, spec.baseGutterPx ?? Math.round(132 * scaleFactor));
 
   let cursorY = Math.round(48 * scaleFactor);
-  const placements: ReflowedCutPlacement[] = [];
+  const placements: ComputedReflowedCutPlacement[] = [];
   const scores: number[] = [];
 
   for (let idx = 0; idx < sortedCuts.length; idx += 1) {
@@ -431,7 +448,7 @@ function solveWebtoonScroll(sortedCuts: ReadonlyArray<CanonicalCutSpec>, spec: W
 }
 
 /** 동적 계획법(DP)으로 컷 시퀀스를 1~3단 행(Tier)으로 최적 분할한 뒤 페이지 단위로 조판한다. */
-function solvePrintMangaPages(sortedCuts: ReadonlyArray<CanonicalCutSpec>, spec: PrintMangaFormatSpec): ReflowSolution {
+function solvePrintMangaPages(sortedCuts: ReadonlyArray<CanonicalCutSpec>, spec: PrintMangaFormatSpec): ComputedReflowSolution {
   const minFontPx = Math.max(MIN_READABLE_BALLOON_FONT_PX, spec.minBalloonFontPx ?? MIN_READABLE_BALLOON_FONT_PX);
   const curveKind: EyeFlowCurveKind = spec.readingDirection === "rtl" ? "z-curve-rtl" : "z-curve-ltr";
   if (sortedCuts.length === 0) {
@@ -517,7 +534,7 @@ function solvePrintMangaPages(sortedCuts: ReadonlyArray<CanonicalCutSpec>, spec:
   }
   if (currentPageRows.length > 0) pages.push(currentPageRows);
 
-  const placements: ReflowedCutPlacement[] = [];
+  const placements: ComputedReflowedCutPlacement[] = [];
   const scores: number[] = [];
   let globalCutSeq = 0;
 
@@ -589,7 +606,7 @@ function solvePrintMangaPages(sortedCuts: ReadonlyArray<CanonicalCutSpec>, spec:
   return finalizeSolutionMetrics("print-manga-page", pages.length, pages.length * pageH, 0, curveKind, placements, scores, minFontPx);
 }
 
-function solveShortformVerticalVideo(sortedCuts: ReadonlyArray<CanonicalCutSpec>, spec: ShortformVideoFormatSpec): ReflowSolution {
+function solveShortformVerticalVideo(sortedCuts: ReadonlyArray<CanonicalCutSpec>, spec: ShortformVideoFormatSpec): ComputedReflowSolution {
   const canvasW = Math.max(360, Math.floor(spec.canvasWidthPx ?? SHORTFORM_CANVAS_WIDTH_PX));
   const canvasH = Math.max(640, Math.floor(spec.canvasHeightPx ?? SHORTFORM_CANVAS_HEIGHT_PX));
   const minFontPx = Math.max(MIN_READABLE_BALLOON_FONT_PX, spec.minBalloonFontPx ?? MIN_READABLE_BALLOON_FONT_PX);
@@ -600,7 +617,7 @@ function solveShortformVerticalVideo(sortedCuts: ReadonlyArray<CanonicalCutSpec>
     height: Math.round(canvasH * 0.79),
   };
 
-  const placements: ReflowedCutPlacement[] = [];
+  const placements: ComputedReflowedCutPlacement[] = [];
   const scores: number[] = [];
   let timelineSec = 0;
 
@@ -648,7 +665,7 @@ function solveShortformVerticalVideo(sortedCuts: ReadonlyArray<CanonicalCutSpec>
 export function reflowCanonicalCutsToFormat(
   cuts: ReadonlyArray<CanonicalCutSpec>,
   targetSpec: TargetLayoutFormatSpec,
-): ReflowSolution {
+): ComputedReflowSolution {
   const sortedCuts = [...cuts].sort((a, b) => a.orderIndex - b.orderIndex || (a.cutId < b.cutId ? -1 : 1));
   switch (targetSpec.format) {
     case "webtoon-scroll":
@@ -681,6 +698,11 @@ export function verifyReflowReadabilityInvariants(
   for (const cut of solution.cuts) {
     for (const b of cut.balloons) {
       if (b.effectiveFontSizePx < minObservedFontPx) minObservedFontPx = b.effectiveFontSizePx;
+      if (b.textFit?.status === "estimated-overflow") {
+        violations.push(`말풍선 추정 텍스트 넘침(${b.balloonId}: ${b.textFit.reason === "no-usable-column" ? "가로 1열 미확보" : `필요 ${b.textFit.requiredHeightPx}px > 배치 ${b.textFit.availableHeightPx}px`})`);
+      } else if (b.textFit?.status !== "estimated-fits") {
+        violations.push(`말풍선 추정 텍스트 적합 미검증(${b.balloonId})`);
+      }
       if (b.effectiveFontSizePx + 1e-6 < minFontThresholdPx) {
         minFontThresholdSatisfied = false;
         violations.push(`말풍선 최소 가독 크기 미달(${b.balloonId}: ${b.effectiveFontSizePx}px < ${minFontThresholdPx}px)`);
