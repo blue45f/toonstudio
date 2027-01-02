@@ -137,7 +137,7 @@ const VOWEL_ONLY_SUFFIXES = [
 ] as const;
 const NEUTRAL_SUFFIXES = [
   ...STACKED_NEUTRAL_SUFFIXES,
-  "에선", "에겐", "하고", "같이", "되는", "되어", "의", "엔", "께", "뿐", "된", "될",
+  "조차", "마저", "밖에", "에선", "에겐", "하고", "같이", "되는", "되어", "의", "엔", "께", "도", "뿐", "된", "될",
 ] as const;
 const BATCHIM_NON_RIEUL_NO_EURO = BATCHIM_ONLY_SUFFIXES.filter((s) => !s.startsWith("으"));
 const sortByDescLength = (values: readonly string[]): string[] => [...new Set(values)].sort((a, b) => b.length - a.length);

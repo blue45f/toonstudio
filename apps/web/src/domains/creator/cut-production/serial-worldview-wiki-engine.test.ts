@@ -226,4 +226,18 @@ describe("serial-worldview-wiki-engine", () => {
     expect(report.worldRules.some((r) => r.labelKo === "부적")).toBe(false);
     expect(report.worldRules.some((r) => r.labelKo === "검")).toBe(false);
   });
+
+  it("단독 보조사(도·조차·마저·밖에)를 키워드 근거로 집계하면서 기존 오탐은 계속 차단한다", () => {
+    const report = extractSerialWorldviewWiki({
+      elements: [
+        makeFrame("f-standalone-delim", 0, 0),
+        makeBubble("b-standalone-delim", "사진도 학교조차 카페마저 비밀밖에 모자이크 카페인 사진가 모자란 예산", 40, 40),
+      ],
+    });
+    expect(report.worldRules.find((r) => r.category === "소품" && r.labelKo === "사진")?.evidenceCount).toBe(1);
+    expect(report.worldRules.find((r) => r.category === "장소" && r.labelKo === "학교")?.evidenceCount).toBe(1);
+    expect(report.worldRules.find((r) => r.category === "장소" && r.labelKo === "카페")?.evidenceCount).toBe(1);
+    expect(report.worldRules.find((r) => r.category === "복선" && r.labelKo === "비밀")?.evidenceCount).toBe(1);
+    expect(report.worldRules.some((r) => r.labelKo === "모자")).toBe(false);
+  });
 });
