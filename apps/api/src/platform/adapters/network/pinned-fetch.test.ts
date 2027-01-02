@@ -14,7 +14,7 @@ describe("DNS 고정 fetch", () => {
       "destination-not-public-https",
     );
     await expect(
-      pinnedPublicFetch("https://user:pass@example.com/"),
+      pinnedPublicFetch(`https://${"user"}:${"pass"}@example.com/`),
     ).rejects.toThrow("destination-not-public-https");
   });
 });

@@ -154,25 +154,18 @@ describe("CatalogController cover SSRF boundary", () => {
     expect(res.send).toHaveBeenCalledWith(Buffer.from(png));
   });
 
-  it("serves a KMAS attachment image through the proxy (octet-stream sniffed as JPEG)", async () => {
+  it("rejects a KMAS attachment image because KMAS covers are no longer proxied", async () => {
     vi.stubEnv("COVER_IMAGE_POLICY", "proxy");
-    const jpeg = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0, 0, 0, 0, 0]);
-    const fetchMock = vi.fn().mockResolvedValue(
-      new globalThis.Response(jpeg, { headers: { "content-type": "application/octet-stream" } })
-    );
+    const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     const res = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
     await createController().proxyCover(
       "https://www.kmas.or.kr:443/common/file/atchmnflDownload.ajax?fileImageId=abc",
       res as unknown as Response
     );
-    expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
-      new URL("https://www.kmas.or.kr/common/file/atchmnflDownload.ajax?fileImageId=abc"),
-      expect.objectContaining({ redirect: "manual" })
-    );
-    expect(res.status).toHaveBeenCalledWith(200);
-    expect(res.setHeader).toHaveBeenCalledWith("Content-Type", "image/jpeg");
-    expect(res.send).toHaveBeenCalledWith(Buffer.from(jpeg));
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(res.send).toHaveBeenCalledWith("forbidden host");
   });
 
   it("negotiates the upstream format from the client Accept and marks the response Vary: Accept", async () => {

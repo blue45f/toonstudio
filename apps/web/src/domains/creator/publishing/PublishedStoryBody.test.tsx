@@ -3,7 +3,10 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PublishedStoryBody } from "./PublishedStoryBody";
 
-vi.mock("@/shared/lib/i18n", () => ({ useT: () => (_key: string, fallback: string) => fallback }));
+vi.mock("@/shared/lib/i18n", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/shared/lib/i18n")>(),
+  useT: () => (_key: string, fallback: string) => fallback,
+}));
 afterEach(cleanup);
 describe("공개 스토리 본문 읽기", () => {
   it("일반 텍스트와 줄바꿈을 보존하고 입력된 마크업을 실행하지 않는다", () => {

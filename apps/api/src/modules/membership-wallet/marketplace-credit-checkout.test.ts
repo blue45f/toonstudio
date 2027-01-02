@@ -195,9 +195,9 @@ it("uses the actual server product price and an exact wallet receipt without a d
     return { id: "discount-reservation", status: "captured" as const, requestedAmount: 51, capturedAmount: 51 };
   });
   const receipt = await checkoutMarketplaceWithCredits(deps, wallet, BASE, GATE_ON);
-  expect(receipt).toMatchObject({ priceCredits: 51, sellerCredits: 41, platformFeeCredits: 10, krwAmount: 505, entitled: true });
+  expect(receipt).toMatchObject({ priceCredits: 51, sellerCredits: 36, platformFeeCredits: 15, krwAmount: 505, entitled: true });
   expect(wallet.reserveStudioCredits).toHaveBeenCalledWith(expect.objectContaining({ units: 51 }));
-  expect(wallet.grantMarketplaceSellerCredits).toHaveBeenCalledWith(expect.objectContaining({ amount: 41 }));
+  expect(wallet.grantMarketplaceSellerCredits).toHaveBeenCalledWith(expect.objectContaining({ amount: 36 }));
   await expect(checkoutMarketplaceWithCredits(deps, wallet, BASE, GATE_ON)).rejects.toMatchObject({
     code: "marketplace_settlement_ambiguous",
   });

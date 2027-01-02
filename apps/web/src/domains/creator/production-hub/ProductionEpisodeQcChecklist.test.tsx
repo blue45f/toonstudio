@@ -5,6 +5,8 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import type { ProductionProjectAggregate, RevisionRef } from "@toonstudio/contracts/production";
 
+import { resolveStudioRoute } from "../studio-router/studio-route-manifest";
+
 import { ProductionEpisodeQcChecklist } from "./ProductionEpisodeQcChecklist";
 import EpisodeReviewHandoff from "./EpisodeReviewHandoff";
 import { parseEpisodePublishQcSnapshot } from "./production-publish-qc-link";
@@ -96,6 +98,10 @@ describe("게시 전 QC 체크리스트 컴포넌트", () => {
     expect(publishHref.startsWith("/studio/publish?")).toBe(true);
     const publishParams = new URLSearchParams(publishHref.split("?")[1] ?? "");
     expect(publishParams.get("projectId")).toBe("sample-project");
+    expect(publishParams.has("id")).toBe(false);
+    expect(resolveStudioRoute({ pathname: "/studio/publish", search: publishParams })).toMatchObject({
+      kind: "publish", workId: null,
+    });
     expect(publishParams.get("episodeId")).toBe("episode-13");
     expect(publishParams.get("qcBlocked")).toBeNull();
     expect(publishParams.get("qcPassed")).toContain("story-lock");
@@ -110,6 +116,23 @@ describe("게시 전 QC 체크리스트 컴포넌트", () => {
     expect(record.getByText("13화 점검 기록")).toBeTruthy();
     expect(record.getByRole("link", { name: "13화로 돌아가기" }).getAttribute("href"))
       .toBe("/production/projects/sample-project/episodes/episode-13");
+  });
+
+  it("실제 프로젝트는 연결된 작품과 회차의 맥락을 유지한다", () => {
+    const aggregate = { ...readyAggregate(), projectId: "project-team", workId: "work-team" };
+    const view = mount(aggregate, "episode-13");
+    const href = screen.getByRole("link", { name: /회차 게시 설정/ }).getAttribute("href") ?? "";
+    const params = new URLSearchParams(href.split("?")[1] ?? "");
+    expect(params.get("id")).toBe("work-team");
+    expect(resolveStudioRoute({ pathname: "/studio/publish", search: params })).toMatchObject({
+      kind: "publish", workId: "work-team",
+    });
+    expect(parseEpisodePublishQcSnapshot(params)).toMatchObject({
+      projectId: "project-team", workId: "work-team", episodeId: "episode-13", ready: true,
+    });
+    view.unmount();
+    render(<MemoryRouter><EpisodeReviewHandoff params={params} /></MemoryRouter>);
+    expect(screen.queryByRole("complementary")).toBeNull();
   });
 
   it("원고에서 돌아온 점검 기록은 참고용으로만 보이고 다른 작품이나 게시 결과와 섞이지 않는다", () => {
