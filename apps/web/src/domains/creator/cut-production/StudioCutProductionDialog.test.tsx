@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { StudioCutProductionDialog } from "./StudioCutProductionDialog";
+import { StudioCutProductionSerial3dTab } from "./StudioCutProductionSerial3dTab";
 import type { StudioCutProductionModel } from "./useStudioCutProductionPipeline";
 
 import type { El } from "../studio-element-model";
@@ -141,6 +142,9 @@ describe("StudioCutProductionDialog", () => {
       fireEvent.click(screen.getByRole("button", { name: "5폴더 PSD 내려받기" }));
       expect(clickSpy).toHaveBeenCalledTimes(1);
       expect(URL.createObjectURL).toHaveBeenCalledTimes(1);
+      const statusText = screen.getByRole("status").textContent ?? "";
+      expect(statusText).toContain("표준 PSD 레이어 호환");
+      expect(statusText).not.toContain("클립 스튜디오");
     } finally {
       URL.createObjectURL = originalCreateObjectURL;
       URL.revokeObjectURL = originalRevokeObjectURL;
@@ -162,5 +166,109 @@ describe("StudioCutProductionDialog", () => {
 
     expect(await screen.findByText(/화풍 DNA 잠금:/u)).toBeTruthy();
     expect(screen.getByText(/3D 밑그림·광원:/u)).toBeTruthy();
+  });
+
+  it("3D 번들에 경고가 있을 때 연재 역자산화 탭에서 사용자에게 표시한다", () => {
+    const fakePipe = {
+      busy: false,
+      locked: false,
+      extractedDna: null,
+      lockedDna: null,
+      setLockedDna: vi.fn(),
+      cameraConfig: { yawDeg: 0, pitchDeg: 0, lightDirection: "front-left" },
+      setCameraConfig: vi.fn(),
+      selectedAngleId: "front",
+      setSelectedAngleId: vi.fn(),
+      rightsStatus: "unknown",
+      setRightsStatus: vi.fn(),
+      analyzeSerialCutFile: vi.fn(),
+      loadSampleSerialCut: vi.fn(),
+      convertTo3dAndReshoot: vi.fn(),
+      downloadGlb: vi.fn(),
+      sendReshootFrameToCutTab: vi.fn(),
+      register3dInLibrary: vi.fn(),
+      bundle3d: {
+        name: "샘플 에셋",
+        subject: "character",
+        glbBytes: new Uint8Array([1, 2, 3]),
+        glbFileName: "sample.glb",
+        glbMimeType: "model/gltf-binary",
+        metrics: {
+          vertexCount: 8,
+          faceCount: 12,
+          triangleCount: 12,
+          boundaryEdgeCount: 0,
+          topologyErrorCount: 0,
+          closed: true,
+          byteLength: 2048,
+          meshHash: "abc",
+          groundY: 0,
+        },
+        frames: [],
+        cameraHandoff: null,
+        warnings: ["카메라 핸드오프 저장을 건너뛰었어요.", "일부 외곽선이 단순화됐어요."],
+      },
+    } as unknown as Parameters<typeof StudioCutProductionSerial3dTab>[0]["pipe"];
+    const fakeDirector = {
+      drawerBusy: false,
+      drawerError: null,
+      drawerEntries: [],
+      stampKind: "korean-crowd",
+      setStampKind: vi.fn(),
+      region: { x0: 0.1, y0: 0.4, x1: 0.9, y1: 0.9 },
+      setRegion: vi.fn(),
+      targetLocale: "en",
+      setTargetLocale: vi.fn(),
+      localizationPlan: { items: [], overflowRiskCount: 0 },
+      parallaxPreset: "push-in",
+      setParallaxPreset: vi.fn(),
+      saveCurrentDnaToDrawer: vi.fn(),
+      retryDrawerLoad: vi.fn(),
+      applyDrawerEntry: vi.fn(),
+      removeDrawerEntry: vi.fn(),
+      runPartialRegionCleanInk: vi.fn(),
+      runRegionCrowdPropStamp: vi.fn(),
+      runBalloonLocalizationApply: vi.fn(),
+      downloadParallaxMotionRig: vi.fn(),
+    } as unknown as Parameters<typeof StudioCutProductionSerial3dTab>[0]["director"];
+    const fakeSerialAgent = {
+      trackId: "solo-serial",
+      setTrackId: vi.fn(),
+      episodes: [],
+      episodeNumber: 1,
+      setEpisodeNumber: vi.fn(),
+      episodeTitle: "",
+      setEpisodeTitle: vi.fn(),
+      assignedRoleKo: "",
+      setAssignedRoleKo: vi.fn(),
+      dueDateIso: "",
+      setDueDateIso: vi.fn(),
+      boardBusy: false,
+      boardLoadError: null,
+      isDuplicateEpisode: false,
+      isAgentResultStale: false,
+      agentResult: null,
+      importedWorldview: null,
+      saveCurrentEpisodeToBoard: vi.fn(),
+      advanceEpisodeStage: vi.fn(),
+      deleteEpisode: vi.fn(),
+      runAutonomousAgent: vi.fn(),
+      downloadDeliverableJson: vi.fn(),
+      downloadDeliverableMarkdown: vi.fn(),
+      downloadSharedWorldviewJson: vi.fn(),
+      importSharedWorldviewFile: vi.fn(),
+    } as unknown as Parameters<typeof StudioCutProductionSerial3dTab>[0]["serialAgent"];
+
+    render(
+      <StudioCutProductionSerial3dTab
+        pipe={fakePipe}
+        director={fakeDirector}
+        serialAgent={fakeSerialAgent}
+      />,
+    );
+
+    expect(screen.getByText(/3D 변환 경고 \(2건\)/u)).toBeTruthy();
+    expect(screen.getByText("카메라 핸드오프 저장을 건너뛰었어요.")).toBeTruthy();
+    expect(screen.getByText("일부 외곽선이 단순화됐어요.")).toBeTruthy();
   });
 });

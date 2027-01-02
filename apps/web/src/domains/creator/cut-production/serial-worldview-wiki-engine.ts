@@ -98,9 +98,27 @@ function computeBgLuma(frame: FrameEl): number | null {
   const [r, g, b] = [0, 2, 4].map((idx) => Number.parseInt(full.slice(idx, idx + 2), 16));
   return r === undefined || g === undefined || b === undefined ? null : (0.299 * r + 0.587 * g + 0.114 * b) / 255;
 }
+const KOREAN_WORD_RIGHT_BOUNDARY = "(?:에서는|에게서|으로서|으로써|까지|부터|에서|에게|한테|으로|이나|처럼|마다|보다|조차|마저|밖에|이랑|이야|이다|이었|이던|에는|에도|에만|이란|이라|이고|이며|되는|되어|된|될|의|은|는|이|가|을|를|에|도|로|와|과|랑|나|만|께|엔|에선|에겐|론|으론|인|였|뿐|\\s|[.,!?;:'\"”’()\\[\\]<>「」『』~…·—-]|$)";
+const TOKEN_REGEX_CACHE = new Map<string, RegExp>();
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+}
+
+function getTokenBoundaryRegex(token: string): RegExp {
+  const cached = TOKEN_REGEX_CACHE.get(token);
+  if (cached) return cached;
+  const compiled = new RegExp(`(?<![가-힣A-Za-z0-9])${escapeRegExp(token)}(?=${KOREAN_WORD_RIGHT_BOUNDARY})`, "gu");
+  TOKEN_REGEX_CACHE.set(token, compiled);
+  return compiled;
+}
+
 function countOccurrences(corpus: string, token: string): number {
+  if (!token) return 0;
+  const re = getTokenBoundaryRegex(token);
+  re.lastIndex = 0;
   let count = 0;
-  for (let offset = 0; (offset = corpus.indexOf(token, offset)) >= 0; offset += token.length) count += 1;
+  while (re.exec(corpus) !== null) count += 1;
   return count;
 }
 

@@ -116,10 +116,35 @@ describe("StudioCutProductionWorldviewTab", () => {
       await screen.findByRole("button", { name: "작품 화풍 DNA 잠금 적용" });
 
       fireEvent.click(screen.getByRole("tab", { name: "세계관 · 변주 · 3D→2D" }));
+      expect(screen.getByText(/권리: 미확인 — 상업 내보내기 전 확인 필요/u)).toBeTruthy();
+
+      const wikiTitleInput = screen.getByLabelText("작품 위키 제목") as HTMLInputElement;
+      const extraScriptInput = screen.getByLabelText("추가 원고 입력") as HTMLTextAreaElement;
+      expect(wikiTitleInput.maxLength).toBe(120);
+      expect(extraScriptInput.maxLength).toBe(20000);
+
       fireEvent.click(screen.getByRole("button", { name: "3D→2D 평면화 실행" }));
       expect(await screen.findByAltText("3D 2D 평면화 미리보기")).toBeTruthy();
+      expect(screen.getByRole("status").textContent).toContain("권리 경고: 미확인 — 상업 내보내기 전 확인 필요");
       fireEvent.click(screen.getByRole("button", { name: "4층 컷에 삽입" }));
       expect(commit).toHaveBeenCalledTimes(3);
+      expect(screen.getByRole("status").textContent).toContain("미확인 — 상업 내보내기 전 확인 필요");
+
+      // 권리 선언 변경 시 3D→2D 배지와 에셋 서랍 권리 안내가 함께 갱신된다
+      fireEvent.click(screen.getByRole("tab", { name: "연재 역자산화 · 3D 재촬영" }));
+      expect(screen.getByText(/원화 권리 확인 필요/u)).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "3D GLB 변환 + 6앵글 재촬영" }));
+      const ownedRadio = await screen.findByRole("radio", { name: /직접 제작/u }, { timeout: 10_000 });
+      fireEvent.click(ownedRadio);
+      fireEvent.click(screen.getByRole("tab", { name: "세계관 · 변주 · 3D→2D" }));
+      expect(screen.getByText(/권리: 직접 제작/u)).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "3D→2D 평면화 실행" }));
+      expect(screen.getByRole("status").textContent).toContain("권리 상태: 직접 제작");
+
+      fireEvent.click(screen.getByRole("tab", { name: "연재 역자산화 · 3D 재촬영" }));
+      fireEvent.click(screen.getByRole("radio", { name: /퍼블릭 도메인/u }));
+      fireEvent.click(screen.getByRole("tab", { name: "세계관 · 변주 · 3D→2D" }));
+      expect(screen.getByText(/권리: 퍼블릭 도메인/u)).toBeTruthy();
 
       fireEvent.click(screen.getByRole("button", { name: "작품 위키 마크다운 내려받기" }));
       fireEvent.click(screen.getByRole("button", { name: "9:16 숏폼·분기 씨앗 내려받기" }));
