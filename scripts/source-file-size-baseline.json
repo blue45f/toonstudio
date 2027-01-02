@@ -226,7 +226,6 @@
     "apps/web/src/domains/creator/studio-living-ink-webgl2-runtime.ts": 2233,
     "apps/web/src/domains/creator/studio-living-ink-wgsl-shaders.ts": 1408,
     "apps/web/src/domains/creator/studio-mesh-format-adapters.ts": 942,
-    "apps/web/src/domains/creator/studio-mesh-modifier-stack.ts": 2534,
     "apps/web/src/domains/creator/studio-mesh-ops-advanced.ts": 1195,
     "apps/web/src/domains/creator/studio-multi-light-surface-worker-protocol.ts": 1225,
     "apps/web/src/domains/creator/studio-onnx-inference-provider.ts": 1572,
