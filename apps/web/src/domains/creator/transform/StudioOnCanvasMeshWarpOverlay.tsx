@@ -1,6 +1,6 @@
 /** 그림 위에서 격자와 네 모서리를 포인터·방향키로 조절한다. */
 import { Check, Grid3X3, Layers, MoveDiagonal2, RotateCcw, X } from "lucide-react";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useId, useMemo, useRef, useState } from "react";
 
 import {
   constrainIsopodTrapezoidQuad,
@@ -77,7 +77,7 @@ const TRANSITION_CLASS =
   "transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none";
 
 const TOOLBAR_BUTTON_CLASS = cn(
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold [word-break:keep-all] enabled:active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45",
+  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold [word-break:keep-all] enabled:active:scale-[0.98] disabled:cursor-not-allowed disabled:border-dashed disabled:border-line-strong disabled:bg-raised disabled:text-fg-2",
   TRANSITION_CLASS,
 );
 
@@ -235,6 +235,7 @@ export function StudioOnCanvasMeshWarpOverlay({
     (preset: RasterMeshPresetId) => {
       if (!lattice || !onLatticeChange || busy) return;
       const result = applyRasterMeshPreset(lattice, preset);
+      setActiveHandle(null);
       setLastPreset({ id: preset, result });
       onLatticeChange(result);
     },
@@ -243,15 +244,29 @@ export function StudioOnCanvasMeshWarpOverlay({
 
   const handleResetClick = useCallback(() => {
     if (busy) return;
+    setActiveHandle(null);
+    setLastPreset(null);
     if (mode === "mesh" && lattice && onLatticeChange) {
       onLatticeChange(resetRasterMeshLattice(lattice));
     }
     onReset?.();
   }, [busy, lattice, mode, onLatticeChange, onReset]);
 
+  const selected = activeHandle?.kind === "mesh" && mode === "mesh" ? activeHandle : null;
+  const linkedRow = linkHorizontal ? selected?.row : undefined;
+  const linkedColumn = linkVertical ? selected?.col : undefined;
+  const linkDescriptionId = useId();
+  const linkDescription = linkHorizontal && linkVertical
+    ? bt("같은 가로줄과 세로줄의 점을 함께 움직여요.", "Moves the whole row and column.")
+    : linkVertical
+      ? bt("같은 세로줄의 점을 함께 움직여요.", "Moves the whole column.")
+      : linkHorizontal
+        ? bt("같은 가로줄의 점을 함께 움직여요.", "Moves the whole row.")
+        : undefined;
+
   const meshLines = useMemo(() => {
-    if (mode !== "mesh" || !lattice) return [] as readonly { readonly id: string; readonly d: string }[];
-    const lines: { readonly id: string; readonly d: string }[] = [];
+    if (mode !== "mesh" || !lattice) return [];
+    const lines: { id: string; d: string; linked: boolean }[] = [];
     for (let r = 0; r < lattice.rows; r += 1) {
       const segs: string[] = [];
       for (let c = 0; c < lattice.cols; c += 1) {
@@ -259,7 +274,7 @@ export function StudioOnCanvasMeshWarpOverlay({
         if (!node) continue;
         segs.push(`${c === 0 ? "M" : "L"} ${(node.x * scale).toFixed(1)} ${(node.y * scale).toFixed(1)}`);
       }
-      lines.push({ id: `row-${r}`, d: segs.join(" ") });
+      lines.push({ id: `row-${r}`, d: segs.join(" "), linked: linkedRow === r });
     }
     for (let c = 0; c < lattice.cols; c += 1) {
       const segs: string[] = [];
@@ -268,10 +283,10 @@ export function StudioOnCanvasMeshWarpOverlay({
         if (!node) continue;
         segs.push(`${r === 0 ? "M" : "L"} ${(node.x * scale).toFixed(1)} ${(node.y * scale).toFixed(1)}`);
       }
-      lines.push({ id: `col-${c}`, d: segs.join(" ") });
+      lines.push({ id: `col-${c}`, d: segs.join(" "), linked: linkedColumn === c });
     }
     return lines;
-  }, [lattice, mode, scale]);
+  }, [lattice, mode, scale, linkedRow, linkedColumn]);
 
   const quadPolygonPoints = useMemo(() => {
     if (mode !== "corner-pin" || !cornerQuad) return "";
@@ -312,6 +327,7 @@ export function StudioOnCanvasMeshWarpOverlay({
       >
         {preview}
         <div hidden={showOriginal}>
+        {mode === "mesh" && linkDescription && <span id={linkDescriptionId} hidden>{linkDescription}</span>}
         <svg
           width={Math.max(1, frame.widthPx)}
           height={Math.max(1, frame.heightPx)}
@@ -323,8 +339,9 @@ export function StudioOnCanvasMeshWarpOverlay({
                 <path
                   key={line.id}
                   d={line.d}
-                  className="fill-none stroke-accent/80"
-                  strokeWidth={1.5}
+                  className={line.linked ? "fill-none stroke-cool" : "fill-none stroke-accent/80"}
+                  strokeDasharray={line.linked ? "5 3" : undefined}
+                  strokeWidth={line.linked ? 2 : 1.5}
                 />
               ))
             : null}
@@ -343,10 +360,8 @@ export function StudioOnCanvasMeshWarpOverlay({
 
         {mode === "mesh" && lattice
           ? lattice.nodes.map((node) => {
-              const isSelected =
-                activeHandle?.kind === "mesh" &&
-                activeHandle.row === node.row &&
-                activeHandle.col === node.col;
+              const isSelected = selected?.row === node.row && selected.col === node.col;
+              const linked = !isSelected && (node.row === linkedRow || node.col === linkedColumn);
               const moved =
                 Math.abs(node.x - node.restX) > 0.05 || Math.abs(node.y - node.restY) > 0.05;
               return (
@@ -356,6 +371,9 @@ export function StudioOnCanvasMeshWarpOverlay({
                   disabled={busy}
                   aria-label={bt(`메쉬 제어점 ${node.row + 1}행 ${node.col + 1}열 (${Math.round(node.x)}, ${Math.round(node.y)})`,
                     `Mesh point row ${node.row + 1} column ${node.col + 1} (${Math.round(node.x)}, ${Math.round(node.y)})`)}
+                  aria-describedby={linkDescription ? linkDescriptionId : undefined}
+                  data-linked={linked || undefined}
+                  onFocus={() => setActiveHandle({ kind: "mesh", row: node.row, col: node.col })}
                   data-mesh-handle={`${node.row}-${node.col}`}
                   data-moved={moved ? "true" : "false"}
                   style={{
@@ -379,12 +397,10 @@ export function StudioOnCanvasMeshWarpOverlay({
                 >
                   <span
                     className={cn(
-                      "block h-3.5 w-3.5 rounded-full border-2 shadow-xs",
-                      isSelected
-                        ? "scale-110 border-on-accent bg-accent"
-                        : moved
-                          ? "border-card bg-warn"
-                          : "border-accent bg-card",
+                      "block size-3.5 rounded-full border-2 shadow-xs", TRANSITION_CLASS,
+                      isSelected && "scale-110 border-on-accent bg-accent",
+                      linked && "border-card bg-cool ring-1 ring-cool",
+                      !isSelected && !linked && (moved ? "border-card bg-warn" : "border-accent bg-card"),
                     )}
                   />
                 </button>
@@ -402,6 +418,7 @@ export function StudioOnCanvasMeshWarpOverlay({
                   type="button"
                   disabled={busy}
                   aria-label={bt(`${label} 핸들 (${Math.round(pt.x)}, ${Math.round(pt.y)})`, `${cornerNames[key]} handle (${Math.round(pt.x)}, ${Math.round(pt.y)})`)}
+                  onFocus={() => setActiveHandle({ kind: "corner", key })}
                   data-corner-handle={key}
                   style={{
                     left: `${pt.x * scale}px`,
@@ -467,11 +484,12 @@ export function StudioOnCanvasMeshWarpOverlay({
                 onClick={() => handlePresetClick(presetId)}
                 className={cn(
                   TOOLBAR_BUTTON_CLASS,
-                  "min-w-0 flex-col gap-1 border-line bg-card px-1 py-1.5 text-fg-2 hover:bg-raised hover:text-fg",
+                  "group/preset relative min-w-0 flex-col gap-1 border-line bg-card px-1 py-1.5 text-fg-2 enabled:hover:bg-raised enabled:hover:text-fg",
                   "aria-pressed:border-accent aria-pressed:bg-accent/10 aria-pressed:text-fg aria-pressed:ring-1 aria-pressed:ring-inset aria-pressed:ring-accent",
                 )}
               >
                 <WarpPresetGlyph preset={presetId} />
+                <Check size={13} aria-hidden className="absolute right-1 top-1 hidden text-accent group-aria-pressed/preset:block" />
                 {bt(RASTER_MESH_PRESET_LABELS[presetId], presetNames[presetId])}
               </button>
             ))}
@@ -498,13 +516,15 @@ export function StudioOnCanvasMeshWarpOverlay({
                 disabled={busy}
                 onClick={() => setPressed((value) => !value)}
                 className={cn(
-                  TOOLBAR_BUTTON_CLASS, "flex-1",
+                  TOOLBAR_BUTTON_CLASS, "flex-1 gap-1 px-1.5",
                   pressed
-                    ? "border-accent bg-accent text-on-accent"
-                    : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
+                    ? "border-accent bg-accent/10 text-fg ring-1 ring-inset ring-accent"
+                    : "border-line bg-card text-fg-2 enabled:hover:bg-raised enabled:hover:text-fg",
                 )}
               >
+                <MeshLinkGlyph vertical={key === "studio.meshWarp.linkVertical"} />
                 {t(key, STUDIO_MESH_LINK_I18N_KO[key])}
+                {pressed && <Check size={14} className="text-accent" aria-hidden />}
               </button>
             ))}
           </div>
@@ -525,7 +545,7 @@ export function StudioOnCanvasMeshWarpOverlay({
           type="button"
           disabled={busy}
           onClick={handleResetClick}
-          className={cn(TOOLBAR_BUTTON_CLASS, "border-line bg-card text-fg-2 hover:bg-raised")}
+          className={cn(TOOLBAR_BUTTON_CLASS, "border-line bg-card text-fg-2 enabled:hover:bg-raised")}
         >
           <RotateCcw size={14} aria-hidden />
           <span>{bt("초기화", "Reset")}</span>
@@ -534,7 +554,7 @@ export function StudioOnCanvasMeshWarpOverlay({
         <button
           type="button"
           onClick={onCancel}
-          className={cn(TOOLBAR_BUTTON_CLASS, "border-line bg-card text-fg-2 hover:bg-raised")}
+          className={cn(TOOLBAR_BUTTON_CLASS, "border-line bg-card text-fg-2 enabled:hover:bg-raised")}
         >
           <X size={14} aria-hidden />
           <span>{bt("취소", "Cancel")}</span>
@@ -546,7 +566,7 @@ export function StudioOnCanvasMeshWarpOverlay({
           onClick={onApply}
           className={cn(
             TOOLBAR_BUTTON_CLASS,
-            "flex-1 border-accent bg-accent text-on-accent hover:opacity-95",
+            "flex-1 enabled:border-accent enabled:bg-accent enabled:text-on-accent enabled:hover:opacity-95",
           )}
         >
           <Check size={14} aria-hidden />
@@ -558,18 +578,51 @@ export function StudioOnCanvasMeshWarpOverlay({
   );
 }
 
-const PRESET_OUTLINES = {
-  arc: "M3 9 Q16 -1 29 9 L29 18 Q16 8 3 18Z",
-  bulge: "M5 5 Q16 0 27 5 Q32 11 27 17 Q16 22 5 17 Q0 11 5 5Z",
-  flag: "M3 5 C14 -4 16 14 29 5 V17 C16 26 14 8 3 17Z",
-  "perspective-arch": "M8 6 Q16 0 24 6 L29 18 Q16 14 3 18Z",
-};
+function MeshLinkGlyph({ vertical }: { vertical: boolean }) {
+  return (
+    <svg width={22} height={22} viewBox="0 0 24 24" className="shrink-0" aria-hidden="true">
+      <g transform={vertical ? undefined : "rotate(90 12 12)"}>
+        <path d="M4 4v.1M4 12v.1M4 20v.1M20 4v.1M20 12v.1M20 20v.1"
+          strokeWidth={2.5} strokeLinecap="round" className="stroke-fg-2" />
+        <path d="M12 4V20" className="stroke-cool" strokeWidth={2} />
+        <circle cx={12} cy={4} r={2.5} className="fill-cool" />
+        <circle cx={12} cy={20} r={2.5} className="fill-cool" />
+        <circle cx={12} cy={12} r={3.5} className="fill-accent stroke-card" />
+      </g>
+    </svg>
+  );
+}
+
+const PRESET_GLYPHS = {
+  arc: {
+    outline: "M3 9Q16 -3 29 9V20Q16 8 3 20Z",
+    grid: "M3 14.5Q16 2.5 29 14.5M16 3V14",
+    pins: "M16 3v.1",
+  },
+  bulge: {
+    outline: "M5 5Q16 0 27 5Q33 11 27 17Q16 22 5 17Q-1 11 5 5Z",
+    grid: "M11 3Q7 11 11 19M21 3Q25 11 21 19M2 11H30",
+    pins: "M2.5 11v.1M29.5 11v.1",
+  },
+  flag: {
+    outline: "M3 6Q9 0 16 6T29 6V16Q23 22 16 16T3 16Z",
+    grid: "M3 11Q9 5 16 11T29 11M9.5 3V13M22.5 9V19",
+    pins: "M9.5 3v.1M22.5 19v.1",
+  },
+  "perspective-arch": {
+    outline: "M9 5Q16 1 23 5L30 19Q16 15 2 19Z",
+    grid: "M5.5 12Q16 8 26.5 12M16 3V17",
+    pins: "M9 5v.1M23 5v.1",
+  },
+} as const;
 
 function WarpPresetGlyph({ preset }: { preset: RasterMeshPresetId }) {
+  const { outline, grid, pins } = PRESET_GLYPHS[preset];
   return (
-    <svg width="32" height="22" viewBox="0 0 32 22" aria-hidden>
-      <path d={PRESET_OUTLINES[preset]} className="fill-accent/15 stroke-accent" strokeLinejoin="round" strokeWidth="1.6" />
-      <circle cx="16" cy={preset === "arc" ? 8 : 10} r="2.4" className="fill-warn stroke-fg" strokeWidth="0.9" />
+    <svg width="32" height="22" viewBox="0 0 32 22" aria-hidden="true" fill="none" strokeLinejoin="round">
+      <path d={outline} className="fill-cool/10 stroke-cool" strokeWidth={1.6} />
+      <path d={grid} className="stroke-cool/80" strokeWidth={1.2} />
+      <path d={pins} strokeLinecap="round" className="stroke-accent" strokeWidth={4.5} />
     </svg>
   );
 }
