@@ -50,7 +50,7 @@ import { ensureStudioSoakMobilePen } from "./lib/studio-soak-mobile-pen";
 import { captureStudioSoakPersistenceCheckpoint, readStudioSoakLiveDocument, StudioSoakPersistenceMismatchError, verifyStudioSoakPersistenceRecovery } from "./lib/studio-soak-persistence";
 import { armStudioSoakPointerLatency, drainStudioSoakPointerLatency, shouldRunStudioSoakCycle, studioSoakPointerLatencyIssues, type StudioSoakPointerLatency } from "./lib/studio-soak-pointer-latency";
 import { assertStudioSoakPointerRoute, prepareStudioSoakPointerRoute, snoozeStudioSoakLatencyRestNudge } from "./lib/studio-soak-pointer-route";
-import { drainGpuAndPerf, gcHeap, installGpuAndPerfCollector, markStudioSoakStroke, type GpuEvent, type HeapSample, type LongTaskSample } from "./lib/studio-soak-telemetry";
+import { drainGpuAndPerf, gcHeap, installGpuAndPerfCollector, markStudioSoakStroke, measureStudioSoakPhase, type GpuEvent, type HeapSample, type LongTaskSample } from "./lib/studio-soak-telemetry";
 import { findFreePort, spawnVitePreview, stopChildProcess, waitForServer } from "./lib/studio-verify-preview-harness.mjs";
 
 import type { StudioSoakPixelSample as PixelSample, StudioSoakStrokeEvidence } from "./lib/studio-soak-stroke-evidence";
@@ -292,10 +292,10 @@ async function drawEvidenceStroke(
         await cpuDiagnostic.armStroke(cycle, inputMode);
       }
       await markStudioSoakStroke(page, true);
-      const result = await dispatchStudioPointerStroke({
+      const result = await measureStudioSoakPhase(page, { cycle, brushId: brushState.active?.id ?? null }, "pointer-dispatch", () => dispatchStudioPointerStroke({
         page, cdp, mode: inputMode, points, stepDelayMs: inputMode === "mouse" ? 0 : 2,
-      });
-      await page.waitForTimeout(500);
+      }));
+      await measureStudioSoakPhase(page, { cycle, brushId: brushState.active?.id ?? null }, "post-dispatch-settle", () => page.waitForTimeout(500));
       return result;
     } finally {
       try { await markStudioSoakStroke(page, false); } catch (error) { collectionFailed("stroke-mark-stop", error, cycle); }
@@ -310,11 +310,11 @@ async function drawEvidenceStroke(
       }
     }
   })();
-  const advance = await waitForStudioDocumentAdvance(page, { layerCountBefore,
+  const advance = await measureStudioSoakPhase(page, { cycle, brushId: brushState.active?.id ?? null }, "document-advance", () => waitForStudioDocumentAdvance(page, { layerCountBefore,
     historyUndoDepthBefore: historyBefore.undoDepth,
     historyTotalAppendsBefore: diagnosticsBefore.totalAppends,
     rejectedStrokeCountBefore: diagnosticsBefore.rejectedStrokeCount,
-  });
+  }));
   const rejectedStrokeCount = await page.locator("[data-studio-rejected-stroke-notice]").count();
   const diagnosticsAfter = await readStudioHistoryDiagnostics(page);
   const commitErrorText = await readStudioVisibleCommitError(page);

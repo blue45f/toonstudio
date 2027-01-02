@@ -2,7 +2,7 @@ import { createContext, runInContext } from "node:vm";
 
 import { describe, expect, it, vi } from "vitest";
 
-import { drainGpuAndPerf, gcHeap, installGpuAndPerfCollector, markStudioSoakStroke } from "./studio-soak-telemetry";
+import { drainGpuAndPerf, gcHeap, installGpuAndPerfCollector, markStudioSoakStroke, measureStudioSoakPhase } from "./studio-soak-telemetry";
 
 function browserFixture(observerAvailable = true) {
   let clock = 0;
@@ -55,6 +55,78 @@ describe("소크 브라우저 계측기의 실제 설치·수집 계약", () => 
     await drainGpuAndPerf(browser.page, 1_000, "s", false);
     browser.longTask(200, 50);
     expect((await drainGpuAndPerf(browser.page, 1_000, "s", false)).longTasks[0]?.duringStroke).toBe(false);
+  });
+
+  it("단조 시계의 단계 경계와 실제 longtask 겹침만 기록하고 기존 입력 판정을 유지한다", async () => {
+    const browser = browserFixture();
+    await installGpuAndPerfCollector(browser.page, "s");
+    const identity = { cycle: 65, brushId: "inkwash-water-brush" };
+    browser.setClock(100);
+    await markStudioSoakStroke(browser.page, true);
+    await measureStudioSoakPhase(browser.page, identity, "pointer-dispatch", async () => {
+      browser.setClock(200);
+    });
+    await measureStudioSoakPhase(browser.page, identity, "post-dispatch-settle", async () => {
+      browser.setClock(300);
+    });
+    await markStudioSoakStroke(browser.page, false);
+    browser.setClock(320);
+    await measureStudioSoakPhase(browser.page, identity, "document-advance", async () => {
+      browser.setClock(400);
+    });
+    browser.longTask(150, 50); // 경계에 닿기만 하므로 settle에는 해당하지 않는다.
+    browser.longTask(180, 50); // 두 단계에 걸친 실제 작업.
+    browser.longTask(300, 50); // 기존 입력 판정은 false이고 문서 반영 단계에만 겹친다.
+    browser.longTask(400, 50); // 이전 단계에 닿기만 한다.
+    const result = await drainGpuAndPerf(browser.page, 950, "s", false);
+    const phase = (name: string, startAtMs: number, endAtMs: number) =>
+      ({ ...identity, phase: name, startAtMs, endAtMs });
+    expect(result.longTasks).toEqual([
+      { atMs: 200, durationMs: 50, duringStroke: true,
+        phaseOverlaps: [phase("pointer-dispatch", 150, 250)] },
+      { atMs: 230, durationMs: 50, duringStroke: true,
+        phaseOverlaps: [phase("pointer-dispatch", 150, 250), phase("post-dispatch-settle", 250, 350)] },
+      { atMs: 350, durationMs: 50, duringStroke: false,
+        phaseOverlaps: [phase("document-advance", 370, 450)] },
+      { atMs: 450, durationMs: 50, duringStroke: false },
+    ]);
+    // 다음 표본에는 이전 drain의 단계가 재사용되지 않는다.
+    browser.longTask(150, 50);
+    expect((await drainGpuAndPerf(browser.page, 950, "s", false)).longTasks)
+      .toEqual([{ atMs: 200, durationMs: 50, duringStroke: false }]);
+  });
+
+  it("실패한 작업의 실제 시간을 보존하되 원래 오류와 성공 결과를 바꾸지 않는다", async () => {
+    const browser = browserFixture();
+    await installGpuAndPerfCollector(browser.page, "s");
+    const identity = { cycle: 7, brushId: null };
+    browser.setClock(20);
+    const original = new Error("원래 작업 실패");
+    await expect(measureStudioSoakPhase(browser.page, identity, "document-advance", async () => {
+      browser.setClock(100);
+      throw original;
+    })).rejects.toBe(original);
+    browser.longTask(30, 50);
+    expect((await drainGpuAndPerf(browser.page, 1000, "s", false)).longTasks[0]?.phaseOverlaps)
+      .toEqual([{ ...identity, phase: "document-advance", startAtMs: 20, endAtMs: 100 }]);
+    const unavailable = { evaluate: async () => { throw new Error("진단만 실패"); } };
+    await expect(measureStudioSoakPhase(unavailable, identity, "pointer-dispatch", async () => 42)).resolves.toBe(42);
+    await expect(measureStudioSoakPhase(unavailable, identity, "pointer-dispatch", async () => { throw original; }))
+      .rejects.toBe(original);
+  });
+
+  it("페이지 시계 원점이 바뀐 불완전 구간은 다음 페이지에 귀속하지 않는다", async () => {
+    const browser = browserFixture();
+    await installGpuAndPerfCollector(browser.page, "s");
+    browser.setClock(20);
+    await measureStudioSoakPhase(browser.page, { cycle: 1, brushId: "pen" }, "pointer-dispatch", async () => {
+      browser.context.performance.timeOrigin = 2_000;
+      await installGpuAndPerfCollector(browser.page, "s");
+      browser.setClock(80);
+    });
+    browser.longTask(20, 50);
+    expect((await drainGpuAndPerf(browser.page, 1000, "s", false)).longTasks)
+      .toEqual([{ atMs: 1020, durationMs: 50, duringStroke: false }]);
   });
 
   it("설치 누락·observer 오류·다른 세션을 빈 성공 표본으로 대체하지 않는다", async () => {

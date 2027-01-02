@@ -24,10 +24,22 @@ export interface GpuEvent {
   readonly message: string;
 }
 
+export type StudioSoakPhase = "pointer-dispatch" | "post-dispatch-settle" | "document-advance";
+
+export interface StudioSoakPhaseOverlap {
+  readonly cycle: number;
+  readonly brushId: string | null;
+  readonly phase: StudioSoakPhase;
+  readonly startAtMs: number;
+  readonly endAtMs: number;
+}
+
 export interface LongTaskSample {
   readonly atMs: number;
   readonly durationMs: number;
   readonly duringStroke: boolean;
+  /** 진단 전용: 겹친 하네스 구간이지 함수 실행 시간이나 원인 단정이 아니다. */
+  readonly phaseOverlaps?: readonly StudioSoakPhaseOverlap[];
 }
 
 export interface StudioSoakTelemetry {
@@ -46,7 +58,7 @@ export async function installGpuAndPerfCollector(
   await page.addInitScript(`(() => {
     const telemetry = {
       sessionId: ${JSON.stringify(sessionId)}, pageEpoch: performance.timeOrigin,
-      gpu: [], longTasks: [], strokeWindows: [], activeStroke: null,
+      gpu: [], longTasks: [], strokeWindows: [], activeStroke: null, phaseWindows: [],
       longTaskObserverAvailable: false, gpuObserverAvailable: false, errors: []
     };
     window.__studioFiveHourTelemetry = telemetry;
@@ -107,6 +119,36 @@ export async function markStudioSoakStroke(
   })()`);
 }
 
+/**
+ * 브라우저 단조 시계의 완결된 하네스 구간만 보존한다.
+ * 진단 실패로 실제 작업의 결과나 기존 소크 합격 기준을 바꾸지 않는다.
+ */
+export async function measureStudioSoakPhase<T>(
+  page: ScriptPage,
+  identity: { cycle: number; brushId: string | null },
+  phase: StudioSoakPhase,
+  operation: () => Promise<T>,
+): Promise<T> {
+  const start = await page.evaluate(`(() => {
+    const telemetry = window.__studioFiveHourTelemetry;
+    return telemetry ? [telemetry.sessionId, performance.timeOrigin, performance.now()] : null;
+  })()`).catch(() => null);
+  try {
+    return await operation();
+  } finally {
+    if (Array.isArray(start) && typeof start[0] === "string" && nonnegative(start[1]) && nonnegative(start[2])) {
+      await page.evaluate(`(() => {
+        const telemetry = window.__studioFiveHourTelemetry;
+        const [sessionId, epoch, left] = ${JSON.stringify(start)};
+        if (!telemetry || telemetry.sessionId !== sessionId || performance.timeOrigin !== epoch) return;
+        const right = performance.now();
+        if (right > left) telemetry.phaseWindows.push([left, right, ${JSON.stringify(identity.cycle)},
+          ${JSON.stringify(identity.brushId)}, ${JSON.stringify(phase)}]);
+      })()`).catch(() => undefined);
+    }
+  }
+}
+
 function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
@@ -135,12 +177,14 @@ export async function drainGpuAndPerf(
       gpuObserverAvailable: telemetry.gpuObserverAvailable,
       errors: telemetry.errors.slice(), gpu: telemetry.gpu.slice(),
       longTasks: telemetry.longTasks.map(([start, duration]) => [
-        start, duration, windows.some(([left, right]) => start < right && start + duration > left)
+        start, duration, windows.some(([left, right]) => start < right && start + duration > left),
+        telemetry.phaseWindows.filter(([left, right]) => start < right && start + duration > left)
       ])
     };
     telemetry.gpu.length = 0;
     telemetry.longTasks.length = 0;
     telemetry.strokeWindows.length = 0;
+    telemetry.phaseWindows.length = 0;
     return out;
   })()`);
   if (!record(raw) || raw.sessionId !== expectedSessionId || !nonnegative(raw.pageEpoch)
@@ -161,7 +205,17 @@ export async function drainGpuAndPerf(
   const longTasks: LongTaskSample[] = raw.longTasks.map((entry: unknown) => {
     if (!Array.isArray(entry) || !nonnegative(entry[0]) || !nonnegative(entry[1])
       || typeof entry[2] !== "boolean") throw new Error("소크 longtask 표본이 올바르지 않습니다.");
-    return { atMs: epoch + entry[0] - startedAt, durationMs: entry[1], duringStroke: entry[2] };
+    const phaseOverlaps: StudioSoakPhaseOverlap[] = [];
+    if (Array.isArray(entry[3])) for (const phase of entry[3]) {
+      if (!Array.isArray(phase) || !nonnegative(phase[0]) || !nonnegative(phase[1]) || phase[1] <= phase[0]
+        || !Number.isSafeInteger(phase[2]) || phase[2] <= 0
+        || !(phase[3] === null || (typeof phase[3] === "string" && /^[a-z0-9_-]{1,128}$/u.test(phase[3])))
+        || (phase[4] !== "pointer-dispatch" && phase[4] !== "post-dispatch-settle" && phase[4] !== "document-advance")) continue;
+      phaseOverlaps.push({ cycle: phase[2], brushId: phase[3], phase: phase[4],
+        startAtMs: epoch + phase[0] - startedAt, endAtMs: epoch + phase[1] - startedAt });
+    }
+    return { atMs: epoch + entry[0] - startedAt, durationMs: entry[1], duringStroke: entry[2],
+      ...(phaseOverlaps.length ? { phaseOverlaps } : {}) };
   });
   return { sessionId: expectedSessionId, pageEpoch: epoch,
     gpuObserverAvailable: raw.gpuObserverAvailable === true, gpu, longTasks };
