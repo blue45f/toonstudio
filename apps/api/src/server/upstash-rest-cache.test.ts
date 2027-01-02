@@ -19,6 +19,7 @@ describe("upstash-rest-cache and shared session revocation", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
     clearSessionUserCache();
     resetUpstashRestCircuitForTest();
   });
@@ -97,4 +98,73 @@ describe("upstash-rest-cache and shared session revocation", () => {
     await Promise.resolve();
     expect(remoteWatermark).not.toBeNull();
   });
+
+  it("re-reads a locally invalidated in-flight role rather than returning or caching stale privileges", async () => {
+    vi.stubEnv("UPSTASH_REDIS_REST_URL", "");
+    vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", "");
+    const old = Promise.withResolvers<{ role: string }>();
+    const loader = vi.fn<(id: string) => Promise<{ role: string }>>()
+      .mockReturnValueOnce(old.promise)
+      .mockResolvedValue({ role: "member" });
+    const pending = getSessionUserCached("user-100", loader);
+    invalidateSessionUser("user-100");
+    old.resolve({ role: "admin" });
+    await expect(pending).resolves.toEqual({ role: "member" });
+    await expect(getSessionUserCached("user-100", loader)).resolves.toEqual({ role: "member" });
+    expect(loader).toHaveBeenCalledTimes(2);
+  });
+
+  it("invalidates in-flight session-version keys without affecting another user's loader", async () => {
+    vi.stubEnv("UPSTASH_REDIS_REST_URL", "");
+    vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", "");
+    const old = Promise.withResolvers<boolean>();
+    const unrelated = Promise.withResolvers<boolean>();
+    const loader = vi.fn<(id: string) => Promise<boolean>>()
+      .mockReturnValueOnce(old.promise)
+      .mockResolvedValue(false);
+    const otherLoader = vi.fn(() => unrelated.promise);
+    const pending = getSessionUserCached("user-100:session:1", loader);
+    const other = getSessionUserCached("user-200:session:1", otherLoader);
+    invalidateSessionUser("user-100");
+    old.resolve(true);
+    unrelated.resolve(true);
+    await expect(pending).resolves.toBe(false);
+    await expect(other).resolves.toBe(true);
+    expect(loader).toHaveBeenCalledTimes(2);
+    expect(otherLoader).toHaveBeenCalledTimes(1);
+  });
+
+  it("fails closed on repeated invalidation and does not cache either stale result", async () => {
+    vi.stubEnv("UPSTASH_REDIS_REST_URL", "");
+    vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", "");
+    const loader = vi.fn(async () => {
+      clearSessionUserCache();
+      return { role: "admin" };
+    });
+    await expect(getSessionUserCached("user-100", loader)).rejects.toThrow();
+    expect(loader).toHaveBeenCalledTimes(2);
+    const fresh = vi.fn(async () => ({ role: "member" }));
+    await expect(getSessionUserCached("user-100", fresh)).resolves.toEqual({ role: "member" });
+    expect(fresh).toHaveBeenCalledTimes(1);
+  });
+  it("cannot resurrect a locally invalidated cache hit while checking a shared watermark", async () => {
+    vi.stubEnv("UPSTASH_REDIS_REST_URL", "https://calm-ant-123.upstash.io");
+    vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", "secret-tok");
+    const remoteRead = Promise.withResolvers<Response>();
+    vi.stubGlobal("fetch", vi.fn(async (_url, init) => {
+      const command = JSON.parse(String(init?.body)) as unknown[];
+      if (command[0] === "GET") return remoteRead.promise;
+      return Response.json({ result: "OK" });
+    }));
+    const loader = vi.fn<(id: string) => Promise<{ role: string }>>()
+      .mockResolvedValueOnce({ role: "admin" })
+      .mockResolvedValue({ role: "member" });
+    await expect(getSessionUserCached("user-100", loader)).resolves.toEqual({ role: "admin" });
+    const pending = getSessionUserCached("user-100", loader);
+    invalidateSessionUser("user-100");
+    remoteRead.resolve(Response.json({ result: null }));
+    await expect(pending).resolves.toEqual({ role: "member" });
+    expect(loader).toHaveBeenCalledTimes(2);
+  });
+
 });

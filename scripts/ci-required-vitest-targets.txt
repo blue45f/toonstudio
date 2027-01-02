@@ -186,6 +186,7 @@ apps/api/src/runtime/runtime-boundary.test.ts
 apps/api/src/server/creator-story-document-policy.test.ts
 apps/api/src/server/creator/publication-schedule.test.ts
 apps/api/src/server/creator/work-creation-document.test.ts
+apps/api/src/server/upstash-rest-cache.test.ts
 apps/api/src/server/user-lifecycle.test.ts
 apps/api/src/session-middleware.test.ts
 apps/brush-lab/src/boundary.test.ts
