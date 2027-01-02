@@ -13,6 +13,7 @@ import {
   verificationTokens,
 } from "../platform/database";
 
+import { registerAccountObjectDeletionJobs } from "../modules/auth/account-object-deletion";
 import { getSessionUserCached, invalidateSessionUser } from "./session";
 
 export type UserAccountStatus = "active" | "suspended" | "deleted" | "merged";
@@ -222,6 +223,28 @@ export async function softDeleteUserAccount(
       WHERE to_regclass('public.account_deletion_job') IS NOT NULL
       ON CONFLICT ("userId") DO NOTHING
     `);
+    // 오브젝트 스토리지 삭제 큐 스냅샷 등록. 참조 행이 후속 단계에서
+    // cascade로 사라지기 전에 같은 트랜잭션에서 객체 주소를 남긴다.
+    // 등록 실패 시 tombstone까지 롤백돼 재시도할 수 있다.
+    await registerAccountObjectDeletionJobs(
+      async <T extends Record<string, unknown>>(
+        text: string,
+        params: readonly unknown[],
+      ): Promise<{ rows: T[] }> => {
+        let statement = sql``;
+        const segments = text.split(/\$(\d+)/u);
+        for (let index = 0; index < segments.length; index += 1) {
+          if (index % 2 === 0) {
+            statement = sql`${statement}${sql.raw(segments[index] ?? "")}`;
+          } else {
+            statement = sql`${statement}${params[Number(segments[index]) - 1]}`;
+          }
+        }
+        const result = await tx.execute(statement);
+        return { rows: result.rows as T[] };
+      },
+      userId,
+    );
     return updated;
   });
   if (!row) return null;

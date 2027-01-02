@@ -33,6 +33,7 @@ apps/api/src/modules/admin/admin-traffic-query.test.ts
 apps/api/src/modules/admin/admin-traffic.service.test.ts
 apps/api/src/modules/admin/admin.controller.test.ts
 apps/api/src/modules/admin/ai-operations
+apps/api/src/modules/auth/account-object-deletion.test.ts
 apps/api/src/modules/auth/anonymous-client-limit.test.ts
 apps/api/src/modules/auth/auth-client-ip.test.ts
 apps/api/src/modules/auth/auth-session-profile.test.ts

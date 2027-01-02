@@ -24,6 +24,10 @@ import {
   listAccountDeletionJobs,
   requeueAccountDeletionJob,
 } from "../auth/account-deletion-purge";
+import {
+  listAccountObjectDeletionJobs,
+  requeueAccountObjectDeletionJobs,
+} from "../auth/account-object-deletion";
 
 import { 
   DashboardResponse, 
@@ -265,7 +269,10 @@ async setMaintenanceMode(userId: string, enabled: boolean, message?: string) {
 
 async getAccountDeletionJobs(userId: string) {
     await requireAdminUser(userId);
-    return { items: await listAccountDeletionJobs() };
+    return {
+      items: await listAccountDeletionJobs(),
+      objectJobs: await listAccountObjectDeletionJobs(),
+    };
   }
 
 async requeueAccountDeletionJob(userId: string, targetUserId: string) {
@@ -275,8 +282,9 @@ async requeueAccountDeletionJob(userId: string, targetUserId: string) {
       throw new BadRequestException("대상 사용자를 확인해 주세요.");
     }
     const requeued = await requeueAccountDeletionJob(target);
-    void logAuditAction(userId, "ACCOUNT_DELETION_REQUEUE", "user", target, { requeued });
-    return { ok: true, requeued };
+    const objectJobsRequeued = await requeueAccountObjectDeletionJobs(target);
+    void logAuditAction(userId, "ACCOUNT_DELETION_REQUEUE", "user", target, { requeued, objectJobsRequeued });
+    return { ok: true, requeued, objectJobsRequeued };
   }
 
 async revokeUserSessions(userId: string, targetUserId: string) {
