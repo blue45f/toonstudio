@@ -205,6 +205,8 @@ apps/web/src/domains/catalog/DiscoverHubPage.test.tsx
 apps/web/src/domains/catalog/ExplorePage.layout.test.tsx
 apps/web/src/domains/catalog/GuidePage.simulator.test.tsx
 apps/web/src/domains/catalog/GuidePage.test.tsx
+apps/web/src/domains/catalog/LibraryPage.actions.test.tsx
+apps/web/src/domains/catalog/LibraryPage.test.tsx
 apps/web/src/domains/catalog/catalog-cover-resilience.test.tsx
 apps/web/src/domains/catalog/discover-title-ranking-vivid.test.tsx
 apps/web/src/domains/catalog/memory-finder/MemoryFinderSection.test.tsx

@@ -1,6 +1,6 @@
 import "./catalog-page-controls.css";
 import "./library-page.css";
-import { BookOpenText, Compass, Film, HardDrive, Headphones, Link2, ListChecks, PieChart, Search, Shuffle } from "lucide-react";
+import { BookOpenText, ChevronDown, ChevronUp, Compass, Film, HardDrive, Headphones, Link2, ListChecks, PieChart, Search, Shuffle } from "lucide-react";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -82,9 +82,19 @@ export function LibraryPage() {
         more={moreItems}
       >
         {loggedIn ? null : (
-          <span data-testid="library-device-mark" className="library-head__mark min-h-11 min-w-11" role="img" aria-label={deviceOnlyWarning} title={deviceOnlyWarning}>
+          <button
+            type="button"
+            data-testid="library-device-mark"
+            className="library-head__mark min-h-11 min-w-11"
+            aria-expanded={storageOpen}
+            aria-controls={storageOpen ? "library-storage" : undefined}
+            title={deviceOnlyWarning}
+            onClick={() => setStorageOpen((open) => !open)}
+          >
             <HardDrive size={18} strokeWidth={1.8} aria-hidden="true" />
-          </span>
+            <span>{bt("이 브라우저에만 저장", "Saved in this browser only")}</span>
+            {storageOpen ? <ChevronUp size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
+          </button>
         )}
       </SceneHead>
       {storageOpen ? (
