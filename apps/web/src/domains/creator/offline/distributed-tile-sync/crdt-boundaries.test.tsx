@@ -62,6 +62,14 @@ describe("CRDT 모형 경계와 실패 보호", () => {
   it("입력 하나의 검증을 기본 예제 8개의 증명으로 바꾸지 않는다", () => {
     expect(verifyCrdtConvergenceLaws([sample().op]).verifiedOpCount).toBe(1);
   });
+  it.each([3276, 3277, 4096])("지원 범위 %i개에서 역순·중복 배치를 모두 검증한다", (count) => {
+    const { op } = sample();
+    const ops = Array.from({ length: count }, (_, index) => ({ ...op, opId: `bounded-${index}` }));
+    const proof = verifyCrdtConvergenceLaws(ops);
+    expect(proof.verifiedOpCount).toBe(count);
+    expect(proof.allLawsVerified).toBe(true);
+    expect(new Set(Object.values(proof.peerHashes)).size).toBe(1);
+  });
   it("편집 후 이전 검증 배지를 지우고 실제 연결 없는 모형임을 명시한다", () => {
     render(<StudioDistributedCrdtSyncPanel />);
     fireEvent.click(screen.getByTestId("verify-convergence-btn"));
