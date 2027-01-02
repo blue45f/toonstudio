@@ -112,6 +112,7 @@ export function StudioCutSerialBoardAgentDrawer({
         ) : null}
 
         <div aria-live="polite">
+          <p className="text-xs text-fg-2 [word-break:keep-all]">자동 원고·제작안 검수이며 실제 작화·납품 완료를 뜻하지 않아요.</p>
           {result ? (
             <div className="space-y-2 rounded-xl border border-line bg-panel p-3">
               {serialAgent.isAgentResultStale ? (
@@ -220,8 +221,12 @@ export function StudioCutSerialBoardAgentDrawer({
                       {ep.episodeNumber}화 · {ep.titleKo}
                     </p>
                     <p className="text-fg-2 [word-break:keep-all] tabular-nums">
-                      {PRODUCTION_TRACK_LABELS[ep.trackId]} · {SERIAL_EPISODE_STAGE_LABELS[ep.stage]} · {ep.cutCount}컷 · 검수 {ep.qaScore}점
+                      {PRODUCTION_TRACK_LABELS[ep.trackId]} · {SERIAL_EPISODE_STAGE_LABELS[ep.stage]} · {ep.cutCount}컷 · 자동 검수 {ep.qaScore}점
                       {ep.dueDateIso ? ` · 마감 ${ep.dueDateIso}` : ""} · {ep.assignedRoleKo}
+                    </p>
+                    <p className="text-fg-2 [word-break:keep-all]">
+                      {ep.qaStatus === "ready" ? "자동 제작안 검수 통과" : ep.qaStatus === "blocked" ? "자동 검수 보완 필요" : "자동 검수 미확인"}
+                      {" · 실제 제작 완료와 별개"}
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
