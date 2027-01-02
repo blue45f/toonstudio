@@ -87,8 +87,22 @@ export function getUserAuthBlock(row: { status?: string | null } | null | undefi
   return null;
 }
 
+/** 운영에서는 과거 데모 서명 세션도 실제 활성 DB 행으로 확인한다. */
+export function allowsSyntheticDemoSession(userId: string): boolean {
+  return process.env.NODE_ENV !== "production" && userId.startsWith("demo-");
+}
+
+export function isActivePersistedSessionUser(
+  row: Pick<UserLifecycleRow, "status" | "mergedIntoUserId" | "deletedAt"> | null,
+): boolean {
+  return row !== null
+    && row.status?.trim().toLowerCase() === "active"
+    && row.mergedIntoUserId === null
+    && row.deletedAt === null;
+}
+
 export async function isSessionAllowed(userId: string, sessionVersion: number): Promise<boolean> {
-  if (userId.startsWith("demo-") && sessionVersion === 1) return true;
+  if (allowsSyntheticDemoSession(userId) && sessionVersion === 1) return true;
   await ensureUserLifecycleSchema();
   const cacheKey = `${userId}:session:${normalizeSessionVersion(sessionVersion)}`;
   const row = await getSessionUserCached(cacheKey, async () => {
@@ -97,20 +111,21 @@ export async function isSessionAllowed(userId: string, sessionVersion: number): 
         id: users.id,
         status: users.status,
         sessionVersion: users.sessionVersion,
+        mergedIntoUserId: users.mergedIntoUserId,
+        deletedAt: users.deletedAt,
       })
       .from(users)
       .where(eq(users.id, userId))
       .limit(1);
     return user ?? null;
   });
-  if (!row) return false;
-  if (normalizeUserAccountStatus(row.status) !== "active") return false;
+  if (!row || !isActivePersistedSessionUser(row)) return false;
   return normalizeSessionVersion(row.sessionVersion) === normalizeSessionVersion(sessionVersion);
 }
 
 export async function revokeUserSessions(userId: string): Promise<{ ok: boolean; sessionVersion: number | null }> {
   if (!userId) return { ok: false, sessionVersion: null };
-  if (userId.startsWith("demo-")) {
+  if (allowsSyntheticDemoSession(userId)) {
     invalidateSessionUser(userId);
     return { ok: true, sessionVersion: 1 };
   }

@@ -3,8 +3,9 @@ import { eq } from "drizzle-orm";
 import { db, users } from "../../platform/database";
 import { normalizePersistedAuthRole } from "./admin-roles";
 import {
+  allowsSyntheticDemoSession,
   ensureUserLifecycleSchema,
-  getUserAuthBlock,
+  isActivePersistedSessionUser,
 } from "../../server/user-lifecycle";
 
 export type AuthSessionRole = "admin" | "creator" | "operator" | "user";
@@ -51,8 +52,10 @@ const DEMO_SESSION_USERS: Readonly<Record<string, Omit<AuthSessionUser, "id">>> 
 export async function resolveAuthSessionUser(
   userId: string,
 ): Promise<AuthSessionUser | null> {
-  const demo = DEMO_SESSION_USERS[userId];
-  if (demo) return { id: userId, ...demo };
+  if (allowsSyntheticDemoSession(userId) && Object.hasOwn(DEMO_SESSION_USERS, userId)) {
+    const demo = DEMO_SESSION_USERS[userId];
+    if (demo) return { id: userId, ...demo };
+  }
 
   await ensureUserLifecycleSchema();
   const [user] = await db
@@ -63,12 +66,14 @@ export async function resolveAuthSessionUser(
       image: users.image,
       role: users.role,
       status: users.status,
+      mergedIntoUserId: users.mergedIntoUserId,
+      deletedAt: users.deletedAt,
     })
     .from(users)
     .where(eq(users.id, userId))
     .limit(1);
 
-  if (!user || getUserAuthBlock(user)) return null;
+  if (!user || !isActivePersistedSessionUser(user)) return null;
 
   const role = normalizeAuthSessionRole(user.role);
 
