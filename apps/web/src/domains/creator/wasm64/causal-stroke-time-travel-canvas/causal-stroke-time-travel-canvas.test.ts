@@ -299,6 +299,40 @@ describe("Wave 87: 3시간 뒤 팔 들어올리기 & 말풍선 자동 추적 시
     expect(out.report.perNodeAudit.find((a) => a.nodeId === "cel-sleeve-fill")?.meanDisplacementPx).toBeCloseTo(8, 1);
   });
 
+  it("기본 재투영은 연결된 하위 본과 그 자식 선화까지 위상 순서대로 이동한다", () => {
+    const g = new CausalStrokeDependencyGraph();
+    g.addNode({ id: "root", kind: "rough-skeleton-bone", label: "부모", parentIds: [], createdAtMs: BASE_MS, layerOrder: 1, payload: { p0: pt(0, 0), p1: pt(100, 0), jointLabel: "root" } });
+    g.addNode({ id: "child", kind: "rough-skeleton-bone", label: "자식", parentIds: ["root"], createdAtMs: BASE_MS, layerOrder: 2, payload: { p0: pt(100, 0), p1: pt(150, 0), jointLabel: "child", controlHandles: [pt(125, 8)] } });
+    g.addNode({ id: "grandchild", kind: "rough-skeleton-bone", label: "손", parentIds: ["child"], createdAtMs: BASE_MS, layerOrder: 3, payload: { p0: pt(150, 0), p1: pt(170, 0), jointLabel: "grandchild" } });
+    g.addNode({ id: "ink", kind: "ink-lineart-stroke", label: "선화", parentIds: ["grandchild"], createdAtMs: BASE_MS, layerOrder: 4, payload: { points: [pt(155, 5), pt(165, 10)], strokeWidth: 2, strokeColor: "#111111" } });
+    g.addNode({ id: "fill", kind: "cel-fill-region", label: "채색", parentIds: ["ink"], createdAtMs: BASE_MS, layerOrder: 6, payload: { polygon: [pt(155, 5), pt(165, 10), pt(155, 10)], fillColor: "#eeeeee", opacity: 1 } });
+    g.addNode({ id: "unrelated", kind: "rough-skeleton-bone", label: "별개", parentIds: [], createdAtMs: BASE_MS, layerOrder: 5, payload: { p0: pt(5, 6), p1: pt(7, 8), jointLabel: "unrelated" } });
+    const before = g.commitRevision("base");
+    const originalNodes = g.getNodeSnapshotMap();
+    const result = g.editHistoricalNodeAndReproject({
+      nodeId: "root", label: "90도", timestampMs: BASE_MS + 1000,
+      mutate: (n) => n.kind === "rough-skeleton-bone" ? { ...n, payload: { ...n.payload, p1: pt(0, 100) } } : n,
+    });
+    expect(result.affectedNodeIds).toEqual(["child", "grandchild", "ink", "fill"]);
+    const child = g.requireNode("child");
+    const grandchild = g.requireNode("grandchild");
+    const ink = g.requireNode("ink");
+    if (child.kind !== "rough-skeleton-bone" || grandchild.kind !== "rough-skeleton-bone" || ink.kind !== "ink-lineart-stroke") throw new Error("unexpected node kinds");
+    expect(child.payload.p0).toEqual(pt(0, 100));
+    expect(child.payload.p1).toEqual(pt(0, 150));
+    expect(child.payload.controlHandles).toEqual([pt(-8, 125)]);
+    expect(grandchild.payload.p0).toEqual(pt(0, 150));
+    expect(grandchild.payload.p1).toEqual(pt(0, 170));
+    expect(ink.payload.points).toEqual([pt(-5, 155), pt(-10, 165)]);
+    const fill = g.requireNode("fill");
+    if (fill.kind !== "cel-fill-region") throw new Error("unexpected fill kind");
+    expect(fill.payload.polygon).toEqual([pt(-5, 155), pt(-10, 165), pt(-10, 155)]);
+    expect(g.requireNode("unrelated")).toBe(originalNodes.get("unrelated"));
+    g.checkoutRevision(before.revision);
+    expect(g.getStateHash()).toBe(before.stateHash);
+    expect(g.requireNode("child")).toBe(originalNodes.get("child"));
+  });
+
   it("그래프 내장 editHistoricalNodeAndReproject도 기본 본-로컬 재투영으로 새 불변 리비전을 생성한다", () => {
     const g = buildSignatureWebtoonScene();
     const res = g.editHistoricalNodeAndReproject({
