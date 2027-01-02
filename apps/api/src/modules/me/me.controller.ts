@@ -8,10 +8,14 @@ import {
   Inject,
   Patch,
   Post,
+  Req,
   UnauthorizedException,
 } from "@nestjs/common";
 
+import type { Request } from "express";
+
 import { ZodValidationPipe } from "../../platform/http/zod-validation.pipe";
+import { requireRecentAuthentication } from "../auth/step-up";
 
 import { CollectionMutationDto, CollectionMutationSchema } from "./me.dto";
 import { MeService } from "./me.service";
@@ -91,8 +95,11 @@ export class MeController {
   async deleteAccount(
     @Headers("x-user-id") userId: string | undefined,
     @Body() body: unknown,
+    @Req() request: Request,
   ) {
     const uid = this.userIdFromHeader(userId);
+    // 탈퇴는 되돌리기 어려운 민감 동작이라 최근 본인 인증을 요구한다.
+    requireRecentAuthentication(request);
     // 세션만으로 즉시 지우지 않는다. 화면에서 직접 입력한 확인 문구를
     // 서버에서도 검사해 우발적·자동화된 삭제를 막는다.
     const confirmation =

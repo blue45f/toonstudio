@@ -48,6 +48,8 @@ import {
 } from "../../platform/adapters/upstash-coordination/upstash-coordination.port";
 import { authResponseUser } from "./auth-response-user";
 import { confirmAuthEmailPassword } from "./auth-email-verification";
+import { getSessionAuthenticationPrincipal } from "../../session-middleware";
+import { requireRecentAuthentication } from "./step-up";
 import {
   AGE_CONFIRMATION_POLICY_VERSION,
   ageConfirmationRequiredBody,
@@ -1279,6 +1281,8 @@ export class AuthController {
       });
     }
     await this.enforceRateLimit("account-merge", request, userId);
+    // 계정 통합 확정도 민감 동작이라 최근 본인 인증을 요구한다.
+    requireRecentAuthentication(request);
     try {
       const merged = await confirmAccountMerge(
         userId,
@@ -1309,7 +1313,10 @@ export class AuthController {
 
       applyAuthSessionCookie(
         response,
-        signSession(merged.targetUserId, merged.targetSessionVersion),
+        signSession(merged.targetUserId, merged.targetSessionVersion, Date.now(), {
+          authenticatedAt:
+            getSessionAuthenticationPrincipal(request)?.authenticatedAt ?? null,
+        }),
       );
       this.logger.log({
         event: "auth.account-merge.completed",
