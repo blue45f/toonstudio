@@ -4,6 +4,7 @@ import {
   Controller,
   ForbiddenException,
   Header,
+  Inject,
   HttpCode,
   HttpStatus,
   InternalServerErrorException,
@@ -12,6 +13,7 @@ import {
   ServiceUnavailableException,
 } from "@nestjs/common";
 
+import { StudioRealtimeRevocationService } from "../../platform/adapters/studio-realtime-revocation/studio-realtime-revocation.client";
 import {
   NaverWebhookAuthenticationError,
   NaverWebhookConfigurationError,
@@ -23,6 +25,12 @@ import {
 @Controller("webhooks/naver")
 export class NaverUnlinkWebhookController {
   private readonly logger = new Logger(NaverUnlinkWebhookController.name);
+
+  constructor(
+    @Inject(StudioRealtimeRevocationService)
+    private readonly realtimeRevocation: StudioRealtimeRevocationService =
+      new StudioRealtimeRevocationService({ enabled: false }),
+  ) {}
 
   @Post("unlink")
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -51,7 +59,7 @@ export class NaverUnlinkWebhookController {
     }
 
     try {
-      await processNaverUnlink(event);
+      await processNaverUnlink(event, undefined, this.realtimeRevocation);
     } catch {
       this.logger.error("Naver unlink webhook processing failed");
       throw new InternalServerErrorException({

@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from "@nestjs/common";
+import { BadRequestException, Inject, Injectable, Logger } from "@nestjs/common";
 import {
   and,
   asc,
@@ -19,6 +19,10 @@ import {
   revenueLedger,
   users,
 } from "../../platform/database";
+import {
+  StudioRealtimeRevocationService,
+  revokeRealtimeSessionVersionBestEffort,
+} from "../../platform/adapters/studio-realtime-revocation/studio-realtime-revocation.client";
 import { invalidateSessionUser } from "../../server/session";
 import {
   ensureUserLifecycleSchema,
@@ -116,6 +120,34 @@ function spreadsheetSafeCsvCell(value: unknown): string {
 
 @Injectable()
 export class AdminMembersService {
+  private readonly logger = new Logger(AdminMembersService.name);
+
+  constructor(
+    @Inject(StudioRealtimeRevocationService)
+    private readonly realtimeRevocation: Pick<
+      StudioRealtimeRevocationService,
+      "revokeSessionVersion"
+    > = new StudioRealtimeRevocationService({ enabled: false }),
+  ) {}
+
+  /**
+   * 상태 변경으로 세션 버전이 오른 뒤 연결된 실시간 소켓을 끊는다.
+   * 변경은 이미 커밋됐으므로 회수 실패는 로그로만 남기고 되돌리지 않는다.
+   */
+  private async revokeRealtimeSessions(
+    targetUserId: string,
+    sessionVersion: number | null | undefined,
+  ): Promise<boolean> {
+    return revokeRealtimeSessionVersionBestEffort(
+      this.realtimeRevocation,
+      targetUserId,
+      sessionVersion,
+      () => this.logger.error({
+        event: "admin.member-status.realtime-revocation-failed",
+      }),
+    );
+  }
+
   async listUsers(userId: string, query: MemberListQuery = {}) {
     await ensureUserLifecycleSchema();
     await requireAdminUser(userId);
@@ -287,13 +319,19 @@ export class AdminMembersService {
       throw new BadRequestException({ error: "대상 사용자를 찾을 수 없어요." });
     }
 
+    const realtimeRevoked = await this.revokeRealtimeSessions(
+      targetUserId,
+      row.sessionVersion,
+    );
     void logAuditAction(userId, "USER_STATUS_CHANGE", "user", targetUserId, {
       status,
       reason,
+      realtimeRevoked,
     });
     return {
       ok: true,
       id: targetUserId,
+      realtimeRevoked,
       status: normalizeUserAccountStatus(row.status),
       suspendedAt: row.suspendedAt
         ? new Date(row.suspendedAt).toISOString()
@@ -323,12 +361,18 @@ export class AdminMembersService {
       throw new BadRequestException({ error: "대상 사용자를 찾을 수 없어요." });
     }
 
+    const realtimeRevoked = await this.revokeRealtimeSessions(
+      targetUserId,
+      row.sessionVersion,
+    );
     void logAuditAction(userId, "USER_SOFT_DELETE", "user", targetUserId, {
       reason,
+      realtimeRevoked,
     });
     return {
       ok: true,
       id: targetUserId,
+      realtimeRevoked,
       status: "deleted",
       deletedAt: row.deletedAt ? new Date(row.deletedAt).toISOString() : null,
     };
@@ -479,6 +523,16 @@ export class AdminMembersService {
       filteredIds.map((id) => setUserLifecycleStatus(id, status, reason)),
     );
     const updatedCount = results.filter(Boolean).length;
+    const realtimeRevokedCount = (
+      await Promise.all(
+        filteredIds.map((id, index) => {
+          const row = results[index];
+          return row
+            ? this.revokeRealtimeSessions(id, row.sessionVersion)
+            : Promise.resolve(false);
+        }),
+      )
+    ).filter(Boolean).length;
 
     void logAuditAction(
       userId,
@@ -490,11 +544,13 @@ export class AdminMembersService {
         status,
         reason,
         updatedCount,
+        realtimeRevokedCount,
       },
     );
     return {
       ok: true,
       count: updatedCount,
+      realtimeRevokedCount,
       requestedCount: uniqueIds.length,
       skippedSelfCount: uniqueIds.length - filteredIds.length,
       missingCount: filteredIds.length - updatedCount,

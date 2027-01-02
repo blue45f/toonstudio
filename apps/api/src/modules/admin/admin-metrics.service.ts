@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Injectable, ServiceUnavailableException } from "@nestjs/common";
+import { BadRequestException, ForbiddenException, Inject, Injectable, Logger, ServiceUnavailableException } from "@nestjs/common";
 import { eq, sql } from "drizzle-orm";
 
 import {
@@ -14,7 +14,12 @@ import {
   revenueLedger,
   users,
 } from "../../platform/database";
+import {
+  StudioRealtimeRevocationService,
+  revokeRealtimeSessionVersionBestEffort,
+} from "../../platform/adapters/studio-realtime-revocation/studio-realtime-revocation.client";
 import { getAppConfig, setAppConfig } from "../../server/app-config";
+import { invalidateSessionUser } from "../../server/session";
 import {
   listAccountDeletionJobs,
   requeueAccountDeletionJob,
@@ -29,6 +34,15 @@ import {
 
 @Injectable()
 export class AdminMetricsService {
+  private readonly logger = new Logger(AdminMetricsService.name);
+
+  constructor(
+    @Inject(StudioRealtimeRevocationService)
+    private readonly realtimeRevocation: Pick<
+      StudioRealtimeRevocationService,
+      "revokeSessionVersion"
+    > = new StudioRealtimeRevocationService({ enabled: false }),
+  ) {}
 async getDashboard(userId: string, periodDays: number): Promise<DashboardResponse> {
     await requireAdminUser(userId);
     await ensureAdminSchema();
@@ -273,25 +287,51 @@ async revokeUserSessions(userId: string, targetUserId: string) {
     }
     await ensureAdminSchema();
     const result = await dbClient.execute({
-      sql: `UPDATE "user" SET "sessionVersion" = "sessionVersion" + 1 WHERE id = ? RETURNING id`,
+      sql: `UPDATE "user" SET "sessionVersion" = "sessionVersion" + 1 WHERE id = ? RETURNING id, "sessionVersion"`,
       args: [target],
     });
-    const rows = (result as { rows?: unknown[] }).rows ?? [];
+    const rows = (result as {
+      rows?: { id?: unknown; sessionVersion?: unknown }[];
+    }).rows ?? [];
     if (rows.length === 0) {
       throw new BadRequestException("대상 사용자를 찾지 못했어요.");
     }
+    invalidateSessionUser(target);
     await dbClient.execute({
       sql: `DELETE FROM "session" WHERE "userId" = ?`,
       args: [target],
     }).catch(() => undefined);
-    void logAuditAction(userId, "USER_REVOKE_SESSIONS", "user", target, {});
-    return { ok: true, message: "해당 사용자의 기존 로그인 세션이 무효화됐어요." };
+    // 버전 증가는 이미 커밋됐다. 실시간 소켓 회수 실패가 무효화 결과를
+    // 되돌리지는 않고 로그로만 남긴다(연결 해제·비밀번호 재설정 선례).
+    const sessionVersion = Number(rows[0]?.sessionVersion);
+    const realtimeRevoked = await revokeRealtimeSessionVersionBestEffort(
+      this.realtimeRevocation,
+      target,
+      Number.isSafeInteger(sessionVersion) ? sessionVersion : null,
+      () => this.logger.error({
+        event: "admin.user-revoke-sessions.realtime-revocation-failed",
+      }),
+    );
+    void logAuditAction(userId, "USER_REVOKE_SESSIONS", "user", target, {
+      realtimeRevoked,
+    });
+    return {
+      ok: true,
+      realtimeRevoked,
+      message: "해당 사용자의 기존 로그인 세션이 무효화됐어요.",
+    };
   }
 
 async revokeAllSessions(userId: string) {
     await requireAdminUser(userId);
     await ensureAdminSchema();
     await dbClient.execute(`UPDATE "user" SET "sessionVersion" = "sessionVersion" + 1`);
+    // 실시간 소켓 전체 회수는 아직 배선하지 않는다. 현재 제어 프로토콜
+    // (deploy/cloudflare-realtime)의 session-version 이벤트는 actor 단위
+    // fence만 지원해, 전체 회수에는 전역 fence 이벤트 종류와 actor
+    // Durable Object 쪽 전역 세대 검사가 새로 필요하다. 사용자 전원을
+    // 열거해 actor별로 보내는 방식은 상한 없는 fan-out이라 쓰지 않는다.
+    // 그때까지 기존 소켓은 다음 재연결·토큰 검증에서 새 버전을 만나 끊긴다.
     void logAuditAction(userId, "SYSTEM_REVOKE_ALL_SESSIONS", "system", null, {});
     return { ok: true, message: "모든 사용자의 기존 로그인 세션이 무효화됐어요." };
   }

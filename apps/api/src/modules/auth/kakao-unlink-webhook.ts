@@ -1,8 +1,13 @@
 import { timingSafeEqual } from "node:crypto";
 
+import { Logger } from "@nestjs/common";
 import { and, eq } from "drizzle-orm";
 
 import { accounts, db, users } from "../../platform/database";
+import {
+  revokeRealtimeSessionVersionBestEffort,
+  type StudioRealtimeRevocationService,
+} from "../../platform/adapters/studio-realtime-revocation/studio-realtime-revocation.client";
 import { ensureOAuthTables } from "../../server/oauth";
 import {
   revokeUserSessions,
@@ -103,12 +108,13 @@ export interface KakaoUnlinkStore {
   findAccountState(
     providerAccountId: string,
   ): Promise<KakaoUnlinkAccountState | null>;
-  revokeSessions(userId: string): Promise<void>;
+  /** 세션 버전을 올리고 새 버전을 돌려준다(실시간 소켓 회수 fence용). */
+  revokeSessions(userId: string): Promise<number | null>;
   removeKakaoLink(
     userId: string,
     providerAccountId: string,
   ): Promise<void>;
-  softDelete(userId: string, reason: string): Promise<void>;
+  softDelete(userId: string, reason: string): Promise<number | null>;
 }
 
 const databaseKakaoUnlinkStore: KakaoUnlinkStore = {
@@ -154,6 +160,7 @@ const databaseKakaoUnlinkStore: KakaoUnlinkStore = {
   async revokeSessions(userId) {
     const result = await revokeUserSessions(userId);
     if (!result.ok) throw new Error("failed to revoke linked sessions");
+    return result.sessionVersion;
   },
   async removeKakaoLink(userId, providerAccountId) {
     await db
@@ -171,25 +178,46 @@ const databaseKakaoUnlinkStore: KakaoUnlinkStore = {
     if (!result) {
       throw new Error("failed to delete unlinked Kakao-only account");
     }
+    return result.sessionVersion ?? null;
   },
 };
+
+const logger = new Logger("KakaoUnlinkWebhook");
 
 export async function processKakaoUnlink(
   event: KakaoUnlinkEvent,
   store: KakaoUnlinkStore = databaseKakaoUnlinkStore,
+  realtimeRevocation?: Pick<
+    StudioRealtimeRevocationService,
+    "revokeSessionVersion"
+  >,
 ): Promise<"not-linked" | "link-removed" | "account-deleted"> {
   const state = await store.findAccountState(event.userId);
   if (!state) return "not-linked";
+  // 세션 버전 증가가 커밋된 뒤 연결된 실시간 소켓을 끊는다. 중복 웹훅
+  // 재전송으로 버전이 다시 올라도 fence는 최소 버전 기준이라 멱등하고,
+  // 회수 실패는 커밋된 삭제를 되돌리지 않고 로그로만 남긴다.
+  const revokeRealtime = (sessionVersion: number | null) =>
+    revokeRealtimeSessionVersionBestEffort(
+      realtimeRevocation,
+      state.userId,
+      sessionVersion,
+      () => logger.error({
+        event: "auth.kakao-unlink.realtime-revocation-failed",
+      }),
+    );
   if (!state.hasAnotherLoginMethod) {
-    await store.softDelete(
+    const sessionVersion = await store.softDelete(
       state.userId,
       `kakao-unlink:${event.referrerType}`,
     );
+    await revokeRealtime(sessionVersion);
     return "account-deleted";
   }
 
   // 세션을 먼저 폐기해 연동 삭제가 일시 실패해도 다음 웹훅 재시도가 안전하다.
-  await store.revokeSessions(state.userId);
+  const sessionVersion = await store.revokeSessions(state.userId);
+  await revokeRealtime(sessionVersion);
   await store.removeKakaoLink(state.userId, event.userId);
   return "link-removed";
 }

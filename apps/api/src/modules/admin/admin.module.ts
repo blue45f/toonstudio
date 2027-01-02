@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { TrafficAnalyticsModule } from "../traffic-analytics/traffic-analytics.module";
+import { StudioRealtimeRevocationModule } from "../../platform/adapters/studio-realtime-revocation/studio-realtime-revocation.module";
 import { dbPool } from "../../platform/database";
 import { AiOperationsController } from "./ai-operations/ai-operations.controller";
 import { AI_OPERATIONS_POOL, AiOperationsRepository } from "./ai-operations/ai-operations.repository";
@@ -19,7 +20,7 @@ import { AdminController } from "./admin.controller";
 import { AdminService } from "./admin.service";
 
 @Module({
-  imports: [TrafficAnalyticsModule],
+  imports: [TrafficAnalyticsModule, StudioRealtimeRevocationModule],
   controllers: [AdminController, AdminTrafficController, AdminCloudWorkboardController, AiOperationsController],
   providers: [
     { provide: AI_OPERATIONS_POOL, useValue: dbPool },

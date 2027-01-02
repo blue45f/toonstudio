@@ -3,6 +3,7 @@ import {
   Body,
   Controller,
   Header,
+  Inject,
   Headers,
   HttpCode,
   HttpStatus,
@@ -12,6 +13,7 @@ import {
   UnauthorizedException,
 } from "@nestjs/common";
 
+import { StudioRealtimeRevocationService } from "../../platform/adapters/studio-realtime-revocation/studio-realtime-revocation.client";
 import {
   KakaoWebhookAuthenticationError,
   KakaoWebhookConfigurationError,
@@ -23,6 +25,12 @@ import {
 @Controller("webhooks/kakao")
 export class KakaoUnlinkWebhookController {
   private readonly logger = new Logger(KakaoUnlinkWebhookController.name);
+
+  constructor(
+    @Inject(StudioRealtimeRevocationService)
+    private readonly realtimeRevocation: StudioRealtimeRevocationService =
+      new StudioRealtimeRevocationService({ enabled: false }),
+  ) {}
 
   @Post("unlink")
   @HttpCode(HttpStatus.OK)
@@ -57,7 +65,7 @@ export class KakaoUnlinkWebhookController {
     }
 
     try {
-      await processKakaoUnlink(event);
+      await processKakaoUnlink(event, undefined, this.realtimeRevocation);
     } catch {
       // Kakao requires a 200 response even when internal cleanup fails. Keep
       // provider identifiers and credentials out of logs; operations can use

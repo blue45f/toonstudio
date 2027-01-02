@@ -947,13 +947,21 @@ export class AuthController {
     const policyError = passwordPolicyError(password);
     if (policyError) throw new BadRequestException({ error: policyError });
     const passwordHash = await hashPassword(password);
-    const verifiedUserId = await confirmAuthEmailPassword(rawToken, passwordHash);
-    if (!verifiedUserId) {
+    const verified = await confirmAuthEmailPassword(rawToken, passwordHash);
+    if (!verified) {
       throw new BadRequestException({
         error: "만료되었거나 이미 사용된 인증 링크예요.",
       });
     }
+    const verifiedUserId = verified.userId;
     invalidateSessionUser(verifiedUserId);
+    // 인증 확정으로 세션 버전이 올랐으므로 이전 버전으로 붙은 실시간
+    // 소켓도 끊는다. 확정은 이미 커밋됐으니 회수 실패는 로그로만 남긴다.
+    await this.realtimeRevocation
+      .revokeSessionVersion(verifiedUserId, verified.sessionVersion)
+      .catch(() => this.logger.error({
+        event: "auth.email-verification.realtime-revocation-failed",
+      }));
     this.logger.log({ event: "auth.email.verified" });
     // 이메일 인증 완료가 이메일 가입의 확정 시점이다. 인증 토큰은 가입 흐름에서만
     // 발급되므로 기존 가입자에게 소급 지급되지 않는다.

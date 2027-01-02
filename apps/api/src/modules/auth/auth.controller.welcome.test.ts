@@ -8,6 +8,7 @@ import type { Request, Response } from "express";
 const handleGoogleIdToken = vi.hoisted(() => vi.fn());
 const consumeAuthOneTimeToken = vi.hoisted(() => vi.fn());
 const grantRewardMilestone = vi.hoisted(() => vi.fn());
+const revokeSessionVersion = vi.hoisted(() => vi.fn());
 
 vi.mock("../../server/oauth", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../server/oauth")>()),
@@ -24,7 +25,7 @@ function controller(): AuthController {
     { distributed: false },
     { mode: "direct" },
     null,
-    { revokeSessionVersion: vi.fn() } as never,
+    { revokeSessionVersion } as never,
     { grantRewardMilestone },
   );
 }
@@ -48,7 +49,7 @@ const verifiedTx = {
   update: () => ({
     set: () => ({
       where: () => ({
-        returning: async () => [{ id: "user-new" }],
+        returning: async () => [{ id: "user-new", sessionVersion: 2 }],
       }),
     }),
   }),
@@ -60,6 +61,12 @@ describe("welcome milestone trigger", () => {
     consumeAuthOneTimeToken.mockReset();
     grantRewardMilestone.mockReset();
     grantRewardMilestone.mockResolvedValue({ granted: true });
+    revokeSessionVersion.mockReset();
+    revokeSessionVersion.mockResolvedValue({
+      enabled: true,
+      roomsRevoked: 0,
+      connectionsRevoked: 0,
+    });
   });
 
   it("이메일 인증 완료를 가입 확정으로 보고 웰컴을 1회 지급한다", async () => {
@@ -67,7 +74,7 @@ describe("welcome milestone trigger", () => {
       async (
         _purpose: string,
         _token: string,
-        apply: (tx: unknown, userId: string) => Promise<string | null>,
+        apply: (tx: unknown, userId: string) => Promise<unknown>,
       ) => apply(verifiedTx, "user-new"),
     );
 
@@ -77,6 +84,8 @@ describe("welcome milestone trigger", () => {
     );
 
     expect(result).toEqual({ ok: true });
+    // 인증 확정으로 오른 세션 버전으로 이전 실시간 소켓을 회수한다.
+    expect(revokeSessionVersion).toHaveBeenCalledWith("user-new", 2);
     expect(grantRewardMilestone).toHaveBeenCalledTimes(1);
     expect(grantRewardMilestone).toHaveBeenCalledWith(
       "user-new",

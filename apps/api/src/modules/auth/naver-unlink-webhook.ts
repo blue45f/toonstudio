@@ -6,9 +6,14 @@ import {
 } from "node:crypto";
 import { TextDecoder } from "node:util";
 
+import { Logger } from "@nestjs/common";
 import { and, eq } from "drizzle-orm";
 
 import { accounts, db, users } from "../../platform/database";
+import {
+  revokeRealtimeSessionVersionBestEffort,
+  type StudioRealtimeRevocationService,
+} from "../../platform/adapters/studio-realtime-revocation/studio-realtime-revocation.client";
 import { ensureOAuthTables } from "../../server/oauth";
 import {
   revokeUserSessions,
@@ -195,12 +200,13 @@ export interface NaverUnlinkStore {
   findAccountState(
     providerAccountId: string,
   ): Promise<NaverUnlinkAccountState | null>;
-  revokeSessions(userId: string): Promise<void>;
+  /** 세션 버전을 올리고 새 버전을 돌려준다(실시간 소켓 회수 fence용). */
+  revokeSessions(userId: string): Promise<number | null>;
   removeNaverLink(
     userId: string,
     providerAccountId: string,
   ): Promise<void>;
-  softDelete(userId: string, reason: string): Promise<void>;
+  softDelete(userId: string, reason: string): Promise<number | null>;
 }
 
 const databaseNaverUnlinkStore: NaverUnlinkStore = {
@@ -246,6 +252,7 @@ const databaseNaverUnlinkStore: NaverUnlinkStore = {
   async revokeSessions(userId) {
     const result = await revokeUserSessions(userId);
     if (!result.ok) throw new Error("failed to revoke linked sessions");
+    return result.sessionVersion;
   },
   async removeNaverLink(userId, providerAccountId) {
     await db
@@ -263,21 +270,42 @@ const databaseNaverUnlinkStore: NaverUnlinkStore = {
     if (!result) {
       throw new Error("failed to delete unlinked Naver-only account");
     }
+    return result.sessionVersion ?? null;
   },
 };
+
+const logger = new Logger("NaverUnlinkWebhook");
 
 export async function processNaverUnlink(
   event: NaverUnlinkEvent,
   store: NaverUnlinkStore = databaseNaverUnlinkStore,
+  realtimeRevocation?: Pick<
+    StudioRealtimeRevocationService,
+    "revokeSessionVersion"
+  >,
 ): Promise<"not-linked" | "link-removed" | "account-deleted"> {
   const state = await store.findAccountState(event.userId);
   if (!state) return "not-linked";
+  // 세션 버전 증가가 커밋된 뒤 연결된 실시간 소켓을 끊는다. 중복 웹훅
+  // 재전송으로 버전이 다시 올라도 fence는 최소 버전 기준이라 멱등하고,
+  // 회수 실패는 커밋된 삭제를 되돌리지 않고 로그로만 남긴다.
+  const revokeRealtime = (sessionVersion: number | null) =>
+    revokeRealtimeSessionVersionBestEffort(
+      realtimeRevocation,
+      state.userId,
+      sessionVersion,
+      () => logger.error({
+        event: "auth.naver-unlink.realtime-revocation-failed",
+      }),
+    );
   if (!state.hasAnotherLoginMethod) {
-    await store.softDelete(state.userId, "naver-unlink");
+    const sessionVersion = await store.softDelete(state.userId, "naver-unlink");
+    await revokeRealtime(sessionVersion);
     return "account-deleted";
   }
 
-  await store.revokeSessions(state.userId);
+  const sessionVersion = await store.revokeSessions(state.userId);
+  await revokeRealtime(sessionVersion);
   await store.removeNaverLink(state.userId, event.userId);
   return "link-removed";
 }
