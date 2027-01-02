@@ -4,7 +4,7 @@ import {
   BadRequestException, ConflictException, ForbiddenException,
   Injectable, NotFoundException, ServiceUnavailableException,
 } from "@nestjs/common";
-import { and, desc, eq, or } from "drizzle-orm";
+import { and, desc, eq, isNull, or } from "drizzle-orm";
 
 import {
   type CommerceOrderPublicEntry, type CommerceOrderReceipt,
@@ -107,6 +107,48 @@ export class CommerceService {
         : config.paidPolicyNotice,
       termsVersion: config.termsVersion,
     };
+  }
+
+  /**
+   * 멤버십·후원 주문은 베타 기간에 열지 않는다. 클라이언트 계약대로
+   * checkoutEnabled:false와 사유를 돌려줘 404로 끝나지 않게 한다.
+   * 실결제 구현은 사업자등록·과금 개시 결정 이후에 한다.
+   */
+  createMembershipOrder(userIdValue: string | undefined, input: unknown) {
+    requireUserId(userIdValue);
+    const body = input && typeof input === "object" ? input as Record<string, unknown> : {};
+    return {
+      orderId: "",
+      tierId: boundedString(body.tierId, 120),
+      monthlyPriceKrw: 0,
+      currency: "KRW" as const,
+      paymentKey: null,
+      checkoutEnabled: false,
+      disabledReason: "베타 기간에는 멤버십 결제가 이뤄지지 않아요. 정식 서비스가 열리면 공지할게요.",
+      recurringSupported: false,
+    };
+  }
+
+  createTipOrder(userIdValue: string | undefined, input: unknown) {
+    requireUserId(userIdValue);
+    const body = input && typeof input === "object" ? input as Record<string, unknown> : {};
+    return {
+      orderId: "",
+      episodeId: boundedString(body.episodeId, 120),
+      amountKrw: 0,
+      currency: "KRW" as const,
+      paymentKey: null,
+      checkoutEnabled: false,
+      disabledReason: "베타 기간에는 후원 결제가 이뤄지지 않아요. 정식 서비스가 열리면 공지할게요.",
+    };
+  }
+
+  confirmUnavailableCheckout(userIdValue: string | undefined): never {
+    requireUserId(userIdValue);
+    throw new BadRequestException({
+      code: "commerce_checkout_disabled",
+      message: "베타 기간에는 결제가 이뤄지지 않아요.",
+    });
   }
 
   async getMarketplaceQuote(releaseId: string, userId?: string) {
@@ -534,7 +576,27 @@ export class CommerceService {
     row: CommerceOrderRow,
     reason: string,
   ): Promise<CommerceOrderRow> {
-    const cancelKey = row.cancelIdempotencyKey || randomUUID();
+    // 취소 키는 공급자 호출 전에 조건부로 확정한다. 동시 취소가 서로 다른
+    // 키로 두 번 시도하거나, 성공 후 저장 실패로 새 키가 발급되지 않게 한다.
+    let cancelKey = row.cancelIdempotencyKey;
+    if (!cancelKey) {
+      const candidate = randomUUID();
+      const [claimed] = await db.update(commerceOrders).set({
+        cancelIdempotencyKey: candidate,
+        cancelReason: reason,
+        updatedAt: new Date(),
+      }).where(and(
+        eq(commerceOrders.id, row.id),
+        isNull(commerceOrders.cancelIdempotencyKey),
+      )).returning({ cancelIdempotencyKey: commerceOrders.cancelIdempotencyKey });
+      if (claimed?.cancelIdempotencyKey) {
+        cancelKey = claimed.cancelIdempotencyKey;
+      } else {
+        const [current] = await db.select({ cancelIdempotencyKey: commerceOrders.cancelIdempotencyKey })
+          .from(commerceOrders).where(eq(commerceOrders.id, row.id)).limit(1);
+        cancelKey = current?.cancelIdempotencyKey ?? candidate;
+      }
+    }
     let payment: SupporterTossPayment;
     if (row.provider === "mock") {
       payment = {
@@ -613,14 +675,19 @@ export class CommerceService {
   }
 
   private async findOrderByProviderIdentity(orderId: string, paymentKey: string) {
-    const predicates = [];
-    if (orderId) predicates.push(eq(commerceOrders.orderId, orderId));
-    if (paymentKey) predicates.push(eq(commerceOrders.paymentKey, paymentKey));
-    if (!predicates.length) return null;
+    if (!orderId && !paymentKey) return null;
+    // OR 조회는 서로 다른 주문의 식별자 쌍이 엉뚱한 행을 잡는다.
+    // 주문 ID를 기준으로 찾고, 저장된 결제 키와 다르면 불일치로 버린다.
     const [row] = await db.select().from(commerceOrders)
-      .where(predicates.length === 1 ? predicates[0] : or(...predicates))
+      .where(orderId
+        ? eq(commerceOrders.orderId, orderId)
+        : eq(commerceOrders.paymentKey, paymentKey))
       .limit(1);
-    return row ?? null;
+    if (!row) return null;
+    if (orderId && paymentKey && row.paymentKey && row.paymentKey !== paymentKey) {
+      return null;
+    }
+    return row;
   }
 
   private async orderResponse(row: CommerceOrderRow): Promise<CommerceOrderResponse> {

@@ -174,6 +174,7 @@ function toChargeView(row: TeamSubscriptionChargeRecord): TeamSubscriptionCharge
 
 @Injectable()
 export class TeamSubscriptionBillingService {
+  private readonly chargeLocks = new Map<string, Promise<unknown>>();
   private readonly store: TeamSubscriptionStore;
   private readonly modeProvider: TeamSubscriptionBillingModeProvider;
   private readonly orgAccess: TeamSubscriptionOrgAccess;
@@ -303,6 +304,24 @@ export class TeamSubscriptionBillingService {
    * 돌아가고 다음 정산일이 1개월 뒤로 미뤄진다.
    */
   async recordLedgerCharge(
+    userIdValue: string | undefined,
+    organizationIdValue: unknown,
+  ): Promise<{ subscription: TeamSubscriptionPublicView; charge: TeamSubscriptionChargeView }> {
+    const organizationId = requireOrganizationId(organizationIdValue);
+    const previous = this.chargeLocks.get(organizationId) ?? Promise.resolve();
+    const run = previous.then(
+      () => this.recordLedgerChargeInner(userIdValue, organizationIdValue),
+      () => this.recordLedgerChargeInner(userIdValue, organizationIdValue),
+    );
+    this.chargeLocks.set(organizationId, run);
+    try {
+      return await run;
+    } finally {
+      if (this.chargeLocks.get(organizationId) === run) this.chargeLocks.delete(organizationId);
+    }
+  }
+
+  private async recordLedgerChargeInner(
     userIdValue: string | undefined,
     organizationIdValue: unknown,
   ): Promise<{ subscription: TeamSubscriptionPublicView; charge: TeamSubscriptionChargeView }> {

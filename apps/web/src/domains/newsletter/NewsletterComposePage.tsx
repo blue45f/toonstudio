@@ -616,7 +616,7 @@ export function NewsletterComposePage() {
                 )}
                 <span className="text-xs text-fg-3 [word-break:keep-all]">
                   {resendConfigured
-                    ? t("메일 발송 시스템 키가 등록돼 있어요. 발송하면 실제 메일이 나가요.", "A mail delivery system key is registered. Sending delivers real email.")
+                    ? t("메일 키가 등록돼 있지만 서버 릴레이가 준비 중이라 아직 실제 발송은 안 돼요. 지금은 로컬 기록만 남아요.", "A mail key is registered, but the server relay is not ready yet, so no real email is sent. Only a local record is kept for now.")
                     : t("지금은 로컬 기록 전용이에요. 실제 이메일은 메일 서비스 연결 후 발송돼요.", "Local record only for now. Actual email goes out once a mail service is connected.")}
                 </span>
               </div>

@@ -372,20 +372,21 @@ export class EducationPortfolioService extends EducationServiceBase {
     studentId: string,
     assignments: readonly EducationAssignmentRecord[],
   ): Promise<PortfolioAssignmentEntry[]> {
-    const entries: PortfolioAssignmentEntry[] = [];
-    for (const assignment of assignments) {
-      const submission = await this.store.findSubmission(
-        assignment.id,
-        studentId,
+    const submissions = await Promise.all(
+      assignments.map((assignment) => this.store.findSubmission(assignment.id, studentId)),
+    );
+    const grades = await this.store.getGradesBySubmissions(
+      submissions.flatMap((submission) => (submission ? [submission.id] : [])),
+    );
+    const gradeBySubmission = new Map(grades.map((grade) => [grade.submissionId, grade]));
+    return assignments.map((assignment, index) => {
+      const submission = submissions[index] ?? null;
+      return this.toPortfolioAssignmentEntry(
+        assignment,
+        submission,
+        submission ? gradeBySubmission.get(submission.id) ?? null : null,
       );
-      const grade = submission
-        ? await this.store.getGradeBySubmission(submission.id)
-        : null;
-      entries.push(
-        this.toPortfolioAssignmentEntry(assignment, submission, grade),
-      );
-    }
-    return entries;
+    });
   }
 
   private toPortfolioAssignmentEntry(

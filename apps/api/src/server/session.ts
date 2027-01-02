@@ -430,7 +430,7 @@ export async function getSessionUserCached<T>(
     if (isUpstashRestConfigured()) {
       const revoked = await upstashGet(sessionUserRevocationKey(userId));
       const revokedAt = revoked.ok && revoked.value ? Number(revoked.value) : 0;
-      if (Number.isFinite(revokedAt) && revokedAt >= hit.cachedAt) {
+      if (!revoked.ok || (Number.isFinite(revokedAt) && revokedAt >= hit.cachedAt)) {
         SESSION_USER_CACHE.delete(userId);
       } else {
         SESSION_USER_CACHE.delete(userId);
@@ -446,7 +446,9 @@ export async function getSessionUserCached<T>(
   }
   const value = await loader(userId);
   pruneSessionUserCache(now);
-  SESSION_USER_CACHE.set(userId, { value, cachedAt: Date.now(), expiresAt: now + ttlMs });
+  // cachedAt은 로더 시작 시각이다. 로딩 중 무효화가 끼어들면 워터마크가
+  // 이 시각 이후라 다음 조회에서 폐기된 권한이 되살아나지 않는다.
+  SESSION_USER_CACHE.set(userId, { value, cachedAt: now, expiresAt: now + ttlMs });
   return value;
 }
 

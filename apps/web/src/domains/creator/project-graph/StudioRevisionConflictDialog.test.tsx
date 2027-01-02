@@ -129,7 +129,7 @@ describe("StudioRevisionConflictDialog", () => {
       />,
     );
 
-    expect(document.activeElement).toBe(screen.getByRole("alertdialog"));
+    expect(screen.getByRole("alertdialog").contains(document.activeElement)).toBe(true);
     fireEvent.keyDown(document, { key: "Escape" });
     expect(onClose).toHaveBeenCalledTimes(1);
 
@@ -173,7 +173,7 @@ describe("StudioRevisionConflictDialog", () => {
       />
     );
     const { rerender } = render(panel(firstClose));
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("alertdialog")));
+    await waitFor(() => expect(screen.getByRole("alertdialog").contains(document.activeElement)).toBe(true));
 
     const control = screen.getByRole("button", { name: "충돌 사본만 저장" });
     control.focus();

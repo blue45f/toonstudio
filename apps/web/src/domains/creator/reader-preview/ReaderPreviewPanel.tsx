@@ -37,6 +37,8 @@ import {
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { createPortal } from "react-dom";
 
+import { useStudioDialogFocus } from "../workspace/useStudioDialogFocus";
+
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { pageDisplayName } from "../studio-page-meta";
 import { analyzeStudioScrollRhythm, planStudioAutoScrollStep } from "../studio-scroll-rhythm";
@@ -476,6 +478,7 @@ export function ReaderPreviewPanel({
   const [screenPosition, setScreenPosition] = useState(0);
   const pageRefs = useRef(new Map<string, HTMLDivElement>());
   const scrollViewportRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const initialPageId = useRef(currentPageId).current;
 
   const analysis = useMemo(
@@ -501,14 +504,7 @@ export function ReaderPreviewPanel({
     pageRefs.current.get(initialPageId)?.scrollIntoView({ block: "start", behavior: "auto" });
   }, [initialPageId, open]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  useStudioDialogFocus({ open, dialogRef, onDismiss: onClose });
 
   useEffect(() => {
     if (!open || !autoScrolling) return;
@@ -554,6 +550,8 @@ export function ReaderPreviewPanel({
 
   const modal = (
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label={t("reader.preview.title")}

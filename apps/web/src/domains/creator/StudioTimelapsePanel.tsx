@@ -3,6 +3,8 @@ import { AlertTriangle, Loader2, Play, Share2, Square, Video, X } from "lucide-r
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
+import { useStudioDialogFocus } from "./workspace/useStudioDialogFocus";
+
 import { downloadBlob } from "./export/studio-export";
 import {
   TIMELAPSE_DURATION_PRESETS,
@@ -91,6 +93,7 @@ export function StudioTimelapsePanel({
   // 공유 플로우: 클립 생성 완료 → 게시 다이얼로그 입력(source). null이면 다이얼로그 닫힘.
   const [shareSource, setShareSource] = useState<TimelapseShareClipSource | null>(null);
   const handleRef = useRef<TimelapseExportHandle | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const { status } = useSession();
   const isAuthenticated = status === "authenticated";
 
@@ -105,14 +108,11 @@ export function StudioTimelapsePanel({
   // ESC로 닫기 — StudioBackground3D/StudioVrmPoser 등 이 세션의 다른 모달들과 동일한 관례.
   // 녹화/내보내기 진행 중엔(exporting) 무시해 중간에 잘리는 걸 막는다(닫기 버튼도 이미 disabled).
   // exporting은 이 훅 아래에서 계산되는 파생값이라 여기서는 preparing/progress로 직접 판정한다.
-  useEffect(() => {
-    if (!open || preparing || progress != null) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, preparing, progress, onClose]);
+  useStudioDialogFocus({
+    open,
+    dialogRef,
+    onDismiss: () => { if (!preparing && progress == null) onClose(); },
+  });
 
   if (!open) return null;
 
@@ -216,8 +216,11 @@ export function StudioTimelapsePanel({
 
   const modal = (
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       aria-modal="true"
       role="dialog"
+      aria-labelledby="studio-timelapse-title"
       className="fixed inset-0 z-[80] bg-[oklch(0.08_0.01_70/0.82)] p-2 text-fg sm:p-4"
     >
       <div className="mx-auto flex h-full max-h-full max-w-[560px] flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-[0_24px_80px_oklch(0.05_0.01_70/0.55)]">
@@ -226,7 +229,7 @@ export function StudioTimelapsePanel({
             <p className="eyebrow flex items-center gap-1.5 text-accent">
               <Video size={14} aria-hidden /> 타임랩스
             </p>
-            <h2 className="mt-1 text-lg font-bold tracking-tight text-fg">그리기 과정 타임랩스</h2>
+            <h2 id="studio-timelapse-title" className="mt-1 text-lg font-bold tracking-tight text-fg">그리기 과정 타임랩스</h2>
           </div>
           <button
             type="button"

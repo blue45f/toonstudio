@@ -29,6 +29,7 @@ import { storyboardTeamReviewInUse } from "../page/studio-storyboard-team-review
 import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
 import { requestStudioCreationMode, type StudioCreationMode } from "../workspace/creation-mode";
 import { confirmStudioDestructiveAction } from "../workspace/destructive-action-preview";
+import { useStudioDialogFocus } from "../workspace/useStudioDialogFocus";
 import { studioDeletePageRequest } from "../workspace/destructive-command-catalog";
 import { hasCustomPageName, pageDisplayName } from "../studio-page-meta";
 import {
@@ -104,6 +105,7 @@ export function StudioStoryboardGridPanel({
   const currentPageIndex = pages.findIndex((page) => page.id === currentPageId);
   const currentPosePage = currentPageIndex >= 0 ? pages[currentPageIndex] : undefined;
   const searchRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const focusAfterMove = useRef<HTMLButtonElement | null>(null);
   const [moveAnnouncement, setMoveAnnouncement] = useState("");
 
@@ -141,20 +143,21 @@ export function StudioStoryboardGridPanel({
         return;
       }
 
-      if (event.key !== "Escape" || dnd.dragIndex !== null) return;
-      if (query) {
-        setQuery("");
-        return;
-      }
-      if (reviewFilter !== "all") {
-        setReviewFilter("all");
-        return;
-      }
-      onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [dnd.dragIndex, onClose, open, query, reviewFilter]);
+  }, [open]);
+
+  useStudioDialogFocus({
+    open,
+    dialogRef,
+    onDismiss: () => {
+      if (dnd.dragIndex !== null) return;
+      if (query) { setQuery(""); return; }
+      if (reviewFilter !== "all") { setReviewFilter("all"); return; }
+      onClose();
+    },
+  });
 
   if (!open) return null;
 
@@ -364,6 +367,7 @@ export function StudioStoryboardGridPanel({
                     })();
                   }}
                   disabled={!canDelete}
+                  aria-describedby={!canDelete ? "storyboard-last-page-note" : undefined}
                   data-unavailable-reason={!canDelete ? "마지막 남은 페이지는 삭제할 수 없어요." : undefined}
                   title={canDelete ? "페이지 삭제" : "마지막 남은 페이지는 삭제할 수 없어요."}
                   aria-label={`${label} 삭제`}
@@ -439,7 +443,7 @@ export function StudioStoryboardGridPanel({
   };
 
   const renderReviewBoard = () => (
-    <div className="min-w-[58rem] grid grid-cols-4 gap-3" aria-label="검토 상태별 페이지 보드">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="검토 상태별 페이지 보드">
       {PAGE_REVIEW_STATUSES.map((status) => {
         const rows = visibleRows.filter((row) => row.review.status === status);
         return (
@@ -462,7 +466,7 @@ export function StudioStoryboardGridPanel({
   );
 
   const renderPriorityBoard = () => (
-    <div className="min-w-[46rem] grid grid-cols-3 gap-3" aria-label="제작 준비도 우선순위 보드">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label="제작 준비도 우선순위 보드">
       {PRIORITY_ORDER.map((priority) => {
         const rows = visibleRows.filter((row) => row.priority === priority);
         return (
@@ -486,6 +490,8 @@ export function StudioStoryboardGridPanel({
 
   const modal = (
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label="스토리보드 컨트롤 룸"
@@ -688,11 +694,18 @@ export function StudioStoryboardGridPanel({
 
             <button
               type="button" disabled={visibleRows.length === 0}
+              aria-describedby={visibleRows.length === 0 ? "storyboard-csv-empty-note" : undefined}
               data-unavailable-reason={visibleRows.length === 0 ? "조건에 맞는 페이지가 없어서 CSV를 내보낼 수 없어요." : undefined}
               onClick={() => downloadStoryboardReviewCsv(visibleRows)}
               title={visibleRows.length === 0 ? "조건에 맞는 페이지가 없어서 CSV를 내보낼 수 없어요." : `지금 검색과 필터 결과 ${visibleRows.length}개, 준비도 진단을 CSV로 내보내요.`}
               className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/50 hover:bg-raised disabled:cursor-not-allowed disabled:opacity-40"
             ><Download size={13} aria-hidden /> 검토표 CSV</button>
+            {visibleRows.length === 0 ? (
+              <span id="storyboard-csv-empty-note" className="text-xs text-fg-3">조건에 맞는 페이지가 없어서 CSV를 내보낼 수 없어요.</span>
+            ) : null}
+            {!canDelete ? (
+              <span id="storyboard-last-page-note" className="sr-only">마지막 남은 페이지는 삭제할 수 없어요.</span>
+            ) : null}
           </div>
         </div>
 

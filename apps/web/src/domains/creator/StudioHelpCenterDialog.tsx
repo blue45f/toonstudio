@@ -7,8 +7,10 @@
  */
 
 import { BookOpen, Copy, Download, RefreshCw, Stethoscope, X } from "lucide-react";
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+
+import { useStudioDialogFocus } from "./workspace/useStudioDialogFocus";
 
 import { checkBrowserCompatibility, getBrowserInfo } from "../../platform/browser/browser-check";
 
@@ -513,21 +515,7 @@ export function StudioHelpCenterDialog({
   const diagnosticsActive = section === "diagnostics" || section === "bug-report";
   const diagnostics = useStudioDiagnostics(open && diagnosticsActive);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || event.defaultPrevented) return;
-      event.preventDefault();
-      onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onClose, open]);
-
-  useLayoutEffect(() => {
-    if (!open) return;
-    dialogRef.current?.focus({ preventScroll: true });
-  }, [open]);
+  useStudioDialogFocus({ open, dialogRef, onDismiss: onClose });
 
   if (!open || typeof document === "undefined") return null;
 

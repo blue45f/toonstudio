@@ -11,11 +11,14 @@ import {
   useEffect,
   useEffectEvent,
   useMemo,
+  useRef,
   useState,
   type ChangeEvent,
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
+
+import { useStudioDialogFocus } from "./workspace/useStudioDialogFocus";
 
 import {
   buildPageReviewBulkPatchPlan,
@@ -88,6 +91,7 @@ export function StudioPageReviewPanel({
   onPatchReview,
 }: StudioPageReviewPanelProps) {
   const isMobile = useIsMobile();
+  const dialogRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | PageReviewStatus>("all");
   const [selectedPageIds, setSelectedPageIds] = useState<Set<string>>(() => new Set());
@@ -239,8 +243,11 @@ export function StudioPageReviewPanel({
     setBulkQueue(null);
   }, [bulkQueue, reviewRevisionKey]);
 
+  useStudioDialogFocus({ open: open && isMobile, dialogRef, onDismiss: onClose });
+
+  // 데스크톱 플로팅 패널은 모달이 아니라 초점을 가두지 않되 Esc 닫기는 유지한다.
   useEffect(() => {
-    if (!open) return;
+    if (!open || isMobile) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
       event.preventDefault();
@@ -248,7 +255,7 @@ export function StudioPageReviewPanel({
     };
     globalThis.addEventListener("keydown", onKeyDown);
     return () => globalThis.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose]);
+  }, [open, isMobile, onClose]);
 
   useEffect(() => {
     if (!open || !isMobile || typeof document === "undefined") return;
@@ -688,6 +695,8 @@ export function StudioPageReviewPanel({
 
   return createPortal(
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label="페이지 검토와 편집 제한"

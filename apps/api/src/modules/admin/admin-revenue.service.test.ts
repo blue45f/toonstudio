@@ -159,7 +159,7 @@ describe("revenue calculations and ledger filters", () => {
     expect(csv.split("\n")[0]).toBe('"ID","PayerID","RecipientID","Kind","Status","AmountCents","Currency","SettledAt","CreatedAt"');
     expect(csv).toContain('"\'=HYPERLINK(""url"")","\'\t=1","\' +2","\'-3","\'@cmd","12000","","2026-09-07T12:00:00.000Z"');
     expect(csv).toContain('"quoted,""name"""');
-    expect(financialReads()[0]!.limit).toBe(5000);
+    expect(financialReads()[0]!.limit).toBe(5001);
     expect(doubles.audit).toHaveBeenCalledWith("admin-299", "REVENUE_EXPORT_CSV", "revenue", null, { exportedCount: 2 });
   });
 });

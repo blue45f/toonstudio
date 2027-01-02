@@ -86,6 +86,8 @@ function splitScope(value: string): readonly string[] {
 
 @Injectable()
 export class PersonalCloudService {
+  private readonly refreshLocks = new Map<string, Promise<unknown>>();
+
   constructor(
     @Inject(PersonalCloudRepository)
     private readonly repository: PersonalCloudRepository,
@@ -232,6 +234,32 @@ export class PersonalCloudService {
   }
 
   async accessToken(
+    userId: string,
+    provider: PersonalCloudProviderId,
+  ): Promise<{
+    readonly accessToken: string;
+    readonly tokenType: string;
+    readonly expiresAt: string;
+    readonly scope: readonly string[];
+    readonly accountLabel: string;
+  }> {
+    // 같은 연결의 토큰 갱신을 직렬화한다. 회전하는 refresh token을
+    // 늦은 요청이 옛 값으로 덮어 연결이 깨지는 것을 막는다.
+    const key = `${userId}:${provider}`;
+    const previous = this.refreshLocks.get(key) ?? Promise.resolve();
+    const run = previous.then(
+      () => this.accessTokenInner(userId, provider),
+      () => this.accessTokenInner(userId, provider),
+    );
+    this.refreshLocks.set(key, run);
+    try {
+      return await run;
+    } finally {
+      if (this.refreshLocks.get(key) === run) this.refreshLocks.delete(key);
+    }
+  }
+
+  private async accessTokenInner(
     userId: string,
     provider: PersonalCloudProviderId,
   ): Promise<{

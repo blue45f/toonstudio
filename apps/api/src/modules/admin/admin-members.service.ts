@@ -516,8 +516,10 @@ export class AdminMembersService {
       })
       .from(users)
       .orderBy(desc(users.createdAt))
-      .limit(5000);
+      .limit(5001);
 
+    const truncated = rows.length > 5000;
+    const exportedRows = truncated ? rows.slice(0, 5000) : rows;
     const header = [
       "ID",
       "Name",
@@ -528,7 +530,7 @@ export class AdminMembersService {
     ]
       .map(spreadsheetSafeCsvCell)
       .join(",");
-    const body = rows
+    const body = exportedRows
       .map((row) =>
         [
           row.id,
@@ -544,8 +546,9 @@ export class AdminMembersService {
       .join("\n");
 
     void logAuditAction(userId, "USER_EXPORT_CSV", "user", null, {
-      exportedCount: rows.length,
+      exportedCount: exportedRows.length,
+      truncated,
     });
-    return `\uFEFF${header}\n${body}`;
+    return `\uFEFF${header}\n${body}${truncated ? "\n# truncated: 최신 5000행까지만 내보냈어요" : ""}`;
   }
 }

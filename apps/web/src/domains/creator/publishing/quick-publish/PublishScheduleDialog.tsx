@@ -8,6 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useT } from "@/shared/lib/i18n";
+import { useModalFocus } from "@/shared/lib/use-modal-focus";
 import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 import { publishScheduleStore } from "./publish-schedule-store";
@@ -143,14 +144,7 @@ export function PublishScheduleDialog({
     if (firstField instanceof HTMLElement) firstField.focus();
   }, [open, reservation, defaultDate, timeZone]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose]);
+  useModalFocus(dialogRef, open, { onEscape: onClose });
 
   const selectedEpisode = useMemo(
     () => episodes.find((episode) => episode.id === episodeId) ?? null,
@@ -299,6 +293,7 @@ export function PublishScheduleDialog({
     >
       <div
         ref={dialogRef}
+        tabIndex={-1}
         className="psched__dialog"
         role="dialog"
         aria-modal="true"

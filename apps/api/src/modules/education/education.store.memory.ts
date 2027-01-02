@@ -324,6 +324,11 @@ export class InMemoryEducationStore implements EducationStore {
     ) ?? null;
   }
 
+  async getGradesBySubmissions(submissionIds: readonly string[]) {
+    const wanted = new Set(submissionIds);
+    return [...this.grades.values()].filter((row) => wanted.has(row.submissionId));
+  }
+
   async createGrade(record: Stamped<EducationGradeRecord>) {
     const now = new Date();
     const row = { ...record, createdAt: now, updatedAt: now };

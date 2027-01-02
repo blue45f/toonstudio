@@ -14,6 +14,7 @@ import {
 import { createPortal } from "react-dom";
 
 import { confirmStudioDestructiveAction } from "../workspace/destructive-action-preview";
+import { useStudioDialogFocus } from "../workspace/useStudioDialogFocus";
 import { studioDeletePagesBulkRequest } from "../workspace/destructive-command-catalog";
 import {
   StudioPageOrganizerGrid,
@@ -86,6 +87,7 @@ export function StudioPageOrganizerDialog({
   const [selectionAnchorId, setSelectionAnchorId] = useState<string | null>(null);
   const [bulkAction, setBulkAction] = useState<StudioPageOrganizerBulkAction>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const pageButtonRefs = useRef(new Map<string, HTMLButtonElement>());
 
   const entries = useMemo(() => buildStudioPageOrganizerEntries(pages), [pages]);
@@ -132,16 +134,7 @@ export function StudioPageOrganizerDialog({
     return () => cancelBrowserFrame(frame);
   }, [currentPageId, currentPageVisible, open]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onWindowKeyDown = (event: KeyboardEvent): void => {
-      if (event.key !== "Escape" || event.defaultPrevented) return;
-      event.preventDefault();
-      onClose();
-    };
-    window.addEventListener("keydown", onWindowKeyDown);
-    return () => window.removeEventListener("keydown", onWindowKeyDown);
-  }, [onClose, open]);
+  useStudioDialogFocus({ open, dialogRef, initialFocusRef: searchInputRef, onDismiss: onClose });
 
   if (!open || typeof document === "undefined") return null;
 
@@ -262,6 +255,8 @@ export function StudioPageOrganizerDialog({
 
   return createPortal(
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-labelledby="studio-page-organizer-title"

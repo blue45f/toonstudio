@@ -76,6 +76,7 @@ export function AdminApp() {
       <a href="https://www.toonstudio.cloud/" aria-label="ToonStudio 서비스로 돌아가기">Toon<span>Studio</span></a>
       <span className="admin-brand__label">{isOpsOverview ? "운영·배포 원장" : isProductionChanges ? "제작 변경·충돌·검증" : isAiOperations ? "AI·인프라 운영" : isCoordination ? "증빙·승인 조정" : isFinalSubmission ? "1R 최종 제출 점검" : isBusinessPlan ? "사업계획서·제출 준비" : isWorkspace ? "통합 작업실" : isCloudWork ? "클라우드 작업" : isNest ? "NestJS 호환성" : isQuality ? "CI·QA 검증" : "운영 정책·라이선스"}</span>
       <span className="admin-brand__security" data-testid="admin-edge-gate-badge">서버 관리자 권한 확인</span>
+      <span className="admin-brand__security">베타 운영 중 · 실결제 없음</span>
     </header>
     <nav className="admin-local-navigation" aria-label="독립 관리자 메뉴">
       {navigationGroups.map((group) => <details key={group.label} open={group.items.some((item) => item.current)}>
