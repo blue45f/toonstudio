@@ -111,6 +111,7 @@ apps/api/src/modules/education/education-membership-lifecycle.test.ts
 apps/api/src/modules/education/education.service.test.ts
 apps/api/src/modules/fortune/fortune.controller.test.ts
 apps/api/src/modules/health/health-analytics-readiness.test.ts
+apps/api/src/modules/health/health-readiness.repository.test.ts
 apps/api/src/modules/integration-platform/integration-runtime.access.test.ts
 apps/api/src/modules/learning/learning.rate-limit.test.ts
 apps/api/src/modules/marketplace-settlement/marketplace-settlement.service.test.ts

@@ -3,7 +3,12 @@ import { readFile } from "node:fs/promises";
 
 import { CreatorAssetArtifactSetDescriptorSchema } from "@toonstudio/contracts/creator-asset-platform-contract";
 import { Pool, type PoolClient } from "pg";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+
+import { PostgresMeCharacterChatProfileRepository } from "../../../../../../apps/api/src/modules/me/me-character-chat-profile.repository";
+import { buildCharacterChatProfileCapabilitySql, buildCharacterChatProfileRuntimeAclSql } from "../../../../../../scripts/character-chat-profile-database-contract.mjs";
+
+vi.mock("../../../../../../apps/api/src/platform/database", () => ({ dbPool: {} }));
 
 
 const integrationUrl = process.env.STUDIO_LIVE_POSTGRES_INTEGRATION_URL?.trim();
@@ -143,6 +148,70 @@ postgres("Creator Asset platform PostgreSQL integrity", () => {
       await connection.query('DELETE FROM "user" WHERE id=$1', [actor]);
       expect((await connection.query('SELECT "ownerId" FROM character_chat_profile WHERE "profileId"=$1', ["synthetic-profile"])).rows)
         .toEqual([{ ownerId: owner }]);
+    });
+  });
+
+  it("uses the exact dedicated role profile ACL with owner-scoped repository queries", async () => {
+    await transaction(async (connection) => {
+      const actor = randomUUID();
+      const runtime = `chat_runtime_${randomUUID().replaceAll("-", "")}`;
+      const inherited = `chat_inherited_${randomUUID().replaceAll("-", "")}`;
+      await connection.query(`INSERT INTO "user" (id,name) VALUES ($1,'Chat owner')`, [actor]);
+      await connection.query(`CREATE ROLE "${runtime}" NOLOGIN; CREATE ROLE "${inherited}" NOLOGIN`);
+      await connection.query(`GRANT USAGE ON SCHEMA "${schema}" TO "${runtime}", "${inherited}"`);
+      const localSql = (sql: string) => sql.replaceAll("public.", `"${schema}".`);
+      const verify = localSql(buildCharacterChatProfileCapabilitySql(runtime));
+      await connection.query(localSql(buildCharacterChatProfileRuntimeAclSql(runtime)));
+      await connection.query(verify);
+      // An inherited table-wide grant is not removed by revoking a direct ACL.
+      await connection.query(`GRANT UPDATE ON character_chat_profile TO "${inherited}"; GRANT "${inherited}" TO "${runtime}"`);
+      await connection.query("SAVEPOINT acl_violation");
+      await expect(connection.query(verify)).rejects.toThrow("character chat profile runtime privileges are invalid");
+      await connection.query("ROLLBACK TO SAVEPOINT acl_violation");
+      await connection.query(`REVOKE "${inherited}" FROM "${runtime}"`);
+      await connection.query(verify);
+      await connection.query(`GRANT SELECT ON character_chat_profile TO "${runtime}" WITH GRANT OPTION`);
+      await connection.query("SAVEPOINT grant_option");
+      await expect(connection.query(verify)).rejects.toThrow("character chat profile runtime privileges are invalid");
+      await connection.query("ROLLBACK TO SAVEPOINT grant_option");
+      await connection.query(localSql(buildCharacterChatProfileRuntimeAclSql(runtime)));
+      await connection.query(verify);
+      await connection.query(`GRANT UPDATE ("ownerId") ON character_chat_profile TO PUBLIC`);
+      await connection.query("SAVEPOINT public_grant");
+      await expect(connection.query(verify)).rejects.toThrow("character chat profile runtime privileges are invalid");
+      await connection.query("ROLLBACK TO SAVEPOINT public_grant");
+      await connection.query(localSql(buildCharacterChatProfileRuntimeAclSql(runtime)));
+      await connection.query(verify);
+
+      // The app role is intentionally shared across tenants; the actual repository scopes every
+      // operation by the verified owner argument. This test does not claim row-level RLS isolation.
+      await connection.query(`SET LOCAL ROLE "${runtime}"`);
+      const repository = new PostgresMeCharacterChatProfileRepository({
+        query: ((text: string, values?: unknown[]) => connection.query(localSql(text), values)) as Pool["query"],
+      });
+      const profile = {
+        id: "synthetic-profile", characterName: "First", workTitle: "", workSlug: null, authorName: "",
+        description: "", personality: "", speechStyle: "", worldview: "", greeting: "", forbiddenTopics: [],
+        appearanceHint: "", avatarUrl: null, canonSheetId: null, chatEnabled: false, isDemo: false,
+        createdAt: "2027-01-02T00:00:00Z", updatedAt: "2027-01-02T00:00:00Z",
+      };
+      expect(await repository.save(actor, profile)).toBe(true);
+      expect(await repository.save(owner, { ...profile, characterName: "Second" })).toBe(true);
+      expect(await repository.save(actor, { ...profile, characterName: "Changed" })).toBe(true);
+      expect(await repository.list(actor)).toMatchObject([{ characterName: "Changed" }]);
+      expect(await repository.list(owner)).toMatchObject([{ characterName: "Second" }]);
+      await connection.query("SAVEPOINT immutable_owner");
+      await expect(connection.query('UPDATE character_chat_profile SET "ownerId"=$1 WHERE "ownerId"=$2',
+        [owner, actor])).rejects.toMatchObject({ code: "42501" });
+      await connection.query("ROLLBACK TO SAVEPOINT immutable_owner");
+      await connection.query("SAVEPOINT immutable_profile");
+      await expect(connection.query('UPDATE character_chat_profile SET "profileId"=$1 WHERE "ownerId"=$2',
+        ["other", actor])).rejects.toMatchObject({ code: "42501" });
+      await connection.query("ROLLBACK TO SAVEPOINT immutable_profile");
+      await repository.remove(actor, profile.id);
+      expect(await repository.list(actor)).toEqual([]);
+      expect(await repository.list(owner)).toMatchObject([{ characterName: "Second" }]);
+      await connection.query("RESET ROLE");
     });
   });
 

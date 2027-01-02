@@ -541,6 +541,7 @@ describe("PostgresHealthReadinessRepository", () => {
       "../../platform/database/migrations/0165_studio_project_persistence.sql",
       "../../platform/database/migrations/0167_studio_project_member.sql",
       "../../platform/database/migrations/0168_studio_pinned_review_decision.sql",
+      "../../platform/database/migrations/0176_character_chat_profile.sql",
     ].flatMap((path) => [
       ...readFileSync(new URL(path, import.meta.url), "utf8").matchAll(
         /\bCREATE TABLE(?: IF NOT EXISTS)? public\.([a-z_]+)/gu,
@@ -566,6 +567,7 @@ describe("PostgresHealthReadinessRepository", () => {
       "admin_final_submission_audit",
       "admin_final_submission_receipt",
       "character_canon_library",
+      "character_chat_profile",
       "comic_world_library",
       "community_participation",
       "community_post_attachment",

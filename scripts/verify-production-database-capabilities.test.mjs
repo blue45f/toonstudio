@@ -1,8 +1,11 @@
 import { buildStudioProjectPersistenceCapabilitySql, buildStudioProjectPersistenceRuntimeAclSql } from "./studio-project-persistence-database-contract.mjs";
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
+import { buildManagedRuntimeAclSql } from "./prepare-managed-database-bootstrap.mjs";
+import { BOOTSTRAP_CONTRACT_PATHS } from "./bootstrap-database-contract-paths.mjs";
 import { COMMENT_VISIBILITY_READY_SQL } from "../apps/api/src/modules/health/health-comment-visibility.ts";
 import { buildStoryAuthoringRuntimeAclSql, buildStoryAuthoringCapabilitySql } from "./story-authoring-database-contract.mjs";
 import { buildCharacterCanonCapabilitySql, buildCharacterCanonRuntimeAclSql } from "./character-canon-database-contract.mjs";
+import { buildCharacterChatProfileCapabilitySql, buildCharacterChatProfileRuntimeAclSql } from "./character-chat-profile-database-contract.mjs";
 import { buildComicWorldCapabilitySql, buildComicWorldRuntimeAclSql } from "./comic-world-database-contract.mjs";
 import { buildIpGovernanceRuntimeAclSql, buildIpGovernanceCapabilitySql } from "./ip-governance-database-contract.mjs";
 import { applyProtectedRecordRuntimeContracts, buildProtectedRecordCapabilitySql } from "./protected-record-database-contracts.mjs";
@@ -51,6 +54,7 @@ test("loads the runtime health readiness relation and cutover contract", () => {
     expect(contract.relationNames).toContain(relation);
   }
   expect(contract.relationNames).toContain("personal_cloud_connection");
+  expect(contract.relationNames).toContain("character_chat_profile");
   expect(contract.relationNames).toContain("member_message_thread");
   expect(contract.relationNames).toContain("member_message_report");
   expect(contract.relationNames).toContain("traffic_share_event");
@@ -76,6 +80,7 @@ test("generated verification covers runtime capabilities and exact migration che
   expect(sql).toContain(`IF NOT (${COMMENT_VISIBILITY_READY_SQL}) THEN
     RAISE EXCEPTION 'team-comment visibility and target capability is missing';`);
   expect(sql).toContain(buildAiOperationsCapabilitySql("webdex_runtime"));
+  expect(sql).toContain(buildCharacterChatProfileCapabilitySql("webdex_runtime"));
   expect(sql).toContain(buildCustomerSupportCapabilitySql("webdex_runtime"));
   expect(sql).toContain(buildStudioAiPersistenceRuntimeAclViolationSql("webdex_runtime"));
   expect(sql).toContain(
@@ -203,6 +208,7 @@ test("보호 기록 권한 적용은 개별 SQL과 실행 순서를 보존하며
     buildCustomerSupportRuntimeAclSql("webdex_runtime"), buildCustomerSupportCapabilitySql("webdex_runtime"),
     buildIpGovernanceRuntimeAclSql("webdex_runtime"), buildIpGovernanceCapabilitySql("webdex_runtime"),
     buildCharacterCanonRuntimeAclSql("webdex_runtime"), buildCharacterCanonCapabilitySql("webdex_runtime"),
+    buildCharacterChatProfileRuntimeAclSql("webdex_runtime"), buildCharacterChatProfileCapabilitySql("webdex_runtime"),
     buildComicWorldRuntimeAclSql("webdex_runtime"), buildComicWorldCapabilitySql("webdex_runtime"),
     buildStoryAuthoringRuntimeAclSql("webdex_runtime"), buildStoryAuthoringCapabilitySql("webdex_runtime"),
     buildStudioProjectPersistenceRuntimeAclSql("webdex_runtime"), buildStudioProjectPersistenceCapabilitySql("webdex_runtime"),
@@ -297,5 +303,34 @@ test("studio project graph runtime ACL permits comment resolution actor updates 
   );
   expect(violation).toContain(
     "ARRAY['status', 'resolutionRevisionId', 'resolvedBy', 'updatedAt']::text[]",
+  );
+});
+
+describe("character chat profile runtime ACL", () => {
+  const role = "synthetic_runtime";
+
+  test("migration and empty bootstrap use the same narrow table and column privileges", () => {
+    const grant = buildCharacterChatProfileRuntimeAclSql(role);
+    const check = buildCharacterChatProfileCapabilitySql(role);
+    const applied = [];
+    applyProtectedRecordRuntimeContracts(sql => applied.push(sql), role);
+    expect(applied).toEqual(expect.arrayContaining([grant, check]));
+    expect(buildProtectedRecordCapabilitySql(role)).toContain(check);
+    expect(buildManagedRuntimeAclSql(role)).toContain(grant.trim());
+    expect(BOOTSTRAP_CONTRACT_PATHS).toContain("scripts/character-chat-profile-database-contract.mjs");
+    expect(grant).toContain('GRANT SELECT, INSERT, DELETE ON TABLE public.character_chat_profile TO "synthetic_runtime"');
+    expect(grant).toContain('GRANT UPDATE (document, "updatedAt") ON TABLE public.character_chat_profile TO "synthetic_runtime"');
+    expect(grant).not.toMatch(/GRANT UPDATE ON TABLE|GRANT UPDATE \("ownerId"|GRANT UPDATE \("profileId"|WITH GRANT OPTION/u);
+    expect(check).toContain("WITH GRANT OPTION");
+    expect(check).toContain("pg_catalog.has_column_privilege(0::oid");
+    expect(check).toContain("pg_catalog.pg_has_role");
+  });
+
+  test.each(["public", "anon", "authenticated", "service_role", "postgres", "supabase_admin", "pg_read_all_data", "bad-role"])(
+    "rejects unsafe or shared runtime role %s before building SQL",
+    value => {
+      expect(() => buildCharacterChatProfileRuntimeAclSql(value)).toThrow();
+      expect(() => buildCharacterChatProfileCapabilitySql(value)).toThrow();
+    },
   );
 });
