@@ -45,7 +45,7 @@ const LazyStudioAtelierBrandRegistryPanel = lazyRetry(() => loadCreatorHardwareP
 const LazyStudioAtelierStageLivingPanel = lazyRetry(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioAtelierStageLivingPanel })), "StudioAtelierStageLivingPanel");
 const LazyStudioAtelierNavFlowPanel = lazyRetry(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioAtelierNavFlowPanel })), "StudioAtelierNavFlowPanel");
 const LazyStudioAtelierVibrantUiPanel = lazyRetry(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioAtelierVibrantUiPanel })), "StudioAtelierVibrantUiPanel");
-const LazyManualLearningOrder = lazyRetry(() => loadCreatorHardwarePack().then((m) => ({ default: m.ManualLearningOrder })), "CreatorLabManualLearningOrder");
+const LazyManualLearningOrder = lazyRetry(() => import("../manual/ManualLearningOrder").then((m) => ({ default: m.ManualLearningOrder })), "CreatorLabManualLearningOrder");
 const LazyStudioToonMeshAndCutLockPanel = lazyRetry(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioToonMeshAndCutLockPanel })), "StudioToonMeshAndCutLockPanel");
 const LazyStudioSemanticMentorTriagePanel = lazyRetry(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioSemanticMentorTriagePanel })), "StudioSemanticMentorTriagePanel");
 const LazySubRouterArchitecturePanel = lazyRetry(() => loadCreatorHardwarePack().then((m) => ({ default: m.SubRouterArchitecturePanel })), "SubRouterArchitecturePanel");

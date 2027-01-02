@@ -1,6 +1,6 @@
 /**
  * 크리에이터 하드웨어·입력·UX 허브 지연 로드 통합 패널 팩.
- * - 기본 탭(`StudioCreatorCalibratorPanel`)을 제외한 모든 서브 패널을 단일 지연 청크로 묶는다.
+ * - 기본 탭(`StudioCreatorCalibratorPanel`)과 독립 매뉴얼 탭을 제외한 서브 패널을 단일 지연 청크로 묶는다.
  */
 import "../tool-preset-launcher";
 import "../audio/foley-mixer";
@@ -25,7 +25,6 @@ import { StudioAppleGalaxyHardwarePanel } from "../apple-galaxy-hardware/StudioA
 import { StudioAtelierBrandRegistryPanel } from "../brand-token-registry";
 import { StudioAtelierCraftLauncherPanel } from "../tool-preset-launcher/StudioAtelierCraftLauncherPanel";
 import { StudioAtelierFoleyMixerPanel } from "../audio/foley-mixer/StudioAtelierFoleyMixerPanel";
-import { ManualLearningOrder } from "../manual/ManualLearningOrder";
 import { StudioAtelierNavFlowPanel } from "../navigation-flow";
 import { StudioAtelierStageLivingPanel } from "../stage-ambient-ux";
 import { StudioImmersiveFeedbackHudPanel } from "../tactile-feedback-hud";
@@ -67,7 +66,6 @@ export const CREATOR_HARDWARE_LAB_PANELS = {
   StudioAtelierBrandRegistryPanel,
   StudioAtelierCraftLauncherPanel,
   StudioAtelierFoleyMixerPanel,
-  ManualLearningOrder,
   StudioAtelierNavFlowPanel,
   StudioAtelierStageLivingPanel,
   StudioImmersiveFeedbackHudPanel,
@@ -110,7 +108,6 @@ export {
   StudioAtelierBrandRegistryPanel,
   StudioAtelierCraftLauncherPanel,
   StudioAtelierFoleyMixerPanel,
-  ManualLearningOrder,
   StudioAtelierNavFlowPanel,
   StudioAtelierStageLivingPanel,
   StudioImmersiveFeedbackHudPanel,
