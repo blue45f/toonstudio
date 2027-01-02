@@ -643,7 +643,8 @@ export class WebGpuDirtyTileMipmapCompositor {
     }
 
     const bytesPerTile = sanitizePositiveInt(budget.bytesPerTile ?? DEFAULT_BYTES_PER_TILE, DEFAULT_BYTES_PER_TILE);
-    const maxByVram = Math.max(1, Math.floor(budget.maxTransientVramBytesPerFrame / bytesPerTile));
+    // 타일 1개도 수용할 수 없으면 이번 프레임은 비우고 더티 상태를 보존한다.
+    const maxByVram = Math.max(0, Math.floor(budget.maxTransientVramBytesPerFrame / bytesPerTile));
     const tileCap = Math.min(sanitizePositiveInt(budget.maxTilesPerFrame, 1), maxByVram);
     const maxDispatches = sanitizePositiveInt(budget.maxDispatchCountPerFrame, 1);
 
