@@ -42,9 +42,11 @@ export function useStudioCutSerialBoardAndAgentActions(
   const boardOpSeqRef = useRef(0);
   const importSeqRef = useRef(0);
   const formDirtyRef = useRef(false);
+  const dueDateTouchedRef = useRef(false);
+  const loadedEpisodeKeyRef = useRef<string | null>(null);
   const fallbackAssetCountRef = useRef<number | null>(null);
   const prevDrawerCountRef = useRef(director.drawerEntries.length);
-  const [trackId, setTrackId] = useState<ProductionTrackId>("webtoon-serial");
+  const [trackId, setTrackIdState] = useState<ProductionTrackId>("webtoon-serial");
   const [episodes, setEpisodes] = useState<readonly SerialProductionEpisodeRecord[]>([]);
   const [boardLoadError, setBoardLoadError] = useState<string | null>(null);
   const [episodeNumber, setEpisodeNumberState] = useState(1);
@@ -59,8 +61,20 @@ export function useStudioCutSerialBoardAndAgentActions(
   } | null>(null);
   const [boardBusy, setBoardBusy] = useState(false);
 
+  const markFormDirty = () => {
+    formDirtyRef.current = true;
+  };
+  const setTrackId = (value: ProductionTrackId) => {
+    if (value !== trackId && dueDateIso === "") {
+      dueDateTouchedRef.current = false;
+    }
+    setTrackIdState(value);
+  };
   const setEpisodeNumber = (value: number) => {
     formDirtyRef.current = true;
+    if (value !== episodeNumber && dueDateIso === "") {
+      dueDateTouchedRef.current = false;
+    }
     setEpisodeNumberState(value);
   };
   const setEpisodeTitle = (value: string) => {
@@ -69,6 +83,7 @@ export function useStudioCutSerialBoardAndAgentActions(
   };
   const setDueDateIso = (value: string) => {
     formDirtyRef.current = true;
+    dueDateTouchedRef.current = true;
     setDueDateIsoState(value);
   };
   const setAssignedRoleKo = (value: string) => {
@@ -120,7 +135,9 @@ export function useStudioCutSerialBoardAndAgentActions(
 
   const loadEpisodeIntoForm = (ep: SerialProductionEpisodeRecord) => {
     formDirtyRef.current = true;
-    setTrackId(ep.trackId);
+    loadedEpisodeKeyRef.current = `${ep.trackId}:${ep.episodeNumber}`;
+    dueDateTouchedRef.current = false;
+    setTrackIdState(ep.trackId);
     setEpisodeNumberState(ep.episodeNumber);
     setEpisodeTitleState(ep.titleKo);
     setDueDateIsoState(ep.dueDateIso);
@@ -197,12 +214,17 @@ export function useStudioCutSerialBoardAndAgentActions(
     }
   };
 
+  const shouldForwardDueDate =
+    dueDateIso.trim().length > 0
+    || dueDateTouchedRef.current
+    || loadedEpisodeKeyRef.current === `${trackId}:${episodeNumber}`;
+
   const buildFreshAgentResult = (assetDrawerCount: number) =>
     runAutonomousProductionAgent({
       trackId,
       episodeNumber,
       titleKo: episodeTitle.trim() || `${episodeNumber}화`,
-      dueDateIso,
+      ...(shouldForwardDueDate ? { dueDateIso } : {}),
       assignedRoleKo,
       scriptText: studio.scriptText,
       novelText: storyFlow.novelText,
@@ -252,7 +274,7 @@ export function useStudioCutSerialBoardAndAgentActions(
         titleKo: episodeTitle.trim() || `${episodeNumber}화`,
         trackId,
         preserveExistingStage: true,
-        dueDateIso,
+        ...(shouldForwardDueDate ? { dueDateIso } : {}),
         assignedRoleKo,
         cutCount: liveCuts.length,
         linkedAssetCount: assetCount,
@@ -281,20 +303,26 @@ export function useStudioCutSerialBoardAndAgentActions(
     );
   };
 
-  const resolveDeliverable = () => {
-    if (agentState && agentState.snapshotKey === snapshotKey) return agentState.result.deliverable;
-    return buildFreshAgentResult(effectiveAssetDrawerCount).deliverable;
+  const resolveDeliverable = (assetCount: number) => {
+    if (agentState && agentState.snapshotKey === buildSnapshotKey(assetCount)) {
+      return agentState.result.deliverable;
+    }
+    return buildFreshAgentResult(assetCount).deliverable;
   };
 
-  const downloadDeliverableJson = () => {
-    const deliverable = resolveDeliverable();
+  const downloadDeliverableJson = async () => {
+    const assetCount = await resolveAssetDrawerCount();
+    if (!mountedRef.current) return;
+    const deliverable = resolveDeliverable(assetCount);
     const bytes = new TextEncoder().encode(JSON.stringify(deliverable.json, null, 2));
     triggerBinaryDownload(bytes, "application/json;charset=utf-8", `toonstudio-deliverable-${deliverable.trackId}-${nextSerialStamp()}.json`);
     pipe.setStatusMessage(`${deliverable.trackLabelKo} 납품 시트 JSON을 내려받았어요.`);
   };
 
-  const downloadDeliverableMarkdown = () => {
-    const deliverable = resolveDeliverable();
+  const downloadDeliverableMarkdown = async () => {
+    const assetCount = await resolveAssetDrawerCount();
+    if (!mountedRef.current) return;
+    const deliverable = resolveDeliverable(assetCount);
     const bytes = new TextEncoder().encode(deliverable.markdown);
     triggerBinaryDownload(bytes, "text/markdown;charset=utf-8", `toonstudio-deliverable-${deliverable.trackId}-${nextSerialStamp()}.md`);
     pipe.setStatusMessage(`${deliverable.trackLabelKo} 납품 시트 마크다운을 내려받았어요.`);
@@ -402,6 +430,7 @@ export function useStudioCutSerialBoardAndAgentActions(
     isAgentResultStale,
     agentResult,
     boardBusy,
+    markFormDirty,
     loadEpisodeIntoForm,
     runAutonomousAgent,
     saveCurrentEpisodeToBoard,
