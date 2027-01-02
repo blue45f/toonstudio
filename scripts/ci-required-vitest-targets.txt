@@ -1206,6 +1206,7 @@ apps/web/src/domains/creator/color/studio-screen-color.test.ts
 apps/web/src/domains/creator/comic/StudioCharacterInlineQuickBar.test.tsx
 apps/web/src/domains/creator/components/AssetBoardShareButton.test.tsx
 apps/web/src/domains/creator/components/Studio3dLocalLimitNotice.test.tsx
+apps/web/src/domains/creator/components/StudioToolHintPreview.test.tsx
 apps/web/src/domains/creator/contracts/character-document/character-surface-ink-part-scope.test.ts
 apps/web/src/domains/creator/contracts/character-document/character-surface-ink-schema.test.ts
 apps/web/src/domains/creator/contracts/character-document/character-surface-ink.test.ts
