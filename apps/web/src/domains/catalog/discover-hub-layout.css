@@ -15,8 +15,45 @@
   font-weight: 500;
 }
 
-/* 목적 탭 & 선반 주제 탭 — transform 기반 슬라이딩 잉크 밑줄 */
-.discover-hub-purpose-nav,
+/* 제목·검색 아래의 읽기 목적지: 모바일에서도 세 길 모두 스크롤 없이 보인다. */
+.discover-hub-purpose-nav {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-block: 0.875rem 1rem;
+  min-inline-size: 0;
+}
+.discover-hub-purpose-nav a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-inline-size: 0;
+  min-block-size: 3rem;
+  padding: 0.5rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 0.75rem;
+  background: var(--color-panel);
+  color: var(--color-fg);
+  font-size: clamp(0.8125rem, 1.5vw, 1rem);
+  font-weight: 650;
+  line-height: 1.3;
+  text-align: center;
+  text-decoration: none;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.discover-hub-purpose-nav a > svg { flex: none; color: var(--color-accent); }
+.discover-hub-purpose-nav a:hover { background: var(--color-raised); border-color: var(--color-accent); }
+@media (max-width: 639px) {
+  .discover-hub-purpose-nav a { flex-direction: column; gap: 0.25rem; }
+}
+@media (forced-colors: active) {
+  .discover-hub-purpose-nav a { border-color: LinkText; background: Canvas; color: LinkText; }
+  .discover-hub-purpose-nav a > svg { color: LinkText; }
+}
+
+/* 선반 주제 탭 — transform 기반 슬라이딩 잉크 밑줄 */
 .discover-shelf-tabs {
   position: relative;
   display: flex;
@@ -28,14 +65,12 @@
   overscroll-behavior-x: contain;
   scrollbar-width: none;
 }
-.discover-hub-purpose-nav::-webkit-scrollbar,
 .discover-shelf-tabs::-webkit-scrollbar {
   display: none;
 }
 .discover-shelf-tabs {
   margin-top: 0;
 }
-.discover-hub-purpose-nav a,
 .discover-shelf-tab {
   position: relative;
   display: inline-flex;
@@ -54,16 +89,13 @@
   cursor: pointer;
   transition: color var(--ink-fast, 150ms) var(--ink-ease, cubic-bezier(0.22, 1, 0.36, 1));
 }
-.discover-hub-purpose-nav [aria-current="page"],
 .discover-shelf-tab.is-active {
   color: var(--color-fg);
   font-weight: 500;
 }
-.discover-hub-purpose-nav:not([data-ink-ready="true"]) [aria-current="page"],
 .discover-shelf-tabs:not([data-ink-ready="true"]) .discover-shelf-tab.is-active {
   box-shadow: inset 0 -2px var(--color-accent);
 }
-.discover-hub-purpose-nav a:hover,
 .discover-shelf-tab:hover {
   color: var(--color-fg);
 }
@@ -78,7 +110,7 @@
   transform-origin: left center;
   transform: translateX(var(--ink-x, 0px)) scaleX(var(--ink-w, 0));
 }
-:is(.discover-hub-purpose-nav, .discover-shelf-tabs)[data-ink-ready="true"] > .discover-ink-indicator {
+.discover-shelf-tabs[data-ink-ready="true"] > .discover-ink-indicator {
   transition: transform 240ms var(--ink-ease, cubic-bezier(0.22, 1, 0.36, 1)), opacity 160ms var(--ink-ease, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
@@ -611,11 +643,9 @@
 }
 
 @media (min-width: 640px) {
-  .discover-hub-purpose-nav,
   .discover-shelf-tabs {
     gap: 1rem;
   }
-  .discover-hub-purpose-nav a,
   .discover-shelf-tab {
     padding-inline: 0.875rem;
   }
@@ -659,11 +689,9 @@
   }
 }
 @media (max-width: 359px) {
-  .discover-hub-purpose-nav,
   .discover-shelf-tabs {
     gap: 0.25rem;
   }
-  .discover-hub-purpose-nav a,
   .discover-shelf-tab {
     padding-inline: 0.375rem;
     font-size: 0.8125rem;
@@ -696,6 +724,7 @@
   );
 }
 @media (forced-colors: active) {
+  .discover-hub-purpose-nav a:focus-visible { outline-color: Highlight; }
   .discover-spotlight,
   .discover-recent-shelf {
     border: 2px solid CanvasText;
@@ -723,7 +752,6 @@
   .discover-spotlight-switch-btn,
   .discover-recent-heading > a,
   .discover-recent-link,
-  .discover-hub-purpose-nav a,
   .discover-shelf-tab {
     transition: none !important;
     transform: none !important;

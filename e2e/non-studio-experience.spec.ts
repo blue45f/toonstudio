@@ -175,6 +175,14 @@ test("public and workspace navigation connects references, research, discovery a
   await expect(discoveryMenu).toHaveCount(0);
   await expect(page).toHaveURL(/\/discover$/u);
   await expect(page.getByRole("main").getByRole("heading", { level: 1 }).first()).toBeVisible();
+  const browse = page.getByRole("navigation", { name: "작품 탐색 목적" });
+  for (const [name, href] of [["장르·조건", "/explore"], ["인기 순위", "/ranking"], ["연재 요일", "/calendar"]]) {
+    const link = browse.getByRole("link", { name, exact: true });
+    await expect(link).toBeInViewport();
+    await expect(link).toHaveAttribute("href", href);
+    const box = await link.boundingBox();
+    expect(box && Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+  }
   await more.click();
   const communityMenu = page.getByRole("dialog", { name: "전체 메뉴", exact: true });
   await expect(communityMenu).toBeVisible();
