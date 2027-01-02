@@ -205,14 +205,14 @@ describe("Studio priority i18n loader", () => {
     expect(routeSource).not.toMatch(/await\s+preloadStudioI18nCore/);
   });
 
-  it("실제 ko.json(1,974키)과 2,000키 초과 번들을 파싱하고 단일 번들 1회 요청으로 core·deferred를 끝낸다", async () => {
+  it("실제 ko.json(2,047키)과 2,000키 초과 번들을 파싱하고 단일 번들 1회 요청으로 core·deferred를 끝낸다", async () => {
     const koBundleSource = readFileSync(
       path.resolve(process.cwd(), "apps/web/public/i18n/studio/ko.json"),
       "utf8",
     );
     const parsedKo = parseStudioI18nBundleDictionary(koBundleSource);
     expect(parsedKo).not.toBeNull();
-    expect(Object.keys(parsedKo ?? {})).toHaveLength(1_974);
+    expect(Object.keys(parsedKo ?? {})).toHaveLength(2_047);
 
     const expanded: Record<string, string> = {};
     for (let index = 0; index < 2_050; index += 1) {

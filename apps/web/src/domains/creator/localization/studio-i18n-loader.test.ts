@@ -35,7 +35,10 @@ function readAsset(locale: string): string {
 const dictionaryCache = new Map<string, Record<string, string> | null>();
 function assetDictionary(locale: string): Record<string, string> | null {
   if (dictionaryCache.has(locale)) return dictionaryCache.get(locale) ?? null;
-  const parsed = parseStudioI18nDictionary(readAsset(locale));
+  // 병합 사전은 단일 번들과 같은 규모다(2,047키) — 네임스페이스 자산 상한(2,000키)이 아니라
+  // 번들 상한으로 검증한다. 런타임도 네임스페이스별 자산은 parseStudioI18nDictionary로,
+  // 평면 번들은 parseStudioI18nBundleDictionary로 나눠 파싱한다.
+  const parsed = parseStudioI18nBundleDictionary(readAsset(locale));
   dictionaryCache.set(locale, parsed);
   return parsed;
 }
@@ -90,7 +93,10 @@ describe("Studio lazy i18n assets", () => {
       // 1_879 → 1_880: 3D 캐릭터 메뉴 행 studio.mainMenu.item.3d.character 1키(PR #3164).
       // 1_880 → 1_881: 겹친 자유선 채움 라벨 studio.shape.fillEvenodd 1키.
       // 1_881 → 1_974: 색감 맞춤 studio.imageAdjustments.colorMatch.* 93키를 평면 팩에 동기화했다.
-      expect(Object.keys(dictionary ?? {})).toHaveLength(1_974);
+      // 1_974 → 2_047: 메뉴바 힌트 번들 73키 — 메인 메뉴 그룹 10개 라벨·설명·팁 29키와
+      // 도움말 힌트 3키, 전문 도구·직군 핵심 4키(mainMenu), 메뉴바·명령 바 힌트 제목·설명·팁과
+      // 같은 컨트롤 aria 37키(commandBar). 영어 모드에 한국어가 남던 툴팁을 팩으로 옮긴 것이다.
+      expect(Object.keys(dictionary ?? {})).toHaveLength(2_047);
       expect(dictionary?.["studio.bubble.insertSelectedFrame"]).toBeTruthy();
       expect(dictionary?.["studio.mainMenu.item.view.wide.open"]).toBeTruthy();
     }
@@ -264,7 +270,7 @@ describe("Studio lazy i18n assets", () => {
     );
     const parsedKoBundle = parseStudioI18nBundleDictionary(koBundleSource);
     expect(parsedKoBundle).not.toBeNull();
-    expect(Object.keys(parsedKoBundle ?? {})).toHaveLength(1_974);
+    expect(Object.keys(parsedKoBundle ?? {})).toHaveLength(2_047);
 
     const expandedBundle: Record<string, string> = {};
     for (let index = 0; index < 2_050; index += 1) {

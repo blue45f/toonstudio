@@ -163,120 +163,137 @@ function localizeIndexedText(
   return localizeText(t, fallback, key).replaceAll("{index}", String(index));
 }
 
+/**
+ * 힌트 상수는 한글 폴백과 번역 키만 든다 — 번역문 자체를 모듈 상수에 넣으면
+ * 로케일 팩이 바뀌어도 상수가 옛 문구를 들고 있게 된다. 해소는 렌더 시점에 한다.
+ */
+type MenubarHintMeta = Omit<StudioToolHintSpec, "title" | "description" | "tip"> & {
+  title: string; description: string; tip?: string;
+  titleKey: string; descriptionKey: string; tipKey?: string;
+};
+
+function localizeHint(t: (key: string, fallback?: string) => string, meta: MenubarHintMeta): StudioToolHintSpec {
+  const { titleKey, descriptionKey, tipKey, title, description, tip, ...rest } = meta;
+  // preview/variant 상관관계는 meta가 이미 지킨다 — 펼치면 넓어지는 유니온을 경계에서 되돌린다.
+  return { ...rest, title: localizeText(t, title, titleKey), description: localizeText(t, description, descriptionKey),
+    ...(tipKey ? { tip: localizeText(t, tip ?? "", tipKey) } : {}) } as StudioToolHintSpec;
+}
+
 const MENUBAR_HINTS = {
   undo: {
-    id: "menubar-undo",
-    title: "실행취소",
+    id: "menubar-undo", title: "실행취소", titleKey: "studio.commandBar.command.undo",
     description: "캔버스나 선택에서 가장 최근에 한 편집을 한 단계 되돌려요.",
-    shortcut: "⌘Z",
-    preview: "undo",
+    descriptionKey: "studio.commandBar.hint.undo.description", shortcut: "⌘Z", preview: "undo",
   },
   redo: {
-    id: "menubar-redo",
-    title: "다시실행",
+    id: "menubar-redo", title: "다시실행", titleKey: "studio.commandBar.command.redo",
     description: "되돌린 편집을 다시 적용해요.",
-    shortcut: "⌘⇧Z",
-    preview: "redo",
+    descriptionKey: "studio.commandBar.hint.redo.description", shortcut: "⌘⇧Z", preview: "redo",
   },
   history: {
-    id: "menubar-history",
-    title: "작업 내역",
+    id: "menubar-history", title: "작업 내역", titleKey: "studio.commandBar.hint.history.title",
     description: "이 문서의 편집 단계를 보고 원하는 시점으로 돌아가요.",
-    preview: "history",
+    descriptionKey: "studio.commandBar.hint.history.description", preview: "history",
     tip: "중요한 시점은 프로젝트 메뉴의 버전 기능으로 별도 복구 지점에 저장할 수 있어요.",
+    tipKey: "studio.commandBar.hint.history.tip",
   },
   assets: {
-    id: "menubar-assets",
-    title: "템플릿·소재",
+    id: "menubar-assets", title: "템플릿·소재", titleKey: "studio.commandBar.command.assets",
     description: "템플릿, 장면, 캐릭터, 3D, 효과, 내 소재를 한곳에서 찾아보고 바로 넣어요.",
-    preview: "assets",
+    descriptionKey: "studio.commandBar.hint.assets.description", preview: "assets",
     tip: "즐겨찾기와 최근 사용 목록으로 같은 작업을 줄이고, 넣기 전에 형식과 이용 조건을 확인할 수 있어요.",
+    tipKey: "studio.commandBar.hint.assets.tip",
   },
   bubbles: {
-    id: "menubar-bubbles",
-    title: "말풍선",
+    id: "menubar-bubbles", title: "말풍선", titleKey: "studio.commandBar.command.bubbles",
     description: "말풍선 라이브러리를 열어 모양을 고르고 지금 장면에 놓아요.",
-    preview: "bubble",
+    descriptionKey: "studio.commandBar.hint.bubbles.description", preview: "bubble",
     previewVariant: "open-library",
     tip: "놓은 뒤 오른쪽 속성에서 꼬리, 테두리, 여백, 대사를 세밀하게 다듬을 수 있어요.",
+    tipKey: "studio.commandBar.hint.bubbles.tip",
   },
   pages: {
-    id: "menubar-pages",
-    title: "페이지",
+    id: "menubar-pages", title: "페이지", titleKey: "studio.commandBar.hint.pages.title",
     description: "페이지 목록을 열어 페이지를 추가하거나 복제하고 순서를 바꿔요.",
+    descriptionKey: "studio.commandBar.hint.pages.description",
   },
   download: {
-    id: "menubar-download",
-    title: "다운로드",
+    id: "menubar-download", title: "다운로드", titleKey: "studio.commandBar.hint.download.title",
     description: "지금 페이지를 고른 배율과 이미지 형식으로 바로 내보내요.",
-    preview: "export",
+    descriptionKey: "studio.commandBar.hint.download.description", preview: "export",
     tip: "인쇄나 후편집용은 높은 배율, 빠른 검토 공유용은 1×가 좋아요.",
+    tipKey: "studio.commandBar.hint.download.tip",
   },
   exportOptions: {
-    id: "menubar-export-options",
-    title: "내보내기 옵션",
+    id: "menubar-export-options", title: "내보내기 옵션",
+    titleKey: "studio.commandBar.command.export-open",
     description: "배율, 파일 형식, 투명 배경, 워터마크, 플랫폼 프리셋을 설정해요.",
-    preview: "export-options",
+    descriptionKey: "studio.commandBar.hint.exportOptions.description", preview: "export-options",
   },
   project: {
-    id: "menubar-project",
-    title: "프로젝트 센터",
+    id: "menubar-project", title: "프로젝트 센터", titleKey: "studio.commandBar.command.project",
     description: "백업, 기획, 버전, 검수, 게시 도구를 한곳에서 찾아 열어요.",
-    preview: "project",
+    descriptionKey: "studio.commandBar.hint.project.description", preview: "project",
     tip: "오래 보관하거나 다른 기기로 옮길 때는 소재까지 담긴 아카이브 백업을 쓰세요.",
+    tipKey: "studio.commandBar.hint.project.tip",
   },
   immersive: {
-    id: "menubar-immersive",
-    title: "전체 화면 드로잉",
+    id: "menubar-immersive", title: "전체 화면 드로잉",
+    titleKey: "studio.commandBar.hint.immersive.title",
     description: "사이트 헤더와 보조 화면을 숨기고 모바일 화면을 캔버스 작업에만 써요.",
-    preview: "fullscreen",
-    previewVariant: "fullscreen",
+    descriptionKey: "studio.commandBar.hint.immersive.description",
+    preview: "fullscreen", previewVariant: "fullscreen",
   },
   immersiveExit: {
-    id: "menubar-immersive-exit",
-    title: "전체 화면 드로잉 종료",
+    id: "menubar-immersive-exit", title: "전체 화면 드로잉 종료",
+    titleKey: "studio.commandBar.hint.immersiveExit.title",
     description: "캔버스 집중 화면을 닫고, 사이트 헤더와 모바일 창작 메뉴가 보이는 화면으로 돌아가요.",
-    preview: "fullscreen",
-    previewVariant: "exit-fullscreen",
+    descriptionKey: "studio.commandBar.hint.immersiveExit.description",
+    preview: "fullscreen", previewVariant: "exit-fullscreen",
   },
   draft: {
-    id: "menubar-save-draft",
-    title: "초안 저장",
+    id: "menubar-save-draft", title: "초안 저장", titleKey: "studio.commandBar.command.save",
     description: "지금 원고와 편집 상태를 게시하지 않고 서버에 초안으로 저장해요.",
-    shortcut: "⌘S",
-    preview: "save",
+    descriptionKey: "studio.commandBar.hint.draft.description", shortcut: "⌘S", preview: "save",
   },
   publish: {
-    id: "menubar-publish",
-    title: "게시하기",
+    id: "menubar-publish", title: "게시하기", titleKey: "studio.commandBar.command.publish",
     description: "지금 원고를 게시 상태로 저장해요. 게시하기 전에 사전검사에서 구조와 고지를 확인할 수 있어요.",
-    preview: "publish",
+    descriptionKey: "studio.commandBar.hint.publish.description", preview: "publish",
   },
-} satisfies Readonly<Record<string, StudioToolHintSpec>>;
+} satisfies Readonly<Record<string, MenubarHintMeta>>;
 
 const MENUBAR_OVERFLOW_HINT = {
-  id: "menubar-overflow",
-  title: "가려진 메뉴",
+  id: "menubar-overflow", title: "가려진 메뉴", titleKey: "studio.commandBar.hint.overflow.title",
   description:
     "메뉴바 폭이 좁아 잘린 상위 메뉴 목록이에요. 고르면 그 메뉴가 보이는 곳으로 이동해 바로 열려요.",
+  descriptionKey: "studio.commandBar.hint.overflow.description",
   tip: "폭이 넉넉해지면 이 버튼은 스스로 사라져요.",
-} satisfies StudioToolHintSpec;
+  tipKey: "studio.commandBar.hint.overflow.tip",
+} satisfies MenubarHintMeta;
 
 /** Hints for command-bar-only surfaces. Ids are globally unique across every hint spec. */
 const COMMAND_BAR_HINTS = {
-  correctStroke: { id: "menubar-correct-stroke", title: "현재 스트로크 교정", description: "최근에 그은 펜 획을 고칠 수 있는 도형으로 다듬어요.", shortcut: "⌥⇧Q" },
+  correctStroke: {
+    id: "menubar-correct-stroke", title: "현재 스트로크 교정",
+    titleKey: "studio.commandBar.command.correct-current-stroke",
+    description: "최근에 그은 펜 획을 고칠 수 있는 도형으로 다듬어요.",
+    descriptionKey: "studio.commandBar.hint.correctStroke.description", shortcut: "⌥⇧Q",
+  },
   zoomFit: {
-    id: "menubar-zoom-fit",
-    title: "화면 폭 맞춤",
+    id: "menubar-zoom-fit", title: "화면 폭 맞춤", titleKey: "studio.commandBar.command.zoom-fit",
     description: "캔버스 배율을 작업 창에 맞춰 페이지 전체 폭이 다 보이게 해요.",
+    descriptionKey: "studio.commandBar.hint.zoomFit.description",
   },
   customize: {
-    id: "menubar-command-bar-customize",
-    title: "명령 바 설정",
+    id: "menubar-command-bar-customize", title: "명령 바 설정",
+    titleKey: "studio.commandBar.settings",
     description: "메뉴바 아래 명령 바의 슬롯 구성과 표시 여부를 바꿔요.",
+    descriptionKey: "studio.commandBar.settingsDescription",
     tip: "자주 쓰는 명령을 앞쪽 슬롯에 두면 손이 가장 빨리 닿아요.",
+    tipKey: "studio.commandBar.settingsTip",
   },
-} satisfies Readonly<Record<string, StudioToolHintSpec>>;
+} satisfies Readonly<Record<string, MenubarHintMeta>>;
 
 /**
  * User-facing names of the assignable command-bar commands (slot editor + aria labels).
@@ -342,7 +359,7 @@ interface StudioMenubarCommandBinding {
   /** Locale key for `label`; the Korean literal above stays the fallback. */
   labelKey: string;
   icon: LucideIcon;
-  hint: StudioToolHintSpec;
+  hint: MenubarHintMeta;
   run: () => void;
   disabled?: boolean;
   unavailableReason?: string;
@@ -433,20 +450,7 @@ function StudioMenubarCommandBar({
   );
   const settingsLabel = localizeText(t, "명령 바 설정", "studio.commandBar.settings");
   // 힌트 사본도 팩을 따른다 — 툴팁만 한글로 남으면 같은 컨트롤이 두 언어로 말한다.
-  const customizeHint: StudioToolHintSpec = {
-    ...COMMAND_BAR_HINTS.customize,
-    title: settingsLabel,
-    description: localizeText(
-      t,
-      COMMAND_BAR_HINTS.customize.description,
-      "studio.commandBar.settingsDescription"
-    ),
-    tip: localizeText(
-      t,
-      COMMAND_BAR_HINTS.customize.tip ?? "",
-      "studio.commandBar.settingsTip"
-    ),
-  };
+  const customizeHint = localizeHint(t, COMMAND_BAR_HINTS.customize);
 
   return (
     <div
@@ -470,7 +474,7 @@ function StudioMenubarCommandBar({
               <StudioToolHintTarget
                 // Duplicate commands across slots are allowed, so key by position + command.
                 key={`${index}:${slot}`}
-                hint={binding.hint}
+                hint={localizeHint(t, binding.hint)}
                 disabled={binding.disabled}
                 unavailableReason={binding.disabled ? binding.unavailableReason : undefined}
                 preferredSide="bottom"
@@ -500,11 +504,11 @@ function StudioMenubarCommandBar({
         : null}
       {/* The desktop history authority stays fixed: pointer commits, keyboard users, screen
           readers, and automation share this one control even when the slots hide it-alikes. */}
-      <StudioToolHintTarget hint={MENUBAR_HINTS.history} preferredSide="bottom">
+      <StudioToolHintTarget hint={localizeHint(t, MENUBAR_HINTS.history)} preferredSide="bottom">
         <button
           type="button"
           onClick={onToggleHistoryPanel}
-          aria-label="작업 내역"
+          aria-label={localizeText(t, MENUBAR_HINTS.history.title, MENUBAR_HINTS.history.titleKey)}
           aria-pressed={historyPanelOpen}
           className={buttonClass({
             size: "sm",
@@ -738,6 +742,7 @@ function StudioMenubarOverflowMenu({
   groups: readonly { id: string; label: string; }[];
   onReveal: (groupId: string) => void;
 }): ReactElement | null {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const buttonRef = useRef<HTMLButtonElement | null>(null);
@@ -819,7 +824,7 @@ function StudioMenubarOverflowMenu({
 
   return (
     <div className="relative flex shrink-0 items-center" data-studio-menubar-overflow="true">
-      <StudioToolHintTarget hint={MENUBAR_OVERFLOW_HINT} preferredSide="bottom">
+      <StudioToolHintTarget hint={localizeHint(t, MENUBAR_OVERFLOW_HINT)} preferredSide="bottom">
         <button
           ref={buttonRef}
           type="button"
@@ -827,7 +832,7 @@ function StudioMenubarOverflowMenu({
           aria-haspopup="menu"
           aria-expanded={open}
           aria-controls={open ? panelId : undefined}
-          aria-label={`가려진 메뉴 ${groups.length}개`}
+          aria-label={localizeText(t, `가려진 메뉴 ${groups.length}개`, "studio.commandBar.hint.overflow.ariaCount").replaceAll("{count}", String(groups.length))}
           onClick={() => (open ? closeMenu(true) : openMenu())}
           onKeyDown={(event) => {
             if (event.key !== "ArrowDown" || open) return;
@@ -849,7 +854,7 @@ function StudioMenubarOverflowMenu({
               ref={panelRef}
               id={panelId}
               role="menu"
-              aria-label="가려진 메뉴"
+              aria-label={localizeText(t, MENUBAR_OVERFLOW_HINT.title, MENUBAR_OVERFLOW_HINT.titleKey)}
               tabIndex={-1}
               data-studio-menubar-overflow-panel="true"
               data-studio-shortcut-boundary="true"
@@ -1972,6 +1977,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
   ) : null;
   const { isFocusMode: canvasFocusActive } = useStudioCanvasFocusMode();
   useStudioMenubarFocusBarOwnership(uiDensityMode === "focus" && canvasFocusActive && !mobileImmersive && !drawingToolsOnly);
+  const publishLabel = localizeText(menuT, workId ? "공개 수정" : "게시하기", workId ? "studio.mainMenu.item.file.publish.has-work" : "studio.commandBar.command.publish");
   const commandBar = <StudioMenubarCommandBar preferences={commandBarPreferences} bindings={commandBarBindings} historyPanelOpen={historyPanelOpen} onToggleHistoryPanel={toggleHistoryPanel} onPreferencesChange={changeCommandBarPreferences} hidden={mobileImmersive && !drawingToolsOnly} trailingSlot={densityControls} />;
   const workspaceControls = <StudioWorkspaceContextControls currentOwnerScope={currentWorkspaceOwnerScope} menuEpoch={workspaceMenuEpoch} syncNotice={workspaceSyncNotice} creatorRole={activeRole} state={workspaceState} liveLayout={liveWorkspaceLayout} resolveDeviceKind={resolveWorkspaceDeviceKind} appliedDeviceKind={appliedWorkspaceDeviceKind} persistence={workspacePersistence} onStateChange={persistStudioWorkspaceState} onApplyLayout={applyStudioWorkspaceLayout} />;
   if (drawingToolsOnly) return <>{projectCenter}{commandBar}<div className="flex flex-wrap items-center gap-2 px-2.5 pb-2">{workspaceControls}</div></>;
@@ -2054,9 +2060,9 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
               mobileImmersive && "!hidden"
             )}
             role="group"
-            aria-label="삽입 바로가기"
+            aria-label={localizeText(menuT, "삽입 바로가기", "studio.commandBar.insertShortcuts")}
           >
-          <StudioToolHintTarget hint={MENUBAR_HINTS.assets} preferredSide="bottom">
+          <StudioToolHintTarget hint={localizeHint(menuT, MENUBAR_HINTS.assets)} preferredSide="bottom">
             <button
               type="button"
               onClick={() => {
@@ -2066,7 +2072,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
               onPointerEnter={preloadStudioAssetToolPopoverBody}
               onPointerDown={preloadStudioAssetToolPopoverBody}
               onFocus={preloadStudioAssetToolPopoverBody}
-              aria-label="템플릿·소재"
+              aria-label={localizeText(menuT, MENUBAR_HINTS.assets.title, MENUBAR_HINTS.assets.titleKey)}
               aria-haspopup="menu"
               aria-expanded={activeToolbarGroup === "assetGroup"}
               className={cn(
@@ -2075,14 +2081,14 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
               )}
             >
               <Folder size={14} aria-hidden />
-              <span className="max-2xl:sr-only">템플릿·소재</span>
+              <span className="max-2xl:sr-only">{localizeText(menuT, MENUBAR_HINTS.assets.title, MENUBAR_HINTS.assets.titleKey)}</span>
             </button>
           </StudioToolHintTarget>
-          <StudioToolHintTarget hint={MENUBAR_HINTS.bubbles} preferredSide="bottom">
+          <StudioToolHintTarget hint={localizeHint(menuT, MENUBAR_HINTS.bubbles)} preferredSide="bottom">
             <button
               type="button"
               onClick={() => setMenu(menu === "bubble" ? null : "bubble")}
-              aria-label="말풍선"
+              aria-label={localizeText(menuT, MENUBAR_HINTS.bubbles.title, MENUBAR_HINTS.bubbles.titleKey)}
               aria-haspopup="menu"
               aria-expanded={menu === "bubble"}
               className={cn(
@@ -2091,7 +2097,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
               )}
             >
               <MessageCircle size={14} aria-hidden />
-              <span className="max-2xl:sr-only">말풍선</span>
+              <span className="max-2xl:sr-only">{localizeText(menuT, MENUBAR_HINTS.bubbles.title, MENUBAR_HINTS.bubbles.titleKey)}</span>
             </button>
           </StudioToolHintTarget>
           </div>
@@ -2140,18 +2146,14 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
           ) : null}
           {isMobile ? (
             <StudioToolHintTarget
-              hint={mobileImmersive ? MENUBAR_HINTS.immersiveExit : MENUBAR_HINTS.immersive}
+              hint={localizeHint(menuT, mobileImmersive ? MENUBAR_HINTS.immersiveExit : MENUBAR_HINTS.immersive)}
               preferredSide="bottom"
             >
               <button
                 type="button"
                 onClick={() => changeMobileImmersiveMode(!mobileImmersive)}
                 aria-pressed={mobileImmersive}
-                aria-label={
-                  mobileImmersive
-                    ? "전체 화면 드로잉 종료"
-                    : "전체 화면 드로잉"
-                }
+                aria-label={localizeText(menuT, mobileImmersive ? MENUBAR_HINTS.immersiveExit.title : MENUBAR_HINTS.immersive.title, mobileImmersive ? MENUBAR_HINTS.immersiveExit.titleKey : MENUBAR_HINTS.immersive.titleKey)}
                 data-studio-mobile-app-mode
                 className={cn(
                   buttonClass({
@@ -2176,7 +2178,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
                   <Maximize2 size={15} aria-hidden />
                 )}
                 <span className="max-[429px]:sr-only">
-                  {mobileImmersive ? "종료" : "전체화면"}
+                  {mobileImmersive ? localizeText(menuT, "종료", "studio.commandBar.hint.immersiveExit.short") : localizeText(menuT, "전체화면", "studio.commandBar.hint.immersive.short")}
                 </span>
               </button>
             </StudioToolHintTarget>
@@ -2194,7 +2196,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
           ) : null}
           {togglePageSequence ? (
             <StudioToolHintTarget
-              hint={MENUBAR_HINTS.pages}
+              hint={localizeHint(menuT, MENUBAR_HINTS.pages)}
               preferredSide="bottom"
             >
               <button
@@ -2202,7 +2204,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
                 onClick={() => togglePageSequence()}
                 data-studio-primary-action="pages"
                 aria-pressed={pageSequenceOpen}
-                aria-label={pageSequenceOpen ? "페이지 목록 닫기" : "페이지 목록 열기"}
+                aria-label={pageSequenceOpen ? localizeText(menuT, "페이지 목록 닫기", "studio.commandBar.hint.pages.close") : localizeText(menuT, "페이지 목록 열기", "studio.commandBar.hint.pages.open")}
                 className={cn(
                   buttonClass({ size: "sm", variant: "quiet", className: "min-h-11 min-w-11 shrink-0 gap-1.5" }),
                   // 모바일에서는 하단 도크의 드로잉 행이 같은 '페이지' 버튼을 이미 갖는다. 메뉴바 사본까지
@@ -2212,7 +2214,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
               >
                 <Files size={14} aria-hidden />
                 {/* 상단 바에 저장·동기화 상태가 들어오면서 2xl 미만에서는 아이콘만 남겨 메뉴 레인 폭을 지킨다. */}
-                <span className="max-2xl:sr-only">페이지</span>
+                <span className="max-2xl:sr-only">{localizeText(menuT, MENUBAR_HINTS.pages.title, MENUBAR_HINTS.pages.titleKey)}</span>
               </button>
             </StudioToolHintTarget>
           ) : null}
@@ -2221,11 +2223,11 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
             className="relative flex shrink-0 items-center"
             data-studio-primary-action="export"
           >
-            <StudioToolHintTarget hint={MENUBAR_HINTS.download} preferredSide="bottom">
+            <StudioToolHintTarget hint={localizeHint(menuT, MENUBAR_HINTS.download)} preferredSide="bottom">
               <button
                 type="button" onClick={() => handleDownload()} {...studioExportPrefetchProps(preloadStudioExportMenuPanel)}
                 data-studio-primary-action="export"
-                aria-label={`다운로드 ${exportScaleLabel(exportScale)} ${exportFormat.toUpperCase()}${exportTransparent && exportFormat === "png" ? " · 투명" : ""} · 현재 페이지`}
+                aria-label={`${localizeText(menuT, MENUBAR_HINTS.download.title, MENUBAR_HINTS.download.titleKey)} ${exportScaleLabel(exportScale)} ${exportFormat.toUpperCase()}${exportTransparent && exportFormat === "png" ? ` · ${localizeText(menuT, "투명", "studio.commandBar.hint.download.transparent")}` : ""} · ${localizeText(menuT, "현재 페이지", "studio.commandBar.hint.download.currentPage")}`}
                 className={cn(
                   buttonClass({ size: "sm", variant: "quiet", className: "min-h-11 min-w-11 shrink-0 whitespace-nowrap gap-1.5 pr-2" }),
                   // 모바일 도크의 '내보내기' 가 같은 핸들러다. 메뉴바에는 배율·포맷을 고르는
@@ -2233,14 +2235,14 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
                   isMobile && "hidden"
                 )}
               >
-                <Download size={14} aria-hidden /> <span className="max-2xl:sr-only">다운로드</span>{" "}
+                <Download size={14} aria-hidden /> <span className="max-2xl:sr-only">{localizeText(menuT, MENUBAR_HINTS.download.title, MENUBAR_HINTS.download.titleKey)}</span>{" "}
                 <span className="text-xs font-semibold tabular-nums text-fg-3 max-2xl:hidden">
                   {exportScaleLabel(exportScale)} {exportFormat.toUpperCase()}
-                  {exportTransparent && exportFormat === "png" ? " · 투명" : null}
+                  {exportTransparent && exportFormat === "png" ? ` · ${localizeText(menuT, "투명", "studio.commandBar.hint.download.transparent")}` : null}
                 </span>
               </button>
             </StudioToolHintTarget>
-            <StudioToolHintTarget hint={MENUBAR_HINTS.exportOptions} preferredSide="bottom">
+            <StudioToolHintTarget hint={localizeHint(menuT, MENUBAR_HINTS.exportOptions)} preferredSide="bottom">
               <button
                 type="button"
                 onClick={async () => {
@@ -2251,7 +2253,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
                 }}
                 {...studioExportPrefetchProps(preloadStudioExportMenuPanel)}
                 aria-expanded={exportMenuOpen}
-                aria-label="내보내기 옵션"
+                aria-label={localizeText(menuT, MENUBAR_HINTS.exportOptions.title, MENUBAR_HINTS.exportOptions.titleKey)}
                 style={isMobile ? { minWidth: 44 } : undefined}
                 className={cn(
                   buttonClass({ size: "sm", variant: "quiet", className: "min-h-11 min-w-[44px] shrink-0 px-1.5" }),
@@ -2272,14 +2274,14 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
           </div>
           {/* 좁은 화면은 아이콘으로 프로젝트 센터를 연다. */}
           <div ref={projectActionsRef} className="relative shrink-0">
-            <StudioToolHintTarget hint={MENUBAR_HINTS.project} preferredSide="bottom">
+            <StudioToolHintTarget hint={localizeHint(menuT, MENUBAR_HINTS.project)} preferredSide="bottom">
               <button
                 type="button"
                 onClick={() => {
                   setExportMenuOpen(false);
                   setProjectActionsOpen((open) => !open);
                 }}
-                aria-label="프로젝트 센터"
+                aria-label={localizeText(menuT, MENUBAR_HINTS.project.title, MENUBAR_HINTS.project.titleKey)}
                 aria-haspopup="dialog"
                 aria-expanded={projectActionsOpen}
                 aria-controls="studio-project-actions-menu"
@@ -2292,7 +2294,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
                   className: "min-h-11 min-w-[44px] shrink-0 gap-1.5 whitespace-nowrap",
                 })}
               >
-                <Folder size={14} aria-hidden /> <span className="max-2xl:sr-only">프로젝트 센터</span>
+                <Folder size={14} aria-hidden /> <span className="max-2xl:sr-only">{localizeText(menuT, MENUBAR_HINTS.project.title, MENUBAR_HINTS.project.titleKey)}</span>
                 {/* 좁은 메뉴에서 장식 화살표를 접어 게시 버튼의 자리를 확보한다. */}
                 <ChevronDown
                   size={13}
@@ -2311,7 +2313,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
           ) : null}
           <StudioToolHintTarget
             hint={{
-              ...MENUBAR_HINTS.draft,
+              ...localizeHint(menuT, MENUBAR_HINTS.draft),
               title: scopedDraftSaveState.pendingConfirmation ? pendingSaveLabel : sharedDocument && sharedDocument.role !== "owner" ? bt("공동 저장", "Save together") : bt("초안 저장", "Save draft"),
             }}
             disabled={saving || (collaborationDocumentLocked && !scopedDraftSaveAvailable)}
@@ -2345,10 +2347,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
           </StudioToolHintTarget>
           {!sharedDocument || sharedDocument.role === "owner" ? (
             <StudioToolHintTarget
-              hint={{
-                ...MENUBAR_HINTS.publish,
-                title: workId ? "공개 수정" : "게시하기",
-              }}
+              hint={{ ...localizeHint(menuT, MENUBAR_HINTS.publish), title: publishLabel }}
               disabled={saving || collaborationDocumentLocked}
               unavailableReason={collaborationDocumentLocked ? collaborationLockMessage() : saving ? frozenStatus3Text("studio.frozenStatus3.menubar.saveBusyRetry", "현재 저장 작업이 끝난 뒤 다시 시도하세요.") : undefined}
               preferredSide="bottom"
@@ -2358,7 +2357,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
                 data-testid="studio-publish"
                 onClick={() => handleSave("published")}
                 disabled={saving || collaborationDocumentLocked}
-                aria-label={workId ? "공개 수정" : "게시하기"}
+                aria-label={publishLabel}
                 className={cn(
                   buttonClass({
                     size: "sm",
@@ -2375,9 +2374,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
                 ) : (
                   <Send size={14} className="hidden max-[429px]:block" aria-hidden />
                 )}
-                <span className="max-[429px]:sr-only">
-                  {workId ? "공개 수정" : "게시하기"}
-                </span>
+                <span className="max-[429px]:sr-only">{publishLabel}</span>
               </button>
             </StudioToolHintTarget>
           ) : null}
