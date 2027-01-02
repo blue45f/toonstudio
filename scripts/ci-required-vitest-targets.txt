@@ -1621,6 +1621,8 @@ apps/web/src/domains/creator/live/studio-custom-font-sqlite-opfs-repository.test
 apps/web/src/domains/creator/live/studio-live-acoustic-control.test.ts
 apps/web/src/domains/creator/live/studio-live-adaptive-cursor-transport.test.ts
 apps/web/src/domains/creator/live/studio-live-bg3d-reader-capability.test.ts
+apps/web/src/domains/creator/live/studio-live-collaboration-room.controls.test.ts
+apps/web/src/domains/creator/live/studio-live-collaboration-room.ink.test.ts
 apps/web/src/domains/creator/live/studio-live-collaboration-room.test.ts
 apps/web/src/domains/creator/live/studio-live-dynamic-brush-overlay.cold-start.test.ts
 apps/web/src/domains/creator/live/studio-live-gesture-preview-studio-page-wiring.test.ts
